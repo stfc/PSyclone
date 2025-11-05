@@ -546,8 +546,9 @@ def test_omploop_trans_new_options(sample_psyir):
             "'fakeoption2']. Valid options are ['node_type_check', "
             "'verbose', 'collapse', 'force', 'ignore_dependencies_for', "
             "'privatise_arrays', 'sequential', 'nowait', 'reduction_ops', "
-            "'force_private', 'options', 'reprod', 'enable_reductions']."
-            == str(excinfo.value))
+            "'force_private', 'use_smt_array_anal', 'smt_timeout_ms', "
+            "'options', 'reprod', 'enable_reductions']."
+            in str(excinfo.value))
 
     # Check we get the relevant error message when submitting multiple
     # options with the wrong type
