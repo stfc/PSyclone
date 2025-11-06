@@ -41,7 +41,6 @@ from psyclone.transformations import (
     OMPParallelLoopTrans, LFRicOMPParallelLoopTrans, OMPSingleTrans,
     OMPMasterTrans, OMPLoopTrans, TransformationError)
 from psyclone.tests.utilities import get_invoke
-from pysmt.exceptions import NoSolverAvailableError
 
 TEST_LOGGER_OMP = "psyclone.psyir.nodes.omp_directives"
 TEST_LOGGER_INF = "psyclone.psyir.tools.reduction_inference"
@@ -5476,10 +5475,6 @@ def test_array_analysis_option(fortran_reader, fortran_writer):
       end subroutine my_matmul''')
     omplooptrans = OMPLoopTrans(omp_directive="paralleldo")
     loop = psyir.walk(Loop)[0]
-    try:
-        omplooptrans.apply(loop, collapse=True, use_smt_array_anal=True)
-        output = fortran_writer(psyir)
-        assert "collapse(2)" in output
-    except NoSolverAvailableError:
-        pass
-
+    omplooptrans.apply(loop, collapse=True, use_smt_array_anal=True)
+    output = fortran_writer(psyir)
+    assert "collapse(2)" in output
