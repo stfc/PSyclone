@@ -547,7 +547,8 @@ def test_omploop_trans_new_options(sample_psyir):
             "'verbose', 'collapse', 'force', 'ignore_dependencies_for', "
             "'privatise_arrays', 'sequential', 'nowait', 'reduction_ops', "
             "'force_private', 'use_smt_array_anal', 'smt_timeout_ms', "
-            "'options', 'reprod', 'enable_reductions']."
+            "'smt_use_bv', 'smt_int_width', 'options', 'reprod', "
+            "'enable_reductions']."
             in str(excinfo.value))
 
     # Check we get the relevant error message when submitting multiple
