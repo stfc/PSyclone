@@ -44,7 +44,8 @@ dependencies = [
     "sympy<=1.13.3",  # TODO #3474: Adjoint fails with sympy >= 1.14
     "Jinja2",
     "termcolor",
-    "graphviz"
+    "graphviz",
+    "z3-solver"
 ]
 
 [project.optional-dependencies]
