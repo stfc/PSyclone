@@ -24,7 +24,8 @@ from psyclone.psyir.nodes.data_sharing_attribute_mixin import (
     DataSharingAttributeMixin)
 from psyclone.psyir.symbols import Symbol
 from psyclone.psyir.tools import (
-        DependencyTools, DTCode, ReductionInferenceTool, ArrayIndexAnalysis,
+        DependencyTools, DTCode, ReductionInferenceTool,
+        ArrayIndexAnalysisOptions
 )
 from psyclone.psyir.transformations.loop_trans import LoopTrans
 from psyclone.psyir.transformations.async_trans_mixin import \
@@ -362,7 +363,7 @@ class ParallelLoopTrans(LoopTrans, AsyncTransMixin, metaclass=abc.ABCMeta):
                                   IntrinsicCall.Intrinsic] | None = None,
               force_private: Iterable[str] = (),
               use_smt_array_index_analysis:
-                  bool | ArrayIndexAnalysis.Options = False,
+                  bool | ArrayIndexAnalysisOptions = False,
               **kwargs):
         '''
         Apply the Loop transformation to the specified node in a
@@ -411,7 +412,7 @@ class ParallelLoopTrans(LoopTrans, AsyncTransMixin, metaclass=abc.ABCMeta):
             the reduction operators in the list.
         :param use_smt_array_index_analysis: if True, the SMT-based
             array index analysis will be used for detecting array access
-            conflicts. An ArrayIndexAnalysis.Options value can also be given,
+            conflicts. An ArrayIndexAnalysisOptions value can also be given,
             instead of a bool, in which case the analysis will be invoked
             with the given options.
 
