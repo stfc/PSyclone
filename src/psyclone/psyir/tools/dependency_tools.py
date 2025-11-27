@@ -9,6 +9,8 @@
     dependency analysis.'''
 
 from enum import IntEnum
+from typing import List, Optional
+
 import sympy
 
 from psyclone.configuration import Config
