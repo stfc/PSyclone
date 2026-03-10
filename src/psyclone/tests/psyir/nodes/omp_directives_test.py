@@ -40,7 +40,7 @@ from psyclone.transformations import (
     LFRicOMPLoopTrans,
     OMPParallelLoopTrans, LFRicOMPParallelLoopTrans, OMPSingleTrans,
     OMPMasterTrans, OMPLoopTrans, TransformationError)
-from psyclone.psyir.tools import ArrayIndexAnalysisOptions
+from psyclone.psyir.tools import (DependencyTools, ArrayIndexAnalysisOptions)
 from psyclone.tests.utilities import get_invoke
 
 TEST_LOGGER_OMP = "psyclone.psyir.nodes.omp_directives"
@@ -5476,8 +5476,9 @@ def test_array_analysis_option(fortran_reader, fortran_writer):
       end subroutine my_matmul''')
     omplooptrans = OMPLoopTrans(omp_directive="paralleldo")
     loop = psyir.walk(Loop)[0]
-    omplooptrans.apply(
-        loop, collapse=True,
+    dtools = DependencyTools(
         use_smt_array_index_analysis=ArrayIndexAnalysisOptions())
+    omplooptrans.apply(
+        loop, collapse=True, dep_tools=dtools)
     output = fortran_writer(psyir)
     assert "collapse(2)" in output
