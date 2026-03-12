@@ -24,8 +24,7 @@ from psyclone.psyir.nodes.data_sharing_attribute_mixin import (
     DataSharingAttributeMixin)
 from psyclone.psyir.symbols import Symbol
 from psyclone.psyir.tools import (
-        DependencyTools, DTCode, ReductionInferenceTool,
-        ArrayIndexAnalysisOptions
+        DependencyTools, DTCode, ReductionInferenceTool
 )
 from psyclone.psyir.transformations.loop_trans import LoopTrans
 from psyclone.psyir.transformations.async_trans_mixin import \
