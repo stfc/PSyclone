@@ -5956,12 +5956,12 @@ class LFRicKernelArgument(KernelArgument):
 
     @property
     def metadata_stencil(self) -> Optional[dict[str, Union[str, int]]]:
-        """:returns: stencil information from the typed metadata record."""
+        """:returns: stencil information from the metadata record."""
         return self._metadata_stencil
 
     @property
     def metadata_datatype(self) -> str:
-        """:returns: the API datatype from the typed metadata record."""
+        """:returns: the API datatype from the metadata record."""
         return self._metadata_datatype
 
     @property

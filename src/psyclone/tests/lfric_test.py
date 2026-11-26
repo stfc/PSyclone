@@ -51,7 +51,7 @@ def get_kernel_psyir_from_file(filename):
 
 
 def create_kernel_metadata(psyir, name=None):
-    """Create typed LFRic metadata from complete kernel PSyIR."""
+    """Create LFRic metadata from complete kernel PSyIR."""
     return Kernel.create_from_psyir(
         LFRicKernelMetadata, psyir, name=name).metadata
 
@@ -1387,7 +1387,7 @@ def test_arg_ref_name_method_error3(monkeypatch):
 
 
 def test_arg_ref_name_method_operator():
-    '''An operator's typed metadata and function-space view cannot diverge.'''
+    '''An operator's metadata and function-space view cannot diverge.'''
     _, invoke_info = parse(os.path.join(BASE_PATH, "10_operator.f90"),
                            api=TEST_API)
     psy = PSyFactory(TEST_API, distributed_memory=True).create(invoke_info)
@@ -1482,7 +1482,7 @@ def test_arg_intent_error():
 
 
 def test_arg_intrinsic_type_error():
-    '''Invalid typed argument datatypes are rejected at construction.'''
+    '''Invalid argument datatypes are rejected at construction.'''
     _, invoke_info = parse(os.path.join(BASE_PATH, "1_single_invoke.f90"),
                            api=TEST_API)
     call = invoke_info.calls[0].kcalls[0]

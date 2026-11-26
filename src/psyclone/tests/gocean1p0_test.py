@@ -1405,9 +1405,8 @@ def test14_no_builtins():
 
 
 def test_go_argument_metadata_string():
-    '''Test serialisation of typed GOcean argument metadata.'''
-    # Parse an existing kernel to create the required kernel_call
-    # type.
+    '''Test fortran_string method of GOcean argument metadata.'''
+    # Parse an existing kernel to create the required kernel_call type.
     _, invoke_info = parse(os.path.join(get_base_path(API),
                                         "single_invoke_scalar_float_arg.f90"),
                            api=API)

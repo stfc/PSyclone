@@ -116,15 +116,14 @@ if TYPE_CHECKING:
     from psyclone.core import AccessType
 
 
-class LFRicArgMetadata:  # pylint: disable=too-few-public-methods
-    """Common behaviour of all typed LFRic argument records."""
+class LFRicArgumentMetadata:  # pylint: disable=too-few-public-methods
+    """Common behaviour of all LFRic argument metadata."""
 
-    # Every concrete argument record supplies its validated access descriptor.
     access: str
 
     @property
     def access_type(self) -> AccessType:
-        """:returns: the generic access type for this argument."""
+        """:returns: the access type for this argument."""
         return LFRicConstants().ACCESS_MAPPING[self.access]
 
 
@@ -161,7 +160,7 @@ def _normalise_label(value: object, description: str, default: str) -> str:
 
 
 @dataclass(frozen=True)
-class _FieldArgMetadataBase(LFRicArgMetadata):
+class _FieldArgMetadataBase(LFRicArgumentMetadata):
     """Common fields and behaviour of all field metadata variants."""
 
     datatype: str
@@ -254,7 +253,7 @@ class _FieldArgMetadataBase(LFRicArgMetadata):
 
 
 @dataclass(frozen=True)
-class ScalarArgMetadata(LFRicArgMetadata):
+class ScalarArgMetadata(LFRicArgumentMetadata):
     """Metadata for a scalar kernel argument."""
 
     datatype: str
@@ -299,7 +298,7 @@ class ScalarArgMetadata(LFRicArgMetadata):
 
 
 @dataclass(frozen=True)
-class ScalarArrayArgMetadata(LFRicArgMetadata):
+class ScalarArrayArgMetadata(LFRicArgumentMetadata):
     """Metadata for a scalar-array kernel argument."""
 
     datatype: str
@@ -438,7 +437,7 @@ class InterGridVectorArgMetadata(_FieldArgMetadataBase):
 
 
 @dataclass(frozen=True)
-class OperatorArgMetadata(LFRicArgMetadata):
+class OperatorArgMetadata(LFRicArgumentMetadata):
     """Metadata for an LMA operator argument."""
 
     datatype: str
@@ -615,7 +614,7 @@ KernelArgumentMetadata = Union[
 
 @dataclass(frozen=True)
 class LFRicKernelMetadata(KernelMetadata):
-    """Typed, immutable language-level LFRic metadata."""
+    """LFRic metadata associated to an LFRic kernel."""
 
     operates_on: Optional[str] = None
     shapes: tuple[str, ...] = ()
@@ -751,11 +750,11 @@ class LFRicKernelMetadata(KernelMetadata):
     def create_from_psyir(
         cls, psyir: DataTypeSymbol
     ) -> "LFRicKernelMetadata":
-        """Create typed metadata from a PSyIR type symbol.
+        """Create metadata object from a PSyIR derived type declaration.
 
         :param psyir: PSyIR symbol containing the metadata declaration.
 
-        :returns: the parsed language-level kernel metadata.
+        :returns: the LFRic kernel metadata object.
 
         :raises TypeError: if the PSyIR or its datatype is invalid.
         :raises ParseError: if the metadata declaration is invalid.
@@ -1198,10 +1197,11 @@ class LFRicKernelMetadata(KernelMetadata):
 
     @staticmethod
     def _argument_spaces(argument: KernelArgumentMetadata) -> tuple[str, ...]:
-        """Return the function spaces used by one typed argument.
+        """Return the function spaces used by a given argument.
 
         :param argument: the argument metadata whose function spaces are
             required.
+
         :returns: the field or operator spaces, or an empty tuple for a scalar.
         """
         if isinstance(argument, (OperatorArgMetadata,
@@ -1506,11 +1506,11 @@ class LFRicKernelMetadata(KernelMetadata):
 def _parse_arg(
     node: Node,
 ) -> KernelArgumentMetadata:
-    """Convert one PSyIR arg_type constructor into typed metadata.
+    """Convert one PSyIR arg_type constructor into argument metadata.
 
     :param node: the ``arg_type`` constructor to convert.
 
-    :returns: the typed metadata for the argument.
+    :returns: the metadata for the argument.
 
     :raises ParseError: if the constructor structure is invalid.
     :raises NotImplementedError: if it specifies a fixed stencil extent.
@@ -1685,7 +1685,7 @@ def _parse_func(node: Node) -> MetaFuncsArgMetadata:
 
     :param node: the ``func_type`` constructor to convert.
 
-    :returns: the typed meta-functions metadata.
+    :returns: the meta-functions metadata.
 
     :raises ParseError: if the constructor structure is invalid.
     """

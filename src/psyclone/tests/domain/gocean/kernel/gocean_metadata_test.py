@@ -196,7 +196,7 @@ def test_grid_property_access_read_only(access):
 
 
 def test_argument_access_type():
-    """Typed arguments expose their generic access without a descriptor."""
+    """Arguments expose their generic access without a descriptor."""
     argument = GOceanFieldArgMetadata("go_read", "go_cu")
     assert str(argument.access_type) == "READ"
 

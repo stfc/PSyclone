@@ -188,7 +188,7 @@ def test_ad_op_invalid_field_data_type(fortran_reader):
 
 
 def test_arg_descriptor_op(fortran_reader):
-    ''' Test that the typed argument-metadata representation works
+    ''' Test that the argument-metadata representation works
     as expected when we have an operator. '''
     psyir = fortran_reader.psyir_from_source(CODE)
     name = "testkern_qr_type"

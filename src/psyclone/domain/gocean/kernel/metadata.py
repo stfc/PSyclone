@@ -279,11 +279,6 @@ class GOceanKernelMetadata(KernelMetadata):
     procedure_name: str = field()
     name: str
 
-    # Preserve the concise nested names used by metadata-to-argument rules.
-    FieldArg: ClassVar[type] = GOceanFieldArgMetadata
-    ScalarArg: ClassVar[type] = GOceanScalarArgMetadata
-    GridArg: ClassVar[type] = GOceanGridPropertyArgMetadata
-
     def __post_init__(self) -> None:
         """Validate and normalise the complete kernel metadata.
 
