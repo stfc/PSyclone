@@ -85,14 +85,19 @@ def test_metadata_array_noninteger_extent():
         (Literal("1", ScalarType.integer_type()),
          Literal("2.0", ScalarType.real_type()))])
     component = DataSymbol("meta_args", datatype)
-    with pytest.raises(ParseError, match="must have a literal extent") as err:
+    with pytest.raises(ParseError, match=(
+        r"Metadata component 'meta_args' must have a literal "
+        r"extent\."
+    )) as err:
         KernelMetadata._validate_and_get_array_values(component, "meta_args")
     assert isinstance(err.value.__cause__, ValueError)
 
 
 def test_find_symbols_invalid_input():
     """Metadata discovery requires a PSyIR node."""
-    with pytest.raises(TypeError, match="Expected PSyIR Node.*NoneType"):
+    with pytest.raises(TypeError, match=(
+        r"Expected PSyIR Node but found 'NoneType'\."
+    )):
         KernelMetadata._find_symbols(None)
 
 
@@ -104,9 +109,13 @@ def test_kernel_from_psyir(fortran_reader):
     assert kernel.procedure_name == "demo_code"
     assert [routine.name for routine in kernel.procedures] == ["demo_code"]
 
-    with pytest.raises(TypeError, match="must implement KernelMetadata"):
+    with pytest.raises(TypeError, match=(
+        r"Kernel metadata must implement KernelMetadata but found 'object'\."
+    )):
         Kernel(object())
-    with pytest.raises(TypeError, match="tuple of Routines"):
+    with pytest.raises(TypeError, match=(
+        r"Kernel procedures must be a tuple of Routines\."
+    )):
         Kernel(kernel.metadata, procedures=(object(),))
 
 
@@ -119,7 +128,9 @@ def test_kernel_procedure_name(fortran_reader):
     assert Kernel(metadata, procedure_name="other_code").procedure_name == (
         "other_code")
     assert Kernel(metadata, procedure_name=None).procedure_name == "demo_code"
-    with pytest.raises(TypeError, match="procedure name must be a string"):
+    with pytest.raises(TypeError, match=(
+        r"Kernel procedure name must be a string but found int\."
+    )):
         Kernel(metadata, procedure_name=123)
 
 
@@ -127,7 +138,9 @@ def test_kernel_procedure_name(fortran_reader):
 def test_kernel_unsupported_metadata(metadata_type, fortran_reader):
     """Full kernel assembly requires a supported API metadata class."""
     psyir = fortran_reader.psyir_from_source(GOCEAN_SOURCE)
-    with pytest.raises(TypeError, match="Expected a KernelMetadata subclass"):
+    with pytest.raises(TypeError, match=(
+        r"Expected a KernelMetadata subclass but found '.*'\."
+    )):
         Kernel.create_from_psyir(metadata_type, psyir)
 
 
@@ -156,10 +169,16 @@ def test_kernel_custom_metadata(fortran_reader):
             return ""
 
     metadata = CustomMetadata()
-    with pytest.raises(ValueError, match="provided explicitly or"):
+    with pytest.raises(ValueError, match=(
+        r"Kernel procedure name must be provided explicitly or by the "
+        r"metadata\."
+    )):
         Kernel(metadata)
     metadata.procedure_name = None
-    with pytest.raises(ValueError, match="provided explicitly or"):
+    with pytest.raises(ValueError, match=(
+        r"Kernel procedure name must be provided explicitly or by the "
+        r"metadata\."
+    )):
         Kernel(metadata)
     assert Kernel(metadata, procedure_name="explicit_code").procedure_name == (
         "explicit_code")

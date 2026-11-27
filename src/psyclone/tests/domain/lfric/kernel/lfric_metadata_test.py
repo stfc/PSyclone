@@ -125,18 +125,29 @@ def test_argument_metadata_classes():
     assert scalar.fortran_string() == "arg_type(gh_scalar, gh_real, gh_read)"
     with pytest.raises(FrozenInstanceError):
         scalar.access = "gh_write"
-    with pytest.raises(ValueError, match="Reduction access"):
+    with pytest.raises(ValueError, match=(
+        r"Reduction access is only valid for a real scalar argument\."
+    )):
         ScalarArgMetadata("gh_integer", "gh_reduction")
-    with pytest.raises(TypeError, match="scalar datatype.*'int'"):
+    with pytest.raises(TypeError, match=(
+        r"Expected scalar datatype descriptor to be a string but found "
+        r"'int'\."
+    )):
         ScalarArgMetadata(1, "gh_read")
-    with pytest.raises(ValueError, match="scalar access descriptor"):
+    with pytest.raises(ValueError, match=(
+        r"Expected scalar access descriptor to be one of \[.*\] but found "
+        r"'invalid'\."
+    )):
         ScalarArgMetadata("gh_real", "invalid")
 
     array = ScalarArrayArgMetadata("GH_REAL", "GH_READ", 2)
     assert array.fortran_string() == (
         "arg_type(gh_scalar_array, gh_real, gh_read, 2)")
     for ndims in (0, "2"):
-        with pytest.raises(ValueError, match="number of scalar-array"):
+        with pytest.raises(ValueError, match=(
+            r"The number of scalar-array dimensions must be an integer "
+            r"greater than or equal to one\."
+        )):
             ScalarArrayArgMetadata("gh_real", "gh_read", ndims)
 
     field = FieldArgMetadata(
@@ -151,7 +162,12 @@ def test_argument_metadata_classes():
         "gh_real", "gh_write", "w0", ndata=None).ndata == "1"
     for name, value in (("nlayers", "not a valid name"),
                         ("ndata", "0")):
-        with pytest.raises(ValueError, match=name):
+        message = (
+            "Expected nlayers to be a positive integer or a valid Fortran "
+            "name but found 'not a valid name'\\."
+            if name == "nlayers" else
+            "Expected ndata to be greater than zero\\.")
+        with pytest.raises(ValueError, match=message):
             FieldArgMetadata(
                 "gh_real", "gh_write", "w0", **{name: value})
 
@@ -162,7 +178,10 @@ def test_argument_metadata_classes():
         "arg_type(gh_field*3, gh_real, gh_read, w1, stencil(cross), "
         "nlayers='nl', ndata='2')")
     for length in (None, "bad", "1"):
-        with pytest.raises(ValueError, match="Vector length"):
+        with pytest.raises(ValueError, match=(
+            r"Vector length must be (?:an integer string but found "
+            r"'.*'|greater than one)\."
+        )):
             FieldVectorArgMetadata("gh_real", "gh_read", "w0", length)
 
     intergrid = InterGridArgMetadata(
@@ -174,7 +193,10 @@ def test_argument_metadata_classes():
     assert intergrid_vector.fortran_string().endswith(
         "nlayers='nl', mesh_arg=gh_fine)")
     for length in (None, "bad", "1"):
-        with pytest.raises(ValueError, match="Vector length"):
+        with pytest.raises(ValueError, match=(
+            r"Vector length must be (?:an integer string but found "
+            r"'.*'|greater than one)\."
+        )):
             InterGridVectorArgMetadata(
                 "gh_real", "gh_read", "w1", "gh_fine", length)
 
@@ -198,7 +220,9 @@ def test_auxiliary_metadata_classes():
     for basis, diff in ((False, False),):
         with pytest.raises(ValueError, match=errmsg):
             MetaFuncsArgMetadata("w0", basis, diff)
-    with pytest.raises(TypeError, match="flags must be booleans"):
+    with pytest.raises(TypeError, match=(
+        r"Basis-function flags must be booleans\."
+    )):
         MetaFuncsArgMetadata("w0", 1, False)
 
     ref = MetaRefElementArgMetadata("NORMALS_TO_HORIZONTAL_FACES")
@@ -228,15 +252,22 @@ def test_language_metadata_validation_and_queries():
     assert metadata.operator_meta_args_on_fs([OperatorArgMetadata], "w2") == []
     for name in ("shapes", "evaluator_targets", "meta_args", "meta_funcs",
                  "meta_ref_element", "meta_mesh"):
-        with pytest.raises(TypeError, match=f"Expected {name}"):
+        with pytest.raises(TypeError, match=(
+            rf"Expected {name} to be a list or tuple\."
+        )):
             _kernel_metadata([field], **{name: "invalid"})
-    with pytest.raises(TypeError, match="meta_args entries"):
+    with pytest.raises(TypeError, match=(
+        r"All meta_args entries must be KernelArgumentMetadatabut found "
+        r"object"
+    )):
         _kernel_metadata([object()])
     errmsg = ("All meta_func entries must be MetaFuncsArgMetadatabut found "
               "FieldArgMetadata")
     with pytest.raises(TypeError, match=errmsg):
         _kernel_metadata([field], meta_funcs=[object()])
-    with pytest.raises(ValueError, match="operates_on is required"):
+    with pytest.raises(ValueError, match=(
+        r"operates_on is required\."
+    )):
         LFRicKernelMetadata(meta_args=[field])
 
 
@@ -244,9 +275,15 @@ def test_language_metadata_kernel_categories():
     """Test identification and invalid combinations of kernel categories."""
     scalar = ScalarArgMetadata("gh_real", "gh_read")
     field = FieldArgMetadata("gh_real", "gh_write", "w3")
-    with pytest.raises(ParseError, match="at least one field or operator"):
+    with pytest.raises(ParseError, match=(
+        r"Kernel metadata not operating on the domain must contain at least "
+        r"one field or operator argument\."
+    )):
         _kernel_metadata([scalar])
-    with pytest.raises(ParseError, match="real-valued field"):
+    with pytest.raises(ParseError, match=(
+        r"A kernel with an operator argument must only contain real-valued "
+        r"field arguments\."
+    )):
         _kernel_metadata([
             OperatorArgMetadata("gh_real", "gh_read", "w0", "w1"),
             FieldArgMetadata("gh_integer", "gh_write", "w0")])
@@ -255,20 +292,32 @@ def test_language_metadata_kernel_categories():
         "domain")
     assert _kernel_metadata(
         [scalar, field], operates_on="domain").kernel_type == "domain"
-    with pytest.raises(ParseError, match="only contain scalar or field"):
+    with pytest.raises(ParseError, match=(
+        r"Domain kernels may only contain scalar or field "
+        r"arguments, but found: "
+    )):
         _kernel_metadata([
             OperatorArgMetadata("gh_real", "gh_read", "w0", "w1")],
             operates_on="domain")
-    with pytest.raises(ParseError, match="basis functions or mesh"):
+    with pytest.raises(ParseError, match=(
+        r"Domain kernels may not request basis functions or mesh "
+        r"properties\."
+    )):
         _kernel_metadata(
             [field], operates_on="domain",
             meta_funcs=[MetaFuncsArgMetadata("w3", True)])
-    with pytest.raises(ParseError, match="basis functions or mesh"):
+    with pytest.raises(ParseError, match=(
+        r"Domain kernels may not request basis functions or mesh "
+        r"properties\."
+    )):
         _kernel_metadata(
             [field], operates_on="domain",
             meta_mesh=[MetaMeshArgMetadata("adjacent_face")])
     with pytest.raises(
-            ParseError, match="only accept fields on discontinuous"):
+            ParseError, match=(
+                r"Domain kernels only accept fields on discontinuous "
+                r"function spaces but found 'w0' in '"
+            )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_write", "w0")],
             operates_on="domain")
@@ -278,15 +327,25 @@ def test_language_metadata_kernel_categories():
     fine = InterGridVectorArgMetadata(
         "gh_real", "gh_write", "w1", "gh_fine", "2")
     assert _kernel_metadata([coarse, fine]).kernel_type == "inter-grid"
-    with pytest.raises(ParseError, match="operate on cell_column"):
+    with pytest.raises(ParseError, match=(
+        r"An inter-grid kernel must operate on cell_column\."
+    )):
         _kernel_metadata([coarse, fine], operates_on="domain")
-    with pytest.raises(ParseError, match="only contain inter-grid"):
+    with pytest.raises(ParseError, match=(
+        r"Inter-grid kernels may only contain inter-grid fields\."
+    )):
         _kernel_metadata([coarse, fine, scalar])
-    with pytest.raises(ParseError, match="both mesh types"):
+    with pytest.raises(ParseError, match=(
+        r"Inter-grid kernels must have arguments on both mesh "
+        r"types\."
+    )):
         _kernel_metadata([coarse])
     same_space = InterGridArgMetadata(
         "gh_real", "gh_write", "w0", "gh_fine")
-    with pytest.raises(ParseError, match="different function spaces"):
+    with pytest.raises(ParseError, match=(
+        r"Inter-grid fields on different meshes must use different function "
+        r"spaces\."
+    )):
         _kernel_metadata([coarse, same_space])
 
 
@@ -306,38 +365,64 @@ def test_language_metadata_cma_categories():
         [cma_read, read_field, write_field]).kernel_type == "cma-apply"
     assert _kernel_metadata(
         [cma_write, cma_read, scalar]).kernel_type == "cma-matrix-matrix"
-    with pytest.raises(ParseError, match="operate on cell_column"):
+    with pytest.raises(ParseError, match=(
+        r"CMA kernels must operate on cell_column\."
+    )):
         _kernel_metadata([cma_write], operates_on="domain")
-    with pytest.raises(ParseError, match="assembly kernel"):
+    with pytest.raises(ParseError, match=(
+        r"A CMA assembly kernel must write one CMA operator\."
+    )):
         _kernel_metadata([cma_read, lma])
-    with pytest.raises(ParseError, match="apply kernel requires"):
+    with pytest.raises(ParseError, match=(
+        r"A CMA apply kernel requires one read-only CMA operator and two "
+        r"fields\."
+    )):
         _kernel_metadata([cma_read, read_field])
-    with pytest.raises(ParseError, match="one read and one written"):
+    with pytest.raises(ParseError, match=(
+        r"A CMA apply kernel requires one read and one written "
+        r"field\."
+    )):
         _kernel_metadata([
             cma_read, read_field,
             FieldArgMetadata("gh_real", "gh_read", "w0")])
-    with pytest.raises(ParseError, match="field spaces must match"):
+    with pytest.raises(ParseError, match=(
+        r"CMA apply field spaces must match the operator spaces\."
+    )):
         _kernel_metadata([
             cma_read, read_field,
             FieldArgMetadata("gh_real", "gh_write", "w2")])
-    with pytest.raises(ParseError, match="matrix-matrix"):
+    with pytest.raises(ParseError, match=(
+        r"A CMA matrix-matrix kernel must write exactly one CMA operator "
+        r"and contain only CMA operators and scalars\."
+    )):
         _kernel_metadata([cma_read, scalar])
-    with pytest.raises(ParseError, match="matrix-matrix"):
+    with pytest.raises(ParseError, match=(
+        r"A CMA matrix-matrix kernel must write exactly one CMA operator "
+        r"and contain only CMA operators and scalars\."
+    )):
         _kernel_metadata([
             cma_write, ScalarArrayArgMetadata(
                 "gh_real", "gh_read", 1)])
-    with pytest.raises(ParseError, match="vector or stencil"):
+    with pytest.raises(ParseError, match=(
+        r"CMA kernels may not use vector or stencil arguments\."
+    )):
         _kernel_metadata([
             cma_read,
             FieldVectorArgMetadata("gh_real", "gh_read", "w0", "2")])
-    with pytest.raises(ParseError, match="default NDATA and NLAYERS"):
+    with pytest.raises(ParseError, match=(
+        r"CMA kernels require default NDATA and NLAYERS\."
+    )):
         _kernel_metadata([
             cma_read,
             FieldArgMetadata("gh_real", "gh_read", "w0", ndata="2")])
-    with pytest.raises(ParseError, match="real-valued fields"):
+    with pytest.raises(ParseError, match=(
+        r"CMA kernels may only contain real-valued fields\."
+    )):
         _kernel_metadata([
             cma_read, FieldArgMetadata("gh_integer", "gh_read", "w0")])
-    with pytest.raises(ParseError, match="only read LMA operators"):
+    with pytest.raises(ParseError, match=(
+        r"A CMA assembly kernel may only read LMA operators\."
+    )):
         _kernel_metadata([
             cma_write,
             OperatorArgMetadata("gh_real", "gh_write", "w0", "w1")])
@@ -345,28 +430,55 @@ def test_language_metadata_cma_categories():
 
 def test_language_metadata_access_constraints():
     """Test invalid field, scalar and whole-kernel access combinations."""
-    with pytest.raises(ParseError, match="must have one of.*accesses"):
+    with pytest.raises(ParseError, match=(
+        r"Field '.*' in a kernel operating on '.*' must have one of \[.*\] "
+        r"accesses but found '.*' in '"
+    )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_readwrite", "w0")])
-    with pytest.raises(ParseError, match="read-only function space 'wchi'"):
+    with pytest.raises(ParseError, match=(
+        r"Field metadata specifies writing to the read-only function space "
+        r"'wchi'\."
+    )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_write", "wchi")])
-    with pytest.raises(ParseError, match="must not write/update a scalar"):
+    with pytest.raises(ParseError, match=(
+        r"A user-supplied LFRic kernel must not write/update a scalar "
+        r"argument but kernel 'test_type' does\."
+    )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_read", "w0"),
             ScalarArgMetadata("gh_real", "gh_reduction")])
-    with pytest.raises(ParseError, match="at least one argument.*updated"):
+    with pytest.raises(ParseError, match=(
+        r"An LFRic kernel must have at least one argument that is updated "
+        r"\(written to\) but found none for kernel 'test_type' in '"
+    )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_read", "w0")])
 
 
 @pytest.mark.parametrize("case, message", [
-    ("missing-space", "Function space 'w1'.*does not exist"),
-    ("repeated-space", "Function space 'w0'.*repeated"),
-    ("missing-shape", "must also supply gh_shape"),
-    ("unneeded-shape", "specifies gh_shape but does not need"),
-    ("wrong-target-shape", "requires gh_shape=gh_evaluator"),
-    ("missing-target", "targets are not present"),
+    ("missing-space", (
+        r"Function space 'w1' in meta_funcs does not exist in "
+        r"meta_args\."
+    )),
+    ("repeated-space", (
+        r"Function space 'w0' is repeated in meta_funcs\."
+    )),
+    ("missing-shape", (
+        r"A kernel requiring quadrature or an evaluator must also supply "
+        r"gh_shape, but this is missing for kernel 'test_type'\."
+    )),
+    ("unneeded-shape", (
+        r"Kernel 'test_type' specifies gh_shape but does not need an "
+        r"evaluator\."
+    )),
+    ("wrong-target-shape", (
+        r"gh_evaluator_targets requires gh_shape=gh_evaluator\."
+    )),
+    ("missing-target", (
+        r"Evaluator targets are not present in meta_args: \[.*\]\."
+    )),
 ])
 def test_language_metadata_evaluator_errors(case, message):
     """Test inconsistent evaluator metadata combinations."""
@@ -395,17 +507,25 @@ def test_language_metadata_evaluator_errors(case, message):
 
 def test_language_metadata_domain_dof_constraints(monkeypatch):
     """Test restrictions specific to domain and dof kernels."""
-    with pytest.raises(ParseError, match="only contain scalar and field"):
+    with pytest.raises(ParseError, match=(
+        r"Kernels operating on 'dof' may only contain scalar and field "
+        r"arguments\."
+    )):
         _kernel_metadata([
             OperatorArgMetadata("gh_real", "gh_write", "w0", "w1")],
             operates_on="dof")
-    with pytest.raises(ParseError, match="may not request evaluator"):
+    with pytest.raises(ParseError, match=(
+        r"Kernels operating on 'dof' may not request evaluator, "
+        r"reference-element or mesh data\."
+    )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_write", "w0")],
             operates_on="dof",
             meta_ref_element=[MetaRefElementArgMetadata(
                 "normals_to_horizontal_faces")])
-    with pytest.raises(ParseError, match="must use one function space"):
+    with pytest.raises(ParseError, match=(
+        r"A dof kernel must use one function space\."
+    )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_write", "w0"),
             FieldArgMetadata("gh_real", "gh_read", "w1")],
@@ -428,7 +548,10 @@ def test_language_metadata_intergrid_constant_error(monkeypatch):
             "gh_real", "gh_write", "w1", "gh_fine"),
     ]
     monkeypatch.setattr(LFRicConstants, "VALID_MESH_TYPES", ["gh_coarse"])
-    with pytest.raises(InternalError, match="exactly two mesh types"):
+    with pytest.raises(InternalError, match=(
+        r"Inter-grid support requires exactly two mesh types but found 1: "
+        r"\[.*\]\."
+    )):
         _kernel_metadata(arguments)
 
 
@@ -458,7 +581,9 @@ def test_language_metadata_fortran_output():
         procedure_name=None)
     assert "INTEGER :: gh_shape = gh_evaluator" in (
         single_shape.fortran_string())
-    with pytest.raises(ValueError, match="are required"):
+    with pytest.raises(ValueError, match=(
+        r"operates_on, meta_args and name are required\."
+    )):
         LFRicKernelMetadata(
             operates_on="cell_column",
             meta_args=[FieldArgMetadata("gh_real", "gh_write", "w0")],
@@ -466,36 +591,77 @@ def test_language_metadata_fortran_output():
 
 
 @pytest.mark.parametrize("expression, message", [
-    ("1", "Expected a metadata constructor.*Literal"),
-    ("func_type(w0, gh_basis)", "arg_type constructor"),
-    ("arg_type(gh_scalar, gh_real)", "at least three"),
+    ("1", (
+        r"Expected a metadata constructor but found 'Literal' in '1'\."
+    )),
+    ("func_type(w0, gh_basis)", (
+        r"Each meta_args entry must use the arg_type constructor\."
+    )),
+    ("arg_type(gh_scalar, gh_real)", (
+        r"Each arg_type constructor must have at least three "
+        r"arguments\."
+    )),
     ("arg_type(gh_field, gh_real, gh_read, w0, w1, w2, w3, w4)",
-     "at most 7"),
-    ("arg_type(gh_field+2, gh_real, gh_read, w0)", "multiplication"),
+     (
+         r"each 'meta_arg' entry must have at most 7 arguments\."
+     )),
+    ("arg_type(gh_field+2, gh_real, gh_read, w0)", (
+        r"Field vectors must use multiplication syntax\."
+    )),
     ("arg_type(gh_scalar*2, gh_real, gh_read)",
-     "Vector notation is only supported for gh_field"),
+     (
+         r"Vector notation is only supported for gh_field metadata but "
+         r"found 'gh_scalar' in '"
+     )),
     ("arg_type(gh_scalar, gh_real, gh_read, w0)",
-     "Scalar metadata must have three"),
+     (
+         r"Scalar metadata must have three arguments\."
+     )),
     ("arg_type(gh_scalar_array, gh_real, gh_read)",
-     "Scalar-array metadata must have four"),
+     (
+         r"Scalar-array metadata must have four arguments\."
+     )),
     ("arg_type(gh_operator, gh_real, gh_read, w0)",
-     "Operator metadata must have five"),
-    ("arg_type(invalid, gh_real, gh_read)", "first argument"),
-    ("arg_type(gh_field, gh_real, gh_read)", "function space"),
+     (
+         r"Operator metadata must have five arguments\."
+     )),
+    ("arg_type(invalid, gh_real, gh_read)", (
+        r"The first argument of arg_type must be one of \[.*\], but found "
+        r"'invalid' in '"
+    )),
+    ("arg_type(gh_field, gh_real, gh_read)", (
+        r"Field metadata must have a function space\."
+    )),
     ("arg_type(gh_field, gh_real, gh_read, w0, other(x1d))",
-     "Expected stencil"),
+     (
+         r"Expected stencil\(type\) metadata\."
+     )),
     ("arg_type(gh_field, gh_real, gh_read, w0, bad=gh_coarse)",
-     "Unexpected named"),
+     (
+         r"Unexpected named arg_type metadata argument\(s\): "
+         r"\[.*\]\."
+     )),
     ("arg_type(gh_field, gh_real, gh_read, w0, stencil(x1d), w1)",
-     "Unexpected positional"),
+     (
+         r"Unexpected positional field metadata argument\."
+     )),
     ("arg_type(gh_field, gh_real, gh_read, w0, stencil(x1d, 1, 2))",
-     "Expected stencil.*extent"),
+     (
+         r"Expected stencil\(type\[, extent\]\) metadata\."
+     )),
     ("arg_type(gh_field, gh_real, gh_read, w0, stencil(x1d, 0))",
-     "Stencil extent must be a positive"),
+     (
+         r"Stencil extent must be a positive integer literal\."
+     )),
     ("arg_type(gh_field, gh_real, gh_read, w0, stencil(x1d, 1))",
-     "fixed stencil extents"),
+     (
+         r"Kernels with fixed stencil extents are not currently supported\."
+     )),
     ("arg_type(gh_field, gh_real, gh_write, w0, stencil(x1d))",
-     "must be read-only"),
+     (
+         r"In the LFRic API a field with a stencil access must be read-only "
+         r"\('gh_read'\), but found '.*' in '"
+     )),
 ])
 def test_argument_create_from_psyir_errors(expression, message):
     """Test invalid forms of the arg_type constructor."""
@@ -545,16 +711,37 @@ def test_argument_create_from_psyir_variants():
 
 
 @pytest.mark.parametrize("expression, message", [
-    ("1", "Expected a metadata constructor.*Literal"),
-    ("func_type(w0, 1)", "Invalid meta_funcs"),
+    ("1", (
+        r"Expected a metadata constructor but found 'Literal' in '1'\."
+    )),
+    ("func_type(w0, 1)", (
+        r"Invalid meta_funcs operator\(s\): \[.*\]\."
+    )),
     ("func_type(w0, gh_basis + gh_diff_basis)",
-     "Expected a metadata name or literal.*BinaryOperation"),
-    ("arg_type(w0, gh_basis)", "func_type constructor"),
-    ("func_type(w0)", "requires a function space"),
+     (
+         r"Expected a metadata name or literal but found "
+         r"'BinaryOperation' in '"
+     )),
+    ("arg_type(w0, gh_basis)", (
+        r"Each meta_funcs entry must use the func_type "
+        r"constructor\."
+    )),
+    ("func_type(w0)", (
+        r"func_type requires a function space and one or two "
+        r"operators\."
+    )),
     ("func_type(w0, gh_basis, gh_diff_basis, gh_basis)",
-     "requires a function space"),
-    ("func_type(w0, gh_basis, gh_basis)", "must not be repeated"),
-    ("func_type(w0, invalid)", "Invalid meta_funcs"),
+     (
+         r"func_type requires a function space and one or two "
+         r"operators\."
+     )),
+    ("func_type(w0, gh_basis, gh_basis)", (
+        r"A basis-function name must not be repeated in "
+        r"func_type\."
+    )),
+    ("func_type(w0, invalid)", (
+        r"Invalid meta_funcs operator\(s\): \[.*\]\."
+    )),
 ])
 def test_meta_funcs_create_from_psyir_errors(expression, message):
     """Test invalid func_type constructor forms."""
@@ -565,10 +752,15 @@ def test_meta_funcs_create_from_psyir_errors(expression, message):
 def test_create_language_metadata_from_psyir_errors():
     """Test type checking when creating language metadata from a symbol."""
     for invalid in ("not a symbol", Container("node")):
-        with pytest.raises(TypeError, match="Expected a DataTypeSymbol"):
+        with pytest.raises(TypeError, match=(
+            r"Expected a DataTypeSymbol but found '.*'\."
+        )):
             LFRicKernelMetadata.create_from_psyir(invalid)
     symbol = DataTypeSymbol("bad_type", ScalarType.real_type())
-    with pytest.raises(TypeError, match="StructureType"):
+    with pytest.raises(TypeError, match=(
+        r"Expected kernel metadata to use StructureType but found "
+        r"'ScalarType'\."
+    )):
         LFRicKernelMetadata.create_from_psyir(symbol)
 
 
@@ -584,8 +776,10 @@ def test_optional_metadata_requires_constructor(
     source = metadata.fortran_string().replace(
         "  CONTAINS", f"  type({constructor}) :: {component}(1) = (/1/)\n"
         "  CONTAINS")
-    with pytest.raises(ParseError,
-                       match="Expected a metadata constructor.*Literal"):
+    with pytest.raises(ParseError, match=(
+        r"Expected a metadata constructor but found "
+        r"'Literal'\."
+    )):
         Kernel.create_from_psyir(
             LFRicKernelMetadata, fortran_reader.psyir_from_source(
                 f"module test_mod\n{source}\ncontains\n"
@@ -594,21 +788,33 @@ def test_optional_metadata_requires_constructor(
 
 @pytest.mark.parametrize("component, message", [
     ("integer :: unexpected = 1",
-     "Unexpected LFRic metadata component"),
+     (
+         r"Unexpected LFRic metadata component\(s\): \[.*\]\."
+     )),
     ("type(reference_element_data_type), dimension(1) :: &\n"
      "meta_reference_element = (/ mesh_data_type(adjacent_face) /)",
-     "meta_reference_element entries must use"),
+     (
+         r"meta_reference_element entries must use the "
+         r"reference_element_data_type constructor\."
+     )),
     ("type(reference_element_data_type), dimension(2) :: &\n"
      "meta_reference_element = (/ &\n"
      "reference_element_data_type(normals_to_horizontal_faces), &\n"
      "reference_element_data_type(normals_to_horizontal_faces) /)",
-     "meta_reference_element must not contain duplicates"),
+     (
+         r"meta_reference_element must not contain duplicates\."
+     )),
     ("type(mesh_data_type), dimension(1) :: meta_mesh = (/ &\n"
      "reference_element_data_type(normals_to_horizontal_faces) /)",
-     "meta_mesh entries must use"),
+     (
+         r"meta_mesh entries must use the mesh_data_type "
+         r"constructor\."
+     )),
     ("type(mesh_data_type), dimension(2) :: meta_mesh = (/ &\n"
      "mesh_data_type(adjacent_face), mesh_data_type(adjacent_face) /)",
-     "meta_mesh must not contain duplicates"),
+     (
+         r"meta_mesh must not contain duplicates\."
+     )),
 ])
 def test_declaration_component_errors(component, message):
     """Test invalid optional components in language-level metadata."""
@@ -635,7 +841,9 @@ def test_declaration_errors():
         "module bad_mod\ntype :: bad_type\nend type bad_type\n"
         "end module bad_mod")
     symbol = root.walk(Container)[1].symbol_table.lookup("bad_type")
-    with pytest.raises(ParseError, match="must extend kernel_type"):
+    with pytest.raises(ParseError, match=(
+        r"LFRic kernel metadata must extend kernel_type\."
+    )):
         LFRicKernelMetadata.create_from_psyir(symbol)
 
     root = reader.psyir_from_source(
@@ -643,7 +851,9 @@ def test_declaration_errors():
         "integer :: operates_on = cell_column\nend type bad_type\n"
         "end module bad_mod")
     symbol = root.walk(Container)[1].symbol_table.lookup("bad_type")
-    with pytest.raises(ParseError, match="No meta_args"):
+    with pytest.raises(ParseError, match=(
+        r"No meta_args found in kernel metadata 'bad_type'\."
+    )):
         LFRicKernelMetadata.create_from_psyir(symbol)
 
 
@@ -685,20 +895,33 @@ end module rich_mod
 def test_create_from_psyir_discovery_errors():
     """Test metadata discovery errors and module-name inference."""
     reader = FortranReader()
-    with pytest.raises(TypeError, match="Expected PSyIR"):
+    with pytest.raises(TypeError, match=(
+        r"Expected PSyIR Node but found 'str'\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, "not psyir")
     root = reader.psyir_from_source("subroutine code()\nend subroutine code")
-    with pytest.raises(ParseError, match="does not contain a module"):
+    with pytest.raises(ParseError, match=(
+        r"The file does not contain a module\. Is it a Kernel "
+        r"file\?"
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
 
     root = reader.psyir_from_source("module abc\nend module abc")
-    with pytest.raises(ParseError, match="too short"):
+    with pytest.raises(ParseError, match=(
+        r"Module name 'abc' is too short to have '_mod' as an "
+        r"extension\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
     root = reader.psyir_from_source("module kernel\nend module kernel")
-    with pytest.raises(ParseError, match="does not have '_mod'"):
+    with pytest.raises(ParseError, match=(
+        r"Module name 'kernel' does not have '_mod' as an "
+        r"extension\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
     root = reader.psyir_from_source("module kernel_mod\nend module kernel_mod")
-    with pytest.raises(ParseError, match="kernel_type does not exist"):
+    with pytest.raises(ParseError, match=(
+        r"Kernel type kernel_type does not exist\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
 
     two_modules = '''
@@ -712,9 +935,13 @@ module two_mod
 end module two_mod
 '''
     root = reader.psyir_from_source(two_modules)
-    with pytest.raises(ParseError, match="required for multiple modules"):
+    with pytest.raises(ParseError, match=(
+        r"A metadata name is required for multiple modules\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
-    with pytest.raises(ParseError, match="not unique"):
+    with pytest.raises(ParseError, match=(
+        r"Kernel type common_type is not unique\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root, "common_type")
 
 
@@ -732,7 +959,9 @@ module missing_mod
     end module missing_mod
 '''
     psyir = fortran_reader.psyir_from_source(code)
-    with pytest.raises(ParseError, match="absent_code.*not found"):
+    with pytest.raises(ParseError, match=(
+        r"Kernel subroutine 'absent_code' not found\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
 
     invalid = code.replace("gh_real", "invalid_datatype").replace(
@@ -740,7 +969,11 @@ module missing_mod
             "end type missing_type", "end type missing_type\ncontains\n"
             "  subroutine present_code()\n  end subroutine present_code")
     invalid_psyir = fortran_reader.psyir_from_source(invalid)
-    with pytest.raises(ParseError, match="Invalid kernel metadata"):
+    with pytest.raises(ParseError, match=(
+        r"Invalid kernel metadata in 'missing_type': Expected field "
+        r"datatype descriptor to be one of \[.*\] but found "
+        r"'invalid_datatype'\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, invalid_psyir)
 
 
@@ -773,7 +1006,10 @@ end module generic_mod
         "    module procedure code_one, code_two\n"
         "  end interface generic_code\n", "")
     no_interface_psyir = fortran_reader.psyir_from_source(no_interface)
-    with pytest.raises(ParseError, match="exactly one generic interface"):
+    with pytest.raises(ParseError, match=(
+        r"Kernel 'generic_type' requires exactly one generic interface when "
+        r"it has no type-bound procedure\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, no_interface_psyir)
 
     missing_implementation = code.replace(
@@ -781,7 +1017,9 @@ end module generic_mod
         "module procedure code_one, absent_code").replace(
             "  subroutine code_two()\n  end subroutine code_two\n", "")
     missing_psyir = fortran_reader.psyir_from_source(missing_implementation)
-    with pytest.raises(ParseError, match="Not all procedures"):
+    with pytest.raises(ParseError, match=(
+        r"Not all procedures for interface 'generic_code' exist\."
+    )):
         Kernel.create_from_psyir(LFRicKernelMetadata, missing_psyir)
 
 
@@ -795,7 +1033,10 @@ end module generic_mod
 @pytest.mark.parametrize("access", ["gh_write", "gh_inc"])
 def test_stencil_access_direct_construction(metadata_type, options, access):
     """All field variants enforce read-only stencils outside the parser too."""
-    with pytest.raises(ParseError, match="must be read-only"):
+    with pytest.raises(ParseError, match=(
+        r"In the LFRic API a field with a stencil access must be read-only "
+        r"\('gh_read'\), but found '.*' in '"
+    )):
         metadata_type("gh_real", access, "w0", stencil="x1d", **options)
     argument = metadata_type(
         "GH_REAL", "GH_READ", "W0", stencil="X1D", **options)
@@ -813,7 +1054,9 @@ def test_stencil_access_direct_construction(metadata_type, options, access):
 def test_concrete_argument_parser_rejects_wrong_kind(
         metadata_type, expression):
     """A concrete parser must reject an unrelated argument kind."""
-    with pytest.raises(ParseError, match=f"Expected {metadata_type.__name__}"):
+    with pytest.raises(ParseError, match=(
+        rf"Expected {metadata_type.__name__} but found .* in '"
+    )):
         metadata_type.create_from_psyir(_expression(expression))
 
 
@@ -841,7 +1084,10 @@ def test_meta_funcs_create_from_psyir(operators, basis, diff_basis):
 ])
 def test_read_only_space_direct_construction(metadata_type, options, access):
     """Ordinary fields reject writes to read-only spaces at construction."""
-    with pytest.raises(ParseError, match="read-only function space 'wchi'"):
+    with pytest.raises(ParseError, match=(
+        r"Field metadata specifies writing to the read-only function space "
+        r"'wchi'\."
+    )):
         metadata_type("GH_REAL", access.upper(), "WCHI", **options)
     argument = metadata_type("GH_REAL", "GH_READ", "WCHI", **options)
     assert argument.function_space == "wchi"
@@ -868,7 +1114,10 @@ def test_field_validate_access(metadata_type, options, space, access,
     if valid:
         argument.validate_access(operates_on)
     else:
-        with pytest.raises(ParseError, match="must have one of.*accesses"):
+        with pytest.raises(ParseError, match=(
+            r"Field '.*' in a kernel operating on '.*' must have one of "
+            r"\[.*\] accesses but found '.*' in '"
+        )):
             argument.validate_access(operates_on)
 
 
@@ -883,3 +1132,28 @@ def test_intergrid_access_validation_scope(metadata_type, options):
         metadata_type("gh_real", "gh_readwrite", "w0", "gh_fine", **options),
     ]
     assert _kernel_metadata(arguments).is_intergrid
+
+
+@pytest.mark.parametrize("name", [None, "bad_type"])
+def test_domain_error_contains_argument(name):
+    """Domain validation identifies the invalid argument in Fortran syntax."""
+    with pytest.raises(ParseError, match=(
+        r"Domain kernels may only contain scalar or field arguments, but "
+        r"found: 'arg_type\(gh_operator, gh_real, gh_read, w0, w1\)'\."
+    )):
+        LFRicKernelMetadata(
+            operates_on="domain", name=name,
+            meta_args=[OperatorArgMetadata("gh_real", "gh_read", "w0", "w1")])
+
+
+def test_constructor_error_contains_fortran():
+    """Constructor diagnostics include source syntax without changing PSyIR."""
+    node = _expression("arg_type(gh_field+2, gh_real, gh_read, w0)")
+    original = node.copy()
+    with pytest.raises(ParseError, match=(
+        r"Field vectors must use multiplication syntax\. Found: '"
+    )) as err:
+        LFRicArgumentMetadata.create_from_psyir(node)
+    assert f"'{node.debug_string()}'" in str(err.value)
+    assert node == original
+    assert node.parent is None

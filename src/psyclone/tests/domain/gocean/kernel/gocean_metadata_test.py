@@ -149,11 +149,22 @@ def test_stencil_metadata():
     assert stencil.form == "go_stencil"
     assert stencil.fortran_string() == "go_stencil(012, 345, 678)"
     for rows, error, message in (
-            (("000",), ValueError, "exactly three"),
-            (("000", 10, "001"), TypeError, "must be strings"),
-            (("000", "01x", "001"), ValueError, "integer depths"),
-            (("000", "000", "000"), ValueError, "go_pointwise"),
-            (("000", "010", "000"), ValueError, "go_pointwise")):
+            (("000",), ValueError, (
+                r"A GOcean stencil must contain exactly three rows\."
+            )),
+            (("000", 10, "001"), TypeError, (
+                r"GOcean stencil rows must be strings\."
+            )),
+            (("000", "01x", "001"), ValueError, (
+                r"GOcean stencil rows must each contain three integer "
+                r"depths but found '01x'\."
+            )),
+            (("000", "000", "000"), ValueError, (
+                r"A zero-sized stencil must use go_pointwise\."
+            )),
+            (("000", "010", "000"), ValueError, (
+                r"A zero-sized stencil must use go_pointwise\."
+            ))):
         with pytest.raises(error, match=message):
             GOceanStencilMetadata(rows)
 
@@ -170,11 +181,19 @@ def test_argument_metadata_validation():
     assert field.form == "go_stencil"
     assert field.fortran_string() == (
         "go_arg(go_write, go_ct, go_stencil(000, 011, 000))")
-    with pytest.raises(TypeError, match="Field stencil"):
+    with pytest.raises(TypeError, match=(
+        r"Field stencil must be a GOceanPointwiseMetadata or "
+        r"GOceanStencilMetadata object\."
+    )):
         GOceanFieldArgMetadata("go_read", "go_cu", "go_pointwise")
-    with pytest.raises(TypeError, match="field access.*'int'"):
+    with pytest.raises(TypeError, match=(
+        r"Expected field access to be a string but found 'int'\."
+    )):
         GOceanFieldArgMetadata(1, "go_cu")
-    with pytest.raises(ValueError, match="field grid-point type"):
+    with pytest.raises(ValueError, match=(
+        r"Expected field grid-point type to be one of \[.*\] but found "
+        r"'invalid'\."
+    )):
         GOceanFieldArgMetadata("go_read", "invalid")
 
     scalar = GOceanScalarArgMetadata("GO_READ", "GO_R_SCALAR")
@@ -183,14 +202,20 @@ def test_argument_metadata_validation():
         "go_arg(go_read, go_r_scalar, go_pointwise)")
     grid = GOceanGridPropertyArgMetadata("GO_READ", "GO_GRID_AREA_T")
     assert grid.fortran_string() == "go_arg(go_read, go_grid_area_t)"
-    with pytest.raises(ValueError, match="grid-property name"):
+    with pytest.raises(ValueError, match=(
+        r"Expected grid-property name to be one of \[.*\] but found "
+        r"'invalid'\."
+    )):
         GOceanGridPropertyArgMetadata("go_read", "invalid")
 
 
 @pytest.mark.parametrize("access", ["go_write", "go_readwrite"])
 def test_grid_property_access_read_only(access):
     """Grid properties reject access modes that would modify them."""
-    with pytest.raises(ValueError, match="grid-property access.*go_read"):
+    with pytest.raises(ValueError, match=(
+        r"Expected grid-property access to be one of \('go_read',\) but "
+        r"found '.*'\."
+    )):
         GOceanGridPropertyArgMetadata(access, "go_grid_area_t")
 
 
@@ -220,10 +245,16 @@ def test_kernel_metadata_validation():
     assert metadata.iterates_over == "go_all_pts"
     assert metadata.meta_args == (field,)
     assert metadata.procedure_name == "code"
-    with pytest.raises(TypeError, match="meta_args entries"):
+    with pytest.raises(TypeError, match=(
+        r"All meta_args entries must be GOcean argument metadata\."
+    )):
         GOceanKernelMetadata(
             "go_all_pts", "go_offset_sw", [object()], "code", "kernel")
-    with pytest.raises(ParseError, match="does not have any field"):
+    with pytest.raises(ParseError, match=(
+        r"Kernel kernel does not have any field objects as arguments\. A "
+        r"GOcean kernel requires at least one field argument to define its "
+        r"iteration space\."
+    )):
         GOceanKernelMetadata(
             "go_all_pts", "go_offset_sw",
             [GOceanGridPropertyArgMetadata("go_read", "go_grid_area_t")],
@@ -232,8 +263,11 @@ def test_kernel_metadata_validation():
 
 def test_kernel_metadata_requires_field():
     """At least one field is requiered in each kernel metadata."""
-    with pytest.raises(ParseError, match="field argument to define its "
-                       "iteration space"):
+    with pytest.raises(ParseError, match=(
+        r"Kernel kernel does not have any field objects as arguments\. A "
+        r"GOcean kernel requires at least one field argument to define its "
+        r"iteration space\."
+    )):
         gp = GOceanGridPropertyArgMetadata("go_read", "go_grid_area_t")
         GOceanKernelMetadata(
             "go_all_pts", "go_offset_sw", [gp], "code", "kernel")
@@ -261,10 +295,15 @@ def test_kernel_metadata_common_properties():
 def test_create_from_psyir_errors():
     """Test error handling when constructing metadata from a PSyIR symbol."""
     for invalid in ("not a symbol", Container("node")):
-        with pytest.raises(TypeError, match="Expected a DataTypeSymbol"):
+        with pytest.raises(TypeError, match=(
+            r"Expected a DataTypeSymbol but found '.*'\."
+        )):
             GOceanKernelMetadata.create_from_psyir(invalid)
     symbol = DataTypeSymbol("bad", ScalarType.real_type())
-    with pytest.raises(TypeError, match="StructureType"):
+    with pytest.raises(TypeError, match=(
+        r"Expected kernel metadata to use StructureType but found "
+        r"'ScalarType'\."
+    )):
         GOceanKernelMetadata.create_from_psyir(symbol)
 
     declaration = (
@@ -278,7 +317,10 @@ def test_create_from_psyir_errors():
         f"module bad_mod\n{declaration}\nend module bad_mod\n")
     bad_symbol = root.walk(Container)[1].symbol_table.lookup("bad")
     assert isinstance(bad_symbol.datatype, StructureType)
-    with pytest.raises(ParseError, match="Invalid GOcean metadata"):
+    with pytest.raises(ParseError, match=(
+        r"Invalid GOcean metadata 'bad': Expected field access to be one of "
+        r"\[.*\] but found 'invalid'\."
+    )):
         GOceanKernelMetadata.create_from_psyir(bad_symbol)
 
 
@@ -289,7 +331,9 @@ def test_kernel_missing_routine():
             "end subroutine compute_cu_code",
             "end subroutine different_code")
     root = FortranReader().psyir_from_source(source)
-    with pytest.raises(ParseError, match="compute_cu_code.*not found"):
+    with pytest.raises(ParseError, match=(
+        r"Kernel subroutine 'compute_cu_code' not found\."
+    )):
         Kernel.create_from_psyir(GOceanKernelMetadata, root, "compute_cu")
 
 
@@ -297,31 +341,57 @@ def test_find_symbol_discovery_errors(fortran_reader):
     """Test invalid metadata discovery from complete PSyIR."""
     no_metadata = fortran_reader.psyir_from_source(
         "module metadata_mod\ninteger :: value\nend module metadata_mod")
-    with pytest.raises(ParseError, match="does not exist"):
+    with pytest.raises(ParseError, match=(
+        r"GOcean kernel metadata does not exist in PSyIR\."
+    )):
         GOceanKernelMetadata.find_symbol(no_metadata)
 
     two_metadata = fortran_reader.psyir_from_source(
         "module metadata_mod\n" + METADATA + METADATA.replace(
             "compute_cu", "compute_cv") + "\nend module metadata_mod")
-    with pytest.raises(ParseError, match="not unique"):
+    with pytest.raises(ParseError, match=(
+        r"GOcean kernel metadata is not unique in PSyIR\."
+    )):
         GOceanKernelMetadata.find_symbol(two_metadata)
 
 
 @pytest.mark.parametrize("expression, error, message", [
-    ("1", ParseError, "Expected a metadata constructor.*Literal"),
+    ("1", ParseError, (
+        r"Expected a metadata constructor but found 'Literal' in '1'\."
+    )),
     ("other(go_read, go_cu, go_pointwise)", ParseError,
-     "go_arg constructor"),
-    ("go_arg(go_read)", ParseError, "two or three arguments"),
+     (
+         r"Each meta_args entry must use the go_arg constructor\."
+     )),
+    ("go_arg(go_read)", ParseError, (
+        r"Each go_arg constructor must contain two or three arguments but "
+        r"found .* in '"
+    )),
     ("go_arg(go_read, go_cu, go_pointwise, extra)", ParseError,
-     "two or three arguments"),
+     (
+         r"Each go_arg constructor must contain two or three arguments but "
+         r"found .* in '"
+     )),
     ("go_arg(go_read, go_cu, other(000, 011, 000))", ParseError,
-     "must be go_pointwise or go_stencil but found 'other"),
+     (
+         r"A field metadata constructor third argument must be go_pointwise "
+         r"or go_stencil but found 'other\(000, 011, 000\)'\."
+     )),
     ("go_arg(go_read, go_cu, invalid)", ValueError,
-     "field access form"),
+     (
+         r"Expected field access form to be one of go_pointwise or "
+         r"go_stencil but found 'invalid'\."
+     )),
     ("go_arg(go_read, go_r_scalar, invalid)", ValueError,
-     "scalar access form"),
+     (
+         r"Expected scalar access form to be one of \[.*\] but found "
+         r"'invalid'\."
+     )),
     ("go_arg(go_read, invalid, go_pointwise)", ParseError,
-     "identify a field or scalar"),
+     (
+         r"Expected the second go_arg entry to identify a field or scalar, "
+         r"but found 'invalid' in '"
+     )),
 ])
 def test_argument_create_from_psyir_errors(expression, error, message):
     """Test invalid go_arg constructor forms."""
@@ -351,36 +421,51 @@ def test_argument_create_from_psyir_variants():
 
 
 @pytest.mark.parametrize("declaration, message", [
-    ("type :: bad\nend type bad", "must extend kernel_type"),
+    ("type :: bad\nend type bad", (
+        r"GOcean kernel metadata must extend kernel_type\."
+    )),
     ("type, extends(kernel_type) :: bad\nend type bad",
-     "Missing GOcean metadata"),
+     (
+         r"Missing GOcean metadata component\(s\): \[.*\]\."
+     )),
     ("""type, extends(kernel_type) :: bad
       type(go_arg) :: meta_args = go_arg(go_read, go_cu, go_pointwise)
       integer :: iterates_over = go_all_pts
       integer :: index_offset = go_offset_sw
       contains
       procedure, nopass :: code => bad_code
-      end type bad""", "must be an array constructor"),
+      end type bad""", (
+          r"meta_args must be an array constructor\."
+      )),
     ("""type, extends(kernel_type) :: bad
       type(go_arg) :: meta_args = (/go_arg(go_read, go_cu, go_pointwise)/)
       integer :: iterates_over = go_all_pts
       integer :: index_offset = go_offset_sw
       contains
       procedure, nopass :: code => bad_code
-      end type bad""", "must be a rank-one array with known bounds."),
+      end type bad""", (
+          r"Metadata component 'meta_args' must be a rank-one array with "
+          r"known bounds\."
+      )),
     ("type, extends(kernel_type) :: bad\n"
      "type(go_arg), dimension(2) :: meta_args = "
      "(/go_arg(go_read, go_cu, go_pointwise)/)\n"
      "integer :: iterates_over = go_all_pts\n"
      "integer :: index_offset = go_offset_sw\n"
      "contains\n"
-     "procedure, nopass :: code => bad_code\nend type bad", "extent 2"),
+     "procedure, nopass :: code => bad_code\nend type bad", (
+         r"Metadata component 'meta_args' has extent 2 but its constructor "
+         r"contains 1 values\."
+     )),
     ("type, extends(kernel_type) :: bad\n"
      "type(go_arg), dimension(1) :: meta_args = "
      "(/go_arg(go_read, go_cu, go_pointwise)/)\n"
      "integer :: iterates_over = go_all_pts\n"
      "integer :: index_offset = go_offset_sw\nend type bad",
-     "must bind a kernel procedure"),
+     (
+         r"GOcean metadata must bind a kernel procedure but bad does not "
+         r"have any procedure declarations\."
+     )),
 ])
 def test_declaration_errors(declaration, message):
     """Test structural validation of GOcean metadata StructureTypes."""
@@ -393,18 +478,27 @@ def test_declaration_errors(declaration, message):
 
 def test_kernel_discovery_errors():
     """Test type, absence and ambiguity errors in metadata discovery."""
-    with pytest.raises(TypeError, match="Expected PSyIR"):
+    with pytest.raises(TypeError, match=(
+        r"Expected PSyIR Node but found 'str'\."
+    )):
         Kernel.create_from_psyir(GOceanKernelMetadata, "not psyir")
     reader = FortranReader()
     root = reader.psyir_from_source("module empty\nend module empty")
-    with pytest.raises(ParseError, match="does not exist"):
+    with pytest.raises(ParseError, match=(
+        r"GOcean kernel metadata does not exist in PSyIR\."
+    )):
         Kernel.create_from_psyir(GOceanKernelMetadata, root)
     root = reader.psyir_from_source(
         "module both\n" + METADATA + METADATA.replace(
             "compute_cu", "compute_cv") + "\nend module both")
-    with pytest.raises(ParseError, match="not unique"):
+    with pytest.raises(ParseError, match=(
+        r"GOcean kernel metadata is not unique in PSyIR\."
+    )):
         Kernel.create_from_psyir(GOceanKernelMetadata, root)
-    with pytest.raises(ParseError, match="'absent'.*does not exist"):
+    with pytest.raises(ParseError, match=(
+        r"GOcean kernel metadata 'absent' does not exist in "
+        r"PSyIR\."
+    )):
         Kernel.create_from_psyir(GOceanKernelMetadata, root, "absent")
 
 
@@ -416,5 +510,20 @@ def test_kernel_discovery_errors():
 def test_concrete_argument_parser_rejects_wrong_kind(
         metadata_type, expression):
     """A concrete parser must not silently return a different argument kind."""
-    with pytest.raises(ParseError, match=f"Expected {metadata_type.__name__}"):
+    with pytest.raises(ParseError, match=(
+        rf"Expected {metadata_type.__name__} but found .* in '"
+    )):
         metadata_type.create_from_psyir(_expression(expression))
+
+
+def test_constructor_error_contains_fortran():
+    """Constructor diagnostics identify the invalid Fortran expression."""
+    node = _expression("other(go_read, go_cu, go_pointwise)")
+    original = node.copy()
+    with pytest.raises(ParseError, match=(
+        r"Each meta_args entry must use the go_arg constructor\. Found: '"
+    )) as err:
+        GOceanArgumentMetadata.create_from_psyir(node)
+    assert f"'{node.debug_string()}'" in str(err.value)
+    assert node == original
+    assert node.parent is None

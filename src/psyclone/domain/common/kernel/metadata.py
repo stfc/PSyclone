@@ -132,7 +132,7 @@ class KernelMetadata(ABC):
     def lower_to_psyir(self) -> DataTypeSymbol:
         """:returns: a language-level PSyIR symbol for this metadata."""
         source = (f"module metadata_mod\n{self.fortran_string()}"
-                  "end module metadata_mod\n")
+                  f"end module metadata_mod\n")
         container = next(
             node for node in FortranReader().psyir_from_source(source).walk(
                 Container) if not isinstance(node, FileContainer))
@@ -154,8 +154,9 @@ class KernelMetadata(ABC):
         if isinstance(node, Literal):
             return node.value.lower()
         raise ParseError(
-            "Expected a metadata name or literal but found "
-            f"'{type(node).__name__}'."
+            f"Expected a metadata name or literal but found "
+            f"'{type(node).__name__}'"
+            f" in '{node.debug_string() if node else None}'."
         )
 
     @staticmethod
@@ -190,7 +191,7 @@ class KernelMetadata(ABC):
         except ValueError as err:
             raise ParseError(
                 f"Metadata component '{component_name}' must have a literal "
-                "extent."
+                f"extent."
             ) from err
         values = (
             tuple(component.initial_value.children)
@@ -227,7 +228,7 @@ class KernelMetadata(ABC):
             )
         if not isinstance(symbol.datatype, StructureType):
             raise TypeError(
-                "Expected kernel metadata to use StructureType but found "
+                f"Expected kernel metadata to use StructureType but found "
                 f"'{type(symbol.datatype).__name__}'."
             )
         datatype = symbol.datatype

@@ -117,7 +117,7 @@ class GOceanStencilMetadata:
                 raise TypeError("GOcean stencil rows must be strings.")
             if not re.fullmatch(r"[0-9]{3}", row):
                 raise ValueError(
-                    "GOcean stencil rows must each contain three integer "
+                    f"GOcean stencil rows must each contain three integer "
                     f"depths but found '{row}'."
                 )
         if (
@@ -179,20 +179,23 @@ class GOceanArgumentMetadata(ABC):
         # the 'go_arg' is an undefined symbol.
         if not isinstance(node, Call):
             raise ParseError(
-                "Expected a metadata constructor but found "
-                f"'{type(node).__name__}'."
+                f"Expected a metadata constructor but found "
+                f"'{type(node).__name__}'"
+                f" in '{node.debug_string()}'."
             )
         if node.routine.symbol.name.lower() != "go_arg":
             raise ParseError(
-                "Each meta_args entry must use the go_arg constructor."
+                f"Each meta_args entry must use the go_arg constructor."
+                f" Found: '{node.debug_string()}'."
             )
 
         # Validate its arguments
         arguments = tuple(node.arguments)
         if len(arguments) not in (2, 3):
             raise ParseError(
-                "Each go_arg constructor must contain two or three arguments "
-                f"but found {len(arguments)}."
+                f"Each go_arg constructor must contain two or three arguments "
+                f"but found {len(arguments)}"
+                f" in '{node.debug_string()}'."
             )
         second = cls._get_value(arguments[1])
         const = GOceanConstants()
@@ -204,13 +207,15 @@ class GOceanArgumentMetadata(ABC):
             metadata_type = GOceanScalarArgMetadata
         else:
             raise ParseError(
-                "Expected the second go_arg entry to identify a field or "
-                "scalar, "
-                f"but found '{second}'."
+                f"Expected the second go_arg entry to identify a field or "
+                f"scalar, "
+                f"but found '{second}'"
+                f" in '{node.debug_string()}'."
             )
         if not issubclass(metadata_type, cls):
             raise ParseError(
-                f"Expected {cls.__name__} but found {metadata_type.__name__}.")
+                f"Expected {cls.__name__} but found {metadata_type.__name__}"
+                f" in '{node.debug_string()}'.")
         # Dispatch to the implementation of this interface.
         # pylint: disable=protected-access
         return metadata_type._from_psyir(node)
@@ -461,8 +466,8 @@ class GOceanKernelMetadata(KernelMetadata):
         if not has_field:
             raise ParseError(
                 f"Kernel {self.name} does not have any field objects as "
-                "arguments. A GOcean kernel requires at least one field "
-                "argument to define its iteration space."
+                f"arguments. A GOcean kernel requires at least one field "
+                f"argument to define its iteration space."
             )
 
     @classmethod
@@ -564,7 +569,7 @@ class GOceanKernelMetadata(KernelMetadata):
             f"meta_args = (/ &\n{arguments}/)\n"
             f"  INTEGER :: ITERATES_OVER = {self.iterates_over}\n"
             f"  INTEGER :: INDEX_OFFSET = {self.index_offset}\n"
-            "  CONTAINS\n"
+            f"  CONTAINS\n"
             f"    PROCEDURE, NOPASS :: code => {self.procedure_name}\n"
             f"END TYPE {self.name}\n"
         )
@@ -598,7 +603,7 @@ class GOceanKernelMetadata(KernelMetadata):
             description = f" '{name}'" if name else ""
             raise ParseError(
                 f"GOcean kernel metadata{description} does not exist in "
-                "PSyIR."
+                f"PSyIR."
             )
         if len(candidates) != 1:
             raise ParseError("GOcean kernel metadata is not unique in PSyIR.")
