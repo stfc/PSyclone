@@ -1566,130 +1566,136 @@ class LFRicKernelMetadata(KernelMetadata):
         :raises ParseError: if the metadata declaration is invalid.
         """
         # pylint: disable=too-many-branches,too-many-locals
-        datatype = cls._validate_and_get_structure(psyir, "LFRic")
+        try:
+            datatype = cls._validate_and_get_structure(psyir, "LFRic")
 
-        components = datatype.components
-        valid_components = {
-            "meta_args",
-            "meta_funcs",
-            "meta_reference_element",
-            "meta_mesh",
-            "operates_on",
-            "gh_shape",
-            "gh_evaluator_targets",
-        }
-        unexpected = set(components) - valid_components
-        if unexpected:
-            raise ParseError(
-                f"Unexpected LFRic metadata component(s): "
-                f"{sorted(unexpected)}.")
-        if "meta_args" not in components:
-            raise ParseError(
-                f"No meta_args found in kernel metadata '{psyir.name}'."
-            )
-
-        def array_values(component_name: str) -> tuple[Node, ...]:
-            """Return and validate values of an array component.
-
-            :param component_name: the metadata array component to read.
-            :returns: the component's validated initial values.
-            :raises ParseError: if the array declaration or extent is invalid.
-            """
-            return cls._validate_and_get_array_values(
-                components[component_name], component_name)
-
-        meta_args = tuple(
-            LFRicArgumentMetadata.create_from_psyir(node)
-            for node in array_values("meta_args")
-        )
-
-        meta_funcs = ()
-        if "meta_funcs" in components:
-            meta_funcs = tuple(
-                MetaFuncsArgMetadata.create_from_psyir(node)
-                for node in array_values("meta_funcs")
-            )
-
-        def names(component_name: str) -> tuple[str, ...]:
-            """Return scalar names from an optional component.
-
-            :param component_name: the optional metadata component to read.
-            :returns: the component's lower-case values, or an empty tuple if
-                absent.
-            :raises ParseError: if the values or array declaration are invalid.
-            """
-            if component_name not in components:
-                return ()
-            initial_value = components[component_name].initial_value
-            values = (
-                array_values(component_name)
-                if isinstance(initial_value, ArrayConstructor)
-                else (initial_value,)
-            )
-            return tuple(cls._validate_and_get_value(value)
-                         for value in values)
-
-        ref_element = ()
-        if "meta_reference_element" in components:
-            ref_element_values = []
-            for node in array_values("meta_reference_element"):
-                if not isinstance(node, Call):
-                    raise ParseError(
-                        f"Expected a metadata constructor but found "
-                        f"'{type(node).__name__}'."
-                    )
-                if (node.routine.symbol.name.lower() !=
-                        "reference_element_data_type"):
-                    raise ParseError(
-                        "meta_reference_element entries must use the "
-                        "reference_element_data_type constructor.")
-                ref_element_values.append(MetaRefElementArgMetadata(
-                    cls._validate_and_get_value(node.arguments[0])))
-            ref_element = tuple(ref_element_values)
-            if len({item.reference_element for item in ref_element}) != len(
-                    ref_element):
+            components = datatype.components
+            valid_components = {
+                "meta_args",
+                "meta_funcs",
+                "meta_reference_element",
+                "meta_mesh",
+                "operates_on",
+                "gh_shape",
+                "gh_evaluator_targets",
+            }
+            unexpected = set(components) - valid_components
+            if unexpected:
                 raise ParseError(
-                    "meta_reference_element must not contain duplicates.")
+                    f"Unexpected LFRic metadata component(s): "
+                    f"{sorted(unexpected)}.")
+            if "meta_args" not in components:
+                raise ParseError(
+                    f"No meta_args found in kernel metadata '{psyir.name}'."
+                )
 
-        mesh = ()
-        if "meta_mesh" in components:
-            mesh_values = []
-            for node in array_values("meta_mesh"):
-                if not isinstance(node, Call):
-                    raise ParseError(
-                        f"Expected a metadata constructor but found "
-                        f"'{type(node).__name__}'."
-                    )
-                if node.routine.symbol.name.lower() != "mesh_data_type":
-                    raise ParseError(
-                        "meta_mesh entries must use the mesh_data_type "
-                        "constructor.")
-                mesh_values.append(MetaMeshArgMetadata(
-                    cls._validate_and_get_value(node.arguments[0])))
-            mesh = tuple(mesh_values)
-            if len({item.mesh for item in mesh}) != len(mesh):
-                raise ParseError("meta_mesh must not contain duplicates.")
+            def array_values(component_name: str) -> tuple[Node, ...]:
+                """Return and validate values of an array component.
 
-        procedure_name = None
-        if datatype.procedure_components:
-            procedure = next(iter(datatype.procedure_components.values()))
-            procedure_name = (
-                cls._validate_and_get_value(procedure.initial_value)
-                if procedure.initial_value else procedure.name
+                :param component_name: the metadata array component to read.
+                :returns: the component's validated initial values.
+                :raises ParseError: if the array declaration or extent is
+                    invalid.
+                """
+                return cls._validate_and_get_array_values(
+                    components[component_name], component_name)
+
+            meta_args = tuple(
+                LFRicArgumentMetadata.create_from_psyir(node)
+                for node in array_values("meta_args")
             )
 
-        return cls(
-            operates_on=(names("operates_on")[0]
-                         if "operates_on" in components else None),
-            shapes=names("gh_shape"),
-            evaluator_targets=names("gh_evaluator_targets"),
-            meta_args=meta_args,
-            meta_funcs=meta_funcs,
-            meta_ref_element=ref_element,
-            meta_mesh=mesh,
-            procedure_name=procedure_name,
-            name=psyir.name,
-        )
+            meta_funcs = ()
+            if "meta_funcs" in components:
+                meta_funcs = tuple(
+                    MetaFuncsArgMetadata.create_from_psyir(node)
+                    for node in array_values("meta_funcs")
+                )
+
+            def names(component_name: str) -> tuple[str, ...]:
+                """Return scalar names from an optional component.
+
+                :param component_name: the optional metadata component to read.
+                :returns: the component's lower-case values, or an empty
+                    tuple if absent.
+                :raises ParseError: if the values or array declaration are
+                    invalid.
+                """
+                if component_name not in components:
+                    return ()
+                initial_value = components[component_name].initial_value
+                values = (
+                    array_values(component_name)
+                    if isinstance(initial_value, ArrayConstructor)
+                    else (initial_value,)
+                )
+                return tuple(cls._validate_and_get_value(value)
+                             for value in values)
+
+            ref_element = ()
+            if "meta_reference_element" in components:
+                ref_element_values = []
+                for node in array_values("meta_reference_element"):
+                    if not isinstance(node, Call):
+                        raise ParseError(
+                            f"Expected a metadata constructor but found "
+                            f"'{type(node).__name__}'."
+                        )
+                    if (node.routine.symbol.name.lower() !=
+                            "reference_element_data_type"):
+                        raise ParseError(
+                            "meta_reference_element entries must use the "
+                            "reference_element_data_type constructor.")
+                    ref_element_values.append(MetaRefElementArgMetadata(
+                        cls._validate_and_get_value(node.arguments[0])))
+                ref_element = tuple(ref_element_values)
+                if (len({item.reference_element for item in ref_element}) !=
+                        len(ref_element)):
+                    raise ParseError(
+                        "meta_reference_element must not contain duplicates.")
+
+            mesh = ()
+            if "meta_mesh" in components:
+                mesh_values = []
+                for node in array_values("meta_mesh"):
+                    if not isinstance(node, Call):
+                        raise ParseError(
+                            f"Expected a metadata constructor but found "
+                            f"'{type(node).__name__}'."
+                        )
+                    if node.routine.symbol.name.lower() != "mesh_data_type":
+                        raise ParseError(
+                            "meta_mesh entries must use the mesh_data_type "
+                            "constructor.")
+                    mesh_values.append(MetaMeshArgMetadata(
+                        cls._validate_and_get_value(node.arguments[0])))
+                mesh = tuple(mesh_values)
+                if len({item.mesh for item in mesh}) != len(mesh):
+                    raise ParseError("meta_mesh must not contain duplicates.")
+
+            procedure_name = None
+            if datatype.procedure_components:
+                procedure = next(iter(datatype.procedure_components.values()))
+                procedure_name = (
+                    cls._validate_and_get_value(procedure.initial_value)
+                    if procedure.initial_value else procedure.name
+                )
+
+            return cls(
+                operates_on=(names("operates_on")[0]
+                             if "operates_on" in components else None),
+                shapes=names("gh_shape"),
+                evaluator_targets=names("gh_evaluator_targets"),
+                meta_args=meta_args,
+                meta_funcs=meta_funcs,
+                meta_ref_element=ref_element,
+                meta_mesh=mesh,
+                procedure_name=procedure_name,
+                name=psyir.name,
+            )
+        except ParseError as err:
+            raise ParseError(
+                f"Kernel '{psyir.name}': {err.args[0]}") from err
 
     @property
     def kernel_type(self) -> str:

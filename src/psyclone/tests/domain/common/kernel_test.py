@@ -13,7 +13,8 @@ from psyclone.domain.common.kernel import (
     Kernel, KernelContainer, KernelMetadata)
 from psyclone.domain.gocean.kernel import (
     GOceanKernelContainer, GOceanKernelMetadata)
-from psyclone.domain.lfric.kernel import LFRicKernelContainer
+from psyclone.domain.lfric.kernel import (
+    LFRicKernelContainer, LFRicKernelMetadata)
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import Container, FileContainer, Literal, Routine
 from psyclone.psyir.symbols import ArrayType, DataSymbol, ScalarType
@@ -194,3 +195,31 @@ def test_kernel_custom_metadata(fortran_reader):
     assert kernel.psyir is psyir
     assert kernel.procedure_name == "demo_code"
     assert kernel.procedures == tuple(psyir.walk(Routine))
+
+
+@pytest.mark.parametrize("metadata_type, declaration, message", [
+    (GOceanKernelMetadata,
+     "type(go_arg) :: meta_args(1) = (/ other(go_read, go_ct, go_pointwise) /)"
+     "\ninteger :: iterates_over = go_all_pts"
+     "\ninteger :: index_offset = go_offset_ne",
+     r"Each meta_args entry must use the go_arg constructor\. Found: '"),
+    (LFRicKernelMetadata,
+     "type(arg_type) :: meta_args(1) = "
+     "(/ arg_type(gh_field, gh_real, gh_write, wchi) /)",
+     r"Field metadata specifies writing to the read-only function space "
+     r"'wchi'\. Found: '"),
+])
+def test_metadata_error_kernel_name(
+        fortran_reader, metadata_type, declaration, message):
+    """Nested metadata errors retain the declaration name and their cause."""
+    root = fortran_reader.psyir_from_source(
+        f"module test_mod\n"
+        f"type, extends(kernel_type) :: named_type\n"
+        f"{declaration}\nend type\nend module")
+    symbol = root.children[0].symbol_table.lookup("named_type")
+    with pytest.raises(ParseError, match=(
+        rf"Kernel 'named_type': {message}"
+    )) as err:
+        metadata_type.create_from_psyir(symbol)
+    assert isinstance(err.value.__cause__, ParseError)
+    assert str(err.value).count("Parse Error:") == 1

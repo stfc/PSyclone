@@ -97,12 +97,13 @@ def test_refelem_arglist_err():
     kernels = sched.walk(Kern)
     kernel = kernels[0]
     # Break the list of ref-element properties required by the Kernel
-    kernel._reference_element = kernel.reference_element + ("Not a property",)
+    object.__setattr__(kernel.reference_element[0],
+                       "reference_element", "Not a property")
     with pytest.raises(InternalError) as err:
         kernel.arguments.psyir_expressions()
     assert ("Unsupported reference-element property ('Not a property') found "
             "when generating arguments for kernel 'testkern_ref_elem_code'. "
-            "Supported properties are: ['Property" in str(err.value))
+            "Supported properties are: ['normals_to_" in str(err.value))
 
 # Tests for generating the PSy-layer code
 

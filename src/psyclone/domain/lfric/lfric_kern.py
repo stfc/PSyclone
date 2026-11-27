@@ -271,7 +271,7 @@ class LFRicKern(CodedKern):
         '''
         # Import here to avoid circular dependency
         # pylint: disable=import-outside-toplevel
-        from psyclone.lfric import LFRicKernelArguments, FSDescriptors
+        from psyclone.lfric import LFRicKernelArguments
         ktype = kernel.metadata
         super().__init__(LFRicKernelArguments,
                          KernelCall(module_name, kernel, args),
@@ -291,7 +291,8 @@ class LFRicKern(CodedKern):
         # Keep a record of the type of CMA kernel identified when
         # parsing the kernel metadata
         self._cma_operation = ktype.cma_operation
-        self._fs_descriptors = FSDescriptors(ktype.meta_funcs)
+        self._fs_descriptors = {
+            entry.function_space: entry for entry in ktype.meta_funcs}
 
         # If the kernel metadata specifies that this is an inter-grid kernel
         # create the associated LFRicInterGrid
@@ -428,10 +429,8 @@ class LFRicKern(CodedKern):
                     self._eval_targets[fspace.mangled_name] = (fspace, arg)
 
         # Properties of the reference element required by this kernel
-        from psyclone.lfric import MeshProperty, RefElementMetaData
-        self._reference_element = tuple(
-            RefElementMetaData.Property[entry.reference_element.upper()]
-            for entry in ktype.meta_ref_element)
+        from psyclone.lfric import MeshProperty
+        self._reference_element = ktype.meta_ref_element
 
         # Properties of the mesh required by this kernel
         self._mesh_properties = tuple(
@@ -624,13 +623,11 @@ class LFRicKern(CodedKern):
 
     @property
     def fs_descriptors(self):
-        '''
-        :return: a list of function space descriptor objects of
-                 type FSDescriptors which contain information about
-                 the function spaces.
-        :rtype: List[:py:class:`psyclone.FSDescriptors`].
+        """Return basis-function metadata indexed by function-space name.
 
-        '''
+        :returns: the original metadata entries indexed by their names.
+        :rtype: dict[str, psyclone.domain.lfric.kernel.MetaFuncsArgMetadata]
+        """
         return self._fs_descriptors
 
     @property
@@ -667,7 +664,7 @@ class LFRicKern(CodedKern):
     def reference_element(self):
         '''
         :returns: the reference-element properties required by this kernel.
-        :rtype: :py:class:`psyclone.lfric.RefElementMetaData`
+        :rtype: tuple[psyclone.domain.lfric.kernel.MetaRefElementArgMetadata]
         '''
         return self._reference_element
 

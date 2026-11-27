@@ -450,13 +450,15 @@ def test_refelem_stub_arglist_err(fortran_reader):
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     # Break the list of ref-element properties required by the Kernel
-    kernel._reference_element = kernel.reference_element + ("Wrong property",)
+    assert kernel.reference_element is metadata.meta_ref_element
+    object.__setattr__(kernel.reference_element[0],
+                       "reference_element", "Wrong property")
     with pytest.raises(InternalError) as err:
         KernStubArgList(kernel).generate()
     assert "('Wrong property') " in str(err.value)
     assert (
-        "Supported properties are: ['Property.NORMALS_TO_HORIZONTAL_FACES', "
-        "'Property.NORMALS_TO_VERTICAL_FACES', 'Property.NORMALS_TO_FACES', "
-        "'Property.OUTWARD_NORMALS_TO_HORIZONTAL_FACES', "
-        "'Property.OUTWARD_NORMALS_TO_VERTICAL_FACES', "
-        "'Property.OUTWARD_NORMALS_TO_FACES']" in str(err.value))
+        "Supported properties are: ['normals_to_horizontal_faces', "
+        "'normals_to_vertical_faces', 'normals_to_faces', "
+        "'outward_normals_to_horizontal_faces', "
+        "'outward_normals_to_vertical_faces', "
+        "'outward_normals_to_faces']" in str(err.value))

@@ -470,12 +470,11 @@ class ArgOrdering:
             # Provide any optional arguments. These arguments are
             # associated with the keyword arguments (basis function
             # and differential basis function) for a function space.
-            if self._kern.fs_descriptors.exists(unique_fs):
-                descriptors = self._kern.fs_descriptors
-                descriptor = descriptors.get_descriptor(unique_fs)
-                if descriptor.requires_basis:
+            descriptor = self._kern.fs_descriptors.get(unique_fs.orig_name)
+            if descriptor is not None:
+                if descriptor.basis_function:
                     self.basis(unique_fs, var_accesses=var_accesses)
-                if descriptor.requires_diff_basis:
+                if descriptor.diff_basis_function:
                     self.diff_basis(unique_fs, var_accesses=var_accesses)
             # Fix for boundary_dofs array to the boundary condition
             # kernel (enforce_bc_kernel) arguments

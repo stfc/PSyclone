@@ -119,28 +119,6 @@ def qr_basis_alloc_args(table: SymbolTable,
 # ---------- Classes -------------------------------------------------------- #
 
 
-class RefElementMetaData():
-    '''Namespace for the reference-element property vocabulary.
-
-    Parsing and validation are performed by the immutable PSyIR metadata
-    implementation in :mod:`psyclone.domain.lfric.kernel.metadata`.
-    '''
-    # pylint: disable=too-few-public-methods
-    class Property(Enum):
-        '''
-        Enumeration of the various properties of the Reference Element
-        (that a kernel can request). The names of each of these corresponds to
-        the names that must be used in kernel metadata.
-
-        '''
-        NORMALS_TO_HORIZONTAL_FACES = 1
-        NORMALS_TO_VERTICAL_FACES = 2
-        NORMALS_TO_FACES = 3
-        OUTWARD_NORMALS_TO_HORIZONTAL_FACES = 4
-        OUTWARD_NORMALS_TO_VERTICAL_FACES = 5
-        OUTWARD_NORMALS_TO_FACES = 6
-
-
 class MeshProperty(Enum):
     '''
     Enumeration of the various properties of the mesh that a kernel may
@@ -262,12 +240,11 @@ class LFRicMeshProperties(LFRicCollection):
             if prop == MeshProperty.ADJACENT_FACE:
                 # Is this kernel already being passed the number of horizontal
                 # faces of the reference element?
-                has_nfaces = (
-                    RefElementMetaData.Property.NORMALS_TO_HORIZONTAL_FACES
-                    in self._kernel.reference_element or
-                    RefElementMetaData.Property.
-                    OUTWARD_NORMALS_TO_HORIZONTAL_FACES
-                    in self._kernel.reference_element)
+                has_nfaces = any(
+                    entry.reference_element in (
+                        "normals_to_horizontal_faces",
+                        "outward_normals_to_horizontal_faces")
+                    for entry in self._kernel.reference_element)
                 if not has_nfaces:
                     if kern_call_arg_list:
                         sym = kern_call_arg_list.\
@@ -572,7 +549,9 @@ class LFRicReferenceElement(LFRicCollection):
 
         for call in self.kernel_calls:
             if call.reference_element:
-                self._properties.extend(call.reference_element)
+                self._properties.extend(
+                    entry.reference_element
+                    for entry in call.reference_element)
             if call.mesh:
                 # If a kernel requires a property of the mesh then it will
                 # also require the number of horizontal faces of the
@@ -611,26 +590,26 @@ class LFRicReferenceElement(LFRicCollection):
 
         # Populate and check reference element properties
         # Provide no. of horizontal faces if required
-        if (RefElementMetaData.Property.NORMALS_TO_HORIZONTAL_FACES
+        if ("normals_to_horizontal_faces"
                 in self._properties or
-                RefElementMetaData.Property.OUTWARD_NORMALS_TO_HORIZONTAL_FACES
+                "outward_normals_to_horizontal_faces"
                 in self._properties or
                 self._nfaces_h_required):
             self._nfaces_h_symbol = symtab.find_or_create(
                 "nfaces_re_h", tag="nfaces_re_h", symbol_type=DataSymbol,
                 datatype=LFRicTypes("LFRicIntegerScalarDataType")())
         # Provide no. of vertical faces if required
-        if (RefElementMetaData.Property.NORMALS_TO_VERTICAL_FACES
+        if ("normals_to_vertical_faces"
                 in self._properties or
-                RefElementMetaData.Property.OUTWARD_NORMALS_TO_VERTICAL_FACES
+                "outward_normals_to_vertical_faces"
                 in self._properties):
             self._nfaces_v_symbol = symtab.find_or_create(
                 "nfaces_re_v", tag="nfaces_re_v", symbol_type=DataSymbol,
                 datatype=LFRicTypes("LFRicIntegerScalarDataType")())
         # Provide no. of all faces if required
-        if (RefElementMetaData.Property.NORMALS_TO_FACES
+        if ("normals_to_faces"
                 in self._properties or
-                RefElementMetaData.Property.OUTWARD_NORMALS_TO_FACES
+                "outward_normals_to_faces"
                 in self._properties):
             self._nfaces_symbol = symtab.find_or_create(
                 "nfaces_re", tag="nfaces_re", symbol_type=DataSymbol,
@@ -640,7 +619,7 @@ class LFRicReferenceElement(LFRicCollection):
         # kernel metadata (in the case of a kernel stub)
         for prop in self._properties:
             # Provide horizontal normals to faces
-            if prop == RefElementMetaData.Property.NORMALS_TO_HORIZONTAL_FACES:
+            if prop == "normals_to_horizontal_faces":
                 name = "normals_to_horiz_faces"
                 self._horiz_face_normals_symbol = \
                     symtab.find_or_create(
@@ -653,8 +632,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._horiz_face_normals_symbol] = \
                          self._nfaces_h_symbol
             # Provide horizontal normals to "outward" faces
-            elif prop == (RefElementMetaData.Property.
-                          OUTWARD_NORMALS_TO_HORIZONTAL_FACES):
+            elif prop == ("outward_normals_to_horizontal_faces"):
                 name = "out_normals_to_horiz_faces"
                 self._horiz_face_out_normals_symbol = \
                     symtab.find_or_create(
@@ -667,8 +645,7 @@ class LFRicReferenceElement(LFRicCollection):
                         self._arg_properties:
                     self._arg_properties[self._horiz_face_out_normals_symbol] \
                         = self._nfaces_h_symbol
-            elif prop == (RefElementMetaData.Property.
-                          NORMALS_TO_VERTICAL_FACES):
+            elif prop == ("normals_to_vertical_faces"):
                 name = "normals_to_vert_faces"
                 self._vert_face_normals_symbol = \
                     symtab.find_or_create(
@@ -681,8 +658,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._vert_face_normals_symbol] = \
                          self._nfaces_v_symbol
             # Provide vertical normals to "outward" faces
-            elif prop == (RefElementMetaData.Property.
-                          OUTWARD_NORMALS_TO_VERTICAL_FACES):
+            elif prop == ("outward_normals_to_vertical_faces"):
                 name = "out_normals_to_vert_faces"
                 self._vert_face_out_normals_symbol = \
                     symtab.find_or_create(
@@ -696,7 +672,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._vert_face_out_normals_symbol] \
                         = self._nfaces_v_symbol
             # Provide normals to all faces
-            elif prop == RefElementMetaData.Property.NORMALS_TO_FACES:
+            elif prop == "normals_to_faces":
                 name = "normals_to_faces"
                 self._face_normals_symbol = \
                     symtab.find_or_create(
@@ -709,7 +685,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._face_normals_symbol] = \
                         self._nfaces_symbol
             # Provide vertical normals to all "outward" faces
-            elif prop == RefElementMetaData.Property.OUTWARD_NORMALS_TO_FACES:
+            elif prop == "outward_normals_to_faces":
                 name = "out_normals_to_faces"
                 self._face_out_normals_symbol = \
                     symtab.find_or_create(
@@ -723,8 +699,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._face_out_normals_symbol] = \
                         self._nfaces_symbol
             else:
-                all_props = [str(sprop)
-                             for sprop in RefElementMetaData.Property]
+                all_props = LFRicConstants().VALID_REF_ELEMENT_NAMES
                 raise InternalError(
                     f"Unsupported reference-element property ('{prop}') "
                     f"found when generating arguments for kernel "
@@ -2735,12 +2710,13 @@ class LFRicBasisFunctions(LFRicCollection):
         const = LFRicConstants()
         # We need a full FunctionSpace object for each function space
         # that has basis functions associated with it.
-        for fsd in call.fs_descriptors.descriptors:
+        for fsd in call.fs_descriptors.values():
 
             # We need the full FS object, not just the name. Therefore
             # we first have to get a kernel argument that is on this
             # space...
-            arg, fspace = call.arguments.get_arg_on_space_name(fsd.fs_name)
+            arg, fspace = call.arguments.get_arg_on_space_name(
+                fsd.function_space)
 
             for shape in call.eval_shapes:
 
@@ -2774,10 +2750,10 @@ class LFRicBasisFunctions(LFRicCollection):
                 # Add our newly-constructed dict object to the list describing
                 # the required basis and/or differential basis functions for
                 # this Invoke.
-                if fsd.requires_basis:
+                if fsd.basis_function:
                     entry["type"] = "basis"
                     self._basis_fns.append(entry)
-                if fsd.requires_diff_basis:
+                if fsd.diff_basis_function:
                     # Take a shallow copy of the dict and just modify the
                     # 'type' of the basis function it describes (this works
                     # because the 'type' entry is a primitive type [str]).
@@ -4923,96 +4899,6 @@ class HaloReadAccess(HaloDepth):
                     self._var_depth.copy())
 
 
-class FSDescriptor():
-    ''' Provides information about a particular function space used by
-    a meta-funcs entry in the kernel metadata. '''
-
-    def __init__(self, descriptor):
-        self._descriptor = descriptor
-
-    @property
-    def requires_basis(self) -> bool:
-        """Returns True if a basis function is associated with this
-        function space, otherwise it returns False.
-
-        :returns: whether the function space requires basis functions.
-        """
-        return self._descriptor.basis_function
-
-    @property
-    def requires_diff_basis(self) -> bool:
-        """Returns True if a differential basis function is
-        associated with this function space, otherwise it returns
-        False.
-
-        :returns: whether the function space requires differential basis
-            functions.
-        """
-        return self._descriptor.diff_basis_function
-
-    @property
-    def fs_name(self) -> str:
-        """Returns the raw metadata value of this function space.
-
-        :returns: the function-space name specified in the metadata.
-        """
-        return self._descriptor.function_space
-
-
-class FSDescriptors():
-    ''' Contains a collection of FSDescriptor objects and methods
-    that provide information across these objects. We have one
-    FSDescriptor for each meta-funcs entry in the kernel
-    metadata.
-    # TODO #274 this should actually be named something like
-    BasisFuncDescriptors as it holds information describing the
-    basis/diff-basis functions required by a kernel.
-
-    :param descriptors: list of objects describing the basis/diff-basis \
-                        functions required by a kernel, as obtained from \
-                        metadata.
-    :type descriptors: list of
-        :py:class:`psyclone.domain.lfric.kernel.MetaFuncsArgMetadata`.
-
-    '''
-
-    def __init__(self, descriptors):
-        self._orig_descriptors = descriptors
-        self._descriptors = []
-        for descriptor in descriptors:
-            self._descriptors.append(FSDescriptor(descriptor))
-
-    def exists(self, fspace):
-        ''' Return True if a descriptor with the specified function
-        space exists, otherwise return False. '''
-        for descriptor in self._descriptors:
-            # FS descriptors hold information taken from the kernel
-            # metadata and therefore it is the original name of
-            # the supplied function space that we must look at
-            if descriptor.fs_name == fspace.orig_name:
-                return True
-        return False
-
-    def get_descriptor(self, fspace):
-        ''' Return the descriptor with the specified function space
-        name. If it does not exist raise an error.'''
-        for descriptor in self._descriptors:
-            if descriptor.fs_name == fspace.orig_name:
-                return descriptor
-        raise GenerationError(
-            f"FSDescriptors:get_descriptor: there is no descriptor for "
-            f"function space {fspace.orig_name}")
-
-    @property
-    def descriptors(self):
-        '''
-        :return: the list of Descriptors, one for each of the meta-funcs
-                 entries in the kernel metadata.
-        :rtype: List of :py:class:`psyclone.lfric.FSDescriptor`
-        '''
-        return self._descriptors
-
-
 def check_args(call: ParsedCall, parent_call: Kern) -> None:
     '''
     Checks that the kernel arguments provided via the invoke call are
@@ -6405,8 +6291,6 @@ __all__ = [
     'HaloDepth',
     'HaloWriteAccess',
     'HaloReadAccess',
-    'FSDescriptor',
-    'FSDescriptors',
     'LFRicArgStencil',
     'LFRicKernelArguments',
     'LFRicKernelArgument',

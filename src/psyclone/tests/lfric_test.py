@@ -1045,8 +1045,8 @@ def test_lfrickernmetadata_read_fs_error():
     ast = get_kernel_psyir(code)
     with pytest.raises(ParseError) as info:
         _ = create_kernel_metadata(ast)
-    assert ("Found kernel metadata in 'testkern_chi_write_type' that "
-            "specifies writing to the read-only function space 'wchi'."
+    assert ("Kernel 'testkern_chi_write_type': Field metadata specifies "
+            "writing to the read-only function space 'wchi'."
             in str(info.value))
 
 # LFRicKernelArgument tests
@@ -2182,20 +2182,18 @@ def test_function_space_shorten_name(name, shortened):
     assert fs._shorten_name(name) == shortened
 
 
-def test_fsdescriptors_get_descriptor():
-    ''' Test that FSDescriptors.get_descriptor() raises the expected error
-    when passed a function space for which there is no corresponding kernel
-    argument '''
-    _, invoke_info = parse(os.path.join(BASE_PATH,
-                                        "1_single_invoke.f90"),
-                           api=TEST_API)
+def test_function_space_metadata_lookup():
+    """Function-space lookup uses original names and metadata entries."""
+    _, invoke_info = parse(
+        os.path.join(BASE_PATH, "1.1.0_single_invoke_xyoz_qr.f90"),
+        api=TEST_API)
     psy = PSyFactory(TEST_API, distributed_memory=True).create(invoke_info)
-    first_invoke = psy.invokes.invoke_list[0]
-    first_kernel = first_invoke.schedule.coded_kernels()[0]
-    fspace = FunctionSpace("w0", None)
-    with pytest.raises(GenerationError) as excinfo:
-        first_kernel.fs_descriptors.get_descriptor(fspace)
-    assert "there is no descriptor for function space w0" in str(excinfo.value)
+    kernel = psy.invokes.invoke_list[0].schedule.coded_kernels()[0]
+    assert kernel.fs_descriptors.get("w0") is None
+    assert kernel.fs_descriptors["w1"].basis_function
+    assert kernel.fs_descriptors["w2"].diff_basis_function
+    for entry in kernel._func_descriptors:
+        assert kernel.fs_descriptors[entry.function_space] is entry
 
 
 def test_arg_descriptor_init_error():
@@ -2770,7 +2768,7 @@ def test_no_updated_args():
         _ = create_kernel_metadata(ast, name=name)
     assert ("An LFRic kernel must have at least one argument that is "
             "updated (written to) but found none for kernel "
-            "'testkern_qr_type'." in str(excinfo.value))
+            "'testkern_qr_type' in " in str(excinfo.value))
 
 
 def test_scalars_only_invalid():

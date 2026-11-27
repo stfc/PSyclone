@@ -486,62 +486,67 @@ class GOceanKernelMetadata(KernelMetadata):
         """
 
         # The GOcean metadata is provided as a DataType declaration
-        datatype = cls._validate_and_get_structure(psyir, "GOcean")
-
-        # It has 3 mandatory components
-        components = datatype.components
-        missing = {
-            value
-            for value in ("meta_args", "iterates_over", "index_offset")
-            if value not in components
-        }
-        if missing:
-            raise ParseError(
-                f"Missing GOcean metadata component(s): {sorted(missing)}."
-            )
-
         try:
-            # Inside the DataType, 'iterates_over' and 'index_offset' are given
-            # by components with assignments (initial_values)
-            iterates_over = cls._validate_and_get_value(
-                components["iterates_over"].initial_value)
-            index_offset = cls._validate_and_get_value(
-                components["index_offset"].initial_value)
+            datatype = cls._validate_and_get_structure(psyir, "GOcean")
 
-            # The meta_args are provided as Array Constructors
-            meta_args = components["meta_args"]
-            if not isinstance(meta_args.initial_value, ArrayConstructor):
-                raise ParseError("meta_args must be an array constructor.")
-            arguments = tuple(
-                GOceanArgumentMetadata.create_from_psyir(node)
-                for node in cls._validate_and_get_array_values(
-                    meta_args, "meta_args")
-            )
-
-            # An the procedure_name is provided as a DataType first procedure
-            # component
-            if not datatype.procedure_components:
+            # It has 3 mandatory components
+            components = datatype.components
+            missing = {
+                value
+                for value in ("meta_args", "iterates_over", "index_offset")
+                if value not in components
+            }
+            if missing:
                 raise ParseError(
-                    f"GOcean metadata must bind a kernel procedure but "
-                    f"{psyir.name} does not have any procedure declarations."
+                    f"Missing GOcean metadata component(s): {sorted(missing)}."
                 )
-            procedure = next(iter(datatype.procedure_components.values()))
-            procedure_name = (
-                cls._validate_and_get_value(procedure.initial_value)
-                if procedure.initial_value else procedure.name
-            )
 
-            return cls(
-                iterates_over,
-                index_offset,
-                arguments,
-                procedure_name,
-                psyir.name,
-            )
-        except (TypeError, ValueError) as err:
+            try:
+                # 'iterates_over' and 'index_offset' are components with
+                # assignments (initial_values)
+                iterates_over = cls._validate_and_get_value(
+                    components["iterates_over"].initial_value)
+                index_offset = cls._validate_and_get_value(
+                    components["index_offset"].initial_value)
+
+                # The meta_args are provided as Array Constructors
+                meta_args = components["meta_args"]
+                if not isinstance(meta_args.initial_value, ArrayConstructor):
+                    raise ParseError("meta_args must be an array constructor.")
+                arguments = tuple(
+                    GOceanArgumentMetadata.create_from_psyir(node)
+                    for node in cls._validate_and_get_array_values(
+                        meta_args, "meta_args")
+                )
+
+                # The procedure_name is provided by the first procedure
+                # component of the DataType
+                if not datatype.procedure_components:
+                    raise ParseError(
+                        f"GOcean metadata must bind a kernel procedure but "
+                        f"{psyir.name} does not have any procedure "
+                        f"declarations."
+                    )
+                procedure = next(iter(datatype.procedure_components.values()))
+                procedure_name = (
+                    cls._validate_and_get_value(procedure.initial_value)
+                    if procedure.initial_value else procedure.name
+                )
+
+                return cls(
+                    iterates_over,
+                    index_offset,
+                    arguments,
+                    procedure_name,
+                    psyir.name,
+                )
+            except (TypeError, ValueError) as err:
+                raise ParseError(
+                    f"Invalid GOcean metadata '{psyir.name}': {err}"
+                ) from err
+        except ParseError as err:
             raise ParseError(
-                f"Invalid GOcean metadata '{psyir.name}': {err}"
-            ) from err
+                f"Kernel '{psyir.name}': {err.args[0]}") from err
 
     @property
     def algorithm_arg_count(self) -> int:

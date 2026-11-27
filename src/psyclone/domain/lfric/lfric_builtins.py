@@ -275,12 +275,13 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
         '''
         # Avoid circular import
         # pylint: disable=import-outside-toplevel
-        from psyclone.lfric import FSDescriptors, LFRicKernelArguments
+        from psyclone.lfric import LFRicKernelArguments
         BuiltIn.load(self, call, LFRicKernelArguments, parent)
         metadata = call.kernel.metadata
         self.arg_metadata = metadata.meta_args
         self._func_descriptors = metadata.meta_funcs
-        self._fs_descriptors = FSDescriptors(metadata.meta_funcs)
+        self._fs_descriptors = {
+            entry.function_space: entry for entry in metadata.meta_funcs}
         self._idx_name = self.get_dof_loop_index_symbol().name
         # Check that this built-in kernel is valid
         self._validate()
@@ -449,12 +450,11 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
 
     @property
     def fs_descriptors(self):
-        '''
-        :returns: a list of function space descriptor objects which \
-                  contain information about the function spaces.
-        :rtype: list of :py:class:`psyclone.lfric.FSDescriptor`
+        """Return basis-function metadata indexed by function-space name.
 
-        '''
+        :returns: the original metadata entries indexed by their names.
+        :rtype: dict[str, psyclone.domain.lfric.kernel.MetaFuncsArgMetadata]
+        """
         return self._fs_descriptors
 
     @property
