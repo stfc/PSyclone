@@ -11,11 +11,10 @@ from psyclone.domain.lfric.kernel import (
     ColumnwiseOperatorArgMetadata, FieldArgMetadata,
     FieldVectorArgMetadata, InterGridArgMetadata,
     InterGridVectorArgMetadata, LFRicKernelMetadata,
-    LFRicKernelContainer,
+    LFRicArgumentMetadata, LFRicKernelContainer,
     MetaFuncsArgMetadata, MetaMeshArgMetadata,
     MetaRefElementArgMetadata, OperatorArgMetadata, ScalarArgMetadata,
     ScalarArrayArgMetadata)
-from psyclone.domain.lfric.kernel import metadata as metadata_mod
 from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
 from psyclone.errors import InternalError
@@ -498,14 +497,21 @@ def test_language_metadata_fortran_output():
     ("arg_type(gh_field, gh_real, gh_write, w0, stencil(x1d))",
      "must be read-only"),
 ])
-def test_parse_arg_errors(expression, message):
+def test_argument_create_from_psyir_errors(expression, message):
     """Test invalid forms of the arg_type constructor."""
     error = NotImplementedError if "fixed stencil" in message else ParseError
     with pytest.raises(error, match=message):
-        metadata_mod._parse_arg(_expression(expression))
+        LFRicArgumentMetadata.create_from_psyir(_expression(expression))
 
 
-def test_parse_arg_variants():
+def test_argument_metadata_abstract():
+    """The common interface cannot be instantiated directly."""
+    with pytest.raises(TypeError, match="abstract"):
+        # pylint: disable=abstract-class-instantiated
+        LFRicArgumentMetadata()
+
+
+def test_argument_create_from_psyir_variants():
     """Test parsing every supported arg_type constructor variant."""
     cases = [
         ("arg_type(gh_scalar, gh_real, gh_read)", ScalarArgMetadata),
@@ -526,9 +532,16 @@ def test_parse_arg_variants():
          "nlayers='nl', ndata='2')", FieldArgMetadata),
     ]
     for expression, expected_type in cases:
-        assert isinstance(
-            metadata_mod._parse_arg(_expression(expression)),
-            expected_type)
+        argument = LFRicArgumentMetadata.create_from_psyir(
+            _expression(expression))
+        assert isinstance(argument, expected_type)
+        assert expected_type.create_from_psyir(
+            _expression(expression)) == argument
+        assert isinstance(argument, LFRicArgumentMetadata)
+        assert str(argument.access_type) == "READ"
+        reparsed = LFRicArgumentMetadata.create_from_psyir(
+            _expression(argument.fortran_string()))
+        assert reparsed == argument
 
 
 @pytest.mark.parametrize("expression, message", [
@@ -543,10 +556,10 @@ def test_parse_arg_variants():
     ("func_type(w0, gh_basis, gh_basis)", "must not be repeated"),
     ("func_type(w0, invalid)", "Invalid meta_funcs"),
 ])
-def test_parse_func_errors(expression, message):
+def test_meta_funcs_create_from_psyir_errors(expression, message):
     """Test invalid func_type constructor forms."""
     with pytest.raises(ParseError, match=message):
-        metadata_mod._parse_func(_expression(expression))
+        MetaFuncsArgMetadata.create_from_psyir(_expression(expression))
 
 
 def test_create_language_metadata_from_psyir_errors():
@@ -770,3 +783,50 @@ end module generic_mod
     missing_psyir = fortran_reader.psyir_from_source(missing_implementation)
     with pytest.raises(ParseError, match="Not all procedures"):
         Kernel.create_from_psyir(LFRicKernelMetadata, missing_psyir)
+
+
+@pytest.mark.parametrize("metadata_type, options", [
+    (FieldArgMetadata, {}),
+    (FieldVectorArgMetadata, {"vector_length": "2"}),
+    (InterGridArgMetadata, {"mesh_arg": "gh_coarse"}),
+    (InterGridVectorArgMetadata,
+     {"mesh_arg": "gh_fine", "vector_length": "2"}),
+])
+@pytest.mark.parametrize("access", ["gh_write", "gh_inc"])
+def test_stencil_access_direct_construction(metadata_type, options, access):
+    """All field variants enforce read-only stencils outside the parser too."""
+    with pytest.raises(ParseError, match="must be read-only"):
+        metadata_type("gh_real", access, "w0", stencil="x1d", **options)
+    argument = metadata_type(
+        "GH_REAL", "GH_READ", "W0", stencil="X1D", **options)
+    assert argument.access == "gh_read"
+    assert argument.stencil == "x1d"
+
+
+@pytest.mark.parametrize("metadata_type, expression", [
+    (ScalarArgMetadata, "arg_type(gh_field, gh_real, gh_read, w0)"),
+    (FieldVectorArgMetadata, "arg_type(gh_field, gh_real, gh_read, w0)"),
+    (InterGridArgMetadata, "arg_type(gh_field, gh_real, gh_read, w0)"),
+    (ColumnwiseOperatorArgMetadata,
+     "arg_type(gh_operator, gh_real, gh_read, w0, w1)"),
+])
+def test_concrete_argument_parser_rejects_wrong_kind(
+        metadata_type, expression):
+    """A concrete parser must reject an unrelated argument kind."""
+    with pytest.raises(ParseError, match=f"Expected {metadata_type.__name__}"):
+        metadata_type.create_from_psyir(_expression(expression))
+
+
+@pytest.mark.parametrize("operators, basis, diff_basis", [
+    ("gh_basis", True, False),
+    ("gh_diff_basis", False, True),
+    ("gh_basis, gh_diff_basis", True, True),
+    ("GH_DIFF_BASIS, GH_BASIS", True, True),
+])
+def test_meta_funcs_create_from_psyir(operators, basis, diff_basis):
+    """Parse and round-trip each valid basis-function combination."""
+    metadata = MetaFuncsArgMetadata.create_from_psyir(
+        _expression(f"func_type(W0, {operators})"))
+    assert metadata == MetaFuncsArgMetadata("w0", basis, diff_basis)
+    assert MetaFuncsArgMetadata.create_from_psyir(
+        _expression(metadata.fortran_string())) == metadata

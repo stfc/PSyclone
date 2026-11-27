@@ -83,6 +83,7 @@ dataclasses, built from language-level PSyIR:
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import ClassVar, Optional, TYPE_CHECKING, Union
 
@@ -116,15 +117,126 @@ if TYPE_CHECKING:
     from psyclone.core import AccessType
 
 
-class LFRicArgumentMetadata:  # pylint: disable=too-few-public-methods
-    """Common behaviour of all LFRic argument metadata."""
+class LFRicArgumentMetadata(ABC):
+    """Common interface and parsing factory for LFRic argument metadata."""
 
     access: str
+
+    @staticmethod
+    def _get_value(node: Node) -> str:
+        """Extract a metadata name or literal from a PSyIR node.
+
+        :param node: a metadata reference or literal.
+        :returns: the normalised value.
+        :raises ParseError: if the node does not represent a value.
+        """
+        # Reuse the common metadata grammar for names and literals.
+        # pylint: disable=protected-access
+        return KernelMetadata._validate_and_get_value(node)
 
     @property
     def access_type(self) -> AccessType:
         """:returns: the access type for this argument."""
         return LFRicConstants().ACCESS_MAPPING[self.access]
+
+    @abstractmethod
+    def fortran_string(self) -> str:
+        """:returns: this argument as a Fortran metadata string."""
+
+    @classmethod
+    def create_from_psyir(
+        cls, node: Node,
+    ) -> KernelArgumentMetadata:
+        """Convert one PSyIR arg_type constructor into argument metadata.
+
+        :param node: the ``arg_type`` constructor to convert.
+
+        :returns: the metadata for the argument.
+
+        :raises ParseError: if the constructor structure is invalid or its
+            argument kind does not match the requested class.
+        :raises NotImplementedError: if it specifies a fixed stencil extent.
+        :raises ValueError: if a scalar-array dimension is not an integer.
+        """
+        # The dispatch covers all supported argument forms.
+        # pylint: disable=too-many-branches
+        if not isinstance(node, Call):
+            raise ParseError(
+                "Expected a metadata constructor but found "
+                f"'{type(node).__name__}'."
+            )
+        if node.routine.symbol.name.lower() != "arg_type":
+            raise ParseError(
+                "Each meta_args entry must use the arg_type constructor."
+            )
+        arguments = tuple(node.arguments)
+        value_name = cls._get_value
+        names = tuple(node.argument_names)
+        if len(arguments) < 3:
+            raise ParseError(
+                "Each arg_type constructor must have at least three arguments."
+            )
+        if len(arguments) > 7:
+            raise ParseError(
+                "each 'meta_arg' entry must have at most 7 arguments."
+            )
+        form_node = arguments[0]
+        is_vector = isinstance(form_node, BinaryOperation)
+        if is_vector:
+            if form_node.operator != BinaryOperation.Operator.MUL:
+                raise ParseError(
+                    "Field vectors must use multiplication syntax.")
+            form = value_name(form_node.children[0])
+        else:
+            form = value_name(form_node)
+        if is_vector and form != "gh_field":
+            raise ParseError(
+                "Vector notation is only supported for gh_field metadata but "
+                f"found '{form}'.")
+        named = {
+            name.lower(): argument
+            for name, argument in zip(names, arguments)
+            if name is not None
+        }
+        unexpected_names = set(named) - {"mesh_arg", "ndata", "nlayers"}
+        if unexpected_names:
+            raise ParseError(
+                "Unexpected named arg_type metadata argument(s): "
+                f"{sorted(unexpected_names)}.")
+        if form == "gh_field":
+            if "mesh_arg" in named:
+                metadata_type = (InterGridVectorArgMetadata if is_vector
+                                 else InterGridArgMetadata)
+            else:
+                metadata_type = (FieldVectorArgMetadata if is_vector
+                                 else FieldArgMetadata)
+        else:
+            metadata_type = {
+                "gh_scalar": ScalarArgMetadata,
+                "gh_scalar_array": ScalarArrayArgMetadata,
+                "gh_operator": OperatorArgMetadata,
+                "gh_columnwise_operator": ColumnwiseOperatorArgMetadata,
+            }.get(form)
+            if metadata_type is None:
+                const = LFRicConstants()
+                raise ParseError(
+                    "The first argument of arg_type must be one of "
+                    f"{const.VALID_ARG_TYPE_NAMES}, but found '{form}'.")
+        if not issubclass(metadata_type, cls):
+            raise ParseError(
+                f"Expected {cls.__name__} but found {metadata_type.__name__}.")
+        # Dispatch to the implementation of this interface.
+        # pylint: disable=protected-access
+        return metadata_type._from_psyir(node)
+
+    @classmethod
+    @abstractmethod
+    def _from_psyir(cls, node: Call) -> LFRicArgumentMetadata:
+        """Parse a constructor after its argument kind has been identified.
+
+        :param node: the validated arg_type constructor.
+        :returns: the concrete argument metadata.
+        """
 
 
 def _normalise_label(value: object, description: str, default: str) -> str:
@@ -173,11 +285,81 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
     ndata: Optional[str] = field(default="1", kw_only=True)
     form: ClassVar[str] = "gh_field"
 
+    @classmethod
+    def _from_psyir(cls, node: Call) -> _FieldArgMetadataBase:
+        """Parse the shared field grammar and subclass-specific values.
+
+        :param node: the validated arg_type constructor.
+        :returns: the concrete field metadata.
+        :raises ParseError: if the field syntax is invalid.
+        :raises NotImplementedError: for fixed stencil extents.
+        """
+        arguments = tuple(node.arguments)
+        names = tuple(node.argument_names)
+        value_name = cls._get_value
+        named = {name.lower(): argument
+                 for name, argument in zip(names, arguments)
+                 if name is not None}
+        positional = [
+            argument
+            for name, argument in zip(names, arguments)
+            if name is None
+        ]
+        stencil = None
+        if len(positional) > 4:
+            if len(positional) > 5:
+                raise ParseError(
+                    "Unexpected positional field metadata argument.")
+            stencil_node = positional[4]
+            if (not isinstance(stencil_node, Call) or
+                    stencil_node.routine.symbol.name.lower() != "stencil"):
+                raise ParseError("Expected stencil(type) metadata.")
+            if len(stencil_node.arguments) not in (1, 2):
+                raise ParseError("Expected stencil(type[, extent]) metadata.")
+            stencil = _normalise(
+                value_name(stencil_node.arguments[0]), "stencil type",
+                LFRicConstants().VALID_STENCIL_TYPES)
+            if len(stencil_node.arguments) == 2:
+                extent = stencil_node.arguments[1]
+                if (not isinstance(extent, Literal) or
+                        extent.datatype.intrinsic !=
+                        ScalarType.Intrinsic.INTEGER or
+                        not extent.value.isdecimal() or int(extent.value) < 1):
+                    raise ParseError(
+                        "Stencil extent must be a positive integer literal.")
+                raise NotImplementedError(
+                    "Kernels with fixed stencil extents are not currently "
+                    "supported.")
+        nlayers = value_name(named["nlayers"]) if "nlayers" in named else ""
+        ndata = value_name(named["ndata"]) if "ndata" in named else "1"
+
+        if len(positional) < 4:
+            raise ParseError("Field metadata must have a function space.")
+        return cls(
+            datatype=value_name(arguments[1]),
+            access=value_name(arguments[2]),
+            function_space=value_name(positional[3]),
+            stencil=stencil, nlayers=nlayers, ndata=ndata,
+            **cls._parse_field_options(node, named))
+
+    @classmethod
+    def _parse_field_options(cls, node: Call, named: dict) -> dict:
+        """Extract options specific to a field variant.
+
+        :param node: the validated arg_type constructor.
+        :param named: the named constructor arguments.
+        :returns: additional arguments for the metadata constructor.
+        """
+        # The base field has no variant-specific options.
+        # pylint: disable=unused-argument
+        return {}
+
     def __post_init__(self) -> None:
         """Validate and normalise the common field metadata.
 
         :raises TypeError: if a value has the wrong type.
         :raises ValueError: if a value is invalid.
+        :raises ParseError: if a stencilled field is not read-only.
         """
         const = LFRicConstants()
         object.__setattr__(
@@ -217,6 +399,11 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
                     const.VALID_STENCIL_TYPES,
                 ),
             )
+        if self.stencil is not None and self.access != "gh_read":
+            raise ParseError(
+                "In the LFRic API a field with a stencil access must be "
+                "read-only ('gh_read'), but found "
+                f"'{self.access}'.")
         object.__setattr__(
             self,
             "nlayers",
@@ -259,6 +446,20 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
     datatype: str
     access: str
     form: ClassVar[str] = "gh_scalar"
+
+    @classmethod
+    def _from_psyir(cls, node: Call) -> ScalarArgMetadata:
+        """Parse a validated constructor for this argument kind.
+
+        :param node: the arg_type constructor.
+        :returns: the concrete argument metadata.
+        :raises ParseError: if the number of arguments is invalid.
+        """
+        arguments = tuple(node.arguments)
+        if len(arguments) != 3:
+            raise ParseError("Scalar metadata must have three arguments.")
+        value_name = cls._get_value
+        return cls(value_name(arguments[1]), value_name(arguments[2]))
 
     def __post_init__(self) -> None:
         """Validate and normalise the scalar metadata.
@@ -305,6 +506,21 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
     access: str
     array_ndims: int
     form: ClassVar[str] = "gh_scalar_array"
+
+    @classmethod
+    def _from_psyir(cls, node: Call) -> ScalarArrayArgMetadata:
+        """Parse a validated constructor for this argument kind.
+
+        :param node: the arg_type constructor.
+        :returns: the concrete argument metadata.
+        :raises ParseError: if the number of arguments is invalid.
+        """
+        arguments = tuple(node.arguments)
+        if len(arguments) != 4:
+            raise ParseError("Scalar-array metadata must have four arguments.")
+        value_name = cls._get_value
+        return cls(value_name(arguments[1]), value_name(arguments[2]),
+                   int(value_name(arguments[3])))
 
     def __post_init__(self) -> None:
         """Validate and normalise the scalar-array metadata.
@@ -358,6 +574,17 @@ class FieldVectorArgMetadata(_FieldArgMetadataBase):
 
     vector_length: str
 
+    @classmethod
+    def _parse_field_options(cls, node: Call, named: dict) -> dict:
+        """Extract the options specific to this field variant.
+
+        :param node: the validated arg_type constructor.
+        :param named: the named constructor arguments.
+        :returns: additional arguments for the metadata constructor.
+        """
+        return {"vector_length": cls._get_value(
+            node.arguments[0].children[1])}
+
     def __post_init__(self) -> None:
         """Validate and normalise the field-vector metadata.
 
@@ -365,16 +592,28 @@ class FieldVectorArgMetadata(_FieldArgMetadataBase):
         :raises ValueError: if a value or vector length is invalid.
         """
         super().__post_init__()
+        object.__setattr__(self, "vector_length",
+                           FieldVectorArgMetadata._normalise_vector_length(
+                               self.vector_length))
+
+    @staticmethod
+    def _normalise_vector_length(value: str) -> str:
+        """Validate and normalise a vector length for either vector variant.
+
+        :param value: the vector length.
+        :returns: the normalised integer string.
+        :raises ValueError: if the length is not an integer greater than one.
+        """
         try:
-            length = int(self.vector_length)
+            length = int(value)
         except (TypeError, ValueError) as err:
             raise ValueError(
                 f"Vector length must be an integer string but found "
-                f"'{self.vector_length}'."
+                f"'{value}'."
             ) from err
         if length <= 1:
             raise ValueError("Vector length must be greater than one.")
-        object.__setattr__(self, "vector_length", str(length))
+        return str(length)
 
 
 @dataclass(frozen=True)
@@ -382,6 +621,17 @@ class InterGridArgMetadata(_FieldArgMetadataBase):
     """Metadata for an inter-grid field argument."""
 
     mesh_arg: str
+
+    @classmethod
+    def _parse_field_options(cls, node: Call, named: dict) -> dict:
+        """Extract the options specific to this field variant.
+
+        :param node: the validated arg_type constructor.
+        :param named: the named constructor arguments.
+        :returns: additional arguments for the metadata constructor.
+        """
+        return {"mesh_arg": cls._get_value(
+            named["mesh_arg"])}
 
     def __post_init__(self) -> None:
         """Validate and normalise the inter-grid field metadata.
@@ -405,8 +655,21 @@ class InterGridArgMetadata(_FieldArgMetadataBase):
 class InterGridVectorArgMetadata(_FieldArgMetadataBase):
     """Metadata for an inter-grid field-vector argument."""
 
+    # Reuse the implementations of the two constituent field variants.
+    # pylint: disable=protected-access
     mesh_arg: str
     vector_length: str
+
+    @classmethod
+    def _parse_field_options(cls, node: Call, named: dict) -> dict:
+        """Extract the options specific to this field variant.
+
+        :param node: the validated arg_type constructor.
+        :param named: the named constructor arguments.
+        :returns: additional arguments for the metadata constructor.
+        """
+        return {**FieldVectorArgMetadata._parse_field_options(node, named),
+                **InterGridArgMetadata._parse_field_options(node, named)}
 
     def __post_init__(self) -> None:
         """Validate and normalise the inter-grid vector metadata.
@@ -415,16 +678,9 @@ class InterGridVectorArgMetadata(_FieldArgMetadataBase):
         :raises ValueError: if a value is invalid.
         """
         super().__post_init__()
-        try:
-            length = int(self.vector_length)
-        except (TypeError, ValueError) as err:
-            raise ValueError(
-                f"Vector length must be an integer string but found "
-                f"'{self.vector_length}'."
-            ) from err
-        if length <= 1:
-            raise ValueError("Vector length must be greater than one.")
-        object.__setattr__(self, "vector_length", str(length))
+        object.__setattr__(self, "vector_length",
+                           FieldVectorArgMetadata._normalise_vector_length(
+                               self.vector_length))
         object.__setattr__(
             self,
             "mesh_arg",
@@ -445,6 +701,21 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
     function_space_to: str
     function_space_from: str
     form: ClassVar[str] = "gh_operator"
+
+    @classmethod
+    def _from_psyir(cls, node: Call) -> OperatorArgMetadata:
+        """Parse a validated constructor for this argument kind.
+
+        :param node: the arg_type constructor.
+        :returns: the concrete argument metadata.
+        :raises ParseError: if the number of arguments is invalid.
+        """
+        arguments = tuple(node.arguments)
+        if len(arguments) != 5:
+            raise ParseError("Operator metadata must have five arguments.")
+        value_name = cls._get_value
+        return cls(value_name(arguments[1]), value_name(arguments[2]),
+                   value_name(arguments[3]), value_name(arguments[4]))
 
     def __post_init__(self) -> None:
         """Validate and normalise the operator metadata.
@@ -506,6 +777,58 @@ class MetaFuncsArgMetadata:
     function_space: str
     basis_function: bool = False
     diff_basis_function: bool = False
+
+    @classmethod
+    def create_from_psyir(cls, node: Node) -> MetaFuncsArgMetadata:
+        """Convert one PSyIR func_type constructor.
+
+        :param node: the ``func_type`` constructor to convert.
+
+        :returns: the meta-functions metadata.
+
+        :raises ParseError: if the constructor structure is invalid.
+        """
+        if not isinstance(node, Call):
+            raise ParseError(
+                "Expected a metadata constructor but found "
+                f"'{type(node).__name__}'."
+            )
+        if node.routine.symbol.name.lower() != "func_type":
+            raise ParseError(
+                "Each meta_funcs entry must use the func_type constructor."
+            )
+        values = []
+        for argument in node.arguments:
+            if isinstance(argument, Reference):
+                values.append(argument.symbol.name.lower())
+            elif isinstance(argument, Literal):
+                values.append(argument.value.lower())
+            else:
+                raise ParseError(
+                    "Expected a metadata name or literal but found "
+                    f"'{type(argument).__name__}'."
+                )
+        values = tuple(values)
+        if len(values) < 2 or len(values) > 3:
+            raise ParseError(
+                "func_type requires a function space and one or two operators."
+            )
+        operators = values[1:]
+        if len(set(operators)) != len(operators):
+            raise ParseError(
+                "A basis-function name must not be repeated in func_type."
+            )
+        const = LFRicConstants()
+        invalid = set(operators) - set(const.VALID_METAFUNC_NAMES)
+        if invalid:
+            raise ParseError(
+                f"Invalid meta_funcs operator(s): {sorted(invalid)}."
+            )
+        return cls(
+            values[0],
+            basis_function="gh_basis" in operators,
+            diff_basis_function="gh_diff_basis" in operators,
+        )
 
     def __post_init__(self) -> None:
         """Validate and normalise the meta-functions metadata.
@@ -793,13 +1116,15 @@ class LFRicKernelMetadata(KernelMetadata):
                 components[component_name], component_name)
 
         meta_args = tuple(
-            _parse_arg(node) for node in array_values("meta_args")
+            LFRicArgumentMetadata.create_from_psyir(node)
+            for node in array_values("meta_args")
         )
 
         meta_funcs = ()
         if "meta_funcs" in components:
             meta_funcs = tuple(
-                _parse_func(node) for node in array_values("meta_funcs")
+                MetaFuncsArgMetadata.create_from_psyir(node)
+                for node in array_values("meta_funcs")
             )
 
         def names(component_name: str) -> tuple[str, ...]:
@@ -1501,232 +1826,3 @@ class LFRicKernelMetadata(KernelMetadata):
                 f"Not all procedures for interface '{interface.name}' exist."
             )
         return interface.name.lower(), implementations
-
-
-def _parse_arg(
-    node: Node,
-) -> KernelArgumentMetadata:
-    """Convert one PSyIR arg_type constructor into argument metadata.
-
-    :param node: the ``arg_type`` constructor to convert.
-
-    :returns: the metadata for the argument.
-
-    :raises ParseError: if the constructor structure is invalid.
-    :raises NotImplementedError: if it specifies a fixed stencil extent.
-    :raises ValueError: if a scalar-array dimension is not an integer.
-    """
-    # This is deliberately a single dispatch point for the compact
-    # arg_type constructor grammar.
-    # pylint: disable=too-many-locals,too-many-return-statements
-    # pylint: disable=too-many-branches,too-many-statements
-    if not isinstance(node, Call):
-        raise ParseError(
-            "Expected a metadata constructor but found "
-            f"'{type(node).__name__}'."
-        )
-    if node.routine.symbol.name.lower() != "arg_type":
-        raise ParseError(
-            "Each meta_args entry must use the arg_type constructor."
-        )
-    arguments = tuple(node.arguments)
-    value_name = KernelMetadata._validate_and_get_value
-    names = tuple(node.argument_names)
-    if len(arguments) < 3:
-        raise ParseError(
-            "Each arg_type constructor must have at least three arguments."
-        )
-    if len(arguments) > 7:
-        raise ParseError(
-            "each 'meta_arg' entry must have at most 7 arguments."
-        )
-    form_node = arguments[0]
-    vector_length = None
-    if isinstance(form_node, BinaryOperation):
-        if form_node.operator != BinaryOperation.Operator.MUL:
-            raise ParseError("Field vectors must use multiplication syntax.")
-        form = value_name(form_node.children[0])
-        vector_length = value_name(form_node.children[1])
-    else:
-        form = value_name(form_node)
-    if vector_length is not None and form != "gh_field":
-        raise ParseError(
-            "Vector notation is only supported for gh_field metadata but "
-            f"found '{form}'.")
-    datatype = value_name(arguments[1])
-    access = value_name(arguments[2])
-    named = {
-        name.lower(): argument
-        for name, argument in zip(names, arguments)
-        if name is not None
-    }
-    unexpected_names = set(named) - {"mesh_arg", "ndata", "nlayers"}
-    if unexpected_names:
-        raise ParseError(
-            "Unexpected named arg_type metadata argument(s): "
-            f"{sorted(unexpected_names)}.")
-    positional = [
-        argument
-        for name, argument in zip(names, arguments)
-        if name is None
-    ]
-    stencil = None
-    if form == "gh_field" and len(positional) > 4:
-        if len(positional) > 5:
-            raise ParseError("Unexpected positional field metadata argument.")
-        stencil_node = positional[4]
-        if (not isinstance(stencil_node, Call) or
-                stencil_node.routine.symbol.name.lower() != "stencil"):
-            raise ParseError("Expected stencil(type) metadata.")
-        if len(stencil_node.arguments) not in (1, 2):
-            raise ParseError("Expected stencil(type[, extent]) metadata.")
-        stencil = _normalise(
-            value_name(stencil_node.arguments[0]), "stencil type",
-            LFRicConstants().VALID_STENCIL_TYPES)
-        if len(stencil_node.arguments) == 2:
-            extent = stencil_node.arguments[1]
-            if (not isinstance(extent, Literal) or
-                    extent.datatype.intrinsic !=
-                    ScalarType.Intrinsic.INTEGER or
-                    not extent.value.isdecimal() or int(extent.value) < 1):
-                raise ParseError(
-                    "Stencil extent must be a positive integer literal.")
-            raise NotImplementedError(
-                "Kernels with fixed stencil extents are not currently "
-                "supported.")
-        if access != "gh_read":
-            raise ParseError(
-                "In the LFRic API a field with a stencil access must be "
-                "read-only ('gh_read'), but found "
-                f"'{access}'."
-            )
-    nlayers = value_name(named["nlayers"]) if "nlayers" in named else ""
-    ndata = value_name(named["ndata"]) if "ndata" in named else "1"
-
-    if form == "gh_scalar":
-        if len(arguments) != 3:
-            raise ParseError("Scalar metadata must have three arguments.")
-        return ScalarArgMetadata(datatype, access)
-    if form == "gh_scalar_array":
-        if len(arguments) != 4:
-            raise ParseError(
-                "Scalar-array metadata must have four arguments."
-            )
-        return ScalarArrayArgMetadata(
-            datatype, access, int(value_name(arguments[3]))
-        )
-    if form in ("gh_operator", "gh_columnwise_operator"):
-        if len(arguments) != 5:
-            raise ParseError("Operator metadata must have five arguments.")
-        metadata_type = (
-            OperatorArgMetadata
-            if form == "gh_operator"
-            else ColumnwiseOperatorArgMetadata
-        )
-        return metadata_type(
-            datatype,
-            access,
-            value_name(arguments[3]),
-            value_name(arguments[4]),
-        )
-    if form != "gh_field":
-        const = LFRicConstants()
-        raise ParseError(
-            "The first argument of arg_type must be one of "
-            f"{const.VALID_ARG_TYPE_NAMES}, but found '{form}'."
-        )
-    if len(positional) < 4:
-        raise ParseError("Field metadata must have a function space.")
-    function_space = value_name(positional[3])
-    mesh = value_name(named["mesh_arg"]) if "mesh_arg" in named else None
-    if mesh and vector_length:
-        return InterGridVectorArgMetadata(
-            datatype,
-            access,
-            function_space,
-            mesh,
-            vector_length,
-            stencil=stencil,
-            nlayers=nlayers,
-            ndata=ndata,
-        )
-    if mesh:
-        return InterGridArgMetadata(
-            datatype,
-            access,
-            function_space,
-            mesh,
-            stencil=stencil,
-            nlayers=nlayers,
-            ndata=ndata,
-        )
-    if vector_length:
-        return FieldVectorArgMetadata(
-            datatype,
-            access,
-            function_space,
-            vector_length,
-            stencil=stencil,
-            nlayers=nlayers,
-            ndata=ndata,
-        )
-    return FieldArgMetadata(
-        datatype,
-        access,
-        function_space,
-        stencil=stencil,
-        nlayers=nlayers,
-        ndata=ndata,
-    )
-
-
-def _parse_func(node: Node) -> MetaFuncsArgMetadata:
-    """Convert one PSyIR func_type constructor.
-
-    :param node: the ``func_type`` constructor to convert.
-
-    :returns: the meta-functions metadata.
-
-    :raises ParseError: if the constructor structure is invalid.
-    """
-    if not isinstance(node, Call):
-        raise ParseError(
-            "Expected a metadata constructor but found "
-            f"'{type(node).__name__}'."
-        )
-    if node.routine.symbol.name.lower() != "func_type":
-        raise ParseError(
-            "Each meta_funcs entry must use the func_type constructor."
-        )
-    values = []
-    for argument in node.arguments:
-        if isinstance(argument, Reference):
-            values.append(argument.symbol.name.lower())
-        elif isinstance(argument, Literal):
-            values.append(argument.value.lower())
-        else:
-            raise ParseError(
-                "Expected a metadata name or literal but found "
-                f"'{type(argument).__name__}'."
-            )
-    values = tuple(values)
-    if len(values) < 2 or len(values) > 3:
-        raise ParseError(
-            "func_type requires a function space and one or two operators."
-        )
-    operators = values[1:]
-    if len(set(operators)) != len(operators):
-        raise ParseError(
-            "A basis-function name must not be repeated in func_type."
-        )
-    const = LFRicConstants()
-    invalid = set(operators) - set(const.VALID_METAFUNC_NAMES)
-    if invalid:
-        raise ParseError(
-            f"Invalid meta_funcs operator(s): {sorted(invalid)}."
-        )
-    return MetaFuncsArgMetadata(
-        values[0],
-        basis_function="gh_basis" in operators,
-        diff_basis_function="gh_diff_basis" in operators,
-    )

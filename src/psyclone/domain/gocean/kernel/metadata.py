@@ -37,9 +37,10 @@ dataclasses:
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 import re
-from typing import ClassVar, Optional, TYPE_CHECKING, Union
+from typing import ClassVar, Optional, TYPE_CHECKING
 
 from psyclone.configuration import Config
 from psyclone.domain.common.kernel.metadata import (
@@ -133,8 +134,99 @@ class GOceanStencilMetadata:
         return f"{self.form}({', '.join(self.rows)})"
 
 
+class GOceanArgumentMetadata(ABC):
+    """Common interface and parsing factory for GOcean argument metadata."""
+
+    access: str
+
+    @staticmethod
+    def _get_value(node: Node) -> str:
+        """Extract a metadata name or literal from a PSyIR node.
+
+        :param node: a metadata reference or literal.
+        :returns: the normalised value.
+        :raises ParseError: if the node does not represent a value.
+        """
+        # Reuse the common metadata grammar for names and literals.
+        # pylint: disable=protected-access
+        return KernelMetadata._validate_and_get_value(node)
+
+    @property
+    def access_type(self) -> AccessType:
+        """:returns: the generic access type for this argument."""
+        return GOceanConstants().ACCESS_MAPPING[self.access]
+
+    @abstractmethod
+    def fortran_string(self) -> str:
+        """:returns: this argument as a Fortran metadata string."""
+
+    @classmethod
+    def create_from_psyir(
+        cls, node: Node,
+    ) -> GOceanArgumentMetadata:
+        """Convert one go_arg PSyIR constructor to metadata.
+
+        :param node: the ``go_arg`` constructor to convert.
+
+        :returns: the typed metadata for the argument.
+
+        :raises ParseError: if the constructor structure is invalid or its
+            argument kind does not match the requested class.
+        :raises ValueError: if a field access form is invalid.
+        """
+        # In PSyIR go_args are represented as function calls because:
+        #   go_arg(GO_WRITE, GO_CU, GO_POINTWISE)
+        # the 'go_arg' is an undefined symbol.
+        if not isinstance(node, Call):
+            raise ParseError(
+                "Expected a metadata constructor but found "
+                f"'{type(node).__name__}'."
+            )
+        if node.routine.symbol.name.lower() != "go_arg":
+            raise ParseError(
+                "Each meta_args entry must use the go_arg constructor."
+            )
+
+        # Validate its arguments
+        arguments = tuple(node.arguments)
+        if len(arguments) not in (2, 3):
+            raise ParseError(
+                "Each go_arg constructor must contain two or three arguments "
+                f"but found {len(arguments)}."
+            )
+        second = cls._get_value(arguments[1])
+        const = GOceanConstants()
+        if len(arguments) == 2:
+            metadata_type = GOceanGridPropertyArgMetadata
+        elif second in const.VALID_FIELD_GRID_TYPES:
+            metadata_type = GOceanFieldArgMetadata
+        elif second in const.VALID_SCALAR_TYPES:
+            metadata_type = GOceanScalarArgMetadata
+        else:
+            raise ParseError(
+                "Expected the second go_arg entry to identify a field or "
+                "scalar, "
+                f"but found '{second}'."
+            )
+        if not issubclass(metadata_type, cls):
+            raise ParseError(
+                f"Expected {cls.__name__} but found {metadata_type.__name__}.")
+        # Dispatch to the implementation of this interface.
+        # pylint: disable=protected-access
+        return metadata_type._from_psyir(node)
+
+    @classmethod
+    @abstractmethod
+    def _from_psyir(cls, node: Call) -> GOceanArgumentMetadata:
+        """Parse a constructor after its argument kind has been identified.
+
+        :param node: the validated go_arg constructor.
+        :returns: the concrete argument metadata.
+        """
+
+
 @dataclass(frozen=True)
-class GOceanFieldArgMetadata:
+class GOceanFieldArgMetadata(GOceanArgumentMetadata):
     """GOcean field argument."""
 
     access: str
@@ -142,6 +234,47 @@ class GOceanFieldArgMetadata:
     stencil: GOceanPointwiseMetadata | GOceanStencilMetadata = field(
         default_factory=GOceanPointwiseMetadata
     )
+
+    @classmethod
+    def _from_psyir(cls, node: Call) -> GOceanFieldArgMetadata:
+        """Parse a validated field constructor.
+
+        :param node: the go_arg constructor.
+        :returns: the field metadata.
+        """
+        arguments = tuple(node.arguments)
+        access = cls._get_value(arguments[0])
+        second = cls._get_value(arguments[1])
+        const = GOceanConstants()
+        third = arguments[2]
+        # For fields the third argument can be a value or a Constructor (call):
+        # GO_POINTWISE
+        # or
+        # GO_STENCIL(000,110,000)
+        if isinstance(third, Call):
+            if third.routine.symbol.name.lower() != const.VALID_STENCIL_NAME:
+                raise ParseError(
+                    f"A field metadata constructor third argument must be "
+                    f"{', '.join(const.VALID_STENCIL_NAMES)} or "
+                    f"{const.VALID_STENCIL_NAME} but found "
+                    f"'{third.debug_string()}'."
+                )
+            # If its a go_stencil, its arguments are the stencil rows
+            rows = tuple(cls._get_value(value)
+                         for value in third.arguments)
+            stencil = GOceanStencilMetadata(rows)
+        else:
+            # If it's a value, it must be one of  VALID_STENCIL_NAMES,
+            # currently only GO_POINTWISE
+            value = cls._get_value(third)
+            if value not in const.VALID_STENCIL_NAMES:
+                raise ValueError(
+                    f"Expected field access form to be one of "
+                    f"{', '.join(const.VALID_STENCIL_NAMES)} or "
+                    f"{const.VALID_STENCIL_NAME} but found '{value}'."
+                )
+            stencil = GOceanPointwiseMetadata()
+        return cls(access, second, stencil)
 
     def __post_init__(self) -> None:
         """Validate and normalise the field-argument metadata.
@@ -172,11 +305,6 @@ class GOceanFieldArgMetadata:
         """
         return self.stencil.form
 
-    @property
-    def access_type(self) -> AccessType:
-        """:returns: the generic access type for this argument."""
-        return GOceanConstants().ACCESS_MAPPING[self.access]
-
     def fortran_string(self) -> str:
         """
         :returns: this argument as a Fortran metadata string.
@@ -188,12 +316,33 @@ class GOceanFieldArgMetadata:
 
 
 @dataclass(frozen=True)
-class GOceanScalarArgMetadata:
+class GOceanScalarArgMetadata(GOceanArgumentMetadata):
     """Metadata for one GOcean scalar argument."""
 
     access: str
     datatype: str
     form: ClassVar[str] = "go_pointwise"
+
+    @classmethod
+    def _from_psyir(cls, node: Call) -> GOceanScalarArgMetadata:
+        """Parse a validated scalar constructor.
+
+        :param node: the go_arg constructor.
+        :returns: the scalar metadata.
+        """
+        arguments = tuple(node.arguments)
+        access = cls._get_value(arguments[0])
+        second = cls._get_value(arguments[1])
+        const = GOceanConstants()
+        # If it's a scalar, the third argument must be go_pointwise, e.g.:
+        #   go_arg(GO_READ, GO_R_SCALAR, GO_POINTWISE)
+        third = cls._get_value(arguments[2])
+        if third not in const.VALID_STENCIL_NAMES:
+            raise ValueError(
+                f"Expected scalar access form to be one of "
+                f"{const.VALID_STENCIL_NAMES} but found '{third}'."
+            )
+        return cls(access, second)
 
     def __post_init__(self) -> None:
         """Validate and normalise the scalar-argument metadata.
@@ -216,18 +365,25 @@ class GOceanScalarArgMetadata:
         """
         return f"go_arg({self.access}, {self.datatype}, {self.form})"
 
-    @property
-    def access_type(self) -> AccessType:
-        """:returns: the generic access type for this argument."""
-        return GOceanConstants().ACCESS_MAPPING[self.access]
-
 
 @dataclass(frozen=True)
-class GOceanGridPropertyArgMetadata:
+class GOceanGridPropertyArgMetadata(GOceanArgumentMetadata):
     """Metadata for one GOcean grid-property argument."""
 
     access: str
     name: str
+
+    @classmethod
+    def _from_psyir(cls, node: Call) -> GOceanGridPropertyArgMetadata:
+        """Parse a validated grid-property constructor.
+
+        :param node: the go_arg constructor.
+        :returns: the grid-property metadata.
+        """
+        arguments = tuple(node.arguments)
+        access = cls._get_value(arguments[0])
+        second = cls._get_value(arguments[1])
+        return cls(access, second)
 
     def __post_init__(self) -> None:
         """Validate and normalise the grid-property metadata.
@@ -254,19 +410,6 @@ class GOceanGridPropertyArgMetadata:
         :returns: this argument as a Fortran metadata string.
         """
         return f"go_arg({self.access}, {self.name})"
-
-    @property
-    def access_type(self) -> AccessType:
-        """:returns: the generic access type for this argument."""
-        return GOceanConstants().ACCESS_MAPPING[self.access]
-
-
-# Create the Union type for the meta_args
-GOceanArgumentMetadata = Union[
-    GOceanFieldArgMetadata,
-    GOceanScalarArgMetadata,
-    GOceanGridPropertyArgMetadata,
-]
 
 
 @dataclass(frozen=True)
@@ -365,7 +508,7 @@ class GOceanKernelMetadata(KernelMetadata):
             if not isinstance(meta_args.initial_value, ArrayConstructor):
                 raise ParseError("meta_args must be an array constructor.")
             arguments = tuple(
-                _parse_meta_arg(node)
+                GOceanArgumentMetadata.create_from_psyir(node)
                 for node in cls._validate_and_get_array_values(
                     meta_args, "meta_args")
             )
@@ -483,90 +626,3 @@ class GOceanKernelMetadata(KernelMetadata):
                 f"Kernel subroutine '{self.procedure_name}' not found."
             )
         return self.procedure_name, tuple(routines)
-
-
-def _parse_meta_arg(
-    node: Node,
-) -> GOceanArgumentMetadata:
-    """Convert one go_arg PSyIR constructor to metadata.
-
-    :param node: the ``go_arg`` constructor to convert.
-
-    :returns: the typed metadata for the argument.
-
-    :raises ParseError: if the constructor structure is invalid.
-    :raises ValueError: if a field access form is invalid.
-    """
-    # In PSyIR go_args are represented as function calls because:
-    #   go_arg(GO_WRITE, GO_CU, GO_POINTWISE)
-    # the 'go_arg' is an undefined symbol.
-    if not isinstance(node, Call):
-        raise ParseError(
-            "Expected a metadata constructor but found "
-            f"'{type(node).__name__}'."
-        )
-    if node.routine.symbol.name.lower() != "go_arg":
-        raise ParseError(
-            "Each meta_args entry must use the go_arg constructor."
-        )
-
-    # Validate its arguments
-    arguments = tuple(node.arguments)
-    if len(arguments) not in (2, 3):
-        raise ParseError(
-            "Each go_arg constructor must contain two or three arguments "
-            f"but found {len(arguments)}."
-        )
-    access = KernelMetadata._validate_and_get_value(arguments[0])
-    second = KernelMetadata._validate_and_get_value(arguments[1])
-
-    # If it has 2 arguments, its a GridProperty
-    if len(arguments) == 2:
-        return GOceanGridPropertyArgMetadata(access, second)
-
-    # If it has 3 arguments, its type depend on the second argument
-    const = GOceanConstants()
-    if second in const.VALID_FIELD_GRID_TYPES:
-        third = arguments[2]
-        # For fields the third argument can be a value or a Constructor (call):
-        # GO_POINTWISE
-        # or
-        # GO_STENCIL(000,110,000)
-        if isinstance(third, Call):
-            if third.routine.symbol.name.lower() != const.VALID_STENCIL_NAME:
-                raise ParseError(
-                    f"A field metadata constructor third argument must be "
-                    f"{', '.join(const.VALID_STENCIL_NAMES)} or "
-                    f"{const.VALID_STENCIL_NAME} but found "
-                    f"'{third.debug_string()}'."
-                )
-            # If its a go_stencil, its arguments are the stencil rows
-            rows = tuple(KernelMetadata._validate_and_get_value(value)
-                         for value in third.arguments)
-            stencil = GOceanStencilMetadata(rows)
-        else:
-            # If it's a value, it must be one of  VALID_STENCIL_NAMES,
-            # currently only GO_POINTWISE
-            value = KernelMetadata._validate_and_get_value(third)
-            if value not in const.VALID_STENCIL_NAMES:
-                raise ValueError(
-                    f"Expected field access form to be one of "
-                    f"{', '.join(const.VALID_STENCIL_NAMES)} or "
-                    f"{const.VALID_STENCIL_NAME} but found '{value}'."
-                )
-            stencil = GOceanPointwiseMetadata()
-        return GOceanFieldArgMetadata(access, second, stencil)
-    if second in const.VALID_SCALAR_TYPES:
-        # If it's a scalar, the third argument must be go_pointwise, e.g.:
-        #   go_arg(GO_READ, GO_R_SCALAR, GO_POINTWISE)
-        third = KernelMetadata._validate_and_get_value(arguments[2])
-        if third not in const.VALID_STENCIL_NAMES:
-            raise ValueError(
-                f"Expected scalar access form to be one of "
-                f"{const.VALID_STENCIL_NAMES} but found '{third}'."
-            )
-        return GOceanScalarArgMetadata(access, second)
-    raise ParseError(
-        "Expected the second go_arg entry to identify a field or scalar, "
-        f"but found '{second}'."
-    )

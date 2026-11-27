@@ -14,11 +14,10 @@ import pytest
 from psyclone.domain.common.kernel import Kernel
 from psyclone.configuration import Config
 from psyclone.domain.gocean.kernel import (
-    GOceanKernelContainer, GOceanFieldArgMetadata,
+    GOceanArgumentMetadata, GOceanKernelContainer, GOceanFieldArgMetadata,
     GOceanGridPropertyArgMetadata, GOceanKernelMetadata,
     GOceanPointwiseMetadata, GOceanScalarArgMetadata,
     GOceanStencilMetadata)
-from psyclone.domain.gocean.kernel import metadata as metadata_mod
 from psyclone.domain.gocean.transformations import RaisePSyIR2GOceanKernTrans
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
@@ -195,9 +194,21 @@ def test_grid_property_access_read_only(access):
         GOceanGridPropertyArgMetadata(access, "go_grid_area_t")
 
 
-def test_argument_access_type():
+def test_argument_metadata_abstract():
+    """The common interface cannot be instantiated directly."""
+    with pytest.raises(TypeError, match="abstract"):
+        # pylint: disable=abstract-class-instantiated
+        GOceanArgumentMetadata()
+
+
+@pytest.mark.parametrize("argument", [
+    GOceanFieldArgMetadata("go_read", "go_cu"),
+    GOceanScalarArgMetadata("go_read", "go_r_scalar"),
+    GOceanGridPropertyArgMetadata("go_read", "go_grid_area_t"),
+])
+def test_argument_access_type(argument):
     """Arguments expose their generic access without a descriptor."""
-    argument = GOceanFieldArgMetadata("go_read", "go_cu")
+    assert isinstance(argument, GOceanArgumentMetadata)
     assert str(argument.access_type) == "READ"
 
 
@@ -312,13 +323,13 @@ def test_find_symbol_discovery_errors(fortran_reader):
     ("go_arg(go_read, invalid, go_pointwise)", ParseError,
      "identify a field or scalar"),
 ])
-def test_parse_meta_arg_errors(expression, error, message):
+def test_argument_create_from_psyir_errors(expression, error, message):
     """Test invalid go_arg constructor forms."""
     with pytest.raises(error, match=message):
-        metadata_mod._parse_meta_arg(_expression(expression))
+        GOceanArgumentMetadata.create_from_psyir(_expression(expression))
 
 
-def test_parse_meta_arg_variants():
+def test_argument_create_from_psyir_variants():
     """Test parsing grid-property, field, stencil and scalar arguments."""
     cases = [
         ("go_arg(go_read, go_grid_area_t)",
@@ -331,8 +342,12 @@ def test_parse_meta_arg_variants():
          GOceanScalarArgMetadata),
     ]
     for expression, expected in cases:
-        assert isinstance(metadata_mod._parse_meta_arg(
-            _expression(expression)), expected)
+        argument = GOceanArgumentMetadata.create_from_psyir(
+            _expression(expression))
+        assert isinstance(argument, expected)
+        assert expected.create_from_psyir(_expression(expression)) == argument
+        assert expected.create_from_psyir(
+            _expression(argument.fortran_string())) == argument
 
 
 @pytest.mark.parametrize("declaration, message", [
@@ -391,3 +406,15 @@ def test_kernel_discovery_errors():
         Kernel.create_from_psyir(GOceanKernelMetadata, root)
     with pytest.raises(ParseError, match="'absent'.*does not exist"):
         Kernel.create_from_psyir(GOceanKernelMetadata, root, "absent")
+
+
+@pytest.mark.parametrize("metadata_type, expression", [
+    (GOceanFieldArgMetadata, "go_arg(go_read, go_r_scalar, go_pointwise)"),
+    (GOceanScalarArgMetadata, "go_arg(go_read, go_grid_area_t)"),
+    (GOceanGridPropertyArgMetadata, "go_arg(go_read, go_cu, go_pointwise)"),
+])
+def test_concrete_argument_parser_rejects_wrong_kind(
+        metadata_type, expression):
+    """A concrete parser must not silently return a different argument kind."""
+    with pytest.raises(ParseError, match=f"Expected {metadata_type.__name__}"):
+        metadata_type.create_from_psyir(_expression(expression))

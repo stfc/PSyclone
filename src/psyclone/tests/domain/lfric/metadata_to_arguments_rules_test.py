@@ -447,7 +447,8 @@ def test_generate_stencil_cross2d_extent(monkeypatch):
 
     '''
     meta_args = [
-        FieldArgMetadata("GH_REAL", "GH_INC", "W0", stencil="cross2d")]
+        FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="cross2d"),
+        FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
         operates_on="cell_column", meta_args=meta_args)
 
@@ -464,7 +465,8 @@ def test_generate_stencil_cross2d_max_extent(monkeypatch):
 
     '''
     meta_args = [
-        FieldArgMetadata("GH_REAL", "GH_INC", "W0", stencil="cross2d")]
+        FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="cross2d"),
+        FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
         operates_on="cell_column", meta_args=meta_args)
 
@@ -481,7 +483,8 @@ def test_generate_stencil_extent(monkeypatch):
 
     '''
     meta_args = [
-        FieldArgMetadata("GH_REAL", "GH_INC", "W0", stencil="xory1d")]
+        FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="xory1d"),
+        FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
         operates_on="cell_column", meta_args=meta_args)
 
@@ -497,7 +500,8 @@ def test_generate_stencil_xory1d_direction(monkeypatch):
 
     '''
     meta_args = [
-        FieldArgMetadata("GH_REAL", "GH_INC", "W0", stencil="xory1d")]
+        FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="xory1d"),
+        FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
         operates_on="cell_column", meta_args=meta_args)
 
@@ -514,7 +518,8 @@ def test_generate_stencil_cross2d(monkeypatch):
 
     '''
     meta_args = [
-        FieldArgMetadata("GH_REAL", "GH_INC", "W0", stencil="cross2d")]
+        FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="cross2d"),
+        FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
         operates_on="cell_column", meta_args=meta_args)
 
@@ -530,7 +535,8 @@ def test_generate_stencil(monkeypatch):
 
     '''
     meta_args = [
-        FieldArgMetadata("GH_REAL", "GH_INC", "W0", stencil="xory1d")]
+        FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="xory1d"),
+        FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
         operates_on="cell_column", meta_args=meta_args)
 

@@ -11,6 +11,7 @@ layer.
 '''
 
 from psyclone.domain.gocean.kernel.metadata import (
+    GOceanArgumentMetadata,
     GOceanFieldArgMetadata,
     GOceanGridPropertyArgMetadata,
     GOceanKernelMetadata,
@@ -23,6 +24,7 @@ from psyclone.domain.gocean.kernel.gocean_kernel_container import (
 
 __all__ = [
     "GOceanKernelContainer",
+    "GOceanArgumentMetadata",
     "GOceanFieldArgMetadata",
     "GOceanGridPropertyArgMetadata",
     "GOceanKernelMetadata",
