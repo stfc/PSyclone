@@ -415,6 +415,41 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
             _normalise_label(self.ndata, "ndata", "1"),
         )
 
+    def validate_access(self, operates_on: str) -> None:
+        """Validate field access against the kernel iteration space.
+
+        :param operates_on: the normalised kernel iteration space.
+        :raises ParseError: if the access is invalid for this iteration space.
+        """
+        const = LFRicConstants()
+        if (operates_on == "dof" or
+                self.function_space in
+                const.VALID_DISCONTINUOUS_NAMES):
+            valid_accesses = ("gh_read", "gh_write", "gh_readwrite")
+        else:
+            valid_accesses = ("gh_read", "gh_write", "gh_inc",
+                              "gh_readinc")
+        if self.access not in valid_accesses:
+            raise ParseError(
+                f"Field '{self.function_space}' in a kernel "
+                f"operating on '{operates_on}' must have one of "
+                f"{list(valid_accesses)} accesses but found "
+                f"'{self.access}'.")
+
+    def _validate_read_only_space(self) -> None:
+        """Reject writes to intrinsically read-only function spaces.
+
+        Ordinary fields and vectors call this after normalisation;
+        inter-grid fields retain their existing validation rules.
+
+        :raises ParseError: if this field writes to a read-only space.
+        """
+        if (self.access != "gh_read" and self.function_space in
+                LFRicConstants().READ_ONLY_FUNCTION_SPACES):
+            raise ParseError(
+                "Field metadata specifies writing to the read-only function "
+                f"space '{self.function_space}'.")
+
     def fortran_string(self) -> str:
         """
         :returns: this descriptor as Fortran constructor syntax.
@@ -567,6 +602,16 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
 class FieldArgMetadata(_FieldArgMetadataBase):
     """Metadata for a field kernel argument."""
 
+    def __post_init__(self) -> None:
+        """Normalise the field and validate its intrinsic access constraints.
+
+        :raises TypeError: if a field value has the wrong type.
+        :raises ValueError: if a field value is invalid.
+        :raises ParseError: if a stencil or read-only space is written.
+        """
+        super().__post_init__()
+        self._validate_read_only_space()
+
 
 @dataclass(frozen=True)
 class FieldVectorArgMetadata(_FieldArgMetadataBase):
@@ -590,11 +635,13 @@ class FieldVectorArgMetadata(_FieldArgMetadataBase):
 
         :raises TypeError: if a field value has the wrong type.
         :raises ValueError: if a value or vector length is invalid.
+        :raises ParseError: if a stencil or read-only space is written.
         """
         super().__post_init__()
         object.__setattr__(self, "vector_length",
                            FieldVectorArgMetadata._normalise_vector_length(
                                self.vector_length))
+        self._validate_read_only_space()
 
     @staticmethod
     def _normalise_vector_length(value: str) -> str:
@@ -1069,151 +1116,6 @@ class LFRicKernelMetadata(KernelMetadata):
         self._validate_domain_dof(needs_evaluator)
         object.__setattr__(self, "_kernel_type", kernel_type)
 
-    @classmethod
-    def create_from_psyir(
-        cls, psyir: DataTypeSymbol
-    ) -> "LFRicKernelMetadata":
-        """Create metadata object from a PSyIR derived type declaration.
-
-        :param psyir: PSyIR symbol containing the metadata declaration.
-
-        :returns: the LFRic kernel metadata object.
-
-        :raises TypeError: if the PSyIR or its datatype is invalid.
-        :raises ParseError: if the metadata declaration is invalid.
-        """
-        # pylint: disable=too-many-branches,too-many-locals
-        datatype = cls._validate_and_get_structure(psyir, "LFRic")
-
-        components = datatype.components
-        valid_components = {
-            "meta_args",
-            "meta_funcs",
-            "meta_reference_element",
-            "meta_mesh",
-            "operates_on",
-            "gh_shape",
-            "gh_evaluator_targets",
-        }
-        unexpected = set(components) - valid_components
-        if unexpected:
-            raise ParseError(
-                "Unexpected LFRic metadata component(s): "
-                f"{sorted(unexpected)}.")
-        if "meta_args" not in components:
-            raise ParseError(
-                f"No meta_args found in kernel metadata '{psyir.name}'."
-            )
-
-        def array_values(component_name: str) -> tuple[Node, ...]:
-            """Return and validate values of an array component.
-
-            :param component_name: the metadata array component to read.
-            :returns: the component's validated initial values.
-            :raises ParseError: if the array declaration or extent is invalid.
-            """
-            return cls._validate_and_get_array_values(
-                components[component_name], component_name)
-
-        meta_args = tuple(
-            LFRicArgumentMetadata.create_from_psyir(node)
-            for node in array_values("meta_args")
-        )
-
-        meta_funcs = ()
-        if "meta_funcs" in components:
-            meta_funcs = tuple(
-                MetaFuncsArgMetadata.create_from_psyir(node)
-                for node in array_values("meta_funcs")
-            )
-
-        def names(component_name: str) -> tuple[str, ...]:
-            """Return scalar names from an optional component.
-
-            :param component_name: the optional metadata component to read.
-            :returns: the component's lower-case values, or an empty tuple if
-                absent.
-            :raises ParseError: if the values or array declaration are invalid.
-            """
-            if component_name not in components:
-                return ()
-            initial_value = components[component_name].initial_value
-            values = (
-                array_values(component_name)
-                if isinstance(initial_value, ArrayConstructor)
-                else (initial_value,)
-            )
-            return tuple(cls._validate_and_get_value(value)
-                         for value in values)
-
-        ref_element = ()
-        if "meta_reference_element" in components:
-            ref_element_values = []
-            for node in array_values("meta_reference_element"):
-                if not isinstance(node, Call):
-                    raise ParseError(
-                        "Expected a metadata constructor but found "
-                        f"'{type(node).__name__}'."
-                    )
-                if (node.routine.symbol.name.lower() !=
-                        "reference_element_data_type"):
-                    raise ParseError(
-                        "meta_reference_element entries must use the "
-                        "reference_element_data_type constructor.")
-                ref_element_values.append(MetaRefElementArgMetadata(
-                    cls._validate_and_get_value(node.arguments[0])))
-            ref_element = tuple(ref_element_values)
-            if len({item.reference_element for item in ref_element}) != len(
-                    ref_element):
-                raise ParseError(
-                    "meta_reference_element must not contain duplicates.")
-
-        mesh = ()
-        if "meta_mesh" in components:
-            mesh_values = []
-            for node in array_values("meta_mesh"):
-                if not isinstance(node, Call):
-                    raise ParseError(
-                        "Expected a metadata constructor but found "
-                        f"'{type(node).__name__}'."
-                    )
-                if node.routine.symbol.name.lower() != "mesh_data_type":
-                    raise ParseError(
-                        "meta_mesh entries must use the mesh_data_type "
-                        "constructor.")
-                mesh_values.append(MetaMeshArgMetadata(
-                    cls._validate_and_get_value(node.arguments[0])))
-            mesh = tuple(mesh_values)
-            if len({item.mesh for item in mesh}) != len(mesh):
-                raise ParseError("meta_mesh must not contain duplicates.")
-
-        procedure_name = None
-        if datatype.procedure_components:
-            procedure = next(iter(datatype.procedure_components.values()))
-            procedure_name = (
-                cls._validate_and_get_value(procedure.initial_value)
-                if procedure.initial_value else procedure.name
-            )
-
-        return cls(
-            operates_on=(names("operates_on")[0]
-                         if "operates_on" in components else None),
-            shapes=names("gh_shape"),
-            evaluator_targets=names("gh_evaluator_targets"),
-            meta_args=meta_args,
-            meta_funcs=meta_funcs,
-            meta_ref_element=ref_element,
-            meta_mesh=mesh,
-            procedure_name=procedure_name,
-            name=psyir.name,
-        )
-
-    @property
-    def kernel_type(self) -> str:
-        """:returns: the validated LFRic kernel category."""
-
-        return self._kernel_type
-
     def _validate_and_get_kernel_type(self) -> str:
         """Validate and return the inferred LFRic kernel category.
 
@@ -1442,83 +1344,16 @@ class LFRicKernelMetadata(KernelMetadata):
             )
         return "cma-matrix-matrix"
 
-    def meta_args_get(
-        self, types: Union[type, list[type]]
-    ) -> list[KernelArgumentMetadata]:
-        """Return meta_args entries whose concrete types match.
-
-        :param types: the concrete type or types to match.
-
-        :returns: the matching metadata arguments.
-        """
-        requested = tuple(types) if isinstance(types, list) else (types,)
-        return [
-            arg for arg in self.meta_args if type(arg) in requested
-        ]
-
-    def field_meta_args_on_fs(
-        self, types: Union[type, list[type]], function_space: str
-    ) -> list[KernelArgumentMetadata]:
-        """Return field arguments of the requested types on a space.
-
-        :param types: the concrete field type or types to match.
-        :param function_space: the function space to match.
-
-        :returns: the matching field metadata arguments.
-        """
-        requested = tuple(types) if isinstance(types, list) else (types,)
-        return [
-            argument
-            for argument in self.meta_args
-            if type(argument) in requested
-            and argument.function_space == function_space
-        ]
-
-    def operator_meta_args_on_fs(
-        self, types: Union[type, list[type]], function_space: str
-    ) -> list[KernelArgumentMetadata]:
-        """Return operators connected to the supplied function space.
-
-        :param types: the concrete operator type or types to match.
-        :param function_space: the function space to match.
-
-        :returns: the matching operator metadata arguments.
-        """
-        requested = tuple(types) if isinstance(types, list) else (types,)
-        return [
-            argument
-            for argument in self.meta_args
-            if type(argument) in requested
-            and function_space in (
-                argument.function_space_to,
-                argument.function_space_from,
-            )
-        ]
-
     def _validate_field_accesses(self) -> None:
-        """Validate field access modes for the iteration space.
+        """Validate ordinary field access against the kernel iteration space.
 
-        :raises ParseError: if a field access is invalid for its iteration
+        :raises ParseError: if a field access is invalid for this iteration
             space.
         """
-        const = LFRicConstants()
         for argument in self.meta_args:
-            if not isinstance(argument, (FieldArgMetadata,
-                                         FieldVectorArgMetadata)):
-                continue
-            if (self.operates_on == "dof" or
-                    argument.function_space in
-                    const.VALID_DISCONTINUOUS_NAMES):
-                valid_accesses = ("gh_read", "gh_write", "gh_readwrite")
-            else:
-                valid_accesses = ("gh_read", "gh_write", "gh_inc",
-                                  "gh_readinc")
-            if argument.access not in valid_accesses:
-                raise ParseError(
-                    f"Field '{argument.function_space}' in a kernel "
-                    f"operating on '{self.operates_on}' must have one of "
-                    f"{list(valid_accesses)} accesses but found "
-                    f"'{argument.access}'.")
+            if isinstance(argument, (FieldArgMetadata,
+                                     FieldVectorArgMetadata)):
+                argument.validate_access(self.operates_on)
 
     @staticmethod
     def _argument_spaces(argument: KernelArgumentMetadata) -> tuple[str, ...]:
@@ -1539,28 +1374,18 @@ class LFRicKernelMetadata(KernelMetadata):
     def _validate_writes(self) -> None:
         """Validate that the kernel has a permitted written argument.
 
-        :raises ParseError: if a read-only space or a user-kernel scalar is
-            written, or no argument is updated.
+        :raises ParseError: if a user-kernel scalar is written or no
+            argument is updated.
         """
         # Avoid a circular import with the built-in metadata definitions.
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 
-        const = LFRicConstants()
         writes = 0
         for argument in self.meta_args:
             if argument.access == "gh_read":
                 continue
             writes += 1
-            if (isinstance(argument, (FieldArgMetadata,
-                                      FieldVectorArgMetadata)) and
-                    argument.function_space in
-                    const.READ_ONLY_FUNCTION_SPACES):
-                raise ParseError(
-                    f"Found kernel metadata in '{self.name}' that specifies "
-                    "writing to the read-only function space "
-                    f"'{argument.function_space}'."
-                )
             if (self.name not in BUILTIN_MAP and
                     isinstance(argument,
                                (ScalarArgMetadata,
@@ -1662,6 +1487,204 @@ class LFRicKernelMetadata(KernelMetadata):
             }
             if len(spaces) > 1:
                 raise ParseError("A dof kernel must use one function space.")
+
+    @classmethod
+    def create_from_psyir(
+        cls, psyir: DataTypeSymbol
+    ) -> "LFRicKernelMetadata":
+        """Create metadata object from a PSyIR derived type declaration.
+
+        :param psyir: PSyIR symbol containing the metadata declaration.
+
+        :returns: the LFRic kernel metadata object.
+
+        :raises TypeError: if the PSyIR or its datatype is invalid.
+        :raises ParseError: if the metadata declaration is invalid.
+        """
+        # pylint: disable=too-many-branches,too-many-locals
+        datatype = cls._validate_and_get_structure(psyir, "LFRic")
+
+        components = datatype.components
+        valid_components = {
+            "meta_args",
+            "meta_funcs",
+            "meta_reference_element",
+            "meta_mesh",
+            "operates_on",
+            "gh_shape",
+            "gh_evaluator_targets",
+        }
+        unexpected = set(components) - valid_components
+        if unexpected:
+            raise ParseError(
+                "Unexpected LFRic metadata component(s): "
+                f"{sorted(unexpected)}.")
+        if "meta_args" not in components:
+            raise ParseError(
+                f"No meta_args found in kernel metadata '{psyir.name}'."
+            )
+
+        def array_values(component_name: str) -> tuple[Node, ...]:
+            """Return and validate values of an array component.
+
+            :param component_name: the metadata array component to read.
+            :returns: the component's validated initial values.
+            :raises ParseError: if the array declaration or extent is invalid.
+            """
+            return cls._validate_and_get_array_values(
+                components[component_name], component_name)
+
+        meta_args = tuple(
+            LFRicArgumentMetadata.create_from_psyir(node)
+            for node in array_values("meta_args")
+        )
+
+        meta_funcs = ()
+        if "meta_funcs" in components:
+            meta_funcs = tuple(
+                MetaFuncsArgMetadata.create_from_psyir(node)
+                for node in array_values("meta_funcs")
+            )
+
+        def names(component_name: str) -> tuple[str, ...]:
+            """Return scalar names from an optional component.
+
+            :param component_name: the optional metadata component to read.
+            :returns: the component's lower-case values, or an empty tuple if
+                absent.
+            :raises ParseError: if the values or array declaration are invalid.
+            """
+            if component_name not in components:
+                return ()
+            initial_value = components[component_name].initial_value
+            values = (
+                array_values(component_name)
+                if isinstance(initial_value, ArrayConstructor)
+                else (initial_value,)
+            )
+            return tuple(cls._validate_and_get_value(value)
+                         for value in values)
+
+        ref_element = ()
+        if "meta_reference_element" in components:
+            ref_element_values = []
+            for node in array_values("meta_reference_element"):
+                if not isinstance(node, Call):
+                    raise ParseError(
+                        "Expected a metadata constructor but found "
+                        f"'{type(node).__name__}'."
+                    )
+                if (node.routine.symbol.name.lower() !=
+                        "reference_element_data_type"):
+                    raise ParseError(
+                        "meta_reference_element entries must use the "
+                        "reference_element_data_type constructor.")
+                ref_element_values.append(MetaRefElementArgMetadata(
+                    cls._validate_and_get_value(node.arguments[0])))
+            ref_element = tuple(ref_element_values)
+            if len({item.reference_element for item in ref_element}) != len(
+                    ref_element):
+                raise ParseError(
+                    "meta_reference_element must not contain duplicates.")
+
+        mesh = ()
+        if "meta_mesh" in components:
+            mesh_values = []
+            for node in array_values("meta_mesh"):
+                if not isinstance(node, Call):
+                    raise ParseError(
+                        "Expected a metadata constructor but found "
+                        f"'{type(node).__name__}'."
+                    )
+                if node.routine.symbol.name.lower() != "mesh_data_type":
+                    raise ParseError(
+                        "meta_mesh entries must use the mesh_data_type "
+                        "constructor.")
+                mesh_values.append(MetaMeshArgMetadata(
+                    cls._validate_and_get_value(node.arguments[0])))
+            mesh = tuple(mesh_values)
+            if len({item.mesh for item in mesh}) != len(mesh):
+                raise ParseError("meta_mesh must not contain duplicates.")
+
+        procedure_name = None
+        if datatype.procedure_components:
+            procedure = next(iter(datatype.procedure_components.values()))
+            procedure_name = (
+                cls._validate_and_get_value(procedure.initial_value)
+                if procedure.initial_value else procedure.name
+            )
+
+        return cls(
+            operates_on=(names("operates_on")[0]
+                         if "operates_on" in components else None),
+            shapes=names("gh_shape"),
+            evaluator_targets=names("gh_evaluator_targets"),
+            meta_args=meta_args,
+            meta_funcs=meta_funcs,
+            meta_ref_element=ref_element,
+            meta_mesh=mesh,
+            procedure_name=procedure_name,
+            name=psyir.name,
+        )
+
+    @property
+    def kernel_type(self) -> str:
+        """:returns: the validated LFRic kernel category."""
+
+        return self._kernel_type
+
+    def meta_args_get(
+        self, types: Union[type, list[type]]
+    ) -> list[KernelArgumentMetadata]:
+        """Return meta_args entries whose concrete types match.
+
+        :param types: the concrete type or types to match.
+
+        :returns: the matching metadata arguments.
+        """
+        requested = tuple(types) if isinstance(types, list) else (types,)
+        return [
+            arg for arg in self.meta_args if type(arg) in requested
+        ]
+
+    def field_meta_args_on_fs(
+        self, types: Union[type, list[type]], function_space: str
+    ) -> list[KernelArgumentMetadata]:
+        """Return field arguments of the requested types on a space.
+
+        :param types: the concrete field type or types to match.
+        :param function_space: the function space to match.
+
+        :returns: the matching field metadata arguments.
+        """
+        requested = tuple(types) if isinstance(types, list) else (types,)
+        return [
+            argument
+            for argument in self.meta_args
+            if type(argument) in requested
+            and argument.function_space == function_space
+        ]
+
+    def operator_meta_args_on_fs(
+        self, types: Union[type, list[type]], function_space: str
+    ) -> list[KernelArgumentMetadata]:
+        """Return operators connected to the supplied function space.
+
+        :param types: the concrete operator type or types to match.
+        :param function_space: the function space to match.
+
+        :returns: the matching operator metadata arguments.
+        """
+        requested = tuple(types) if isinstance(types, list) else (types,)
+        return [
+            argument
+            for argument in self.meta_args
+            if type(argument) in requested
+            and function_space in (
+                argument.function_space_to,
+                argument.function_space_from,
+            )
+        ]
 
     def fortran_string(self) -> str:
         """Return this metadata as a Fortran derived-type declaration.

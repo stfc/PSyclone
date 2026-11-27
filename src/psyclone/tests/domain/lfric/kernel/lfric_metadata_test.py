@@ -830,3 +830,56 @@ def test_meta_funcs_create_from_psyir(operators, basis, diff_basis):
     assert metadata == MetaFuncsArgMetadata("w0", basis, diff_basis)
     assert MetaFuncsArgMetadata.create_from_psyir(
         _expression(metadata.fortran_string())) == metadata
+
+
+@pytest.mark.parametrize("metadata_type, options", [
+    (FieldArgMetadata, {}),
+    (FieldVectorArgMetadata, {"vector_length": "2"}),
+])
+@pytest.mark.parametrize("access", [
+    "gh_write", "gh_inc", "gh_readwrite", "gh_readinc",
+])
+def test_read_only_space_direct_construction(metadata_type, options, access):
+    """Ordinary fields reject writes to read-only spaces at construction."""
+    with pytest.raises(ParseError, match="read-only function space 'wchi'"):
+        metadata_type("GH_REAL", access.upper(), "WCHI", **options)
+    argument = metadata_type("GH_REAL", "GH_READ", "WCHI", **options)
+    assert argument.function_space == "wchi"
+    assert metadata_type.create_from_psyir(
+        _expression(argument.fortran_string())) == argument
+
+
+@pytest.mark.parametrize("metadata_type, options", [
+    (FieldArgMetadata, {}),
+    (FieldVectorArgMetadata, {"vector_length": "2"}),
+])
+@pytest.mark.parametrize("space, access, operates_on, valid", [
+    ("w0", "gh_inc", "cell_column", True),
+    ("w0", "gh_readwrite", "cell_column", False),
+    ("w0", "gh_inc", "dof", False),
+    ("w0", "gh_readwrite", "dof", True),
+    ("w3", "gh_readwrite", "cell_column", True),
+    ("w3", "gh_inc", "cell_column", False),
+])
+def test_field_validate_access(metadata_type, options, space, access,
+                               operates_on, valid):
+    """Field access validation uses the supplied kernel iteration space."""
+    argument = metadata_type("gh_real", access, space, **options)
+    if valid:
+        argument.validate_access(operates_on)
+    else:
+        with pytest.raises(ParseError, match="must have one of.*accesses"):
+            argument.validate_access(operates_on)
+
+
+@pytest.mark.parametrize("metadata_type, options", [
+    (InterGridArgMetadata, {}),
+    (InterGridVectorArgMetadata, {"vector_length": "2"}),
+])
+def test_intergrid_access_validation_scope(metadata_type, options):
+    """Ordinary-field access restrictions remain excluded for inter-grid."""
+    arguments = [
+        metadata_type("gh_real", "gh_write", "wchi", "gh_coarse", **options),
+        metadata_type("gh_real", "gh_readwrite", "w0", "gh_fine", **options),
+    ]
+    assert _kernel_metadata(arguments).is_intergrid
