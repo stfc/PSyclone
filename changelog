@@ -1,3 +1,7 @@
+   32) #3767 for #3675. Fixes the datatype method failing due to insufficient
+   information in the tree, falling back to returning UnresolvedType when
+   required.
+
    31) #3686. Adds support for new LFRic W1H and W1V spaces in advance of
    their addition upstream.
 
