@@ -12,7 +12,6 @@
 import copy
 import hashlib
 import logging
-import os
 import pickle
 from pathlib import Path
 from typing import Optional, Union, Iterable
@@ -250,7 +249,7 @@ class FileInfo:
         # basically garbage. This will lead either to an Exception from the
         # unpickling or a non-matching checksum which is both caught below.
         try:
-            filehandler = open(self._get_cache_filepath(), "rb")
+            filehandler = self._get_cache_filepath().open("rb")
             logger.info(
                 f"Using cache file '{self._get_cache_filepath()}'")
         except FileNotFoundError:
@@ -343,17 +342,11 @@ class FileInfo:
             # writing access of the same file.
 
             # We first remove a potentially existing file.
-            try:
-                os.remove(self._get_cache_filepath())
-            except FileNotFoundError:
-                pass
+            self._get_cache_filepath().unlink(missing_ok=True)
 
             # Then we open it in exclusive mode.
             # If it already exists, an exception would be raised.
-            fd = os.open(self._get_cache_filepath(),
-                         os.O_CREAT | os.O_WRONLY | os.O_EXCL)
-
-            filehandler = os.fdopen(fd, "wb")
+            filehandler = self._get_cache_filepath().open("xb")
         except Exception as err:
             logger.warning("Unable to write to cache file: " + str(err))
             return None
