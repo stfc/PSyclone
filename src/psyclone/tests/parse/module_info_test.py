@@ -61,7 +61,7 @@ def test_module_info():
     assert isinstance(mod_info, ModuleInfo)
     # Check that we've only read one file.
     assert len(mod_man._visited_files) == 1
-    assert "d1/a_mod.f90" in mod_man._visited_files
+    assert Path("d1/a_mod.f90") in mod_man._visited_files
     source_code = mod_info.get_source_code()
     assert source_code.startswith("module a_mod")
     assert "end module a_mod" in source_code
