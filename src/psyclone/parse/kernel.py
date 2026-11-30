@@ -11,6 +11,8 @@ PSyclone-conformant kernel code.
 '''
 
 import os
+from pathlib import Path
+from typing import Any, Optional, Sequence, Union
 
 from pyparsing import ParseException
 
@@ -22,6 +24,7 @@ from fparser.two.utils import walk
 from fparser import one as fparser1
 from fparser import api as fpapi
 from fparser.one import parsefortran
+from fparser.one.block_statements import BeginSource, Subroutine, Type
 
 import psyclone.expression as expr
 from psyclone.errors import InternalError
@@ -30,7 +33,9 @@ from psyclone.parse.utils import check_api, check_line_length, ParseError
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 
 
-def get_kernel_filepath(module_name, kernel_paths, alg_filename):
+def get_kernel_filepath(module_name: str,
+                        kernel_paths: Sequence[Union[str, Path]],
+                        alg_filename: Union[str, Path]) -> str:
     '''Search for a kernel module file containing a module with
     'module_name'. The assumed convention is that the name of the
     kernel file is the name of the module with .f90 or .F90 appended.
@@ -41,25 +46,23 @@ def get_kernel_filepath(module_name, kernel_paths, alg_filename):
 
     Return the filepath if the file is found.
 
-    :param str module_name: the name of the module to search for. The \
-        assumption is that the file containing the module will have the \
+    :param module_name: the name of the module to search for. The
+        assumption is that the file containing the module will have the
         same name as the module name with .f90 or .F90 appended.
-    :param kernel_paths: directories in which to search for the module \
-        file. If nothing is supplied then look in the same directory \
-        as the algorithm file. Directories below the specified \
+    :param kernel_paths: directories in which to search for the module
+        file. If nothing is supplied then look in the same directory
+        as the algorithm file. Directories below the specified
         directories are recursively searched.
-    :type list_kernels: list of str
-    :param str alg_filename: the name of the algorithm file. This is \
+    :param alg_filename: the name of the algorithm file. This is
         used to determine its directory location if required.
 
-    :returns: a filepath to the file containing the specified module \
+    :returns: a filepath to the file containing the specified module
         name.
-    :rtype: str
 
-    :raises ParseError: if the supplied kernel directory does not \
+    :raises ParseError: if the supplied kernel directory does not
         exist.
     :raises ParseError: if the file can not be found.
-    :raises ParseError: if more than one file with the specified name \
+    :raises ParseError: if more than one file with the specified name
         is found.
 
     '''
@@ -111,7 +114,7 @@ def get_kernel_filepath(module_name, kernel_paths, alg_filename):
     return matches.pop()
 
 
-def get_kernel_parse_tree(filepath: str):
+def get_kernel_parse_tree(filepath: Union[str, Path]) -> BeginSource:
     '''Parse the file in filepath with fparser1 and return a parse tree.
 
     :param filepath: path to a file (hopefully) containing PSyclone
@@ -119,7 +122,6 @@ def get_kernel_parse_tree(filepath: str):
 
     :returns: Parse tree of the kernel code contained in the specified
               file.
-    :rtype: :py:class:`fparser.one.block_statements.BeginSource`
 
     :raises ParseError: if fparser fails to parse the file
 
@@ -140,7 +142,10 @@ def get_kernel_parse_tree(filepath: str):
     return parse_tree
 
 
-def get_kernel_ast(module_name, alg_filename, kernel_paths, line_length):
+def get_kernel_ast(module_name: str,
+                   alg_filename: Union[str, Path],
+                   kernel_paths: Sequence[Union[str, Path]],
+                   line_length: bool) -> BeginSource:
     '''Search for the kernel source code containing a module with the name
     'module_name' looking in the directory and subdirectories
     associated with the supplied 'kernel_paths' or in the same
@@ -149,17 +154,15 @@ def get_kernel_ast(module_name, alg_filename, kernel_paths, line_length):
     'line_length' restriction if this is set and then parse this file
     and return the parsed file.
 
-    :param str module_name: the name of the module to search for.
-    :param str alg_filename: the name of the algorithm file.
-    :param kernel_paths: directory in which to search for the module \
+    :param module_name: the name of the module to search for.
+    :param alg_filename: the name of the algorithm file.
+    :param kernel_paths: directories in which to search for the module
         file.
-    :type kernel_paths: list of str
-    :param bool line_length: whether to check that the kernel code \
-        conforms to the 132 character line length limit (True) or not \
+    :param line_length: whether to check that the kernel code
+        conforms to the 132 character line length limit (True) or not
         (False).
 
     :returns: Parse tree of the kernel module with the name 'module_name'.
-    :rtype: :py:class:`fparser.one.block_statements.BeginSource`
 
     '''
     filepath = get_kernel_filepath(module_name, kernel_paths, alg_filename)
@@ -183,17 +186,17 @@ class KernelTypeFactory():
         check_api(api)
         self._type = api
 
-    def create(self, parse_tree, name=None):
+    def create(self, parse_tree: BeginSource,
+               name: Optional[str] = None) -> "KernelType":
         '''Create API-specific information about the kernel metadata and a
         reference to its code. The API is set when the factory is
         created.
 
         :param parse_tree: The fparser1 parse tree for the Kernel code.
-        :type parse_tree: :py:class:`fparser.one.block_statements.BeginSource`
+        :param name: the name of the Kernel. Defaults to None if
+            one is not provided.
 
-        :param name: the name of the Kernel. Defaults to None if \
-        one is not provided.
-        :type name: str or NoneType
+        :returns: the API-specific kernel metadata.
 
         :raises ParseError: if the supplied API is not supported.
 
@@ -218,27 +221,29 @@ class BuiltInKernelTypeFactory(KernelTypeFactory):
 
     '''
     # pylint: disable=arguments-differ
-    def create(self, builtin_names, builtin_defs_file, name=None):
+    def create(  # type: ignore[override]
+            self, builtin_names: Sequence[str],
+            builtin_defs_file: Union[str, Path],
+            name: Optional[str] = None) -> "KernelType":
         '''Create API-specific information about the builtin metadata. This
         method finds and parses the metadata then makes use of the
         KernelTypeFactory parent class to return the api-specific
         information about the builtin.
 
-        :param builtin_names: a list of valid builtin names
-        :type builtin_names: list of str
-        :param str builtin_defs_file: the file containing builtin \
-        metadata
-        :param name: the name of the builtin. Defaults to None if \
-        one is not provided.
-        :type name: str or NoneType
+        :param builtin_names: a list of valid builtin names.
+        :param builtin_defs_file: the file containing builtin metadata.
+        :param name: the name of the builtin. Defaults to None if
+            one is not provided.
 
-        :raises ParseError: if the supplied name is not one of the \
-        builtin names
-        :raises ParseError: if the supplied name is recognised as a \
-        builtin but the associated file containing the required \
-        metadata can not be found.
-        :raises ParseError: if the metadata for the supplied builtin \
-        can not be parsed.
+        :returns: the API-specific builtin metadata.
+
+        :raises ParseError: if the supplied name is not one of the
+            builtin names.
+        :raises ParseError: if the supplied name is recognised as a
+            builtin but the associated file containing the required
+            metadata can not be found.
+        :raises ParseError: if the metadata for the supplied builtin
+            can not be parsed.
 
         '''
         if name not in builtin_names:
@@ -272,17 +277,15 @@ class BuiltInKernelTypeFactory(KernelTypeFactory):
 # pylint: enable=too-few-public-methods
 
 
-def get_mesh(metadata, valid_mesh_types):
+def get_mesh(metadata: expr.NamedArg,
+             valid_mesh_types: Sequence[str]) -> str:
     '''
     Returns the mesh-type described by the supplied meta-data
 
-    :param  metadata: node in parser ast
-    :type metadata: py:class:`psyclone.expression.NamedArg`
-    :param valid_mesh_types: List of valid mesh types
-    :type valid_mesh_types: list of strings
+    :param metadata: node in parser ast.
+    :param valid_mesh_types: List of valid mesh types.
 
-    :return: the name of the mesh
-    :rtype: string
+    :returns: the name of the mesh.
 
     :raises ParseError: if the supplied meta-data is not a recognised
                         mesh identifier.
@@ -302,18 +305,18 @@ def get_mesh(metadata, valid_mesh_types):
     return mesh
 
 
-def get_stencil(metadata, valid_types):
+def get_stencil(metadata: expr.FunctionVar,
+                valid_types: Sequence[str]) -> dict[str, Any]:
     '''Returns stencil_type and stencil_extent as a dictionary
     object from stencil metadata if the metadata conforms to the
     stencil(type[,extent]) format
 
-    :param metadata: Component of kernel meta-data stored as a node in \
-                     the fparser1 AST
-    :type metadata: :py:class:`psyclone.expression.FunctionVar`
-    :param list valid_types: List of valid stencil types (strings)
+    :param metadata: Component of kernel meta-data stored as a node in
+        the fparser1 AST.
+    :param valid_types: List of valid stencil types.
 
-    :return: The stencil type and extent described in the meta-data
-    :rtype: dict with keys 'type' (str) and 'extent' (int)
+    :returns: The stencil type and extent described in the meta-data, as
+        a dict with keys 'type' (str) and 'extent' (int).
 
     :raises ParseError: if the supplied meta-data is not a recognised \
                         stencil specification
@@ -413,24 +416,27 @@ class Descriptor():
     A description of how a kernel argument is accessed, constructed from
     the kernel metadata.
 
-    :param str access: whether argument is read/write etc.
-    :param str space: which function space/grid-point type argument is on.
-    :param int metadata_index: position of this argument in the list of \
-                               arguments specified in the metadata.
-    :param dict stencil: type of stencil access for this argument. \
-                         Defaults to None if the argument is not supplied.
-    :param str mesh: which mesh this argument is on. Defaults to None \
-                     if the argument is not supplied.
-    :param str argument_type: the type of this argument. Defaults to \
-                              None if the argument is not supplied.
+    :param access: whether argument is read/write etc.
+    :param space: which function space/grid-point type argument is on.
+    :param metadata_index: position of this argument in the list of
+        arguments specified in the metadata.
+    :param stencil: type of stencil access for this argument.
+        Defaults to None if the argument is not supplied.
+    :param mesh: which mesh this argument is on. Defaults to None
+        if the argument is not supplied.
+    :param argument_type: the type of this argument. Defaults to
+        None if the argument is not supplied.
 
     :raises InternalError: if the metadata_index argument is not an int or is \
                            less than zero.
 
     '''
     # pylint: disable=too-many-arguments
-    def __init__(self, access, space, metadata_index, stencil=None, mesh=None,
-                 argument_type=None):
+    def __init__(self, access: Optional[str], space: Optional[str],
+                 metadata_index: int,
+                 stencil: Optional[dict[str, Any]] = None,
+                 mesh: Optional[str] = None,
+                 argument_type: Optional[str] = None):
         self._access = access
         self._space = space
         if not isinstance(metadata_index, int) or metadata_index < 0:
@@ -443,61 +449,55 @@ class Descriptor():
         self._argument_type = argument_type
 
     @property
-    def access(self):
+    def access(self) -> Optional[str]:
         '''
         :returns: whether argument is read/write etc.
-        :rtype: str
 
         '''
         return self._access
 
     @property
-    def function_space(self):
+    def function_space(self) -> Optional[str]:
         '''
         :returns: which function space/grid-point type argument is on.
-        :rtype: str
 
         '''
         return self._space
 
     @property
-    def metadata_index(self):
+    def metadata_index(self) -> int:
         '''
-        :returns: the position of the corresponding argument descriptor in \
+        :returns: the position of the corresponding argument descriptor in
                   the kernel metadata.
-        :rtype: int
         '''
         return self._metadata_index
 
     @property
-    def stencil(self):
+    def stencil(self) -> Optional[dict[str, Any]]:
         '''
         :returns: type of stencil access for this argument.
-        :rtype: dict or NoneType
 
         '''
         return self._stencil
 
     @property
-    def mesh(self):
+    def mesh(self) -> Optional[str]:
         '''
         :returns: the mesh the argument is on.
-        :rtype: str or NoneType
 
         '''
         return self._mesh
 
     @property
-    def argument_type(self):
+    def argument_type(self) -> Optional[str]:
         '''
-        :returns: the type of the argument depending on the specific \
+        :returns: the type of the argument depending on the specific
                   API (e.g. scalar, field, grid property, operator).
-        :rtype: str or NoneType
 
         '''
         return self._argument_type
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (f"Descriptor({self.access}, {self.function_space}, "
                 f"{self.metadata_index})")
 
@@ -507,21 +507,21 @@ class KernelProcedure():
     Captures the parse tree and name of a kernel subroutine.
 
     :param ktype_ast: the fparser1 parse tree for the Kernel meta-data.
-    :type ktype_ast: :py:class:`fparser.one.block_statements.Type`
-    :param str ktype_name: name of the Fortran type holding the Kernel \
-                           meta-data.
-    :param modast: the fparser1 parse tree for the module containing the \
-                   Kernel routine.
-    :type modast: :py:class:`fparser.one.block_statements.BeginSource`
+    :param ktype_name: name of the Fortran type holding the Kernel
+        meta-data.
+    :param modast: the fparser1 parse tree for the module containing the
+        Kernel routine.
 
     '''
-    def __init__(self, ktype_ast, ktype_name, modast):
+    def __init__(self, ktype_ast: Type, ktype_name: str,
+                 modast: BeginSource):
         self._ast, self._name = KernelProcedure.get_procedure(
             ktype_ast, ktype_name, modast)
 
     # pylint: disable=too-many-branches
     @staticmethod
-    def get_procedure(ast, name, modast):
+    def get_procedure(ast: Type, name: str, modast: BeginSource
+                      ) -> tuple[Optional[Subroutine], str]:
         '''
         Get the name of the subroutine associated with the Kernel. This is
         a type-bound procedure in the meta-data which may take one of three
@@ -533,16 +533,14 @@ class KernelProcedure():
                 INTERFACE <proc_name>
 
         :param ast: the fparser1 parse tree for the Kernel meta-data.
-        :type ast: :py:class:`fparser.one.block_statements.Type`
-        :param str name: the name of the Fortran type holding the Kernel \
-                         meta-data.
-        :param modast: the fparser1 parse tree for the module containing the \
-                       Kernel routine.
-        :type modast: :py:class:`fparser.one.block_statements.BeginSource`
+        :param name: the name of the Fortran type holding the Kernel
+            meta-data.
+        :param modast: the fparser1 parse tree for the module containing the
+            Kernel routine.
 
-        :returns: 2-tuple of the fparser1 parse tree of the Subroutine \
-                  statement and the name of that Subroutine.
-        :rtype: (:py:class:`fparser1.block_statements.Subroutine`, str)
+        :returns: 2-tuple of the fparser1 parse tree of the Subroutine
+            statement (None if there is more than one implementation) and
+            the name of that Subroutine.
 
         :raises ParseError: if the supplied Kernel meta-data does not \
                             have a type-bound procedure or interface.
@@ -554,7 +552,8 @@ class KernelProcedure():
         :raises InternalError: if we get an empty string for the name of the \
                                type-bound procedure.
         '''
-        bname = None
+        bname: Optional[str] = None
+        subnames: Optional[list[str]]
         # Search the the meta-data for a SpecificBinding
         for statement in ast.content:
             if isinstance(statement, fparser1.statements.SpecificBinding):
@@ -574,7 +573,9 @@ class KernelProcedure():
             # If no type-bound procedure found, search for an explicit
             # interface that has module procedures.
             bname, subnames = get_kernel_interface(name, modast)
-            if bname is None:
+            # The check for 'subnames' is only needed to satisfy the type
+            # checker: it is never None if 'bname' is not None.
+            if bname is None or subnames is None:
                 # no interface found either
                 raise ParseError(
                     f"Kernel type {name} does not bind a specific procedure "
@@ -607,47 +608,42 @@ class KernelProcedure():
         return code, bname
 
     @property
-    def name(self):
+    def name(self) -> str:
         '''
         :returns: the name of the kernel subroutine
-        :rtype: str
 
         '''
         return self._name
 
     @property
-    def ast(self):
+    def ast(self) -> Optional[Subroutine]:
         '''
         :returns: the parse tree of the kernel subroutine
-        :rtype: :py:class:`fparser.one.block_statements.Subroutine`
 
         '''
         return self._ast
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"KernelProcedure({self.name})"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return str(self._ast)
 
 
-def get_kernel_metadata(name, ast):
+def get_kernel_metadata(name: str, ast: BeginSource) -> Type:
     '''Takes the kernel module parse tree and returns the metadata part
     of the parse tree (a Fortran type) with the name 'name'.
 
-    :param str name: the metadata name (of a Fortran type). Also \
-    the name referencing the kernel in the algorithm layer. The name \
-    provided and the name of the kernel in the parse tree are case \
-    insensitive in this function.
-    :param ast: parse tree of the kernel module code
-    :type ast: :py:class:`fparser.one.block_statements.BeginSource`
+    :param name: the metadata name (of a Fortran type). Also
+        the name referencing the kernel in the algorithm layer. The name
+        provided and the name of the kernel in the parse tree are case
+        insensitive in this function.
+    :param ast: parse tree of the kernel module code.
 
-    :returns: Parse tree of the metadata (a Fortran type with name \
-    'name')
-    :rtype: :py:class:`fparser.one.block_statements.Type`
+    :returns: Parse tree of the metadata (a Fortran type with name 'name').
 
-    :raises ParseError: if the metadata type name is not found in \
-    the kernel code parse tree
+    :raises ParseError: if the metadata type name is not found in
+        the kernel code parse tree.
 
     '''
     ktype = None
@@ -661,18 +657,17 @@ def get_kernel_metadata(name, ast):
     return ktype
 
 
-def get_kernel_interface(name, ast):
+def get_kernel_interface(name: str, ast: BeginSource
+                         ) -> tuple[Optional[str], Optional[list[str]]]:
     '''Takes the kernel module parse tree and returns the interface part
     of the parse tree.
 
-    :param str name: The kernel name
-    :param ast: parse tree of the kernel module code
-    :type ast: :py:class:`fparser.one.block_statements.BeginSource`
+    :param name: The kernel name.
+    :param ast: parse tree of the kernel module code.
 
-    :returns: Name of the interface block and the names of the module \
-              procedures (lower case). Or None, None if there is no \
-              interface or the interface has no nodule procedures.
-    :rtype: : `str`, list of str`.
+    :returns: Name of the interface block and the names of the module
+              procedures (lower case). Or None, None if there is no
+              interface or the interface has no module procedures.
 
     :raises ParseError: if more than one interface is found.
     '''
@@ -701,21 +696,22 @@ def get_kernel_interface(name, ast):
     return iname, sname
 
 
-def getkerneldescriptors(name, ast, var_name='meta_args', var_type=None):
+def getkerneldescriptors(name: str, ast: Type,
+                         var_name: str = 'meta_args',
+                         var_type: Optional[str] = None
+                         ) -> expr.LiteralArray:
     '''Get the required argument metadata information for a kernel.
 
-    :param str name: the name of the kernel (for error messages).
+    :param name: the name of the kernel (for error messages).
     :param ast: metadata describing kernel arguments.
-    :type ast: :py:class:`fparser.one.block_statements.Type`
-    :param str var_name: the name of the variable storing the \
-           argument metadata. this argument is optional and defaults to \
-           'meta_args'.
-    :param str var_type: the type of the structure constructor used to \
-                         define the meta-data or None.
+    :param var_name: the name of the variable storing the
+        argument metadata. This argument is optional and defaults to
+        'meta_args'.
+    :param var_type: the type of the structure constructor used to
+        define the meta-data or None.
 
-    :returns: argument metadata parsed using the expression parser \
-              (as fparser1 will not parse expressions and arguments).
-    :rtype: :py:class:`psyclone.expression.LiteralArray`
+    :returns: argument metadata parsed using the expression parser
+        (as fparser1 will not parse expressions and arguments).
 
     :raises ParseError: if 'var_name' is not found in the metadata.
     :raises ParseError: if 'var_name' is not an array.
@@ -772,8 +768,7 @@ class KernelType():
     with how that procedure is mapped over mesh entities.
 
     :param ast: fparser1 AST for the parsed kernel meta-data.
-    :type ast: :py:class:`fparser.one.block_statements.BeginSource`
-    :param str name: name of the Fortran derived type describing the kernel.
+    :param name: name of the Fortran derived type describing the kernel.
 
     :raises ParseError: if the supplied AST does not contain a Fortran \
     module.
@@ -782,7 +777,7 @@ class KernelType():
     :raises ParseError: if the module name does not end in '_mod'.
 
     '''
-    def __init__(self, ast, name=None):
+    def __init__(self, ast: BeginSource, name: Optional[str] = None):
 
         if name is None:
             # if no name is supplied then use the module name to
@@ -826,7 +821,7 @@ class KernelType():
         # or gocean1p0.py.
         iterates_over = self.get_integer_variable("iterates_over")
         if operates_on:
-            self._iterates_over = operates_on
+            self._iterates_over: Optional[str] = operates_on
         elif iterates_over:
             self._iterates_over = iterates_over
         else:
@@ -842,67 +837,62 @@ class KernelType():
                              f"these is permitted.")
         self._procedure = KernelProcedure(self._ktype, name, ast)
         self._inits = getkerneldescriptors(name, self._ktype)
-        self._arg_descriptors = []  # this is set up by the subclasses
+        # This is set up by the subclasses
+        self._arg_descriptors: list[Descriptor] = []
 
     @property
-    def name(self):
+    def name(self) -> str:
         '''
         :returns: the name of the kernel subroutine.
-        :rtype: str
 
         '''
         return self._name
 
     @property
-    def iterates_over(self):
+    def iterates_over(self) -> Optional[str]:
         '''
-        :returns: the name of the iteration space supported by this kernel
-        :rtype: str
+        :returns: the name of the iteration space supported by this kernel.
 
         '''
         return self._iterates_over
 
     @property
-    def procedure(self):
+    def procedure(self) -> KernelProcedure:
         '''
-        :returns: a kernelprocedure instance which contains a parse tree \
-        of the kernel subroutine and its name.
-        :rtype: :py:class:`psyclone.parse.kernel.KernelProcedure`
+        :returns: a KernelProcedure instance which contains a parse tree
+            of the kernel subroutine and its name.
 
         '''
         return self._procedure
 
     @property
-    def nargs(self):
+    def nargs(self) -> int:
         '''
         :returns: the number of arguments specified in the metadata.
-        :rtype: int
 
         '''
         return len(self._arg_descriptors)
 
     @property
-    def arg_descriptors(self):
+    def arg_descriptors(self) -> list[Descriptor]:
         '''
-        :returns: a list of API-specific argument descriptors.
-        :rtype: list of API-specific specialisation of \
-        :py:class:`psyclone.kernel.Descriptor`
+        :returns: a list of API-specific argument descriptors (specialisations
+            of :py:class:`psyclone.parse.kernel.Descriptor`).
 
         '''
         return self._arg_descriptors
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"KernelType({self.name}, {self.iterates_over})"
 
-    def get_integer_variable(self, name):
+    def get_integer_variable(self, name: str) -> Optional[str]:
         ''' Parse the kernel meta-data and find the value of the
         integer variable with the supplied name. Return None if no
         matching variable is found. The search is not case sensitive.
 
-        :param str name: the name of the integer variable to find.
+        :param name: the name of the integer variable to find.
 
-        :return: value of the specified integer variable (lower case) or None.
-        :rtype: str
+        :returns: value of the specified integer variable (lower case) or None.
 
         :raises ParseError: if the RHS of the assignment is not a Name.
 
@@ -927,15 +917,14 @@ class KernelType():
                     return str(assign.items[2]).lower()
         return None
 
-    def get_integer_array(self, name):
+    def get_integer_array(self, name: str) -> list[str]:
         ''' Parse the kernel meta-data and find the values of the
         integer array variable with the supplied name. Returns an empty list
         if no matching variable is found. The search is not case sensitive.
 
-        :param str name: the name of the integer array to find.
+        :param name: the name of the integer array to find.
 
-        :return: list of values (lower-case).
-        :rtype: list of str.
+        :returns: list of values (lower-case).
 
         :raises InternalError: if we fail to parse the LHS of the array \
                                declaration or the array constructor.

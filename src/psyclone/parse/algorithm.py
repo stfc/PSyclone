@@ -11,7 +11,7 @@ PSyclone-conformant Algorithm code.
 '''
 from __future__ import annotations
 from collections import OrderedDict
-from typing import Union
+from typing import cast, Optional, Union
 
 from fparser.two.utils import walk
 # pylint: disable=no-name-in-module
@@ -128,7 +128,7 @@ class Parser():
         self._builtin_name_map, \
             self._builtin_defs_file = get_builtin_defs(self._api)
 
-        self._alg_filename = None
+        self._alg_filename: Optional[str] = None
 
     def parse(self, alg_filename):
         '''Takes a PSyclone conformant algorithm file as input and outputs a
@@ -336,8 +336,8 @@ class Parser():
             :py:class:`psyclone.parse.algorithm.BuiltInCall`
 
         '''
-        kernel_name, args = get_kernel(argument, self._alg_filename,
-                                       self._arg_type_defns)
+        kernel_name, args = get_kernel(
+            argument, cast(str, self._alg_filename), self._arg_type_defns)
         if kernel_name.lower() in self._builtin_name_map:
             # This is a builtin kernel
             kernel_call = self.create_builtin_kernel_call(
@@ -474,21 +474,23 @@ class Parser():
 # Section 2: Support functions
 
 
-def get_builtin_defs(api):
+def get_builtin_defs(api: str) -> tuple[dict, Optional[str]]:
     '''
     Get the names of the supported built-in operations and the file
     containing the associated meta-data for the supplied API
 
-    :param str api: the specified PSyclone API.
-    :returns: a 2-tuple containing a dictionary of the supported \
+    :param api: the specified PSyclone API.
+
+    :returns: a 2-tuple containing a dictionary of the supported
               built-ins and the filename where these built-ins are specified.
-    :rtype: (dict, str)
 
     '''
 
     # Check that the supplied API is valid
     check_api(api)
 
+    builtins: dict
+    fname: Optional[str]
     # pylint: disable=import-outside-toplevel
     if api in LFRIC_API_NAMES:
         from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP \
@@ -635,6 +637,7 @@ def get_kernel(parse_tree: Union[Part_Ref, Structure_Constructor],
         argument_list = [parse_tree.items[1]]
 
     arguments = []
+    datatype: Optional[tuple[str, Optional[str]]]
     for argument in argument_list:
         if isinstance(argument, (Real_Literal_Constant, Int_Literal_Constant)):
             # A simple constant e.g. 1.0, or 1_i_def
@@ -863,6 +866,7 @@ class InvokeCall():
 
     def __init__(self, kcalls, name=None, invoke_name="invoke"):
         self._kcalls = kcalls
+        self._name: Optional[str]
         if name:
             # Prefix the name with invoke_name + '_" unless it already
             # starts with that ...
@@ -874,10 +878,9 @@ class InvokeCall():
             self._name = None
 
     @property
-    def name(self):
+    def name(self) -> Optional[str]:
         '''
-        :returns: the name of this invoke call
-        :rtype: str
+        :returns: the name of this invoke call, if it has one.
 
         '''
         return self._name
