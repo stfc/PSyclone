@@ -575,6 +575,8 @@ def test_datasymbol_replace_symbols_once(unsupported):
             "real, pointer :: array(:)", partial_datatype=datatype)
     symbol = DataSymbol("array", datatype)
 
+    # Chained replacements expose a second traversal: 'old' must become
+    # 'new', without subsequently becoming 'other'.
     symbol.replace_symbols_using({old: new, new: other})
 
     assert symbol.shape[0].lower.symbol is new

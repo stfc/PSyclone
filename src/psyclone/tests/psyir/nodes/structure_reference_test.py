@@ -33,6 +33,8 @@ def test_struct_ref_init():
 @pytest.mark.parametrize("use_table", [False, True])
 def test_struct_ref_replace_symbols_using(use_table):
     '''Update an explicit datatype as well as the base and index symbols.'''
+    # Construct the reference directly to give it an explicit datatype
+    # override, independent of the unresolved base's component declarations.
     kind = symbols.DataSymbol("kind", ScalarType.integer_type())
     index = symbols.DataSymbol("idx", ScalarType.integer_type())
     base = symbols.DataSymbol("base", symbols.UnresolvedType())

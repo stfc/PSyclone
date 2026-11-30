@@ -7,12 +7,12 @@
 
 '''Performs pytest tests on PSyIR Fortran Backend for CommonBlocks '''
 
-import pytest
 from textwrap import dedent
 
+import pytest
+
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.nodes import (
-    Assignment, IfBlock, Literal, Reference, Routine)
+from psyclone.psyir.nodes import IfBlock, Routine
 from psyclone.psyir.symbols import (
     CommonBlockInterface, DataSymbol, ScalarType)
 from psyclone.tests.utilities import Compile
@@ -78,40 +78,48 @@ def test_fw_common_block_duplicate_positions(fortran_writer):
             "[0, 0]." in str(err.value).lower())
 
 
-@pytest.mark.parametrize("inner_name", ["volume", "height"])
+@pytest.mark.parametrize("inner_name", ["same_name", "diff_name"])
 def test_fw_common_block_identical_nested_scopes(
-        fortran_writer, tmp_path, inner_name):
+        fortran_reader, fortran_writer, tmp_path, inner_name):
     '''Check that identical parameters and COMMON-block variables in nested
     scopes are emitted only once and produce valid Fortran.
 
     The Routine is the outer Schedule and the body of the IfBlock provides the
     nested Schedule.
     '''
-    routine = Routine.create("test")
-    routine.symbol_table.add(DataSymbol(
-        "a", ScalarType.integer_type(), is_constant=True, initial_value=3))
-    routine.symbol_table.add(DataSymbol(
-        "volume", ScalarType.real_type(),
-        interface=CommonBlockInterface("blk", 0)))
-
-    ifblock = IfBlock.create(
-        Literal("true", ScalarType.boolean_type()), [])
+    psyir = fortran_reader.psyir_from_source(f"""
+subroutine test()
+  integer, parameter :: a = 3
+  real :: same_name
+  common /blk/ same_name
+  if (.true.) then
+    same_name = a
+  end if
+end subroutine
+subroutine inner()
+  integer, parameter :: a = 3
+  ! Declare a second symbol that accesses the same COMMON block variable.
+  real :: {inner_name}
+  common /blk/ {inner_name}
+  {inner_name} = a
+end subroutine
+""")
+    routine, inner = psyir.walk(Routine)
+    # Fortran IF bodies cannot declare local symbols. Move the parsed inner
+    # declarations and assignment into the body to create a nested PSyIR scope.
+    ifblock = routine.walk(IfBlock)[0]
     inner_table = ifblock.if_body.symbol_table
-    inner_table.add(DataSymbol(
-        "a", ScalarType.integer_type(), is_constant=True, initial_value=3))
-    inner_table.add(DataSymbol(
-        inner_name, ScalarType.real_type(),
-        interface=CommonBlockInterface("blk", 0)))
-    ifblock.if_body.addchild(Assignment.create(
-        Reference(inner_table.lookup(inner_name)),
-        Reference(inner_table.lookup("a"))))
-    routine.addchild(ifblock)
+    for symbol in inner.symbol_table.symbols:
+        inner_table.add(symbol)
+    ifblock.if_body.children[0].replace_with(inner.children[0].detach())
 
     code = fortran_writer(routine)
     assert code.count("integer, parameter :: a = 3") == 1
     assert "a_1" not in code
     assert code.count("real ::") == 1
-    assert code.count("common /blk/ volume") == 1
-    assert "volume = a" in code
-    assert "height" not in code
+    # 'same_name' is deduplicated
+    assert code.count("common /blk/ same_name") == 1
+    assert "same_name = a" in code
+    # 'diff_name' is removed, as it is equivalent to 'same_name'
+    assert "diff_name" not in code
     assert Compile(tmp_path).string_compiles(code)

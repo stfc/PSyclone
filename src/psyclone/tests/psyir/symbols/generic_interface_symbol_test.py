@@ -212,8 +212,7 @@ def test_gis_replace_symbols_using(table):
         table.add(birch)
         coppice.replace_symbols_using(table)
     else:
-        coppice.replace_symbols_using({ash: ashling})
-        coppice.replace_symbols_using({old_birch: birch})
+        coppice.replace_symbols_using({ash: ashling, old_birch: birch})
     for rinfo in coppice.routines:
         assert rinfo.symbol in [ashling, holly, birch]
         assert isinstance(rinfo.symbol, RoutineSymbol)
@@ -241,6 +240,8 @@ def test_gis_replace_symbols_import_and_computed_type(derived_type):
         dependency = DataSymbol("kind", ScalarType.integer_type())
         datatype = ScalarType(ScalarType.Intrinsic.REAL, Reference(dependency))
     replacement = dependency.copy()
+    # Construct the routines with a shared datatype to expose accidental
+    # mutation through the interface's computed datatype.
     routine = RoutineSymbol("specific", datatype=datatype)
     new_routine = RoutineSymbol("specific", datatype=datatype)
     interface = GenericInterfaceSymbol(
@@ -254,6 +255,8 @@ def test_gis_replace_symbols_import_and_computed_type(derived_type):
     assert interface.interface.container_symbol is new_container
     assert interface.interface.orig_name == "original"
     assert interface.routines[0].symbol is new_routine
+    # The interface derives its type from the replacement routine and must
+    # neither cache that type nor replace symbols inside the shared datatype.
     assert interface.datatype is new_routine.datatype
     assert interface._datatype is None
     if derived_type:

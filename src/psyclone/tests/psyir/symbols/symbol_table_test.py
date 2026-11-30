@@ -1048,6 +1048,8 @@ def test_merge_parameter_dependencies(value, attached):
     '''Only reuse dependent parameters when their dependencies also match.
     Declaration expressions must be updated even for unattached tables.
     '''
+    # Construct these few symbols directly to control insertion order and
+    # table attachment without having to rearrange parsed declarations.
     tables = []
     for initial_value in [3, value]:
         table = (Schedule().symbol_table if attached else
@@ -1061,32 +1063,41 @@ def test_merge_parameter_dependencies(value, attached):
         last = symbols.DataSymbol(
             "last", symbols.ScalarType.integer_type(), is_constant=True,
             initial_value=Reference(middle))
-        # Deliberately insert in reverse dependency order.
-        for sym in [last, middle, base]:
-            table.add(sym)
+        # Insert in reverse dependency order so the merge cannot assume
+        # that dependencies have already been processed.
+        for symbol in [last, middle, base]:
+            table.add(symbol)
         tables.append(table)
-    target, source = tables
+    target_table, source_table = tables
+    # Only the source has an array, whose bound must follow replacements.
     array = symbols.DataSymbol(
         "array", symbols.ArrayType(symbols.ScalarType.real_type(),
-                                   [Reference(source.lookup("last"))]))
-    source.add(array)
-    replacements = target.check_for_clashes(source)
-    expected = ({source.lookup(name): target.lookup(name)
+                                   [Reference(source_table.lookup("last"))]))
+    source_table.add(array)
+    replacements = target_table.check_for_clashes(source_table)
+    expected = ({source_table.lookup(name): target_table.lookup(name)
                  for name in ["base", "middle", "last"]} if value == 3 else {})
     assert replacements == expected
-    assert (source.lookup("middle").initial_value.symbol is
-            source.lookup("base"))
-    target.merge(source)
+    # Clash checking returns replacements without changing declarations.
+    assert (source_table.lookup("middle").initial_value.symbol is
+            source_table.lookup("base"))
+    target_table.merge(source_table)
     if value == 3:
-        assert len(target.datasymbols) == 4
-        assert array.shape[0].upper.symbol is target.lookup("last")
+        # If the parameter value match (directly or transitively) the
+        # declarations of the 3 integers are collapsed, plus the array is a
+        # total of 4 symbols
+        assert len(target_table.datasymbols) == 4
+        # And the array shape updated to the correct symbol in the target table
+        assert array.shape[0].upper.symbol is target_table.lookup("last")
     else:
-        assert len(target.datasymbols) == 7
-        assert array.shape[0].upper.symbol is target.lookup("last_1")
-        assert target.lookup("last_1").initial_value.symbol is target.lookup(
-            "middle_1")
-        assert target.lookup("middle_1").initial_value.symbol is target.lookup(
-            "base_1")
+        # If the parameter value does NOT match the declarations of the 3
+        # integers become additions to the target table, making a total of 7
+        assert len(target_table.datasymbols) == 7
+        assert array.shape[0].upper.symbol is target_table.lookup("last_1")
+        assert (target_table.lookup("last_1").initial_value.symbol is
+                target_table.lookup("middle_1"))
+        assert (target_table.lookup("middle_1").initial_value.symbol is
+                target_table.lookup("base_1"))
 
 
 def test_merge_parameter_kinds(fortran_reader):
@@ -1112,34 +1123,34 @@ end subroutine
     target, source = psyir.walk(Routine)
     assert len(target.symbol_table.symbols) == 3
     target.symbol_table.merge(source.symbol_table)
-    # Only the 'initial' symbol has been added (the other 3 are equivalent)
+    # Only 'initial' is added because the other three symbols are equivalent.
     assert len(target.symbol_table.symbols) == 4
-    # The 'initial' declaration symbols are consistent with the current symtab
+    # Declaration dependencies must refer to the retained target symbols.
     initial = target.symbol_table.lookup("initial")
     assert (initial.datatype.precision.symbol is
             target.symbol_table.lookup("wp"))
     assert initial.initial_value.symbol is target.symbol_table.lookup(
         "constant")
-    # The statement symbols are consistent witht he current symtab
+    # Kind references in executable literals must also use the target symbols.
     literal = source.walk(Literal)[0]
     assert (literal.datatype.precision.symbol is
             target.symbol_table.lookup("wp"))
 
 
-def test_merge_parameter_outer_dependencies():
+def test_merge_parameter_outer_dependencies(fortran_reader):
     '''Matching names in distinct outer scopes do not prove equivalence.'''
     tables = []
     for value in [3, 4]:
-        outer = Container.create("outer", symbols.SymbolTable(), [])
-        base = symbols.DataSymbol(
-            "base", symbols.ScalarType.integer_type(), is_constant=True,
-            initial_value=value)
-        outer.symbol_table.add(base)
-        routine = Routine.create("sub")
-        outer.addchild(routine)
-        routine.symbol_table.add(symbols.DataSymbol(
-            "n", symbols.ScalarType.integer_type(), is_constant=True,
-            initial_value=Reference(base)))
+        psyir = fortran_reader.psyir_from_source(f"""
+module outer
+  integer, parameter :: base = {value}
+contains
+  subroutine sub()
+    integer, parameter :: n = base
+  end subroutine
+end module
+""")
+        routine = psyir.walk(Routine)[0]
         tables.append(routine.symbol_table)
     tables[0].merge(tables[1])
     assert "n_1" in tables[0]
@@ -1156,6 +1167,8 @@ subroutine target()
 end subroutine
 subroutine source()
   integer :: m, n
+  ! Variables in common blocks are identified by position, not name so
+  ! the 'm' here is equivalent to 'n' in 'target'
   common /blk/ m, n
   real :: work(m + n)
   do m = 1, n
@@ -1191,6 +1204,7 @@ end subroutine
     assert directive.explicitly_private_symbols == {new_n}
     bounds = source.symbol_table.lookup("work").shape[0].upper
     assert [ref.symbol for ref in bounds.walk(Reference)] == [new_n, new_m]
+    # The nested local stays distinct, but its neighbour and bound use aliases.
     assignment = nested.if_body.children[0]
     assert assignment.lhs.symbol is shadow
     assert assignment.rhs.symbol is new_n
@@ -1228,6 +1242,7 @@ def test_merge_common_incompatible(same_name, different_bound):
                 match="COMMON block '/blk/' at position 0 has "
                       "incompatible declarations"):
             operation(source)
+        # Neither operation may partially rename or merge declarations.
         assert source.lookup("n") is original
         assert len(target.symbols) == len(source.symbols) == 2
 
@@ -1247,11 +1262,10 @@ def test_merge_common_positions_and_skip():
             interface=symbols.CommonBlockInterface("BLK", position)))
     skipped = source.lookup("skipped")
     # An incompatible symbol is harmless if it is excluded.
-    skipped.datatype = symbols.ScalarType.integer_type()
     assert target.check_for_clashes(
-        source, symbols_to_skip=(sym for sym in [skipped])) == {
+        source, symbols_to_skip=(skipped,)) == {
             source.lookup("alias_c"): target.lookup("c")}
-    target.merge(source, symbols_to_skip=(sym for sym in [skipped]))
+    target.merge(source, symbols_to_skip=(skipped,))
     assert {sym.name for sym in target.datasymbols} == {"a", "b", "c"}
 
     source = symbols.SymbolTable()
@@ -1288,7 +1302,7 @@ def test_merge_shared_symbol(interface):
     incoming = symbols.DataSymbol("incoming", symbols.ScalarType.real_type())
     source.add(incoming)
 
-    target.check_for_clashes(source)
+    assert target.check_for_clashes(source) == {}
     target.merge(source)
 
     assert target.symbols == source.symbols == [shared, incoming]

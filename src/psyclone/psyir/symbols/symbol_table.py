@@ -680,7 +680,7 @@ class SymbolTable():
                      if dependencies_match(sym, existing, parameters)}
             if len(valid) == len(parameters):
                 break
-            # Update dictionary without non-matching parameters
+            # Update dictionary with only those parameters that are a match
             parameters = valid
 
         # A COMMON block variable is identified by the COMMON block name and

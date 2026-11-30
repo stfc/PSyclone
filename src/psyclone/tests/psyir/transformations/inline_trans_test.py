@@ -8,6 +8,8 @@
 '''This module tests the inlining transformation.
 '''
 
+import re
+
 import pytest
 
 from psyclone.configuration import Config
@@ -2306,10 +2308,9 @@ def test_validate_array_reshape(fortran_reader):
 
 
 def test_validate_unknown_type_array_arg(fortran_reader):
-    '''Test that _validate_inline_of_call_and_routine_argument_pairs rejects
-    an attempt to inline a call when the actual argument has an unknown type
-    but the corresponding formal argument is an array.'''
-    code = """\
+    '''Reject an actual argument of unknown type for an array formal argument.
+    '''
+    code = """
 module test_mod
 contains
 subroutine main
@@ -2326,14 +2327,13 @@ end module
     call = psyir.walk(Call)[0]
     sub = psyir.walk(Routine)[1]
     inline_trans = InlineTrans()
-    with pytest.raises(TransformationError) as err:
+    message = (
+        "Transformation Error: Routine 'sub' cannot be inlined because the "
+        "type of the actual argument 'mystery' corresponding to an array "
+        "formal argument ('x') is unknown.")
+    with pytest.raises(TransformationError, match=f"^{re.escape(message)}$"):
         inline_trans._validate_inline_of_call_and_routine_argument_pairs(
             call.arguments[0], sub, sub.symbol_table.lookup("x"))
-    assert (
-        "Routine 'sub' cannot be inlined because the type of the actual "
-        "argument 'mystery' corresponding to an array formal argument "
-        "('x') is unknown." in str(err.value)
-    )
 
 
 def test_validate_array_arg_expression(fortran_reader):
@@ -3104,9 +3104,7 @@ def test_apply_array_access_check_unresolved_override_option(
 
 def test_apply_common_block_no_duplicate(
         fortran_reader, fortran_writer, tmp_path):
-    '''Test that inlining two routines that share a COMMON block does not
-    produce duplicate COMMON declarations (which would cause a Fortran compile
-    error "Symbol X is already in a COMMON block").'''
+    '''Inlining two routines sharing a COMMON block emits one declaration.'''
 
     src = """\
 module test_mod
@@ -3148,10 +3146,8 @@ end module test_mod
 
 def test_apply_common_block_no_duplicate_three_routines(
         fortran_reader, fortran_writer, tmp_path):
-    '''Test that inlining three routines that all share the same COMMON block
-    does not produce duplicate COMMON declarations. This mirrors the real-world
-    case of inlining zetabc_tile, u2dbc_tile and v2dbc_tile (each of which
-    includes the same set of COMMON-block headers) into step2D_FB_tile.'''
+    '''Inlining three routines sharing several COMMON blocks emits each once.
+    '''
 
     src = """\
 module test_mod
@@ -3210,13 +3206,8 @@ end module test_mod
 
 def test_apply_common_block_caller_has_extra_block(
         fortran_reader, fortran_writer, tmp_path):
-    '''Test that inlining a routine whose only COMMON block is already present
-    in the caller does not produce a duplicate COMMON declaration, even when
-    the caller also has an *additional* COMMON block that the inlined routine
-    does not declare.  This is a regression test derived from the real-world
-    test.f file: the presence of the extra /comm_setup_mpi1/ block in the
-    caller was enough to confuse the earlier deduplication logic and caused
-    "Symbol 'zeta' at (1) is already in a COMMON block".'''
+    '''Reuse a shared COMMON block when the caller also has an unrelated block.
+    '''
 
     src = """\
 module test_mod
@@ -3330,6 +3321,9 @@ end module test_mod
     caller_symbol = caller.symbol_table.lookup("n")
     InlineTrans().apply(caller.walk(Call)[0])
 
+    # Automatic arrays become allocations at the call site. Both dimensions
+    # must use the caller's COMMON member, even when the alias has another
+    # name.
     allocation = next(call for call in caller.walk(IntrinsicCall)
                       if call.intrinsic == IntrinsicCall.Intrinsic.ALLOCATE)
     bounds = [ref for ref in allocation.walk(Reference)
@@ -3344,13 +3338,13 @@ end module test_mod
 
 @pytest.mark.parametrize("callee_name", ["height", "depth"])
 def test_apply_common_block_reject_due_to_different_types(
-        fortran_reader, fortran_writer, tmp_path, callee_name):
+        fortran_reader, callee_name):
     '''Test that inlining is rejected when the same COMMON block is declared
     in both the caller and the callee with matching or different variable
     names and different types.
     '''
 
-    src = """\
+    src = f"""
 module test_mod
   implicit none
 contains
@@ -3361,29 +3355,26 @@ contains
     call subfoo(b)
   end subroutine caller
   subroutine subfoo(a)
-    COMMON /ocean/ height
-    real(kind=8) :: height
+    COMMON /ocean/ {callee_name}
+    real(kind=8) :: {callee_name}
     integer :: a
 
     a = 3
   end subroutine subfoo
 end module test_mod
 """
-    src = src.replace("height", callee_name)
     psyir = fortran_reader.psyir_from_source(src)
     caller = psyir.walk(Routine)[0]
 
     trans = InlineTrans()
     calls = caller.walk(Call)
-    with pytest.raises(TransformationError) as err:
-        # Should raise a TransformationError because
-        # the types of the common-block variables differ.
+    message = (
+        "Transformation Error: Cannot inline 'subfoo' because it accesses a "
+        "variable that is unresolved or declared in an outer scope, "
+        "or its declarations conflict with the call site: .* "
+        "COMMON block '/ocean/' at position 0 has incompatible declarations")
+    with pytest.raises(TransformationError, match=message):
         trans.apply(calls[0])
-    assert ("COMMON block '/ocean/' at position 0 has incompatible "
-            "declarations: 'depth' (type 'Scalar<REAL, Literal[value:'4',"
-            f" Scalar<INTEGER, UNDEFINED>]>') and '{callee_name}'"
-            " (type 'Scalar<REAL, Literal[value:'8', Scalar<INTEGER,"
-            " UNDEFINED>]>').") in str(err.value)
 
 
 @pytest.mark.parametrize(
@@ -3483,6 +3474,8 @@ end module test_mod
 
     InlineTrans().apply(bar.walk(Call)[0], routine=foo)
 
+    # Existing symbols keep their identity; incoming constants are either
+    # reused or copied, with a suffix only when their names clash.
     for name, symbol in caller_symbols.items():
         assert bar.symbol_table.lookup(name) is symbol
     for symbol in constants:

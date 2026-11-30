@@ -14,14 +14,13 @@ import pytest
 from psyclone.domain.lfric.transformations import LFRicExtractTrans
 from psyclone.errors import InternalError, GenerationError
 from psyclone.psyir.nodes import (
-    Assignment, CodeBlock, PSyDataNode, Reference, Schedule, Return, Routine)
+    CodeBlock, PSyDataNode, Schedule, Return, Routine)
 from psyclone.parse import ModuleManager
 from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.transformations import PSyDataTrans, TransformationError
 from psyclone.psyir.symbols import (
     ContainerSymbol, ImportInterface, SymbolTable, DataTypeSymbol,
-    UnresolvedType, DataSymbol, UnsupportedFortranType, ScalarType,
-    CommonBlockInterface)
+    UnresolvedType, DataSymbol, UnsupportedFortranType)
 from psyclone.psyGen import Kern
 from psyclone.tests.utilities import get_base_path, get_invoke
 
@@ -387,27 +386,33 @@ def test_psy_data_node_lower_to_language_level():
         'CALL psy_data % PostEnd'
 
 
-def test_psy_data_lower_reuses_symbols():
+def test_psy_data_lower_reuses_symbols(fortran_reader):
     '''Lowering merges declarations before moving the body so references to
     duplicate parameters and COMMON aliases use the enclosing symbols.
     '''
-    routine = Routine.create("test")
-    outer_param = DataSymbol("n", ScalarType.integer_type(), is_constant=True,
-                             initial_value=3)
-    outer_common = DataSymbol("value", ScalarType.real_type(),
-                              interface=CommonBlockInterface("blk", 0))
-    routine.symbol_table.add(outer_param)
-    routine.symbol_table.add(outer_common)
-    psy_node = PSyDataNode.create([], routine.symbol_table)
+    psyir = fortran_reader.psyir_from_source("""
+subroutine test()
+  integer, parameter :: n = 3
+  real :: value
+  common /blk/ value
+end subroutine
+subroutine inner()
+  integer, parameter :: n = 3
+  real :: alias
+  common /blk/ alias
+  alias = n
+end subroutine
+""")
+    routine, inner = psyir.walk(Routine)
+    outer_param = routine.symbol_table.lookup("n")
+    outer_common = routine.symbol_table.lookup("value")
+    # PSyData scopes have no direct Fortran representation. Populate the body
+    # with the parsed inner routine's declarations and assignment.
+    assignment = inner.children[0].detach()
+    psy_node = PSyDataNode.create([assignment], routine.symbol_table)
     routine.addchild(psy_node)
-    inner_param = outer_param.copy()
-    inner_common = DataSymbol("alias", ScalarType.real_type(),
-                              interface=CommonBlockInterface("blk", 0))
-    psy_node.psy_data_body.symbol_table.add(inner_param)
-    psy_node.psy_data_body.symbol_table.add(inner_common)
-    assignment = Assignment.create(Reference(inner_common),
-                                   Reference(inner_param))
-    psy_node.psy_data_body.addchild(assignment)
+    for symbol in inner.symbol_table.symbols:
+        psy_node.psy_data_body.symbol_table.add(symbol)
 
     psy_node.lower_to_language_level()
 

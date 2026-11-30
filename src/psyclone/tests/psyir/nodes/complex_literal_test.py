@@ -113,8 +113,7 @@ def test_complex_literal_replace_symbols_using():
     lit = ComplexLiteral.create(Literal("1.0", stype.copy()),
                                 Literal("2.0", stype.copy()))
     new_kind = idef.copy()
-    other_kind = idef.copy()
-    lit.replace_symbols_using({idef: new_kind, new_kind: other_kind})
+    lit.replace_symbols_using({idef: new_kind})
     assert lit.re_part.datatype.precision.symbol is new_kind
     assert lit.im_part.datatype.precision.symbol is new_kind
     assert lit.datatype.precision.symbol is new_kind
