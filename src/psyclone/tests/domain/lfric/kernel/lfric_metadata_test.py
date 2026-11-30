@@ -210,6 +210,19 @@ def test_argument_metadata_classes():
         "arg_type(gh_columnwise_operator,")
 
 
+@pytest.mark.parametrize("space", ["w1h", "w1v"])
+def test_split_w1_function_spaces(space):
+    """Parse and round-trip metadata using the split W1 function spaces."""
+    for expression, metadata_type in [
+        (f"arg_type(gh_operator, gh_real, gh_read, {space}, {space})",
+         OperatorArgMetadata),
+        (f"func_type({space}, gh_basis, gh_diff_basis)",
+         MetaFuncsArgMetadata),
+    ]:
+        metadata = metadata_type.create_from_psyir(_expression(expression))
+        assert metadata.fortran_string() == expression
+
+
 def test_auxiliary_metadata_classes():
     """Test the meta-functions, reference-element and mesh records."""
     funcs = MetaFuncsArgMetadata("W0", True, True)

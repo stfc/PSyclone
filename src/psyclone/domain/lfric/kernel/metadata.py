@@ -92,7 +92,6 @@ from psyclone.domain.common.kernel.metadata import (
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
     ArrayConstructor,
     BinaryOperation,
@@ -108,6 +107,7 @@ from psyclone.psyir.symbols import (
     DataTypeSymbol,
     GenericInterfaceSymbol,
     ScalarType,
+    SymbolTable,
 )
 
 # Metadata records naturally contain more state than behavioural classes.
@@ -272,7 +272,7 @@ def _normalise_label(value: object, description: str, default: str) -> str:
             return result
         raise ValueError(f"Expected {description} to be greater than zero.")
     try:
-        FortranReader.validate_name(result)
+        SymbolTable.validate_name(result)
     except (TypeError, ValueError) as err:
         raise ValueError(
             f"Expected {description} to be a positive integer or a valid "
@@ -1129,11 +1129,11 @@ class LFRicKernelMetadata(KernelMetadata):
                     f"All meta_func entries must be MetaFuncsArgMetadata"
                     f"but found {type(meta_arg).__name__}")
         if self.procedure_name is not None:
-            FortranReader.validate_name(self.procedure_name)
+            SymbolTable.validate_name(self.procedure_name)
             object.__setattr__(
                 self, "procedure_name", self.procedure_name.lower())
         if self.name is not None:
-            FortranReader.validate_name(self.name)
+            SymbolTable.validate_name(self.name)
             object.__setattr__(self, "name", self.name.lower())
         if self.operates_on is None:
             raise ValueError("operates_on is required.")

@@ -47,10 +47,9 @@ from psyclone.domain.common.kernel.metadata import (
     KernelMetadata, normalise)
 from psyclone.domain.gocean.gocean_constants import GOceanConstants
 from psyclone.parse.utils import ParseError
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
     ArrayConstructor, Call, Node, Routine)
-from psyclone.psyir.symbols import DataTypeSymbol
+from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
 
 if TYPE_CHECKING:
     from psyclone.core import AccessType
@@ -457,8 +456,8 @@ class GOceanKernelMetadata(KernelMetadata):
             self, "procedure_name",
             normalise(self.procedure_name, "procedure name"))
         object.__setattr__(self, "name", normalise(self.name, "kernel name"))
-        FortranReader.validate_name(self.procedure_name)
-        FortranReader.validate_name(self.name)
+        SymbolTable.validate_name(self.procedure_name)
+        SymbolTable.validate_name(self.name)
         has_field = any(
             isinstance(argument, GOceanFieldArgMetadata)
             for argument in self.meta_args
