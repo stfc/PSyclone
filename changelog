@@ -1,3 +1,9 @@
+   31) #3686. Adds support for new LFRic W1H and W1V spaces in advance of
+   their addition upstream.
+
+   30) PR #3695 for #3667. Bug fix for SymbolicMath corrupting structure
+   references.
+
    29) #3662 towards #3486. Loop variables are guaranteed writes for the DUC.
 
    28) #3692 update integration tests to use HDF5 2.3 and tidy yaml files.
@@ -7,9 +13,9 @@
 
    26) #3688. Update compilation and NEMO tests to nvfortran 26.11. Fix
    issue with retaining logs in repeated LFRic builds.
- 
+
    25) #3681 for #1577 and #1402. Update style guide and add AGENTS.md
- 
+
    24) #3678 for #3625. Removes deprecated Loop2DTilingTrans in favour of
    the more general LoopTilingTrans.
 
