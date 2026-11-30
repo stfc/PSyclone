@@ -219,6 +219,22 @@ def test_codeblock_get_symbol_names_and_representative_references(parser):
         assert scope.symbol_table.lookup(name, otherwise=None) is None
 
 
+@pytest.mark.parametrize("component, expected", [
+    ("self%field", {"self"}),
+    ("self%fields(index)%field", {"self", "index"}),
+    ("self%fields(indices%value)%field", {"self", "indices"})])
+def test_codeblock_constructor_component_symbols(component, expected):
+    '''Constructor components are not symbols, but their indices are.'''
+    scope = Schedule()
+    block = CodeBlock.create(
+        f"{component}", partial_code="expression", parent=scope)
+    assert set(block.get_symbol_names()) == expected
+
+    # Only the symbols are declared and inserted as a Reference child
+    assert {ref.symbol.name for ref in block.walk(Reference)} == expected
+    assert {symbol.name for symbol in scope.symbol_table.symbols} == expected
+
+
 def test_codeblock_get_symbol_names_comments_and_directives():
     """
     Test that Codeblock.get_symbol_names returns any symbols in directives.
