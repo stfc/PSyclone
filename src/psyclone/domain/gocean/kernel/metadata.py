@@ -487,7 +487,7 @@ class GOceanKernelMetadata(KernelMetadata):
 
         # The GOcean metadata is provided as a DataType declaration
         try:
-            datatype = cls._validate_and_get_structure(psyir, "GOcean")
+            datatype = cls._validate_and_get_structure(psyir)
 
             # It has 3 mandatory components
             components = datatype.components
@@ -515,8 +515,7 @@ class GOceanKernelMetadata(KernelMetadata):
                     raise ParseError("meta_args must be an array constructor.")
                 arguments = tuple(
                     GOceanArgumentMetadata.create_from_psyir(node)
-                    for node in cls._validate_and_get_array_values(
-                        meta_args, "meta_args")
+                    for node in cls._validate_and_get_array_values(meta_args)
                 )
 
                 # The procedure_name is provided by the first procedure
@@ -546,7 +545,7 @@ class GOceanKernelMetadata(KernelMetadata):
                 ) from err
         except ParseError as err:
             raise ParseError(
-                f"Kernel '{psyir.name}': {err.args[0]}") from err
+                f"In kernel '{psyir.name}': {err.args[0]}") from err
 
     @property
     def algorithm_arg_count(self) -> int:

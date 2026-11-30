@@ -1567,7 +1567,7 @@ class LFRicKernelMetadata(KernelMetadata):
         """
         # pylint: disable=too-many-branches,too-many-locals
         try:
-            datatype = cls._validate_and_get_structure(psyir, "LFRic")
+            datatype = cls._validate_and_get_structure(psyir)
 
             components = datatype.components
             valid_components = {
@@ -1598,7 +1598,7 @@ class LFRicKernelMetadata(KernelMetadata):
                     invalid.
                 """
                 return cls._validate_and_get_array_values(
-                    components[component_name], component_name)
+                        components[component_name])
 
             meta_args = tuple(
                 LFRicArgumentMetadata.create_from_psyir(node)

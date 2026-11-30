@@ -16,8 +16,7 @@ from typing import Iterable, Optional, TYPE_CHECKING, Union
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    ArrayConstructor, Container, FileContainer, Literal, Node, Reference,
-    Routine)
+    Container, FileContainer, Literal, Node, Reference, Routine)
 from psyclone.psyir.symbols import (
     ArrayType, DataTypeSymbol, StructureType)
 
@@ -29,8 +28,8 @@ class KernelMetadata(ABC):
     """Common abstract interface to be implemented by each DSL."""
 
     # Even if this is an abstract class, common attribute should be
-    # defined here so common methods can use them. This will need to
-    # be declared agan in dataclasses inheriting 'KernelMetadata'
+    # defined here so common methods can use them. These need to
+    # be declared again in concrete implementations.
     name: Optional[str]
     procedure_name: Optional[str] = None
 
@@ -40,11 +39,11 @@ class KernelMetadata(ABC):
             cls,
             psyir: DataTypeSymbol,
     ) -> KernelMetadata:
-        """ Given a Fortran derived type create metadata that it encodes.
+        """ Given a Fortran derived type create the metadata that it encodes.
 
         :param psyir: metadata type symbol containing its declaration.
 
-        :returns: the API-specific metadata parsed from the declaration.
+        :returns: the DSL-specific metadata parsed from the declaration.
 
         :raises TypeError: if the supplied PSyIR has an unsupported type.
         :raises ParseError: if the metadata declaration is invalid.
@@ -110,8 +109,9 @@ class KernelMetadata(ABC):
             self,
             container: Container,
     ) -> tuple[str, tuple[Routine, ...]]:
-        """ Given a kernel module, resolve which is the procedure name and
-        the implementation(s) that represent the kernel code.
+        """ Given a container, resolve which is the procedure name and
+        the implementation(s) that represent the kernel code associated with
+        this metadata.
 
         :param container: the module containing the kernel implementation.
 
@@ -140,8 +140,8 @@ class KernelMetadata(ABC):
 
     @staticmethod
     def _validate_and_get_value(node: Node) -> str:
-        """Return a lower-case symbol name or literal value represented by a
-        PSyIR metadata node.
+        """Return a lower-case symbol name or literal value represented by the
+        given PSyIR metadata node.
 
         :param node: a metadata reference or literal.
 
@@ -162,12 +162,18 @@ class KernelMetadata(ABC):
     @staticmethod
     def _validate_and_get_array_values(
             component: Union[DataSymbol, StructureType.ComponentType],
-            component_name: str,
     ) -> tuple[Node, ...]:
-        """Validate a rank-one metadata component and return its values.
+        """ Validate a rank-one metadata component and return its values. For
+        example:
+
+        .. code-block:: fortran
+
+            type(arg_type) :: meta_args(2) = (/            &
+               arg_type(...),  &
+               arg_type(...)  &
+            /)
 
         :param component: the metadata array component.
-        :param component_name: the component name to use in diagnostics.
 
         :returns: the values from the component's initialisation expression.
 
@@ -175,6 +181,7 @@ class KernelMetadata(ABC):
             bounds, or its extent does not match the number of initial values.
         """
         component_type = component.datatype
+        component_name = component.name
         if (not isinstance(component_type, ArrayType) or
                 len(component_type.shape) != 1 or
                 not isinstance(component_type.shape[0],
@@ -185,6 +192,8 @@ class KernelMetadata(ABC):
                 f"Metadata component '{component_name}' must be a "
                 f"rank-one array with known bounds."
             )
+
+        # Check that the bound is a compile-time known literal
         bounds = component_type.shape[0]
         try:
             extent = int(bounds.upper.value) - int(bounds.lower.value) + 1
@@ -193,11 +202,9 @@ class KernelMetadata(ABC):
                 f"Metadata component '{component_name}' must have a literal "
                 f"extent."
             ) from err
-        values = (
-            tuple(component.initial_value.children)
-            if isinstance(component.initial_value, ArrayConstructor)
-            else (component.initial_value,)
-        )
+
+        # Check that it has as many values as the array extent
+        values = tuple(component.initial_value.children)
         if extent != len(values):
             raise ParseError(
                 f"Metadata component '{component_name}' has extent {extent} "
@@ -208,12 +215,15 @@ class KernelMetadata(ABC):
     @staticmethod
     def _validate_and_get_structure(
             symbol: DataTypeSymbol,
-            api_name: str,
     ) -> StructureType:
-        """Validate a kernel metadata symbol and return its structure type.
+        """Validate a kernel metadata symbol extends 'kernel_type' and
+        return its structure type. For example:
+
+        .. code-block:: fortran
+
+            type, public, extends(kernel_type) :: valid_kernel_type
 
         :param symbol: the metadata type symbol to validate.
-        :param api_name: the API name to use in diagnostics.
 
         :returns: the structure datatype of the metadata declaration.
 
@@ -235,7 +245,7 @@ class KernelMetadata(ABC):
         if (not datatype.extends or
                 datatype.extends.name.lower() != "kernel_type"):
             raise ParseError(
-                f"{api_name} kernel metadata must extend kernel_type.")
+                "Kernel metadata must extend 'kernel_type'.")
         return datatype
 
 

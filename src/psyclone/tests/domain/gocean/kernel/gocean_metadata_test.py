@@ -422,7 +422,7 @@ def test_argument_create_from_psyir_variants():
 
 @pytest.mark.parametrize("declaration, message", [
     ("type :: bad\nend type bad", (
-        r"GOcean kernel metadata must extend kernel_type\."
+        r"Kernel metadata must extend 'kernel_type'\."
     )),
     ("type, extends(kernel_type) :: bad\nend type bad",
      (

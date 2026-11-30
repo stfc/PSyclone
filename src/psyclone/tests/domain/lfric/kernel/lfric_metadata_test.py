@@ -842,7 +842,7 @@ def test_declaration_errors():
         "end module bad_mod")
     symbol = root.walk(Container)[1].symbol_table.lookup("bad_type")
     with pytest.raises(ParseError, match=(
-        r"LFRic kernel metadata must extend kernel_type\."
+        r"Kernel metadata must extend 'kernel_type'\."
     )):
         LFRicKernelMetadata.create_from_psyir(symbol)
 

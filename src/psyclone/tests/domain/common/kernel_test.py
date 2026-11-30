@@ -90,7 +90,7 @@ def test_metadata_array_noninteger_extent():
         r"Metadata component 'meta_args' must have a literal "
         r"extent\."
     )) as err:
-        KernelMetadata._validate_and_get_array_values(component, "meta_args")
+        KernelMetadata._validate_and_get_array_values(component)
     assert isinstance(err.value.__cause__, ValueError)
 
 
@@ -218,7 +218,7 @@ def test_metadata_error_kernel_name(
         f"{declaration}\nend type\nend module")
     symbol = root.children[0].symbol_table.lookup("named_type")
     with pytest.raises(ParseError, match=(
-        rf"Kernel 'named_type': {message}"
+        rf"(?:In kernel|Kernel) 'named_type': {message}"
     )) as err:
         metadata_type.create_from_psyir(symbol)
     assert isinstance(err.value.__cause__, ParseError)
