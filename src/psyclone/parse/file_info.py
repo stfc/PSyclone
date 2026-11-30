@@ -14,6 +14,7 @@ import hashlib
 import logging
 import os
 import pickle
+from pathlib import Path
 from typing import Optional, Union, Iterable
 
 from fparser.two import Fortran2003
@@ -71,20 +72,20 @@ class FileInfo:
 
     """
     def __init__(self,
-                 filepath: str,
+                 filepath: Union[str, Path],
                  cache_active: bool = False,
-                 cache_path: Optional[str] = None,
+                 cache_path: Optional[Path] = None,
                  resolve_imports: Union[bool, Iterable[str]] = False
                  ):
 
         # Full path to file
-        self._filename: str = filepath
+        self._filepath: Path = Path(filepath)
 
         # Use cache features
         self._cache_active: bool = cache_active
 
         # Cache filepath
-        self._cache_path = cache_path
+        self._cache_path: Optional[Path] = cache_path
 
         # Source code:
         self._source_code: str = None
@@ -142,9 +143,7 @@ class FileInfo:
             # If cache path is not specified, we use the source code path
             # E.g.,
             # path/to/file.f90 => path/to/file.psycache
-            (filepath_no_ext, _) = os.path.splitext(self._filename)
-
-            self._cache_filename = filepath_no_ext + ".psycache"
+            self._cache_filename = self._filepath.with_suffix(".psycache")
             return self._cache_filename
 
         # Cache path was specified.
@@ -160,9 +159,8 @@ class FileInfo:
         # Therefore, we associate each cache file to a hashsum.
         # The hashsum is truncated so that the entire filename
         # fits in a 64 byte character string.
-        return os.path.join(
-            self._cache_path, self._source_code_hash_sum[:55] + ".psycache"
-        )
+        return self._cache_path / (
+            self._source_code_hash_sum[:55] + ".psycache")
 
     @property
     def basename(self):
@@ -172,19 +170,16 @@ class FileInfo:
         :rtype: str
         '''
 
-        # Remove the path from the filename.
-        basename = os.path.basename(self._filename)
-        # splitext returns (root, ext) and it's `root` that we want.
-        return os.path.splitext(basename)[0]
+        return self._filepath.stem
 
     # ------------------------------------------------------------------------
     @property
-    def filename(self):
+    def filepath(self) -> Path:
         '''
-        :returns: the full filename that this FileInfo object represents.
-        :rtype: str
+        :returns: the full path of the file that this FileInfo object
+            represents.
         '''
-        return self._filename
+        return self._filepath
 
     def get_source_code(self) -> str:
         '''Returns the source code of the file. The first time, it
@@ -202,22 +197,22 @@ class FileInfo:
             return self._source_code
 
         logger = logging.getLogger(__name__)
-        logger.info(f"Source file '{self._filename}': loading source code")
+        logger.info(f"Source file '{self._filepath}': loading source code")
 
         try:
             # Specifying errors='ignore' simply skips any characters that
             # result in decoding errors. (Comments in a code may contain all
             # sorts of weird things.)
             with open(
-                self._filename, "r", encoding="utf-8", errors="ignore"
+                self._filepath, "r", encoding="utf-8", errors="ignore"
             ) as file_in:
                 self._source_code = file_in.read()
         except FileNotFoundError as err:
             raise FileNotFoundError(
-                f"FileInfo: No such file or directory '{self._filename}'."
+                f"FileInfo: No such file or directory '{self._filepath}'."
             ) from err
 
-        logger.info(f"Source file '{self._filename}': loaded OK")
+        logger.info(f"Source file '{self._filepath}': loaded OK")
 
         if self._cache_active:
             # Update the hash sum
@@ -403,13 +398,13 @@ class FileInfo:
 
         logger = logging.getLogger(__name__)
 
-        logger.info(f"Source file '{self._filename}': Running fparser")
+        logger.info(f"Source file '{self._filepath}': Running fparser")
 
         try:
             source_code = self.get_source_code()
         except FileNotFoundError as err:
             raise FileInfoFParserError(
-                f"File '{self._filename}' not found:\n{str(err)}")
+                f"File '{self._filepath}' not found:\n{str(err)}")
 
         # Check for cache
         self._cache_load()
@@ -465,7 +460,7 @@ class FileInfo:
                 self._psyir_node = self._cache_data_load._psyir_node
                 return self._psyir_node
 
-        logger.info(f"Generating PSyIR for '{self._filename}'")
+        logger.info(f"Generating PSyIR for '{self._filepath}'")
 
         # First, we get the fparser tree
         fparse_tree = self.get_fparser_tree(
@@ -476,12 +471,11 @@ class FileInfo:
 
         # We generate PSyIR from the fparser tree using the same options as
         # were provided to the PSyclone invocation.
-        _, filename = os.path.split(self.filename)
         processor = Fparser2Reader(
             resolve_modules=self._resolve_imports
         )
         self._psyir_node = processor.generate_psyir(fparse_tree)
-        self._psyir_node.name = filename
+        self._psyir_node.name = self._filepath.name
 
         # TODO #2786: Uncomment if psyir nodes are serializable
         # self._cache_save()

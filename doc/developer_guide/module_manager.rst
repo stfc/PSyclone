@@ -8,6 +8,7 @@
 .. testsetup::
 
     import os
+    from pathlib import Path
     from psyclone.parse import ModuleManager
 
 .. _module_manager:
@@ -104,7 +105,7 @@ which prints the filenames of all modules used in ``tl_testkern_mod``:
     used_mods_list = sorted(list(used_mods))
     for module_name in used_mods_list:
         mod_info = mod_manager.get_module_info(module_name)
-        print("Module:", module_name, os.path.basename(mod_info.filename))
+        print("Module:", module_name, mod_info.filepath.name)
 
 
 .. testoutput::
@@ -173,7 +174,7 @@ a path can be provided to the module manager.
 
     mod_manager = ModuleManager.get()
     mod_manager.cache_active = True
-    mod_manager.cache_path = "/tmp/my_cache_path"
+    mod_manager.cache_path = Path("/tmp/my_cache_path")
 
 A cache file name will then be created based on the hashsum of each
 source code file. The combination of the provided `cache_path` and

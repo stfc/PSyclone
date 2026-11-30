@@ -12,17 +12,18 @@ It makes use of the FileInfo class which is then used for caching.
 
 '''
 
+from pathlib import Path
 from typing import Dict, List, Union
 
 from fparser.two import Fortran2003
+from fparser.two.Fortran2003 import Program
 from fparser.two.utils import walk
+
 
 from psyclone.errors import InternalError, PSycloneError
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import Symbol
 from psyclone.parse import FileInfo, FileInfoFParserError
-
-from fparser.two.Fortran2003 import Program
 
 
 class ModuleInfoError(PSycloneError):
@@ -95,14 +96,14 @@ class ModuleInfo:
 
     # ------------------------------------------------------------------------
     @property
-    def filename(self) -> str:
+    def filepath(self) -> Path:
         '''
 
         :returns: the filepath that contains the source code for this
             module.
 
         '''
-        return self._file_info.filename
+        return self._file_info.filepath
 
     # ------------------------------------------------------------------------
     def get_source_code(self):
@@ -119,7 +120,7 @@ class ModuleInfo:
             return self._file_info.get_source_code()
         except FileNotFoundError as err:
             raise ModuleInfoError(
-                f"Could not find file '{self._file_info.filename}' when trying"
+                f"Could not find file '{self._file_info.filepath}' when trying"
                 f" to read source code for module '{self._name}'") from err
 
     # ------------------------------------------------------------------------
@@ -136,7 +137,7 @@ class ModuleInfo:
 
         except FileInfoFParserError as err:
             raise ModuleInfoError(
-                f"Error(s) getting fparser tree of file '{self.filename}'"
+                f"Error(s) getting fparser tree of file '{self.filepath}'"
                 f" for module '{self.name}':\n"
                 + str(err)) from err
 
@@ -229,7 +230,7 @@ class ModuleInfo:
                 self._file_info.get_fparser_tree()
             except FileInfoFParserError as err:
                 # TODO #11: Add proper logging
-                print(f"Error parsing '{self.filename}': '{err}'")
+                print(f"Error parsing '{self.filepath}': '{err}'")
                 return None
 
             try:
@@ -238,7 +239,7 @@ class ModuleInfo:
                     PSycloneError,
                     FileInfoFParserError) as err:
                 # TODO #11: Add proper logging
-                print(f"Error trying to create PSyIR for '{self.filename}': "
+                print(f"Error trying to create PSyIR for '{self.filepath}': "
                       f"'{err}'")
                 return None
 
@@ -252,12 +253,12 @@ class ModuleInfo:
             if mod_stmt.children[1].string.lower() == self.name:
                 # The module exists but we couldn't create PSyIR for it.
                 # TODO #11: Add proper logging
-                print(f"File '{self.filename}' does contain module "
+                print(f"File '{self.filepath}' does contain module "
                       f"'{self.name}' but PSyclone is unable to create the "
                       f"PSyIR of it.")
                 return None
 
-        raise InternalError(f"File '{self.filename}' does not contain a "
+        raise InternalError(f"File '{self.filepath}' does not contain a "
                             f"module named '{self.name}'")
 
     # ------------------------------------------------------------------------

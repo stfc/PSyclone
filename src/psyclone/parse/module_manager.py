@@ -45,7 +45,7 @@ class ModuleManager:
 
     @staticmethod
     def get(cache_active: Optional[bool] = None,
-            cache_path: Optional[str] = None):
+            cache_path: Optional[Path] = None):
         '''Static function that if necessary creates and returns the singleton
         ModuleManager instance.
         '''
@@ -71,7 +71,7 @@ class ModuleManager:
         self._cache_active = False
 
         # Path to cache
-        self._cache_path: Optional[str] = None
+        self._cache_path: Optional[Path] = None
 
         # Whether to resolve imports while inspecting another import.
         # It can be a list of specific module names for finer control.
@@ -92,7 +92,7 @@ class ModuleManager:
 
         # Ordered dictionary to lookup ModuleInfo from a file path
         # Note that there can be multiple modules per file
-        self._filepath_to_module_info: OrderedDict[str, list[ModuleInfo]] = \
+        self._filepath_to_module_info: OrderedDict[Path, list[ModuleInfo]] = \
             OrderedDict()
 
         # Dictionary of ModuleInfo objects, indexed by module name
@@ -138,7 +138,7 @@ class ModuleManager:
         self._cache_active = value
 
     @property
-    def cache_path(self) -> Optional[str]:
+    def cache_path(self) -> Optional[Path]:
         '''
         :returns: the path where the cache file will be stored, if it is None
             the file will be created in the same directory as the source file.
@@ -146,17 +146,17 @@ class ModuleManager:
         return self._cache_path
 
     @cache_path.setter
-    def cache_path(self, value: Optional[str]):
+    def cache_path(self, value: Optional[Path]):
         '''
         :param value: specify the path where the cache file will be stored, if
             None the file will be created in the same directory as the source
             file.
 
-        :raises TypeError: if the provided value is not a str.
+        :raises TypeError: if the provided value is not a Path.
         '''
-        if value is not None and not isinstance(value, str):
+        if value is not None and not isinstance(value, Path):
             raise TypeError(
-                f"'cache_path' must be a str, but found {type(value)}")
+                f"'cache_path' must be a Path, but found {type(value)}")
         self._cache_path = value
 
     @property
@@ -321,7 +321,7 @@ class ModuleManager:
                     self._modules[name] = mod_info
                     # A file that has been (or does not require)
                     # preprocessing always takes precedence.
-                    if self._doesnt_need_preprocessing(finfo.filename):
+                    if self._doesnt_need_preprocessing(finfo.filepath):
                         return mod_info
         return mod_info
 
@@ -428,7 +428,7 @@ class ModuleManager:
 
             logger.info(
                 f"Loading module information for "
-                f"file '{file_info.filename}'")
+                f"file '{file_info.filepath}'")
 
             psyir_node: Node = file_info.get_psyir()
 
@@ -465,7 +465,7 @@ class ModuleManager:
 
                 self._modules[container_name] = module_info
 
-            filepath = file_info.filename
+            filepath = file_info.filepath
 
             if filepath in self._filepath_to_module_info.keys():
                 if error_if_file_already_processed:
@@ -490,7 +490,7 @@ class ModuleManager:
         """
         return list(self._filepath_to_file_info.values())
 
-    def _doesnt_need_preprocessing(self, filename: str) -> bool:
+    def _doesnt_need_preprocessing(self, filename: Union[str, Path]) -> bool:
         """Returns True if the file with the given filename
         doesn't need preprocessing."""
         # The current method is just to check that the file extension
@@ -498,7 +498,7 @@ class ModuleManager:
         # with '.x'. (The latter condition is present to preserve
         # previous behaviour, although it's unclear if that behavior
         # is indeed desired.)
-        base, ext = os.path.splitext(filename)
+        _, ext = os.path.splitext(filename)
         return (ext in self._fortran_file_exts and
                 ext.islower() and
                 not ext.startswith(".x"))
@@ -524,13 +524,13 @@ class ModuleManager:
         # First check if we have already seen this module. We only end the
         # search early if the file we've found does not require pre-processing.
         mod_info = self._modules.get(mod_lower, None)
-        if mod_info and self._doesnt_need_preprocessing(mod_info.filename):
+        if mod_info and self._doesnt_need_preprocessing(mod_info.filepath):
             return mod_info
         old_mod_info = mod_info
         # Are any of the files that we've already seen a good match?
         mod_info = self._find_module_in_files(mod_lower,
                                               self._visited_files.values())
-        if mod_info and self._doesnt_need_preprocessing(mod_info.filename):
+        if mod_info and self._doesnt_need_preprocessing(mod_info.filepath):
             return mod_info
         old_mod_info = mod_info
 

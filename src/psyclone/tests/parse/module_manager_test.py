@@ -43,7 +43,7 @@ def test_mod_manager_properties():
     assert "'cache_active' must be a bool, but found" in str(err.value)
     with pytest.raises(TypeError) as err:
         mod_man.cache_path = 3
-    assert "'cache_path' must be a str, but found" in str(err.value)
+    assert "'cache_path' must be a Path, but found" in str(err.value)
     with pytest.raises(TypeError) as err:
         mod_man.resolve_indirect_imports = 3
     assert ("'resolve_indirect_imports' must be a boolean or an Iterable, "
@@ -55,12 +55,12 @@ def test_mod_manager_properties():
 
     # Setters
     mod_man.cache_active = True
-    mod_man.cache_path = "/tmp"
+    mod_man.cache_path = Path("/tmp")
     mod_man.resolve_indirect_imports = ["a", "b"]
 
     # Getters
     assert mod_man.cache_active
-    assert mod_man.cache_path == "/tmp"
+    assert mod_man.cache_path == Path("/tmp")
     assert mod_man.resolve_indirect_imports == ["a", "b"]
 
 
@@ -132,7 +132,7 @@ def test_mod_manager_precedence_preprocessed() -> None:
     mod_man.add_search_path("d1")
     mod_info: ModuleInfo = mod_man.get_module_info("a_mod")
     # Make sure we get the lower case filename:
-    assert mod_info.filename == "d1/a_mod.f90"
+    assert mod_info.filepath == Path("d1/a_mod.f90")
 
 
 # ----------------------------------------------------------------------------
@@ -202,7 +202,7 @@ def test_mod_manager_get_module_info() -> None:
 
     # First find a_mod, which will parse the first directory
     mod_info = mod_man.get_module_info("a_mod")
-    assert mod_info.filename == "d1/a_mod.f90"
+    assert mod_info.filepath == Path("d1/a_mod.f90")
     assert list(mod_man._remaining_search_paths) == ["d1/d3", "d2", "d2/d4"]
     assert set(mod_man._visited_files.keys()) == set(["d1/a_mod.f90"])
 
@@ -214,7 +214,7 @@ def test_mod_manager_get_module_info() -> None:
 
     # Then look for a second module
     mod_info = mod_man.get_module_info("b_mod")
-    assert mod_info.filename == "d1/d3/b_mod.F90"
+    assert mod_info.filepath == Path("d1/d3/b_mod.F90")
     assert list(mod_man._remaining_search_paths) == ["d2", "d2/d4"]
     assert set(mod_man._modules.keys()) == \
         set(["a_mod", "b_mod"])
@@ -222,7 +222,7 @@ def test_mod_manager_get_module_info() -> None:
     # Then locate the e_mod, which should remove two paths from
     # the search path:
     mod_info = mod_man.get_module_info("e_mod")
-    assert mod_info.filename == "d2/d4/e_mod.F90"
+    assert mod_info.filepath == Path("d2/d4/e_mod.F90")
     assert list(mod_man._remaining_search_paths) == []
     assert set(mod_man._visited_files.keys()) == set(["d1/a_mod.f90",
                                                       "d1/d3/b_mod.F90",
@@ -361,7 +361,7 @@ def test_mod_manager_add_ignore_modules() -> None:
 
     # Just in case verify that other modules are not affected
     mod_info = mod_man.get_module_info("b_mod")
-    assert mod_info.filename == "d1/d3/b_mod.F90"
+    assert mod_info.filepath == Path("d1/d3/b_mod.F90")
 
 
 # ----------------------------------------------------------------------------
@@ -394,7 +394,7 @@ def test_mod_manager_add_ignore_files(version: str) -> None:
 
     mod_man.add_ignore_file(ignored_file)
     mod_info = mod_man.get_module_info("parallel_utils_mod")
-    assert expected_module in mod_info.filename
+    assert expected_module in str(mod_info.filepath)
 
 
 # ----------------------------------------------------------------------------
