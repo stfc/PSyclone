@@ -1,4 +1,5 @@
-   31) #3686. Adds support for new LFRic W1H and W1V spaces.
+   31) #3686. Adds support for new LFRic W1H and W1V spaces in advance of
+   their addition upstream.
 
    30) PR #3695 for #3667. Bug fix for SymbolicMath corrupting structure
    references.
