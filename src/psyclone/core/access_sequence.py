@@ -40,7 +40,7 @@ class AccessInfo():
     def __str__(self) -> str:
         return f"{self._access_type}"
 
-    def component_indices(self):
+    def component_indices(self) -> tuple[tuple[Node, ...], ...]:
         '''
         :returns: a tuple of tuples of index expressions; one for every
             component in the accessor. For example, for a scalar it
@@ -94,7 +94,7 @@ class AccessInfo():
 
     def is_any_read(self) -> bool:
         '''
-        :returns: whether this access represents a write of any kind.
+        :returns: whether this access represents a read of any kind.
         '''
         return self._access_type in AccessType.all_read_accesses()
 
@@ -142,7 +142,6 @@ class AccessSequence(list):
     ''' This class stores a list with all accesses to one variable.
 
     :param signature: signature of the variable.
-    :type signature: :py:class:`psyclone.core.Signature`
 
     '''
     def __init__(self, signature: Signature) -> None:
@@ -229,8 +228,7 @@ class AccessSequence(list):
     def has_read_write(self) -> bool:
         '''Checks if this variable has at least one READWRITE access.
 
-        :returns: True if this variable is read (at least once).
-        :rtype: bool
+        :returns: True if this variable has a READWRITE access.
         '''
         return any(access_info.access_type == AccessType.READWRITE
                    for access_info in self)

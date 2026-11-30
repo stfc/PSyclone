@@ -8,11 +8,21 @@
 ''' This module provides access to sympy-based symbolic maths
 functions.'''
 
+from __future__ import annotations
 from enum import Enum
+from typing import Any, cast, Optional, TYPE_CHECKING
+
 from sympy import (Complexes, ConditionSet, core, EmptySet, expand,
-                   FiniteSet, ImageSet, simplify, simplify_logic, solvers,
+                   FiniteSet, ImageSet, simplify_logic, solvers,
                    Union)
 from sympy.logic.boolalg import Boolean
+from sympy.simplify.simplify import simplify
+
+if TYPE_CHECKING:
+    from sympy.core.basic import Basic
+    from sympy.core.symbol import Symbol as SympySymbol
+
+    from psyclone.psyir.nodes import Node
 
 
 class SymbolicMaths:
@@ -38,7 +48,7 @@ class SymbolicMaths:
 
     # Class variable to store the SymbolicMaths instance if sympy is
     # available, or None otherwise.
-    _instance = None
+    _instance: Optional[SymbolicMaths] = None
 
     class Fuzzy(Enum):
         '''
@@ -52,12 +62,11 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def get():
+    def get() -> SymbolicMaths:
         '''Static function that creates (if necessary) and returns the
         singleton SymbolicMaths instance.
 
         :returns: the instance of the symbolic maths class.
-        :rtype: :py:class:`psyclone.core.SymbolicMaths`
 
         '''
         if SymbolicMaths._instance is None:
@@ -67,7 +76,8 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def equal(exp1, exp2, identical_variables=None):
+    def equal(exp1: Optional[Node], exp2: Optional[Node],
+              identical_variables: Optional[dict[str, str]] = None) -> bool:
         '''Test if the two PSyIR expressions are symbolically equivalent.
         The optional identical_variables dictionary can contain information
         about variables which are known to be the same. For example, if
@@ -75,16 +85,12 @@ class SymbolicMaths:
         considered equal.
 
         :param exp1: the first expression to be compared.
-        :type exp1: :py:class:`psyclone.psyir.nodes.Node`
         :param exp2: the second expression to be compared.
-        :type exp2: :py:class:`psyclone.psyir.nodes.Node`
         :param identical_variables: which variable names are known to be
-            identical
-        :type identical_variables: Optional[dict[str, str]]
-
-        :returns: whether the two expressions are mathematically \
             identical.
-        :rtype: bool
+
+        :returns: whether the two expressions are mathematically
+            identical.
 
         '''
         # Some tests provide a None as parameters
@@ -101,19 +107,16 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def never_equal(exp1, exp2):
+    def never_equal(exp1: Node, exp2: Node) -> bool:
         '''Returns if the given SymPy expressions are guaranteed to be
         different regardless of the values of symbolic variables. E.g.
         `n-1` and `n` are always different, but `5` and `n` are not always
         different.
 
         :param exp1: the first expression to be compared.
-        :type exp1: :py:class:`psyclone.psyir.nodes.Node`
         :param exp2: the second expression to be compared.
-        :type exp2: :py:class:`psyclone.psyir.nodes.Node`
 
         :returns: whether or not the expressions are never equal.
-        :rtype: bool
 
         '''
         # Circular dependency:
@@ -157,8 +160,10 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def _subtract(exp1, exp2, identical_variables=None,
-                  all_variables_positive=None):
+    def _subtract(exp1: Optional[Node], exp2: Optional[Node],
+                  identical_variables: Optional[dict[str, str]] = None,
+                  all_variables_positive: Optional[bool] = None
+                  ) -> Basic | list[Basic]:
         '''Subtracts two PSyIR expressions and returns the simplified result
         of this operation. An expression might result in multiple SymPy
         expressions - for example, a `Range` node becomes a 3-tuple (start,
@@ -171,19 +176,14 @@ class SymbolicMaths:
         considered equal.
 
         :param exp1: the first expression to be compared.
-        :type exp1: Optional[:py:class:`psyclone.psyir.nodes.Node`]
         :param exp2: the second expression to be compared.
-        :type exp2: Optional[:py:class:`psyclone.psyir.nodes.Node`]
         :param identical_variables: which variable names are known to be
-            identical
-        :type identical_variables: Optional[dict[str, str]]
-        :param Optional[bool] all_variables_positive: whether or not to assume
+            identical.
+        :param all_variables_positive: whether or not to assume
             that all variables are positive definite.
 
         :returns: the sympy expression resulting from subtracting exp2
             from exp1.
-        :rtype: Union[:py:class:`sympy.core.basic.Basic`,
-                      List[:py:class:`sympy.core.basic.Basic`]]
 
         '''
         # Avoid circular import
@@ -193,8 +193,8 @@ class SymbolicMaths:
         # Use the SymPyWriter to convert the two expressions to
         # SymPy expressions:
         writer = SymPyWriter()
-        sympy_expressions = writer(
-            [exp1, exp2],
+        sympy_expressions: Any = writer(
+            [exp1, exp2],  # type: ignore[list-item]
             identical_variables=identical_variables,
             all_variables_positive=all_variables_positive)
 
@@ -212,25 +212,24 @@ class SymbolicMaths:
         return simplify(sympy_expressions[0] - sympy_expressions[1])
 
     @staticmethod
-    def greater_than(exp1, exp2, all_variables_positive=None):
+    def greater_than(exp1: Node, exp2: Node,
+                     all_variables_positive: Optional[bool] = None
+                     ) -> SymbolicMaths.Fuzzy:
         '''
         Determines whether exp1 is, or might be, numerically greater than exp2.
 
         :param exp1: the first expression for the comparison.
-        :type exp1: :py:class:`psyclone.psyir.nodes.Node`
-        :param exp1: the second expression for the comparison.
-        :type exp1: :py:class:`psyclone.psyir.nodes.Node`
-        :param Optional[bool] all_variables_positive: whether or not to assume
+        :param exp2: the second expression for the comparison.
+        :param all_variables_positive: whether or not to assume
             that all variables appearing in either expression are positive
             definite. Default is not to make this assumption.
 
         :returns: whether exp1 is, or might be, numerically greater than exp2.
-        :rtype: :py:class:`psyclone.core.symbolic_maths.Fuzzy`
 
         '''
-        diff_val = SymbolicMaths._subtract(
+        diff_val = cast(Any, SymbolicMaths._subtract(
             exp1, exp2,
-            all_variables_positive=all_variables_positive)
+            all_variables_positive=all_variables_positive))
         if isinstance(diff_val, core.numbers.Integer):
             if diff_val.is_zero or diff_val.is_negative:
                 return SymbolicMaths.Fuzzy.FALSE
@@ -245,25 +244,24 @@ class SymbolicMaths:
         return SymbolicMaths.Fuzzy.FALSE
 
     @staticmethod
-    def less_than(exp1, exp2, all_variables_positive=None):
+    def less_than(exp1: Node, exp2: Node,
+                  all_variables_positive: Optional[bool] = None
+                  ) -> SymbolicMaths.Fuzzy:
         '''
         Determines whether exp1 is, or might be, numerically less than exp2.
 
         :param exp1: the first expression for the comparison.
-        :type exp1: :py:class:`psyclone.psyir.nodes.Node`
-        :param exp1: the second expression for the comparison.
-        :type exp1: :py:class:`psyclone.psyir.nodes.Node`
-        :param Optional[bool] all_variables_positive: whether or not to assume
+        :param exp2: the second expression for the comparison.
+        :param all_variables_positive: whether or not to assume
             that all variables appearing in either expression are positive
             definite. Default is not to make this assumption.
 
         :returns: whether exp1 is, or might be, numerically less than exp2.
-        :rtype: :py:class:`psyclone.core.symbolic_maths.Fuzzy`
 
         '''
-        diff_val = SymbolicMaths._subtract(
+        diff_val = cast(Any, SymbolicMaths._subtract(
             exp1, exp2,
-            all_variables_positive=all_variables_positive)
+            all_variables_positive=all_variables_positive))
         if isinstance(diff_val, core.numbers.Integer):
             if diff_val.is_zero or diff_val.is_positive:
                 return SymbolicMaths.Fuzzy.FALSE
@@ -279,7 +277,8 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def solve_equal_for(exp1, exp2, symbol):
+    def solve_equal_for(exp1: Basic, exp2: Basic,
+                        symbol: SympySymbol) -> set | str:
         '''Returns all solutions of exp1==exp2, solved for
         the specified symbol. It restricts the solution domain to integer
         values. If there is an infinite number of solutions, it returns
@@ -290,14 +289,10 @@ class SymbolicMaths:
         Otherwise a standard Python set is returned that stores the solutions.
 
         :param exp1: the first expression.
-        :type exp1: :py:class:`sympy.core.basic.Basic`
         :param exp2: the second expression.
-        :type exp2: :py:class:`sympy.core.basic.Basic`
         :param symbol: the symbol for which to solve.
-        :type symbol: :py:class:`sympy.core.symbol.Symbol`
 
         :returns: a set of solutions, or the string "independent".
-        :rtype: Union[set, str]
 
         '''
         # We could restrict the domain to Integers, but in case of
@@ -308,7 +303,8 @@ class SymbolicMaths:
         # a non-integer solution later.
         # We use solvers.solveset to allow testing to monkeypatch solveset
 
-        solution = solvers.solveset(exp1-exp2, symbol)
+        solution = solvers.solveset(exp1 - exp2,  # type: ignore[operator]
+                                    symbol)
         if solution == Complexes:
             # The solution is actually independent of the symbol
             # Return a string (instead of the SymPy specific set
@@ -357,7 +353,7 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def expand(expr):
+    def expand(expr: Node) -> None:
         '''Expand a PSyIR expression. This is done by converting the PSyIR
         expression to a sympy expression, applying the expansion
         operation (or `simplify_logic` in the case of a Boolean expression)
@@ -367,7 +363,6 @@ class SymbolicMaths:
         nodes, see issue #1655.
 
         :param expr: the expression to be expanded.
-        :type expr: :py:class:`psyclone.psyir.nodes.Node`
 
         '''
         # Avoid circular import
