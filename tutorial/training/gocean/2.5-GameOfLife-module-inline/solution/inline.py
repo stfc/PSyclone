@@ -9,7 +9,7 @@
 It module inlines all kernels.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
 
@@ -21,7 +21,7 @@ def trans(psyir: FileContainer) -> None:
     :param psyir: the PSyIR of the PSy-layer.
 
     '''
-    km_inline = KernelModuleInlineTrans()
+    km_inline = CopyRoutineToLocalContainerTrans()
 
     for invoke_sched in psyir.walk(InvokeSchedule):
         print("invoke", invoke_sched.name)

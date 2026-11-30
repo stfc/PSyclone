@@ -110,6 +110,8 @@ from psyclone.psyir.transformations.datanode_to_temp_trans import (
 from psyclone.psyir.transformations.move_trans import (
     MoveTrans
 )
+from psyclone.psyir.transformations.copy_routine_to_local_container_trans \
+    import CopyRoutineToLocalContainerTrans
 
 # Metatransformations
 from psyclone.psyir.transformations.metatransformations.\
@@ -135,6 +137,7 @@ __all__ = [
     "HoistTrans",
     "IncreaseRankLoopArraysTrans",
     "InlineTrans",
+    "CopyRoutineToLocalContainerTrans",
     "Abs2CodeTrans",
     "DotProduct2CodeTrans",
     "Matmul2CodeTrans",

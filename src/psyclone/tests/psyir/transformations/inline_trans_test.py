@@ -14,7 +14,6 @@ import pytest
 
 from psyclone.configuration import Config
 from psyclone.core import SymbolicMaths
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.errors import InternalError
 from psyclone.psyGen import Kern
 from psyclone.psyir.backend.fortran import FortranWriter
@@ -26,7 +25,7 @@ from psyclone.psyir.symbols import (
     ArrayType, AutomaticInterface, DataSymbol, ImportInterface, UnresolvedType,
     ScalarType)
 from psyclone.psyir.transformations import (
-    InlineTrans, TransformationError)
+    InlineTrans, TransformationError, CopyRoutineToLocalContainerTrans)
 from psyclone.tests.utilities import Compile, get_invoke
 
 MY_TYPE = ("  integer, parameter :: ngrids = 10\n"
@@ -289,7 +288,7 @@ def test_apply_gocean_kern(fortran_writer: FortranWriter) -> None:
     _, invoke = get_invoke("single_invoke.f90", "gocean",
                            dist_mem=False, idx=0)
 
-    kmit = KernelModuleInlineTrans()
+    kmit = CopyRoutineToLocalContainerTrans()
     inline_trans = InlineTrans()
 
     # First module inline all kernels, and lower them (i.e.
@@ -1633,7 +1632,7 @@ def test_apply_raw_subroutine(
     psyir = fortran_reader.psyir_from_source(code)
     call = psyir.walk(Call)[0]
     if start:
-        modinline_trans = KernelModuleInlineTrans()
+        modinline_trans = CopyRoutineToLocalContainerTrans()
         modinline_trans.apply(call)
         assert "sub_inlined_" in psyir.children[0].symbol_table
     inline_trans = InlineTrans()
@@ -1684,7 +1683,7 @@ def test_apply_container_subroutine(
         sym = call.scope.symbol_table.lookup("sub")
         csym = call.scope.symbol_table.lookup("inline_mod")
         sym.interface = ImportInterface(csym)
-    modinline_trans = KernelModuleInlineTrans()
+    modinline_trans = CopyRoutineToLocalContainerTrans()
     modinline_trans.apply(call)
     inline_trans = InlineTrans()
     inline_trans.apply(call)
@@ -1886,8 +1885,8 @@ def test_validate_routine_in_same_container(fortran_reader):
     with pytest.raises(TransformationError) as err:
         inline_trans.validate(psyir.walk(Call)[0])
     assert ("Routine 'sub' is not in the same Container ('test_mod') as the "
-            "call site. Try using KernelModuleInlineTrans to bring the routine"
-            " into the same Container first." in str(err.value))
+            "call site. Try using CopyRoutineToLocalContainerTrans to bring "
+            "the routine into the same Container first." in str(err.value))
 
 
 def test_validate_return_stmt(fortran_reader):

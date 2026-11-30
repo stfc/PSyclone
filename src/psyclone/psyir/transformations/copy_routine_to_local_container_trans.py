@@ -5,11 +5,7 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-''' This module provides the KernelModuleInlineTrans transformation.
-
-TODO #2683 - rename this to {Privatise,Copy,Move}RoutineToLocalContainerTrans
-and move it to psyir/transformations/.
-
+''' This module provides the CopyRoutineToLocalContainerTrans transformation.
 '''
 from typing import Any
 import warnings
@@ -26,12 +22,12 @@ from psyclone.utils import transformation_documentation_wrapper
 
 
 @transformation_documentation_wrapper
-class KernelModuleInlineTrans(Transformation):
+class CopyRoutineToLocalContainerTrans(Transformation):
     ''' Brings the routine being called into the same Container as the call
     site. For example:
 
-    >>> from psyclone.domain.common.transformations import \\
-    ...     KernelModuleInlineTrans
+    >>> from psyclone.psyir.transformations import \\
+    ...     CopyRoutineToLocalContainerTrans
     >>> from psyclone.psyGen import CodedKern
     >>> from psyclone.psyir.frontend.fortran import FortranReader
     >>> from psyclone.psyir.nodes import Call
@@ -54,7 +50,7 @@ class KernelModuleInlineTrans(Transformation):
     ...     end module two
     ...     """)
     >>> call = psyir.walk(Call)[-1]
-    >>> inline_trans = KernelModuleInlineTrans()
+    >>> inline_trans = CopyRoutineToLocalContainerTrans()
     >>> inline_trans.apply(call)
     >>>
     >>> print(call.parent.parent.debug_string())
@@ -327,7 +323,7 @@ class KernelModuleInlineTrans(Transformation):
         # the target routines themselves call.
         all_routines_to_inline: dict[str, Routine] = {}
         all_interfaces: dict[str, list[str]] = {}
-        KernelModuleInlineTrans._get_all_routines_to_inline(
+        CopyRoutineToLocalContainerTrans._get_all_routines_to_inline(
             all_routines_to_inline, all_interfaces,
             source_container, new_routines, routines_to_inline)
 
@@ -444,12 +440,13 @@ class KernelModuleInlineTrans(Transformation):
                             local_routines.append(routine_map[lname])
                     if local_routines:
                         # Recurse into these routines.
-                        KernelModuleInlineTrans._get_all_routines_to_inline(
-                            routines_to_copy,
-                            interfaces_to_copy,
-                            container,
-                            routine_map,
-                            local_routines)
+                        (CopyRoutineToLocalContainerTrans
+                         ._get_all_routines_to_inline(
+                             routines_to_copy,
+                             interfaces_to_copy,
+                             container,
+                             routine_map,
+                             local_routines))
 
     def _target_is_local(self, node: Call | CodedKern) -> bool:
         '''
