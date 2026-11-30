@@ -225,6 +225,8 @@ def test_codeblock_get_symbol_names_and_representative_references(parser):
     ("self%fields(indices%value)%field", {"self", "indices"})])
 def test_codeblock_constructor_component_symbols(component, expected):
     '''Constructor components are not symbols, but their indices are.'''
+    # Since we don't know that field(s) is data, or not, these expressions
+    # will be considered Constuctors -> Proc_Component_Ref
     scope = Schedule()
     block = CodeBlock.create(
         f"{component}", partial_code="expression", parent=scope)
