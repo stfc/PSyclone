@@ -1610,9 +1610,9 @@ class ACCRoutineTrans(Transformation, MarkRoutineForGPUMixin,
     >>> from psyclone.psyGen import CodedKern
     >>> from psyclone.transformations import ACCRoutineTrans
     >>> rtrans = ACCRoutineTrans()
-    >>> from psyclone.domain.common.transformations import (
-    ...     KernelModuleInlineTrans)
-    >>> itrans = KernelModuleInlineTrans()
+    >>> from psyclone.psyir.transformations import (
+    ...     CopyRoutineToLocalContainerTrans)
+    >>> itrans = CopyRoutineToLocalContainerTrans()
     >>>
     >>> kern = schedule.walk(CodedKern)[0]
     >>> # Bring the kernel into the same module

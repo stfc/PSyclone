@@ -7,10 +7,10 @@
 
 import pytest
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Call, Node
-from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations import (
+    TransformationError, CopyRoutineToLocalContainerTrans)
 from psyclone.psyir.transformations.callee_transformation_mixin import (
     CalleeTransformationMixin)
 from psyclone.tests.utilities import get_invoke
@@ -44,7 +44,7 @@ def test_not_call_or_kern():
 def test_check_codedkern():
     '''Check that a CodedKern is handled correctly.'''
     trans = TestTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     psy, invoke = get_invoke("26.8_mixed_precision_args.f90",
                              api="lfric", idx=0)
     sched = invoke.schedule
@@ -54,7 +54,7 @@ def test_check_codedkern():
     assert ("Cannot transform this Kernel call to 'mixed_code' because "
             "Routine 'mixed_code' is not in the same Container "
             "('mixed_precision_psy') as the call site. Try using "
-            "KernelModuleInlineTrans" in str(err.value))
+            "CopyRoutineToLocalContainerTrans" in str(err.value))
     # Module-inline the kernel in order to transform it.
     mod_inline_trans.apply(kernels[0])
     trans.validate(kernels[0])

@@ -10,7 +10,6 @@
 import os
 import pytest
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.parse import ModuleManager
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import Argument, PSyFactory, InvokeSchedule
@@ -19,6 +18,7 @@ from psyclone.psyir.symbols import DataSymbol, ScalarType, Symbol
 from psyclone.tests.utilities import get_invoke, make_external_module
 from psyclone.transformations import (KernelImportsToArguments,
                                       TransformationError)
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 
 API = "gocean"
 
@@ -79,7 +79,7 @@ def test_kernelimportstoargumentstrans_no_wildcard_import(monkeypatch):
         kernel = invoke_info.schedule.coded_kernels()[0]
 
         # Kernel has to be module-inlined first.
-        KernelModuleInlineTrans().apply(kernel)
+        CopyRoutineToLocalContainerTrans().apply(kernel)
 
     trans = KernelImportsToArguments()
     with pytest.raises(TransformationError) as err:
@@ -113,7 +113,7 @@ def test_kernelimportstoargumentstrans(fortran_writer):
             in str(err.value))
 
     # Kernel has to be module-inlined first.
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
 
     # Test transforming a single kernel
     trans.apply(kernel)
@@ -184,7 +184,7 @@ def test_kernelimportstoargumentstrans_constant(monkeypatch, fortran_writer):
     monkeypatch.setattr(Symbol, "resolve_type", create_data_symbol)
 
     # Test transforming a single kernel. We have to module-inline it first.
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     trans.apply(kernel)
 
     kernels = kernel.get_callees()
@@ -218,7 +218,7 @@ def test_kernelimportstoargumentstrans_unsupported_gocean_scalar(monkeypatch):
     monkeypatch.setattr(Symbol, "resolve_type", create_data_symbol)
 
     # Test transforming a single kernel - have to module-inline it first.
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     with pytest.raises(TypeError) as err:
         trans.apply(kernel)
     assert ("The imported variable 'rdt' could not be promoted to an argument "
@@ -236,7 +236,7 @@ def test_kernelimportstoarguments_multiple_kernels():
                              api=API, idx=0)
 
     trans = KernelImportsToArguments()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
 
     # The kernels are checked before the psy.gen, so they don't include the
     # modified suffix.
@@ -286,7 +286,7 @@ def test_kernelimportstoarguments_noimports(fortran_writer):
     kernel = invoke.schedule.coded_kernels()[0]
 
     trans = KernelImportsToArguments()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     mod_inline_trans.apply(kernel)
     before_code = fortran_writer(psy.container)
     trans.apply(kernel)
@@ -311,7 +311,7 @@ def test_kernelimportstoargumentstrans_clash_symboltable(monkeypatch,
     end module model_mod""")
 
     trans = KernelImportsToArguments()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
 
     # Construct a testing InvokeSchedule
     _, invoke = get_invoke("single_invoke_kern_with_use.f90", idx=0, api=API)

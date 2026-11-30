@@ -10,7 +10,7 @@ Python script intended to be passed to PSyclone via the -s option.
 It should fuse all possible loops in all invokes.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
 from psyclone.gocean1p0 import GOKern, GOLoop   # noqa: F401
 from psyclone.psyGen import InvokeSchedule
@@ -30,7 +30,7 @@ def trans(psyir: FileContainer) -> None:
     schedule = psyir.walk(InvokeSchedule)[0]
 
     # Inline all kernels to help gfortran with inlining.
-    module_inline = KernelModuleInlineTrans()
+    module_inline = CopyRoutineToLocalContainerTrans()
     for kern in schedule.walk(GOKern):
         module_inline.apply(kern)
 

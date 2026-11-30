@@ -11,7 +11,6 @@ import re
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.generator import GenerationError
 from psyclone.psyGen import Kern
@@ -19,7 +18,8 @@ from psyclone.psyir.nodes import (Call, Container, Routine, FileContainer,
                                   IntrinsicCall)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations import (
-    TransformationError, OMPDeclareTargetTrans)
+    TransformationError, OMPDeclareTargetTrans,
+    CopyRoutineToLocalContainerTrans)
 from psyclone.transformations import ACCRoutineTrans, LFRicKernelConstTrans
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
@@ -48,7 +48,7 @@ def test_transform_kern_with_interface(tmp_path, fortran_writer):
     different precisions.
 
     '''
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     rtrans = ACCRoutineTrans()
     psy, invoke = get_invoke("26.8_mixed_precision_args.f90",
                              api="lfric", idx=0)
@@ -254,7 +254,7 @@ def test_kernel_gpu_annotation_trans(rtrans, expected_directive,
     _, invoke = get_invoke("1_single_invoke.f90", api="lfric", idx=0)
     sched = invoke.schedule
     kern = sched.coded_kernels()[0]
-    KernelModuleInlineTrans().apply(kern)
+    CopyRoutineToLocalContainerTrans().apply(kern)
     rtrans.apply(kern)
 
     # Check that the directive has been added to the kernel code
@@ -306,7 +306,7 @@ def test_1kern_trans(tmp_path):
     kernels = sched.coded_kernels()
     kern = kernels[1]
     # We have to module-inline the kernel before we can transform it
-    KernelModuleInlineTrans().apply(kern, update_all=False)
+    CopyRoutineToLocalContainerTrans().apply(kern, update_all=False)
     rtrans = ACCRoutineTrans()
     rtrans.apply(kern)
     # Generate the code
@@ -328,7 +328,7 @@ def test_2kern_trans(tmp_path):
     kernels = sched.walk(Kern)
     assert len(kernels) == 5
     ktrans = LFRicKernelConstTrans()
-    mod_inline = KernelModuleInlineTrans()
+    mod_inline = CopyRoutineToLocalContainerTrans()
     mod_inline.apply(kernels[1])
     ktrans.apply(kernels[1], {"number_of_layers": 100})
     mod_inline.apply(kernels[2])

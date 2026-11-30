@@ -11,7 +11,7 @@ It applies module inlinind and then adds a generic OpenMP parallelisation
 to the code.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.gocean1p0 import GOKern, GOLoop   # noqa: F401
 from psyclone.transformations import OMPParallelLoopTrans
 from psyclone.psyGen import InvokeSchedule
@@ -27,7 +27,7 @@ def trans(psyir: FileContainer) -> None:
 
     '''
     omp_parallel = OMPParallelLoopTrans()   # noqa: F841
-    module_inline = KernelModuleInlineTrans()
+    module_inline = CopyRoutineToLocalContainerTrans()
 
     # We know that there is only one schedule
     schedule = psyir.walk(InvokeSchedule)[0]

@@ -9,10 +9,10 @@
 Schedule of each Invoke to use OpenCL. '''
 
 from psyclone.psyGen import InvokeSchedule
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import (
     GOOpenCLTrans, GOMoveIterationBoundariesInsideKernelTrans)
 from psyclone.psyir.nodes import FileContainer
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.transformations import KernelImportsToArguments
 
 
@@ -27,7 +27,7 @@ def trans(psyir: FileContainer):
     '''
     # Get the necessary transformations
     import_trans = KernelImportsToArguments()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     move_boundaries_trans = GOMoveIterationBoundariesInsideKernelTrans()
     cltrans = GOOpenCLTrans()
 

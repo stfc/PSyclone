@@ -11,14 +11,14 @@ GOMoveIterationBoundariesInsideKernelTrans transformation.
 
 import pytest
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import (
     GOMoveIterationBoundariesInsideKernelTrans)
 from psyclone.gocean1p0 import GOLoop
 from psyclone.psyir.nodes import (
     Assignment, Container, IfBlock, Return)
 from psyclone.psyir.symbols import ArgumentInterface, DataSymbol, ScalarType
-from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans, TransformationError)
 from psyclone.tests.gocean_build import GOceanBuild
 from psyclone.tests.utilities import get_invoke
 
@@ -62,7 +62,7 @@ def test_go_move_iteration_boundaries_inside_kernel_trans(tmp_path):
         "ystart", symbol_type=DataSymbol, datatype=ScalarType.integer_type())
 
     # Apply the transformation
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     trans = GOMoveIterationBoundariesInsideKernelTrans()
     trans.apply(kernel)
 
@@ -145,7 +145,7 @@ def test_go_move_iteration_boundaries_inside_kernel_two_kernels_apply_twice(
     sched = invoke.schedule
 
     # Apply the transformation twice
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     trans = GOMoveIterationBoundariesInsideKernelTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
