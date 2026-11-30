@@ -10,7 +10,7 @@
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import FunctionSpace, LFRicConstants
+from psyclone.domain.lfric import FunctionSpace, LFRicConstants, LFRicKern
 from psyclone.domain.lfric.lfric_global_reductions import (
     LFRicGlobalMax, LFRicGlobalSum)
 from psyclone.psyir.nodes import Loop
@@ -171,3 +171,21 @@ def test_lfricinvoke_halo_depths():
     _, invoke = get_invoke("1.4_into_halos_invoke.f90", idx=0,
                            api=TEST_API, dist_mem=True)
     assert invoke._alg_unique_halo_depth_args == ["hdepth"]
+
+
+def test_invoke_resolve_spaces():
+    '''
+    '''
+    _, invoke = get_invoke("4.13_multikernel_invokes_w3_anyd.f90", idx=0,
+                           api=TEST_API, dist_mem=True)
+    kernels = invoke.schedule.walk(LFRicKern)
+    # 2nd kernel has args on ADS, AS and Any W2
+    kern2 = kernels[1]
+    assert kern2.name == "testkern_anyd_any_space_code"
+    # I could change this so it does resolve but that will affect other tests?
+    assert (kern2.args[0].function_space.orig_name ==
+            "any_discontinuous_space_1")
+    # Any-space has been resolved to W0
+    assert (kern2.args[1].function_space.orig_name == "w0")
+    # Any-W2 is left unchanged (since we know it's W2 and continuous)
+    assert (kern2.args[2].function_space.orig_name == "any_w2")
