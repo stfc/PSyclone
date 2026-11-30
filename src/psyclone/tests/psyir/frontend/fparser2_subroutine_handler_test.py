@@ -774,24 +774,6 @@ end subroutine x"""
                       IntrinsicInterface)
 
 
-def test_subroutine_contains_intrinsic_argument(fortran_reader):
-    '''Test that we get the correct processed nodes when the code contains
-    intrinsic attributes on an argument.'''
-    code = """subroutine x(sum)
-    integer, intrinsic :: sum
-end subroutine x"""
-    psyir = fortran_reader.psyir_from_source(code)
-    assert len(psyir.walk(CodeBlock)) == 0
-    symtab = psyir.children[0].symbol_table
-    assert isinstance(symtab.lookup("sum").datatype, ScalarType)
-    assert (symtab.lookup("sum").datatype.intrinsic ==
-            ScalarType.Intrinsic.INTEGER)
-    assert isinstance(symtab.lookup("sum").interface,
-                      ArgumentInterface)
-    assert isinstance(symtab.lookup("sum").interface,
-                      IntrinsicInterface)
-
-
 def test_subroutine_contains_intrinsic_and_type_decl(fortran_reader):
     '''Test that we get the correct tree when the code declares intrinsic and
     datatype separately for a declaration.'''

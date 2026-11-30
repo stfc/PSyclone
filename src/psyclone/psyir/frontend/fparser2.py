@@ -39,7 +39,7 @@ from psyclone.psyir.nodes import (
 
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArgumentIntrinsicInterface, ArgumentExternalInterface,
+    ArgumentInterface, ArgumentExternalInterface,
     ArrayType, AutomaticInterface, ScalarType,
     CommonBlockInterface, ContainerSymbol, DataSymbol, DataTypeSymbol,
     DefaultModuleInterface, ExternalInterface, GenericInterfaceSymbol,
@@ -2070,7 +2070,7 @@ class Fparser2Reader():
                 interface = IntrinsicInterface()
 
             if has_external_attr and interface is None:
-                # We haev an external function, so set its interface to
+                # We have an external function, so set its interface to
                 # External.
                 interface = ExternalInterface()
 
@@ -2193,17 +2193,20 @@ class Fparser2Reader():
                 # pylint: disable=unidiomatic-typecheck
                 if type(sym) is Symbol:
                     # This was a generic symbol. We now know what it is.
-                    sym.specialise(DataSymbol, datatype=datatype,
-                                   visibility=visibility,
-                                   interface=this_interface,
-                                   is_constant=has_constant_value,
-                                   initial_value=init_expr)
+                    if sym.is_intrinsic or sym.is_external:
+                        sym.specialise(RoutineSymbol, datatype=datatype,
+                                       visibility=visibility,
+                                       interface=this_interface,
+                                       is_constant=has_constant_value,
+                                       initial_value=init_expr)
+                    else:
+                        sym.specialise(DataSymbol, datatype=datatype,
+                                       visibility=visibility,
+                                       interface=this_interface,
+                                       is_constant=has_constant_value,
+                                       initial_value=init_expr)
                 else:
-                    if sym.is_intrinsic:
-                        sym.datatype = datatype
-                        sym.visibility = visibility
-                        this_interface = sym.interface
-                    elif sym.is_external:
+                    if sym.is_intrinsic or sym.is_external:
                         sym.datatype = datatype
                         sym.visibility = visibility
                         this_interface = sym.interface
@@ -2246,11 +2249,12 @@ class Fparser2Reader():
                 # symbol is static (endures for the lifetime of the program)
                 # unless it is a pointer initialisation.
                 sym.interface = StaticInterface()
-            elif (isinstance(this_interface, ExternalInterface) and
+            elif (isinstance(this_interface, (IntrinsicInterface,
+                                              ExternalInterface)) and
                   isinstance(sym, DataSymbol)):
                 # If we manage to create a DataSymbol but will give it an
-                # ExternalInterface, we need it to be a RoutineSymbol
-                # instead.
+                # ExternalInterface or an IntrinsicInterface, we need it
+                # to be a RoutineSymbol instead.
                 new_sym = RoutineSymbol(sym_name, sym.datatype,
                                         visibility=visibility,
                                         interface=this_interface)
@@ -2506,9 +2510,9 @@ class Fparser2Reader():
         :param visibility_map: mapping of symbol names to explicit
             visibilities.
 
-        :returns: a 2-tuple containing a PSyIR datatype, or datatype symbol,
-            )containing partial datatype information for the declaration
-            statement and the PSyIR for any initialisation expression.
+        :returns: a 2-tuple containing a PSyIR datatype or a datatype symbol
+            containing partial datatype information for the declaration
+            statement followed by the PSyIR for any initialisation expression.
             When it is not possible to extract partial datatype information
             then (None, None) is returned.
         :rtype: Tuple[
@@ -2868,41 +2872,35 @@ class Fparser2Reader():
                     parent, parent.symbol_table, node, visibility_map,
                     statics_list, preceding_comments)
 
-            elif isinstance(node, Fortran2003.Intrinsic_Stmt):
+            elif isinstance(node, (Fortran2003.Intrinsic_Stmt,
+                                   Fortran2003.External_Stmt)):
+                # Work out the appropriate interface
+                if isinstance(node, Fortran2003.Intrinsic_Stmt):
+                    interface = IntrinsicInterface()
+                    base_type = "intrinsic"
+                else:
+                    interface = ExternalInterface()
+                    base_type = "external"
                 for name in node.items[1].items:
                     try:
                         sym = parent.symbol_table.lookup(str(name))
-                        sym.interface = IntrinsicInterface()
-                    except KeyError:
-                        visibility = visibility_map.get(
-                            str(name), None)
-                        # Use a dict for a visibility arg so we don't need
-                        # an if branch.
-                        kwargs = ({} if visibility is None
-                                  else {"visibility": visibility})
-                        parent.symbol_table.new_symbol(
-                            root_name=str(name),
-                            symbol_type=DataSymbol,
-                            datatype=UnsupportedFortranType(
-                                f"intrinsic :: {str(name)}"
-                            ),
-                            interface=IntrinsicInterface(),
-                            **kwargs
-                        )
-            elif isinstance(node, Fortran2003.External_Stmt):
-                for name in node.items[1].items:
-                    try:
-                        sym = parent.symbol_table.lookup(str(name))
+                        # The previous declaration can be a Symbol or
+                        # DataSymbol due to multiline declarations being
+                        # valid for intrinsic and external - if we find
+                        # a non-routine then we need to replace it with
+                        # the appropriate symbol.
                         if not isinstance(sym, RoutineSymbol):
                             new_sym = RoutineSymbol(
                                 name=str(name),
                                 datatype=sym.datatype,
-                                interface=ExternalInterface(),
+                                interface=interface,
                                 visibility=sym.visibility
                             )
                             parent.symbol_table.swap(sym, new_sym)
-                        sym.interface = ExternalInterface()
+                        sym.interface = interface
                     except KeyError:
+                        # If there is no existing symbol with the name then
+                        # we can safely add it to the table.
                         visibility = visibility_map.get(
                             str(name), None)
                         # Use a dict for a visibility arg so we don't need
@@ -2913,9 +2911,9 @@ class Fparser2Reader():
                             root_name=str(name),
                             symbol_type=RoutineSymbol,
                             datatype=UnsupportedFortranType(
-                                f"external :: {str(name)}"
+                                f"{base_type} :: {str(name)}"
                             ),
-                            interface=ExternalInterface(),
+                            interface=interface,
                             **kwargs
                         )
             elif isinstance(node, (Fortran2003.Access_Stmt,
@@ -2980,17 +2978,15 @@ class Fparser2Reader():
                     # We didn't previously know that this Symbol was an
                     # argument (as it had no 'intent' qualifier). Mark
                     # that it is an argument by specifying its interface.
+                    arg_interface = ArgumentInterface
+                    if isinstance(symbol.interface,
+                                  ExternalInterface):
+                        arg_interface = ArgumentExternalInterface
                     # Although a Fortran argument has intent(inout) by default,
                     # specifying this for an argument that is actually read
                     # only (and is declared as such in the caller) causes
                     # gfortran to complain. We therefore specify that the
                     # access is unknown at this stage.
-                    arg_interface = ArgumentInterface
-                    if isinstance(symbol.interface, IntrinsicInterface):
-                        arg_interface = ArgumentIntrinsicInterface
-                    if isinstance(symbol.interface,
-                                  ExternalInterface):
-                        arg_interface = ArgumentExternalInterface
                     symbol.interface = arg_interface(
                         ArgumentInterface.Access.UNKNOWN)
                 arg_symbols.append(symbol)

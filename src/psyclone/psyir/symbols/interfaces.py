@@ -328,10 +328,6 @@ class PreprocessorInterface(SymbolInterface):
         return "Preprocessor"
 
 
-class ArgumentIntrinsicInterface(ArgumentInterface, IntrinsicInterface):
-    '''Interface to handle the case where we have an Intrinsic
-    argument.'''
-
-
 class ArgumentExternalInterface(ArgumentInterface, ExternalInterface):
-    '''Interface to handle the case where we have an External argument.'''
+    '''Interface to handle symbols that are an argument and also marked as
+    external.'''

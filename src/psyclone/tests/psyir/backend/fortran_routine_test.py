@@ -514,10 +514,9 @@ def test_fw_intrinsic_and_external_members(fortran_reader, fortran_writer,
     Test when a routine has intrinsic and external symbols we get the correct
     output.
     '''
-    code = """subroutine sub(sum, EXTERNAL_FUNC3)
+    code = """subroutine sub(EXTERNAL_FUNC3)
     intrinsic :: sin
     real, intrinsic :: cos
-    integer, intrinsic :: sum
     external :: EXTERNAL_FUNC1
     real, external :: EXTERNAL_FUNC2
     integer, external :: EXTERNAL_FUNC3
@@ -525,18 +524,15 @@ def test_fw_intrinsic_and_external_members(fortran_reader, fortran_writer,
     end subroutine sub"""
     psyir = fortran_reader.psyir_from_source(code)
 
-    correct = """subroutine sub(sum, external_func3)
+    correct = """subroutine sub(external_func3)
   external :: EXTERNAL_FUNC1
   integer, external :: external_func3
-  integer, intrinsic :: sum
   intrinsic :: sin
   real, external :: external_func2
   real, intrinsic :: cos
 
 
 end subroutine sub"""
-    print(psyir.children[0].symbol_table.lookup("external_func2"))
     output = fortran_writer(psyir)
-    print(output)
     assert correct in output
     assert Compile(tmpdir).string_compiles(output)
