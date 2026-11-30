@@ -13,7 +13,7 @@ It makes use of the FileInfo class which is then used for caching.
 '''
 
 from pathlib import Path
-from typing import Dict, List, Union
+from typing import cast, Dict, List, Optional, Union
 
 from fparser.two import Fortran2003
 from fparser.two.Fortran2003 import Program
@@ -59,7 +59,7 @@ class ModuleInfo:
         self,
         module_name: str,
         file_info: FileInfo,
-        psyir_container_node: Container = None
+        psyir_container_node: Optional[Container] = None
     ):
         if not isinstance(module_name, str):
             raise TypeError("Expected type 'str' for argument 'module_name'")
@@ -74,17 +74,18 @@ class ModuleInfo:
         self._file_info: FileInfo = file_info
 
         # The PSyIR representation
-        self._psyir_container_node: Container = psyir_container_node
+        self._psyir_container_node: Optional[Container] = psyir_container_node
 
         # A cache for the module dependencies: this is just a set
         # of all modules USEd by this module.
         # We use an (ordered) list to preserve the order of the
         # used modules
-        self._used_module_names: List[str] = None
+        self._used_module_names: Optional[List[str]] = None
 
         # This is a dictionary containing the sets of symbols imported from
         # each module, indexed by the module names: dict[str, set[str]].
-        self._map_module_name_to_used_symbols: Dict[str, set[str]] = None
+        self._map_module_name_to_used_symbols: Optional[
+            Dict[str, set[str]]] = None
 
     # ------------------------------------------------------------------------
     @property
@@ -190,7 +191,7 @@ class ModuleInfo:
         if self._used_module_names is None:
             self._extract_import_information()
 
-        return self._used_module_names
+        return cast(List[str], self._used_module_names)
 
     # ------------------------------------------------------------------------
     def get_used_symbols_from_modules(self):

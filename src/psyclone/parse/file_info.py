@@ -40,13 +40,13 @@ class _CacheFileInfo:
     """
     def __init__(self):
         # Hash sum
-        self._source_code_hash_sum: hashlib._Hash = None
+        self._source_code_hash_sum: Optional[str] = None
 
         # Fparser tree
-        self._fparser_tree: Fortran2003.Program = None
+        self._fparser_tree: Optional[Fortran2003.Program] = None
 
         # Psyir node
-        self._psyir_node: FileContainer = None
+        self._psyir_node: Optional[FileContainer] = None
 
 
 class FileInfo:
@@ -87,37 +87,37 @@ class FileInfo:
         self._cache_path: Optional[Path] = cache_path
 
         # Source code:
-        self._source_code: str = None
+        self._source_code: Optional[str] = None
 
         # Source code hash sum:
-        self._source_code_hash_sum: hashlib._Hash = None
+        self._source_code_hash_sum: Optional[str] = None
 
         # Fparser node
-        self._fparser_tree: Fortran2003.Program = None
+        self._fparser_tree: Optional[Fortran2003.Program] = None
 
         # Flag indicating that, based on a previous attempt,
         # the fparser tree can't be generated due to an error
         self._fparser_tree_triggers_error: bool = False
 
         # Psyir node
-        self._psyir_node: FileContainer = None
+        self._psyir_node: Optional[FileContainer] = None
 
         # Filepath of cache
-        self._cache_filename = None
+        self._cache_filename: Optional[Path] = None
 
         # This reference to `_CacheFileInfo` is created when loading
         # cached information from a cache file.
         # In case the checksums mismatch, no object will be referenced.
         # Consequently, this object will always have a checksum matching
         # the one from the source code.
-        self._cache_data_load: _CacheFileInfo = None
+        self._cache_data_load: Optional[_CacheFileInfo] = None
 
         # This reference is used whenever writing cache data to the
         # persistent storage.
         # It will also be partly updated if the `psyir` or
         # `fparser tree` was created in the meantime and a cache update
         # is requested.
-        self._cache_data_save: _CacheFileInfo = None
+        self._cache_data_save: Optional[_CacheFileInfo] = None
 
         # Whether to resolve imports. It can be a list of module names to
         # provide finer control.
@@ -159,7 +159,7 @@ class FileInfo:
         # The hashsum is truncated so that the entire filename
         # fits in a 64 byte character string.
         return self._cache_path / (
-            self._source_code_hash_sum[:55] + ".psycache")
+            str(self._source_code_hash_sum)[:55] + ".psycache")
 
     @property
     def basename(self):
@@ -220,7 +220,7 @@ class FileInfo:
 
         return self._source_code
 
-    def _cache_load(self) -> _CacheFileInfo:
+    def _cache_load(self) -> None:
         """Load fparser parse tree from the cache file if possible.
 
         This also checks for matching checksums after loading the data
@@ -239,7 +239,7 @@ class FileInfo:
 
         # Check whether cache was already loaded
         if self._cache_data_load is not None:
-            return self._cache_data_load
+            return
 
         logger = logging.getLogger(__name__)
 
@@ -255,7 +255,7 @@ class FileInfo:
         except FileNotFoundError:
             logger.info(
                 f"No cache file '{self._get_cache_filepath()}' found")
-            return None
+            return
 
         # Unpack cache file
         try:
@@ -263,7 +263,7 @@ class FileInfo:
         except Exception as ex:
             logger.warn(
                 f"Error while reading cache file - ignoring: {str(ex)}")
-            return None
+            return
 
         # Verify checksums
         if cache._source_code_hash_sum != self._source_code_hash_sum:
@@ -271,7 +271,7 @@ class FileInfo:
                 f"Cache hashsum mismatch: "
                 f"source {self._source_code_hash_sum} "
                 f"vs. cache {cache._source_code_hash_sum}")
-            return None
+            return
 
         self._cache_data_load = cache
 
@@ -465,7 +465,9 @@ class FileInfo:
         # We generate PSyIR from the fparser tree using the same options as
         # were provided to the PSyclone invocation.
         processor = Fparser2Reader(
-            resolve_modules=self._resolve_imports
+            resolve_modules=(self._resolve_imports
+                             if isinstance(self._resolve_imports, bool)
+                             else list(self._resolve_imports))
         )
         self._psyir_node = processor.generate_psyir(fparse_tree)
         self._psyir_node.name = self._filepath.name

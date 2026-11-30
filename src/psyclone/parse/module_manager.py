@@ -228,11 +228,14 @@ class ModuleManager:
         :raises RuntimeError: if one of the directories specified is neither
             a string nor a Path.
         '''
+        dir_list: list
         if not isinstance(directories, list):
             # Make sure we always have a list
-            directories = [directories]
+            dir_list = [directories]
+        else:
+            dir_list = directories
 
-        for directory in directories:
+        for directory in dir_list:
             if not isinstance(directory, (str, Path)):
                 raise TypeError(f"ModuleManager.add_search_path expects a "
                                 f"string or Path as directory, got "
@@ -245,9 +248,8 @@ class ModuleManager:
             self._remaining_search_paths[directory] = 1
             self._original_search_paths.append(directory)
             if recursive:
-                for root, dirs, _ in os.walk(directory):
-                    for current_dir in dirs:
-                        new_dir = Path(root) / current_dir
+                for new_dir in directory.rglob("*"):
+                    if new_dir.is_dir():
                         self._remaining_search_paths[new_dir] = 1
                         self._original_search_paths.append(new_dir)
 
