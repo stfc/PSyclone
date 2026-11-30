@@ -140,7 +140,8 @@ class Signature:
     # ------------------------------------------------------------------------
     @property
     def var_name(self) -> str:
-        ''':returns: the actual variable name, i.e. the first component of
+        '''
+        :returns: the actual variable name, i.e. the first component of
             the signature.
         '''
         return self._signature[0]
