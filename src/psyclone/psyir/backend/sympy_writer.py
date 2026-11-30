@@ -602,8 +602,8 @@ class SymPyWriter(FortranWriter):
     # -------------------------------------------------------------------------
     def arrayofstructuresreference_node(
         self,
-        node: ArrayOfStructuresReference | ArrayReference |
-            StructureReference) -> str:
+        node: (ArrayOfStructuresReference | ArrayReference
+               | StructureReference)) -> str:
         '''
         This handles ArrayOfStructureReferences (and also simple
         StructureReferences).

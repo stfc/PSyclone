@@ -575,12 +575,13 @@ def default_real_type():
 
 
 def get_literal_precision(
-        fparser2_node: Fortran2003.Real_Literal_Constant |
-        Fortran2003.Signed_Real_Literal_Constant |
-        Fortran2003.Logical_Literal_Constant |
-        Fortran2003.Char_Literal_Constant |
-        Fortran2003.Int_Literal_Constant |
-        Fortran2003.Signed_Int_Literal_Constant,
+        fparser2_node:
+        (Fortran2003.Real_Literal_Constant
+         | Fortran2003.Signed_Real_Literal_Constant
+         | Fortran2003.Logical_Literal_Constant
+         | Fortran2003.Char_Literal_Constant
+         | Fortran2003.Int_Literal_Constant
+         | Fortran2003.Signed_Int_Literal_Constant),
         psyir_literal_parent: Node) -> ScalarType.Precision:
     '''Takes a Fortran2003 literal node as input and returns the appropriate
      PSyIR precision type for that node. Adds a UnresolvedType DataSymbol in
@@ -1704,8 +1705,8 @@ class Fparser2Reader():
     def _process_type_spec(
             self,
             parent: Node,
-            type_spec: Fortran2003.Intrinsic_Type_Spec |
-            Fortran2003.Declaration_Type_Spec
+            type_spec: (Fortran2003.Intrinsic_Type_Spec
+                        | Fortran2003.Declaration_Type_Spec)
     ) -> tuple[ScalarType | DataTypeSymbol,
                ScalarType.Precision | DataSymbol | int | None]:
         '''
@@ -1791,9 +1792,9 @@ class Fparser2Reader():
         self,
         scope: ScopingNode,
         symbol_table: SymbolTable,
-        decl: Fortran2003.Type_Declaration_Stmt |
-        Fortran2003.Data_Component_Def_Stmt |
-        Fortran2003.Procedure_Stmt,
+        decl: (Fortran2003.Type_Declaration_Stmt
+               | Fortran2003.Data_Component_Def_Stmt
+               | Fortran2003.Procedure_Stmt),
         visibility_map: dict[str, Symbol.Visibility] | None = None,
         statics_list: Iterable[str] = (),
         preceding_comments: Iterable[str] = (),
@@ -3180,9 +3181,9 @@ class Fparser2Reader():
 
     def _process_char_length(
             self,
-            type_spec: Fortran2003.Intrinsic_Type_Spec |
-            Fortran2003.Int_Literal_Constant |
-            Fortran2003.Char_Length,
+            type_spec: (Fortran2003.Intrinsic_Type_Spec
+                        | Fortran2003.Int_Literal_Constant
+                        | Fortran2003.Char_Length),
             psyir_parent: Node
     ) -> ScalarType.CharLengthParameter | DataNode | None:
         '''
@@ -5847,9 +5848,9 @@ class Fparser2Reader():
 
         return self._process_args(node, call)
 
-    def _process_args(self, node: Fortran2003.Call_Stmt |
-                      Fortran2003.Intrinsic_Function_Reference |
-                      Fortran2003.Structure_Constructor,
+    def _process_args(self, node: (Fortran2003.Call_Stmt
+                                   | Fortran2003.Intrinsic_Function_Reference
+                                   | Fortran2003.Structure_Constructor),
                       call: Call | IntrinsicCall,
                       check_valid_argument_ordering: bool = False
                       ) -> Call | IntrinsicCall:

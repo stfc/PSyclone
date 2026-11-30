@@ -62,8 +62,8 @@ class FieldArgMetadata(ScalarArgMetadata):
     @classmethod
     def _get_metadata(
             cls,
-            fparser2_tree: Fortran2003.Part_Ref |
-            Fortran2003.Structure_Constructor
+            fparser2_tree: (Fortran2003.Part_Ref
+                            | Fortran2003.Structure_Constructor)
     ) -> tuple[str, str, str, str | None, str | None, str | None]:
         '''Extract the required metadata from the fparser2 tree and return it
         as strings. Also check that the metadata is in the expected

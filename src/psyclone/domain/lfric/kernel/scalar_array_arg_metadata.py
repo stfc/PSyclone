@@ -46,8 +46,9 @@ class ScalarArrayArgMetadata(ScalarArgMetadata):
         self.array_ndims = array_ndims
 
     @classmethod
-    def _get_metadata(cls, fparser2_tree: Fortran2003.Part_Ref |
-                      Fortran2003.Structure_Constructor
+    def _get_metadata(cls, fparser2_tree:
+                      (Fortran2003.Part_Ref
+                       | Fortran2003.Structure_Constructor)
                       ) -> tuple[str, str, int]:
 
         '''Extract the required metadata from the fparser2 tree and return it

@@ -399,8 +399,8 @@ class LFRicTypes:
             '''
             name: str
             scalar_type: str
-            dims: list
-            properties: list
+            dims: list[str]
+            properties: list[str]
 
         field_datatypes = [
             Array("RealField", "LFRicRealScalarDataType",
