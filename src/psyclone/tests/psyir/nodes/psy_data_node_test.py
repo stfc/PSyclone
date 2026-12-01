@@ -407,7 +407,8 @@ end subroutine
     outer_param = routine.symbol_table.lookup("n")
     outer_common = routine.symbol_table.lookup("value")
     # PSyData scopes have no direct Fortran representation. Populate the body
-    # with the parsed inner routine's declarations and assignment.
+    # with the parsed inner routine's declarations and assignment and then
+    # andd the PSyData node to the first Routine.
     assignment = inner.children[0].detach()
     psy_node = PSyDataNode.create([assignment], routine.symbol_table)
     routine.addchild(psy_node)
