@@ -1006,10 +1006,11 @@ def test_main_expected_fatal_error(capsys):
     # the error code should be 1
     assert str(excinfo.value) == "1"
     _, output = capsys.readouterr()
-    expected_output = ("Parse Error: Kernel 'testkern_type' called from the "
-                       "algorithm layer with an insufficient number of "
-                       "arguments as specified by the metadata. Expected at "
-                       "least '5' but found '4'.\n")
+    expected_output = (f"PSyclone command line: psyclone {filename} -api "
+                       f"lfric\nParse Error: Kernel 'testkern_type' called "
+                       f"from the algorithm layer with an insufficient number "
+                       f"of arguments as specified by the metadata. Expected "
+                       f"at least '5' but found '4'.\n")
     assert output == expected_output
 
 
@@ -1467,7 +1468,8 @@ def test_main_no_invoke_alg_stdout(capsys):
     with open(kern_filename, encoding="utf8") as kern_file:
         kern_str = kern_file.read()
         expected_output = (
-            f"Warning: Algorithm Error: Algorithm file contains no "
+            f"Warning: PSyclone command line: psyclone {kern_filename} "
+            f"-api lfric\nAlgorithm Error: Algorithm file contains no "
             f"invoke() calls: refusing to generate empty PSy code\n"
             f"Transformed algorithm code:\n{kern_str}\n")
         assert expected_output == out
@@ -1516,9 +1518,11 @@ def test_main_no_invoke_alg_file(capsys, tmp_path):
     # check stdout contains warning
     with open(kern_filename, encoding="utf8") as kern_file:
         kern_str = kern_file.read()
-        expected_stdout = ("Warning: Algorithm Error: Algorithm file contains "
-                           "no invoke() calls: refusing to generate empty PSy "
-                           "code\n")
+        expected_stdout = (f"Warning: PSyclone command line: psyclone "
+                           f"{kern_filename} -api lfric -oalg {alg_filename} "
+                           f"-opsy {psy_filename}\nAlgorithm Error: Algorithm "
+                           f"file contains no invoke() calls: refusing to "
+                           f"generate empty PSy code\n")
         assert expected_stdout == stdout
 
     # check alg file has same output as input file
