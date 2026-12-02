@@ -109,7 +109,7 @@ jobs:
           s|ref:.*|ref: ${LFRIC_CORE_HASH}|
         }" dependencies.yaml
 
-    # PSyclone, compile and run MetOffice LFRic with 6 MPI ranks.
+    # PSyclone, compile and run MetOffice LFRic with 12 MPI ranks.
     - name: LFRic passthrough (with DistributedMemory)
       id: lfric_dist_mem
       run: |
@@ -229,7 +229,7 @@ jobs:
         export VAR_TIME=$((${SECONDS}-${START_TIME}))
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
 
-    # PSyclone, compile and run MetOffice LFRic with all optimisations and 6 mpi ranks each with 2 OpenMP threads
+    # PSyclone, compile and run MetOffice LFRic with all optimisations and 6 MPI ranks each with 4 OpenMP threads
     - name: LFRic with all transformations
       id: lfric_all_trans
       run: |
@@ -257,7 +257,7 @@ jobs:
         export VAR_TIME=$((${SECONDS}-${START_TIME}))
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
 
-    # PSyclone, compile and run MetOffice LFRic with all optimisations and 6 mpi ranks each with 2 OpenMP threads
+    # PSyclone, compile and run MetOffice LFRic with all optimisations and 6 MPI ranks each with 4 OpenMP threads
     - name: LFRic with colour-tiling and OpenMP
       id: lfric_colour_tiling
       run: |
