@@ -914,7 +914,7 @@ def test_subroutine_with_external_and_visibility(fortran_reader):
 def test_subroutine_with_external_preused(fortran_reader):
     '''Test that we get the correct tree when an external symbol is used
     before its definition.'''
-    code= """module preuse_example
+    code = """module preuse_example
     implicit none
     integer :: a = some_cast(3.0)
     integer, external :: some_case
