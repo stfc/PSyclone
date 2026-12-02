@@ -23,9 +23,13 @@ program multikernel_invokes_cell_dof_builtin
   real(kind=r_def) :: a, scalar_arg
 
   call invoke(                                                    &
+       !                                 W1
        testkern_dofs_vector_write_type(field_vec),                &
+       !                  W1  W1  W1  W1  W1
        testkern_dofs_type(f1, f2, f3, f4, field_vec, scalar_arg), &
+       !                W1  W2  W2  W3
        testkern_type(a, f1, f2, m1, m2),                          &
+       !                        AS1 AS1
        inc_aX_plus_Y(0.5_r_def, f1, f2)                           &
           )
 
