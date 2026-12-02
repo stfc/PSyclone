@@ -58,7 +58,7 @@ error cases; executing a line alone does not establish correctness.
 
 Conformance can be tested with the following tools:
 
-- The flake8 linter ( `flake8 .`)
+- The Ruff linter ( `ruff check .`)
 - pytest (`pytest -n auto src/psyclone/`)
 - Code coverage (`pytest --cov-report term-missing --cov psyclone`)
 

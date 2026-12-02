@@ -1,19 +1,14 @@
 #!/bin/bash
+# -----------------------------------------------------------------------------
+# SPDX-FileCopyrightText: Copyright (c) 2026 Science and Technology
+#                         Facilities Council
+# SPDX-License-Identifier: BSD-3-Clause
+# See the full LICENSE file in the project root for details.
+# -----------------------------------------------------------------------------
 
 FILE="$(realpath "$0")"
 SCRIPTPATH="$( cd -- "$(dirname "$FILE")" >/dev/null 2>&1 ; pwd -P )"
 cd "$SCRIPTPATH/.."
-
-#
-# Hint for vscode:
-# ===========================
-#
-# Install black-formatter
-#
-# In settings:
-#  - Activate 'Code Actions On Save'
-#  - Set 'Format on Save Mode' to 'modifications'
-#
 
 #
 # GIT related information:
@@ -42,12 +37,12 @@ cd "$SCRIPTPATH/.."
 remote="$1"
 url="$2"
 
-if ! command -v flake8; then
-    echo "WARNING: source not linted because flake8 unavailable"
+if ! command -v ruff; then
+    echo "WARNING: source not linted because ruff unavailable"
     exit 0
 fi
 
-flake8 src/psyclone
+ruff check --fix .
 
 if [[ $? -ne 0 ]]; then
     echo "Linting failed"

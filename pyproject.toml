@@ -61,7 +61,7 @@ doc = [
     "myst-parser<5"
 ]
 test = [
-    "flake8",
+    "ruff",
     "pylint",
     "pytest-cov",
     "pytest-xdist",
@@ -100,3 +100,46 @@ version = { attr = "psyclone.version.__VERSION__" }
 xfail_strict = true
 addopts = "--ignore=external -p no:pep8"
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 79
+target-version = "py39"
+# Keep linting Python files only, as with the previous flake8 check.
+include = ["*.py"]
+# Skip external submodules.
+extend-exclude = ["external"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F"]
+# Allow multiple leading '#' characters used for Doxygen markup.
+ignore = ["E266"]
+
+[tool.ruff.lint.per-file-ignores]
+"conf.py" = ["E501", "F821", "W293"]
+# Contain re-exports flagged as unused imports.
+"__init__.py" = ["F401"]
+"src/psyclone/psyir/tools/__init__.py" = ["F811", "W291"]
+"tutorial/practicals/LFRic/single_node/1_openmp/omp_script.py" = ["F401"]
+"tutorial/practicals/LFRic/single_node/2_openacc/acc_parallel.py" = ["F401"]
+"tutorial/practicals/generic/3_openmp/omp_trans.py" = ["F401"]
+"tutorial/practicals/generic/4_openacc/kernels_trans.py" = ["F401", "F841"]
+# Contains a star import.
+"examples/nemo/eg4/dawn_script.py" = ["F403", "F405"]
+# Existing lint findings in incomplete exercises.
+# Syntax errors cannot be suppressed by per-file ignores.
+"tutorial/training/gocean/2.14-GameOfLife-openacc/openacc.py" = ["W291"]
+"tutorial/training/gocean/2.8-GameOfLife-openmp/openmp_combined.py" = [
+    "F401", "F841",
+]
+"tutorial/training/lfric/4.2-openmp/openmp.py" = ["F401", "F821", "F841"]
+"tutorial/training/transformation/3.6-sympy/handle_fortran.py" = ["W291"]
+"tutorial/training/transformation/3.6-sympy/sympy_test.py" = ["W291"]
+"tutorial/training/transformation/3.8-code-creation/add_if.py" = [
+    "F821", "F841",
+]
+
+# Existing comparisons accepted by flake8 but flagged by Ruff.
+"examples/xdsl/backend/xdsl.py" = ["E721"]
+"src/psyclone/domain/lfric/lfric_halo_depths.py" = ["E714"]
+"src/psyclone/gocean1p0.py" = ["E713"]
+"src/psyclone/psyir/nodes/omp_directives.py" = ["E721"]

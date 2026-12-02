@@ -1,4 +1,3 @@
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2022-2026 Science and Technology
 #                         Facilities Council
