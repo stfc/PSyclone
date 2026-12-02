@@ -486,7 +486,3 @@ class Matmul2CodeTrans(Intrinsic2CodeBaseTrans):
                             Literal("1", ScalarType.integer_type()), [iloop])
         # Replace the original assignment with the new loop.
         assignment.replace_with(jloop)
-
-
-# For AutoAPI auto-documentation generation.
-__all__ = ["Matmul2CodeTrans"]

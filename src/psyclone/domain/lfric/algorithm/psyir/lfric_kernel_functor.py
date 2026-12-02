@@ -186,9 +186,3 @@ class LFRicBuiltinFunctorFactory():
         '''
         cls = self._get_builtin_class(name)
         return cls.create(table, arguments)
-
-
-# For AutoAPI documentation generation.
-__all__ = ['LFRicBuiltinFunctor',
-           'LFRicKernelFunctor',
-           'LFRicBuiltinFunctorFactory']

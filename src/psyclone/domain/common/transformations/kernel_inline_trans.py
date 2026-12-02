@@ -66,6 +66,3 @@ class KernelInlineTrans(Transformation):
         # inline during transformation time (instead of deferring it) and
         # keep the contents in an InlinedKern node that preserve the metadata
         node._inline = True
-
-
-__all__ = ["KernelInlineTrans"]

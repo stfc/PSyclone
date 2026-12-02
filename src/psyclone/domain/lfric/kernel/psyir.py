@@ -83,6 +83,3 @@ class LFRicKernelContainer(Container):
             self.name, self.symbol_table.detach(), children)
         self.replace_with(generic_container)
         return generic_container
-
-
-__all__ = ["LFRicKernelContainer"]

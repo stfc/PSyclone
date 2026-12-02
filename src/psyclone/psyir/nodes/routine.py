@@ -625,7 +625,3 @@ class Routine(Schedule, CommentableMixin):
                 "Routine class should be the same as the Routine being "
                 "replaced.")
         super().replace_with(node, keep_name_in_context=keep_name_in_context)
-
-
-# For automatic documentation generation
-__all__ = ["Routine"]

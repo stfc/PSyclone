@@ -2167,12 +2167,3 @@ class GOHaloExchange(HaloExchange):
                                 [Literal("1", ScalarType.integer_type())])
         self.replace_with(call_node)
         return call_node
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['GOPSy', 'GOInvokes', 'GOInvoke', 'GOInvokeSchedule', 'GOLoop',
-           'GOBuiltInCallFactory', 'GOKernCallFactory', 'GOKern',
-           'GOKernelArguments', 'GOKernelArgument',
-           'GOKernelGridArgument', 'GOStencil', 'GO1p0Descriptor',
-           'GOKernelType1p0', 'GOACCEnterDataDirective',
-           'GOKernelSchedule', 'GOHaloExchange']

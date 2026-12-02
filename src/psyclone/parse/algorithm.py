@@ -1117,9 +1117,3 @@ class Arg():
 
         '''
         return self._form == "literal"
-
-
-# For auto-API documentation generation.
-__all__ = ["parse", "Parser", "get_builtin_defs", "get_invoke_label",
-           "get_kernel", "create_var_name", "AlgFileInfo", "InvokeCall",
-           "ParsedCall", "KernelCall", "BuiltInCall", "Arg"]

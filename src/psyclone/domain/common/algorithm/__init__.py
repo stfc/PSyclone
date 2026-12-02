@@ -11,11 +11,3 @@ layer.
 '''
 from psyclone.domain.common.algorithm.psyir import \
     AlgorithmInvokeCall, KernelFunctor
-
-# The entities in the __all__ list are made available to import directly from
-# this package e.g.:
-# from psyclone.domain.common.algorithm import AlgorithmInvokeCall
-
-__all__ = [
-    'AlgorithmInvokeCall',
-    'KernelFunctor']

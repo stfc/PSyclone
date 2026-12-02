@@ -563,7 +563,3 @@ class ParallelLoopTrans(LoopTrans, AsyncTransMixin, metaclass=abc.ABCMeta):
 
         if nowait:
             self._add_asynchronicity(directive)
-
-
-# For AutoAPI documentation generation.
-__all__ = ["ParallelLoopTrans"]

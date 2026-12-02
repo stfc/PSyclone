@@ -114,6 +114,3 @@ class OMPParallelTrans(ParallelRegionTrans):
                 if region_set:
                     new_region_directive.explicitly_private_symbols.update(
                         region_set)
-
-
-__all__ = ["OMPParallelTrans"]

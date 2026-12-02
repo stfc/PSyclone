@@ -176,9 +176,3 @@ def main(args):
                 tfile.write(test_fortran_str)
         else:
             print(test_fortran_str, file=sys.stdout)
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ["main"]

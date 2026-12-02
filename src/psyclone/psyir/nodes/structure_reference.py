@@ -362,7 +362,3 @@ class StructureReference(StructureAccessorMixin, Reference):
             return cursor_type.elemental_type
 
         return cursor_type
-
-
-# For AutoAPI documentation generation
-__all__ = ['StructureReference']

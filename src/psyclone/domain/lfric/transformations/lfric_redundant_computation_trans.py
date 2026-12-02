@@ -266,7 +266,3 @@ class LFRicRedundantComputationTrans(LoopTrans):
         # Add/remove halo exchanges as required due to the redundant
         # computation
         loop.update_halo_exchanges()
-
-
-# For Sphinx AutoAPI documentation generation.
-__all__ = ["LFRicRedundantComputationTrans"]

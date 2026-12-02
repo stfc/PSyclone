@@ -406,6 +406,3 @@ class DataNodeToTempTrans(Transformation):
             # Add the allocate statement and the containing ifblock into the
             # tree immediately before its use.
             schedule.addchild(ifblock, pos)
-
-
-__all__ = ["DataNodeToTempTrans"]

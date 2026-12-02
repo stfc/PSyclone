@@ -163,7 +163,3 @@ class LoopSwapTrans(LoopTrans):
         inner.loop_body.addchild(outer)
         # Insert again the inner code in the new inner loop
         outer.addchild(inner_loop_body)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["LoopSwapTrans"]

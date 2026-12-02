@@ -344,6 +344,3 @@ class IncreaseRankLoopArraysTrans(Transformation):
                                         node.start_expr.copy(),
                                         node.stop_expr.copy(),
                                         node.step_expr.copy()))
-
-
-__all__ = ["IncreaseRankLoopArraysTrans"]

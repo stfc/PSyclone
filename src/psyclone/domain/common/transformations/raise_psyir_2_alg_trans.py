@@ -167,6 +167,3 @@ class RaisePSyIR2AlgTrans(Transformation):
         invoke_call.inline_comment = node.inline_comment
 
         node.replace_with(invoke_call)
-
-
-__all__ = ['RaisePSyIR2AlgTrans']

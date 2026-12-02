@@ -1548,7 +1548,3 @@ class GOOpenCLTrans(Transformation):
         node.addchild(subroutine)
 
         return symtab.lookup_with_tag("ocl_init_buffer_func")
-
-
-# For AutoAPI documentation generation
-__all__ = ["GOOpenCLTrans"]

@@ -297,6 +297,3 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
                 # DataTypeSymbol so remove it manually.
                 # pylint: disable=protected-access
                 del table._symbols[sym.name]
-
-
-__all__ = ['LFRicAlgInvoke2PSyCallTrans']

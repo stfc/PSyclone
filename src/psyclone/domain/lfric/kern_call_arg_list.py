@@ -1068,8 +1068,3 @@ class KernCallArgList(ArgOrdering):
             return (array_ref.debug_string(), array_ref)
 
         return (cell_sym.name, Reference(cell_sym))
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["KernCallArgList"]

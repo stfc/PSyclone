@@ -131,7 +131,3 @@ class DataTypeSymbol(Symbol):
         '''
         super().replace_symbols_using(mapping)
         self.datatype.replace_symbols_using(mapping)
-
-
-# For automatic documentation generation
-__all__ = ['DataTypeSymbol']

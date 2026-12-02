@@ -228,9 +228,3 @@ class LFRicScalarArrayArgs(LFRicCollection):
                 cursor += 1
 
         return cursor
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicScalarArrayArgs']

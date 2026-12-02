@@ -209,8 +209,3 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
             container.name, metadata, container.symbol_table.detach(),
             children)
         container.replace_with(lfric_container)
-
-
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['RaisePSyIR2LFRicKernTrans', 'find_symbol']

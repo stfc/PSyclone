@@ -308,7 +308,3 @@ class GenericInterfaceSymbol(RoutineSymbol):
         for rt_info in self.routines:
             symbols.add(rt_info.symbol)
         return symbols
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["GenericInterfaceSymbol"]

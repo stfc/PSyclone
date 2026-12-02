@@ -202,7 +202,3 @@ class Literal(DataNode):
             return self.value == "true"
         if self.datatype.intrinsic == ScalarType.Intrinsic.CHARACTER:
             return self.value
-
-
-# For AutoAPI documentation generation
-__all__ = ['Literal']

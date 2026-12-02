@@ -209,7 +209,3 @@ def find_container(psyir):
 
     raise NotImplementedError("The supplied PSyIR contains more than two "
                               "Containers. This is not supported.")
-
-
-__all__ = ["create_adjoint_name", "create_real_comparison", "_common_write",
-           "find_container"]

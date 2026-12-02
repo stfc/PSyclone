@@ -24,32 +24,3 @@ from psyclone.psyir.symbols.typed_symbol import TypedSymbol
 from psyclone.psyir.symbols.datatypes import (
      ArrayType, NoType, ScalarType, StructureType, UnresolvedType,
      UnsupportedType, UnsupportedFortranType, DataType)
-
-# For auto documentation generation.
-__all__ = ['ArgumentInterface',
-           'ArrayType',
-           'AutomaticInterface',
-           'CommonBlockInterface',
-           'ContainerSymbol',
-           'DataSymbol',
-           'DataType',
-           'DataTypeSymbol',
-           'DefaultModuleInterface',
-           'GenericInterfaceSymbol',
-           'ImportInterface',
-           'IntrinsicSymbol',
-           'NoType',
-           'PreprocessorInterface',
-           'RoutineSymbol',
-           'ScalarType',
-           'StaticInterface',
-           'StructureType',
-           'Symbol',
-           'SymbolError',
-           'SymbolTable',
-           'TypedSymbol',
-           'UnsupportedFortranType',
-           'UnknownInterface',
-           'UnsupportedType',
-           'UnresolvedInterface',
-           'UnresolvedType']

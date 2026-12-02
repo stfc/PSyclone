@@ -249,7 +249,3 @@ class StandaloneDirective(Directive):
         :returns: the Clauses associated with this directive.
         '''
         return tuple(self.children)
-
-
-# For automatic API documentation generation
-__all__ = ["Directive", "RegionDirective", "StandaloneDirective"]

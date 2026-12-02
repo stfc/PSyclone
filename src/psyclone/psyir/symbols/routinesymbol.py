@@ -166,7 +166,3 @@ class RoutineSymbol(TypedSymbol):
 
         self._is_elemental = symbol_in.is_elemental
         self._is_pure = symbol_in.is_pure
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["RoutineSymbol"]

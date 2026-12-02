@@ -120,7 +120,3 @@ class FoldConditionalReturnExpressionsTrans(Transformation):
                 while len(statement.parent.children) > statement.position + 1:
                     move = statement.parent.children.pop()
                     statement.if_body.children.insert(0, move)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['FoldConditionalReturnExpressionsTrans']

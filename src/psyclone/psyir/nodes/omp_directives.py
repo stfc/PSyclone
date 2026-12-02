@@ -2460,13 +2460,3 @@ class OMPCriticalDirective(OMPRegionDirective):
         :returns: the ending string statement of this directive.
         '''
         return "omp end critical"
-
-
-# For automatic API documentation generation
-__all__ = ["OMPRegionDirective", "OMPParallelDirective", "OMPSingleDirective",
-           "OMPMasterDirective", "OMPDoDirective", "OMPParallelDoDirective",
-           "OMPSerialDirective", "OMPTaskloopDirective", "OMPTargetDirective",
-           "OMPTaskwaitDirective", "OMPDirective", "OMPStandaloneDirective",
-           "OMPLoopDirective", "OMPDeclareTargetDirective",
-           "OMPAtomicDirective", "OMPSimdDirective", "OMPBarrierDirective",
-           "OMPCriticalDirective"]

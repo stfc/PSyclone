@@ -104,7 +104,3 @@ class ArrayOfStructuresReference(ArrayOfStructuresMixin, StructureReference):
         for child in indices:
             ref.addchild(child)
         return ref
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayOfStructuresReference']

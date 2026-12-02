@@ -842,7 +842,3 @@ class ArrayMixin(metaclass=abc.ABCMeta):
 
         # Everything matches.
         return True
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayMixin']

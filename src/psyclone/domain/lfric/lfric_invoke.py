@@ -323,9 +323,3 @@ class LFRicInvoke(Invoke):
 
         # Deallocate any basis arrays
         self.evaluators.deallocate()
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicInvoke']

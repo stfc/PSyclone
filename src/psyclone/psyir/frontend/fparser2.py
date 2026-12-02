@@ -6494,7 +6494,3 @@ class Fparser2Reader():
             parent=parent
         )
         return code_block
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["Fparser2Reader"]

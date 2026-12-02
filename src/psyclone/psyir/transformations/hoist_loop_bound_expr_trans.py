@@ -140,7 +140,3 @@ class HoistLoopBoundExprTrans(LoopTrans):
     def __str__(self):
         return ("Hoist complex loop bound expressions outside the loop "
                 "construct")
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["HoistLoopBoundExprTrans"]

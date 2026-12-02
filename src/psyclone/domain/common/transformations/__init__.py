@@ -13,11 +13,3 @@ from psyclone.domain.common.transformations.kernel_module_inline_trans import \
     KernelModuleInlineTrans
 from psyclone.domain.common.transformations.kernel_inline_trans import \
     KernelInlineTrans
-
-__all__ = [
-    "AlgInvoke2PSyCallTrans",
-    "AlgTrans",
-    "KernelInlineTrans",
-    "KernelModuleInlineTrans",
-    "RaisePSyIR2AlgTrans",
-]

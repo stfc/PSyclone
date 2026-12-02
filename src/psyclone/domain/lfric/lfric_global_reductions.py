@@ -127,9 +127,3 @@ class LFRicGlobalMax(_LFRicGlobalReduction):
     '''
     _text_name = "LFRicGlobalMax"
     _reduction_type = "max"
-
-
-# For AutoAPI documentation generation.
-__all__ = ["LFRicGlobalSum",
-           "LFRicGlobalMin",
-           "LFRicGlobalMax"]

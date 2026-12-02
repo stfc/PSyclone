@@ -373,9 +373,3 @@ class AssignmentTrans(AdjointTransformation):
 
         '''
         return type(self).__name__
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ["AssignmentTrans"]

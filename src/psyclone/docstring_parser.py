@@ -541,8 +541,3 @@ def create_docstring_data(args: List[str], desc: str,
     raise DocParseError(
         f"Found unsupported docstring: :{' '.join(args)}: "
     )
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['ArgumentData', 'RaisesData', 'ReturnsData', 'DocstringData',
-           'create_docstring_data']

@@ -340,8 +340,3 @@ class KernCallInvokeArgList(ArgOrdering):
 
         '''
         self.append(self._kern.halo_depth.symbol.name, var_accesses)
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["KernCallInvokeArgList"]

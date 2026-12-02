@@ -126,7 +126,3 @@ class ACCCopyOutClause(Clause):
 
         '''
         return isinstance(child, Reference)
-
-
-__all__ = ["ACCAsyncQueueClause", "ACCCopyClause",
-           "ACCCopyInClause", "ACCCopyOutClause"]

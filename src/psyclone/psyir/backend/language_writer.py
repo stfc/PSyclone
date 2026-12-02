@@ -231,7 +231,3 @@ class LanguageWriter(PSyIRVisitor):
             result = result + ")"
 
         return result
-
-
-# For AutoAPI documentation generation
-__all__ = ['LanguageWriter']

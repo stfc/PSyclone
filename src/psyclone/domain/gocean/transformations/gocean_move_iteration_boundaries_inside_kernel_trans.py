@@ -255,7 +255,3 @@ class GOMoveIterationBoundariesInsideKernelTrans(Transformation,
         outer_loop.iteration_space = "go_all_pts"
 
         return (inv_xstart, inv_xstop, inv_ystart, inv_ystop)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['GOMoveIterationBoundariesInsideKernelTrans']

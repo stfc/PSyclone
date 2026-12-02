@@ -92,7 +92,3 @@ class OMPCPURoutineTrans(Transformation):
         if nowait:
             minstrans = OMPMinimiseSyncTrans()
             minstrans.apply(node, **minsync_kwargs)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["OMPCPURoutineTrans"]

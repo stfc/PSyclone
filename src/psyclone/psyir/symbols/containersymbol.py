@@ -226,8 +226,3 @@ class FortranModuleInterface(ContainerSymbolInterface):
                 f"Module '{name}' not found in any of the include_paths "
                 f"directories {Config.get().include_paths}.")
         return minfo.get_psyir()
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['ContainerSymbol', 'ContainerSymbolInterface',
-           'FortranModuleInterface']

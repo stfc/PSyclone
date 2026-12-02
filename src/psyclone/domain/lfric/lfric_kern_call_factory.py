@@ -57,9 +57,3 @@ class LFRicKernCallFactory():
         # Set-up the loop now we have the kernel object
         cloop.load(kern)
         return cloop
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicKernCallFactory']

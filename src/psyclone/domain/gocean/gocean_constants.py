@@ -84,9 +84,3 @@ class GOceanConstants():
         # The valid types of loop. In this API we expect only doubly-nested
         # loops.
         GOceanConstants.VALID_LOOP_TYPES = ["inner", "outer"]
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ['GOceanConstants']

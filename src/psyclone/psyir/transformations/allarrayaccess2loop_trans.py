@@ -119,7 +119,3 @@ class AllArrayAccess2LoopTrans(Transformation):
 
         '''
         return type(self).__name__
-
-
-# For automatic document generation
-__all__ = ['AllArrayAccess2LoopTrans']

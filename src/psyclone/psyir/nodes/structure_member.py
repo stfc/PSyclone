@@ -84,7 +84,3 @@ class StructureMember(StructureAccessorMixin, Member):
         '''
         sub_sig, indices = self.children[0].get_signature_and_indices()
         return (Signature(self.name, sub_sig), [[]]+indices)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['StructureMember']

@@ -1259,13 +1259,3 @@ class GOceanConfig(BaseConfig):
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.gocean import GOceanConstants
         return GOceanConstants()
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ["BaseConfig",
-           "Config",
-           "ConfigurationError",
-           "LFRicConfig",
-           "GOceanConfig"]

@@ -112,8 +112,3 @@ class DocParseError(PSycloneError):
     def __init__(self, value):
         PSycloneError.__init__(self, value)
         self.value = "Docstring parsing error: "+str(value)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["LazyString", "PSycloneError", "GenerationError",
-           "FieldNotFoundError", "InternalError"]

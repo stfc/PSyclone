@@ -177,6 +177,3 @@ class CommonArgMetadata(CommonMetadata):
                 raise ValueError(
                     f"Kernel metadata contains keyword argument '{name}' "
                     f"which is not one of the valid options: {valid_names}.")
-
-
-__all__ = ["CommonArgMetadata"]
