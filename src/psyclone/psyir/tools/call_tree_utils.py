@@ -20,8 +20,7 @@ from psyclone.psyGen import BuiltIn, CodedKern, Kern
 from psyclone.psyir.nodes import Container, Node, Reference, Routine
 from psyclone.psyir.symbols import (
     ArgumentInterface, DataSymbol, DefaultModuleInterface,
-    GenericInterfaceSymbol, ImportInterface, IntrinsicSymbol, RoutineSymbol,
-    Symbol, SymbolError)
+    GenericInterfaceSymbol, ImportInterface, IntrinsicSymbol, RoutineSymbol)
 from psyclone.psyir.tools.read_write_info import ReadWriteInfo
 
 
@@ -470,18 +469,16 @@ class CallTreeUtils():
                         # have been added, so this entry is done.
                         continue
 
-                    # A generic Symbol (e.g. one imported into this module
-                    # from yet another module) needs to be resolved first
-                    # to find out whether it is a constant.
-                    # pylint-disable=unidiomatic-typecheck
-                    if type(sym) is Symbol:
-                        try:
-                            sym.resolve_type()
-                        except SymbolError as err:
-                            logger.warning(
-                                "[CallTreeUtils._resolve_calls_and_unknowns] "
-                                "Cannot resolve symbol '%s' in module '%s': "
-                                "%s", signature[0], module_name, err)
+                    # If the symbol is imported into this module from another
+                    # module, the symbol is not declared here. Continue the
+                    # analysis in the module that actually declares it.
+                    if isinstance(sym.interface, ImportInterface):
+                        orig_name = sym.interface.orig_name or sym.name
+                        outstanding_nonlocals.append(
+                            ("unknown", sym.interface.container_symbol.name,
+                             Signature(orig_name, signature[1:]),
+                             access_info))
+                        continue
 
                     # Check whether the unknown symbol is a constant, which
                     # can be ignored. Only DataSymbols have is_constant.
