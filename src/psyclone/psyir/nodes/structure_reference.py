@@ -223,7 +223,7 @@ class StructureReference(StructureAccessorMixin, Reference):
         return result
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''Update symbols in the explicit datatype override, if present,
         before updating the referenced symbol and child nodes.

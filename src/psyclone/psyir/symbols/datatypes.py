@@ -55,7 +55,7 @@ class DataType(metaclass=abc.ABCMeta):
         return copy.copy(self)
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
@@ -266,7 +266,7 @@ class UnsupportedFortranType(UnsupportedType):
         return new
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
@@ -1205,7 +1205,7 @@ class ArrayType(DataType):
         return ArrayType(self.elemental_type, new_shape)
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
@@ -1531,12 +1531,8 @@ class StructureType(DataType):
         return True
 
     def replace_symbols_using(
-<<<<<<< HEAD
         self,
-        table_or_symbol: SymbolTable | Symbol
-=======
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
->>>>>>> master
+        mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the

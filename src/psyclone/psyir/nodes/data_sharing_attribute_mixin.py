@@ -38,7 +38,7 @@ class DataSharingAttributeMixin(metaclass=abc.ABCMeta):
 
     def replace_symbols_using(
         self,
-        table_or_symbol: Symbol | SymbolTable
+        mapping: dict[Symbol, Symbol] | SymbolTable
     ) -> None:
         '''
         Replace the Symbol referred to by this object's

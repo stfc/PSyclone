@@ -4893,8 +4893,8 @@ class IntrinsicCall(Call):
                 # objects; errors on known types or missing arguments indicate
                 # invalid or incomplete PSyIR and must still be reported.
                 if isinstance(err.obj, (UnresolvedType,
-                                          UnsupportedType,
-                                          DataTypeSymbol)):
+                                        UnsupportedType,
+                                        DataTypeSymbol)):
                     return UnresolvedType()
                 outerr = err
             # Fall through to the internalerror.

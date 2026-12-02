@@ -7,11 +7,6 @@
 
 ''' This module contains the Loop node implementation.'''
 
-<<<<<<< HEAD
-=======
-from typing import Optional
-
->>>>>>> master
 from psyclone.core import VariablesAccessMap
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.statement import Statement

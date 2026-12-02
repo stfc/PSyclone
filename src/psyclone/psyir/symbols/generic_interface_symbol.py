@@ -273,7 +273,7 @@ class GenericInterfaceSymbol(RoutineSymbol):
         self.routines = new_values
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
