@@ -2196,9 +2196,7 @@ class Fparser2Reader():
                     if sym.is_intrinsic or sym.is_external:
                         sym.specialise(RoutineSymbol, datatype=datatype,
                                        visibility=visibility,
-                                       interface=this_interface,
-                                       is_constant=has_constant_value,
-                                       initial_value=init_expr)
+                                       interface=this_interface)
                     else:
                         sym.specialise(DataSymbol, datatype=datatype,
                                        visibility=visibility,

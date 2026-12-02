@@ -909,3 +909,18 @@ def test_subroutine_with_external_and_visibility(fortran_reader):
     psyir = fortran_reader.psyir_from_source(code)
     symtab = psyir.children[0].symbol_table
     assert symtab.lookup("foo").visibility == Symbol.Visibility.PUBLIC
+
+
+def test_subroutine_with_external_preused(fortran_reader):
+    '''Test that we get the correct tree when an external symbol is used
+    before its definition.'''
+    code= """module preuse_example
+    implicit none
+    integer :: a = some_cast(3.0)
+    integer, external :: some_case
+    end module"""
+    psyir = fortran_reader.psyir_from_source(code)
+    symtab = psyir.children[0].symbol_table
+    assert isinstance(symtab.lookup("some_case"), RoutineSymbol)
+    assert symtab.lookup("some_case").is_external
+    assert isinstance(symtab.lookup("some_case").datatype, ScalarType)
