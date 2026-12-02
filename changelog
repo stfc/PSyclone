@@ -1,3 +1,6 @@
+   34) #3682 for #3416. Removes support for Python 3.9 and update type
+   hinting syntax.
+ 
    33) #3661 for #3554. Re-use parameters and COMMON aliases when merging
    symbol tables.
 
