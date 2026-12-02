@@ -13,8 +13,8 @@ import warnings
 from psyclone.psyGen import Transformation, CodedKern
 from psyclone.psyir.transformations import TransformationError
 from psyclone.psyir.symbols import (
-    ContainerSymbol, GenericInterfaceSymbol, RoutineSymbol, Symbol,
-    SymbolError)
+    ContainerSymbol, DataSymbol, GenericInterfaceSymbol, ImportInterface,
+    RoutineSymbol, Symbol, SymbolError)
 from psyclone.psyir.nodes import (
     Call, Container, FileContainer, IntrinsicCall, Reference, Routine,
     ScopingNode)
@@ -214,12 +214,11 @@ class CopyRoutineToLocalContainerTrans(Transformation):
         visited_routines.add(routine.symbol)
 
         # We do not support routines that use unresolved symbols or those
-        # representing data declared in their own parent module (we would need
-        # to add new imports from this module at the call site, and we don't
-        # do this yet).
+        # representing private data declared in their own parent module
         try:
             routine.check_outer_scope_accesses(
-                node, kern_or_call, permit_unresolved=False)
+                node, kern_or_call, permit_unresolved=False,
+                permit_public_module_vars=True)
         except SymbolError as err:
             raise TransformationError(
                 f"Cannot apply {self.name} to {kern_or_call} '{kname}' "
@@ -345,7 +344,9 @@ class CopyRoutineToLocalContainerTrans(Transformation):
             # Decide which symbols need to be brought inside the subroutine
             symbols_to_bring_in = set()
             for symbol in all_symbols:
-                if symbol.is_unresolved or symbol.is_import:
+                if (symbol.is_unresolved or
+                        symbol.is_import or
+                        symbol.is_modulevar):
                     # This symbol may already be in the local symbol table,
                     # but adding it to the 'symbols_to_bring_in' will make the
                     # next step bring into the subroutine all modules that it
@@ -355,6 +356,13 @@ class CopyRoutineToLocalContainerTrans(Transformation):
             # Bring the selected symbols inside the subroutine
             for symbol in symbols_to_bring_in:
                 if symbol.name not in code_to_inline.symbol_table:
+                    if isinstance(symbol, DataSymbol) and symbol.is_modulevar:
+                        # We have a reference to a local module variable.
+                        # The validate method has already checked that this
+                        # variable has public visibility. Therefore, we
+                        # update the symbol's interface to an ImportInterface.
+                        csym = ContainerSymbol(source_container.name)
+                        symbol.interface = ImportInterface(csym)
                     if symbol.is_import:
                         # We must update its import interface (to ensure it
                         # references a ContainerSymbol in the correct scope)

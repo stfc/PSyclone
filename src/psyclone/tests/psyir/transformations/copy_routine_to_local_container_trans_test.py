@@ -1810,3 +1810,43 @@ def test_module_inline_deprecation_warning():
                 "the individual arguments, or unpack the options with "
                 "**options. See the Transformations section of the "
                 "User guide for more details" in str(w[0].message))
+
+
+@pytest.mark.parametrize("visibility, should_inline", [
+    ("public", True),
+    ("private", False)])
+def test_module_inline_module_variable(visibility, should_inline,
+                                       fortran_reader, fortran_writer):
+    """Check that public module variables are imported into a copied
+    routine, while private module variables remain unsupported.
+    """
+    psyir = fortran_reader.psyir_from_source(f'''
+    module source_mod
+      implicit none
+      integer, {visibility} :: shared_value
+    contains
+      subroutine set_value()
+        shared_value = 1
+      end subroutine set_value
+    end module source_mod
+    module caller_mod
+      use source_mod, only: set_value
+    contains
+      subroutine invoke()
+        call set_value()
+      end subroutine invoke
+    end module caller_mod
+    ''')
+    call = psyir.walk(Call)[0]
+    trans = CopyRoutineToLocalContainerTrans()
+
+    if should_inline:
+        trans.apply(call)
+        output = fortran_writer(psyir).lower()
+        assert "use source_mod, only : shared_value" in output
+        assert "shared_value = 1" in output
+    else:
+        with pytest.raises(TransformationError) as err:
+            trans.apply(call)
+        assert ("shared_value" in str(err.value) and
+                "declared in the callee module scope" in str(err.value))

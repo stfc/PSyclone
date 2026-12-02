@@ -72,6 +72,7 @@ def test_kernelimportstoargumentstrans_no_wildcard_import(monkeypatch):
         monkey.setattr(
             Routine, "check_outer_scope_accesses",
             lambda _1, _2, _3, permit_unresolved=True,
+            permit_public_module_vars=True,
             ignore_non_data_accesses=False: None)
 
         _, invoke_info = get_invoke(
