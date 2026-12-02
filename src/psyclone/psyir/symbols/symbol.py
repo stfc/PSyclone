@@ -386,7 +386,7 @@ class Symbol(CommentableMixin):
         '''
         return isinstance(self._interface, UnknownInterface)
 
-    def find_symbol_table(self, node: "Node") -> "SymbolTable | None":
+    def find_symbol_table(self, node: "Node") -> SymbolTable | None:
         '''
         Searches back up the PSyIR tree for the SymbolTable that contains
         this Symbol instance.

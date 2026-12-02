@@ -29,6 +29,9 @@ class InterGridArgMetadata(FieldArgMetadata):
         is on (coarse or fine).
     :param stencil: the type of stencil used by the
         kernel when accessing this InterGrid arg.
+    :param nlayers: the number of vertical layers for this field argument (if
+        it differs from that of the first field argument to the Kernel).
+    :param ndata: the number of data values at each DoF. (Default is 1.)
 
     '''
     # The name to use for any exceptions.
@@ -47,7 +50,7 @@ class InterGridArgMetadata(FieldArgMetadata):
                  mesh_arg: str,
                  stencil: str | None = None,
                  nlayers: str | None = None,
-                 ndata: str | None = "1"):
+                 ndata: str = "1"):
         super().__init__(datatype, access, function_space, stencil=stencil,
                          nlayers=nlayers, ndata=ndata)
         self.mesh_arg = mesh_arg

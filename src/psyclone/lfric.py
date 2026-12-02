@@ -17,7 +17,7 @@ import os
 from enum import Enum
 from collections import OrderedDict, namedtuple
 from dataclasses import dataclass
-from typing import Any, List, Optional
+from typing import Any
 
 from psyclone import psyGen
 from psyclone.configuration import Config
@@ -4097,7 +4097,7 @@ class LFRicHaloExchange(HaloExchange):
 
     def _compute_halo_read_info(self,
                                 ignore_hex_dep: bool = False
-                                ) -> List[HaloReadAccess]:
+                                ) -> list[HaloReadAccess]:
         '''Dynamically computes all halo read dependencies and returns the
         required halo information (i.e. halo depth and stencil type)
         in a list of HaloReadAccess objects. If the optional
@@ -5930,7 +5930,7 @@ class LFRicKernelArgument(KernelArgument):
                 self.intrinsic_type]
 
     def _init_field_properties(self,
-                               alg_datatype: Optional[str],
+                               alg_datatype: str | None,
                                check: bool = True) -> None:
         '''Set up the properties of this field using algorithm datatype
         information if it is available.
@@ -5993,7 +5993,7 @@ class LFRicKernelArgument(KernelArgument):
         self._module_name = const.DATA_TYPE_MAP[argtype]["module"]
 
     def _init_operator_properties(self,
-                                  alg_datatype: Optional[str],
+                                  alg_datatype: str | None,
                                   check: bool = True) -> None:
         '''Set up the properties of this operator using algorithm datatype
         information if it is available.
@@ -6153,7 +6153,7 @@ class LFRicKernelArgument(KernelArgument):
         return self._name
 
     @property
-    def nlayers(self) -> Optional[str]:
+    def nlayers(self) -> str:
         '''
         :returns: the number of vertical layers of this (field/operator)
             argument, as specified in the Kernel metadata. Default is None
