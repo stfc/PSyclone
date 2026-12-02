@@ -2188,12 +2188,11 @@ class Fparser2Reader():
                     # not want to attempt to lookup a symbol with this name -
                     # trigger the exception path to create a new, local symbol.
                     raise KeyError
-
                 sym = symbol_table.lookup(sym_name, scope_limit=scope)
                 # pylint: disable=unidiomatic-typecheck
                 if type(sym) is Symbol:
                     # This was a generic symbol. We now know what it is.
-                    if sym.is_intrinsic or sym.is_external:
+                    if has_external_attr or has_intrinsic_attr:
                         sym.specialise(RoutineSymbol, datatype=datatype,
                                        visibility=visibility,
                                        interface=this_interface)

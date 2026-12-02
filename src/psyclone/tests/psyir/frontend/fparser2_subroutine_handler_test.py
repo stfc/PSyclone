@@ -917,10 +917,10 @@ def test_subroutine_with_external_preused(fortran_reader):
     code = """module preuse_example
     implicit none
     integer :: a = some_cast(3.0)
-    integer, external :: some_case
+    integer, external :: some_cast
     end module"""
     psyir = fortran_reader.psyir_from_source(code)
     symtab = psyir.children[0].symbol_table
-    assert isinstance(symtab.lookup("some_case"), RoutineSymbol)
-    assert symtab.lookup("some_case").is_external
-    assert isinstance(symtab.lookup("some_case").datatype, ScalarType)
+    assert isinstance(symtab.lookup("some_cast"), RoutineSymbol)
+    assert symtab.lookup("some_cast").is_external
+    assert isinstance(symtab.lookup("some_cast").datatype, ScalarType)
