@@ -20,7 +20,7 @@ from psyclone.domain.lfric import LFRicKern
 from psyclone.generator import main
 from psyclone.parse import ModuleManager
 from psyclone.psyGen import BuiltIn, Kern
-from psyclone.psyir.nodes import CodeBlock, Reference, Schedule
+from psyclone.psyir.nodes import CodeBlock, Reference, Routine, Schedule
 from psyclone.psyir.symbols import RoutineSymbol
 from psyclone.psyir.tools import CallTreeUtils, ReadWriteInfo
 from psyclone.tests.utilities import (get_base_path, get_infrastructure_path,
@@ -486,6 +486,44 @@ def test_call_tree_utils_resolve_calls_unknowns(caplog):
         ctu._resolve_calls_and_unknowns(todo, rw_info)
     assert ("Cannot get PSyIR for module 'module_with_var_mod' - ignoring "
             "unknown symbol 'module_subroutine'" in caplog.text)
+
+
+# -----------------------------------------------------------------------------
+@pytest.mark.usefixtures("clear_module_manager_instance")
+def test_call_tree_utils_private_routine_in_called_module(tmp_path,
+                                                          fortran_reader):
+    '''Tests that a call to a private routine C made from a routine B in
+    module mod_b is reported when B is called from a routine A in a
+    different module.
+    '''
+    (tmp_path / "mod_b.f90").write_text(
+        """module mod_b
+        implicit none
+        private
+        public :: b
+        contains
+        subroutine b()
+          call c()
+        end subroutine b
+        subroutine c()
+        end subroutine c
+        end module mod_b""")
+    mod_a = fortran_reader.psyir_from_source(
+        """module mod_a
+        use mod_b, only: b
+        contains
+        subroutine a()
+          call b()
+        end subroutine a
+        end module mod_a""")
+    ModuleManager.get().add_search_path(tmp_path)
+
+    ctu = CallTreeUtils()
+    todo = ctu.get_non_local_symbols(mod_a.walk(Routine)[0])
+    rw_info = ReadWriteInfo()
+    ctu._resolve_calls_and_unknowns(todo, rw_info)
+    assert set(rw_info.call_list) == {("mod_b", Signature("b")),
+                                      ("mod_b", Signature("c"))}
 
 
 # -----------------------------------------------------------------------------

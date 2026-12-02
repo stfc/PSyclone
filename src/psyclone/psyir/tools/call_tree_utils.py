@@ -376,8 +376,13 @@ class CallTreeUtils():
                 all_possible_routines = cntr.resolve_routine(signature[0])
                 # If there is more than one possible routine, we have a
                 # generic interface, in which case private routines would be
-                # accessible using the generic interface
-                allow_private = len(all_possible_routines) > 1
+                # accessible using the generic interface. Or if the possible
+                # routine(s) are in the same container, it can use its own
+                # private functions. This access still must be reported (e.g
+                # to mark up this private call for GPU)
+                allow_private = (len(all_possible_routines) > 1 or
+                                 module_name == cntr.name)
+
                 for routine_name in all_possible_routines:
                     routine = cntr.find_routine_psyir(
                         routine_name,
