@@ -9,7 +9,7 @@
 '''
 
 from __future__ import annotations
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.errors import InternalError, FieldNotFoundError, GenerationError
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
@@ -344,8 +344,9 @@ class FunctionSpace():
             f"Unsupported name '{operator_name}' found. Expected one of "
             f"{const.VALID_METAFUNC_NAMES}")
 
-    def field_on_space(self, arguments: "LFRicKernelArguments") -> Optional[
-            "LFRicKernelArgument"]:
+    def field_on_space(
+        self, arguments: "LFRicKernelArguments"
+    ) -> "LFRicKernelArgument | None":
         '''Returns the corresponding argument if the supplied list of
         arguments contains a field that exists on this space. Otherwise this
         function returns None.
@@ -365,8 +366,9 @@ class FunctionSpace():
                     return arg
         return None
 
-    def cma_on_space(self, arguments: "LFRicKernelArguments") -> Optional[
-            "LFRicKernelArgument"]:
+    def cma_on_space(
+        self, arguments: "LFRicKernelArguments"
+    ) -> "LFRicKernelArgument | None":
         '''Returns the corresponding argument if the supplied list of
         arguments contains a cma operator that maps to/from this FunctionSpace.
         Otherwise this function returns None.

@@ -11,7 +11,6 @@ kernel-layer-specific class that captures the LFRic kernel metadata.
 '''
 from __future__ import annotations
 import inspect
-from typing import Optional
 
 from fparser.two import Fortran2003
 from fparser.two.utils import walk, get_child
@@ -1043,7 +1042,7 @@ class LFRicKernelMetadata(CommonMetadata):
         return self._procedure_name
 
     @procedure_name.setter
-    def procedure_name(self, value: Optional[str] = None) -> None:
+    def procedure_name(self, value: str | None = None) -> None:
         '''
         :param Optional[str] value: set the kernel procedure name in the
             metadata to the specified value.
