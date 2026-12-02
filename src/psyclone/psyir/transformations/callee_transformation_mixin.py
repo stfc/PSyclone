@@ -73,13 +73,13 @@ class CalleeTransformationMixin:
             raise TransformationError(
                 f"{msg_text} no routine or interface matching this "
                 f"name could be found in the same Container as the "
-                f"call site. Try using KernelModuleInlineTrans to bring the "
-                f"routine into the same Container first.")
+                f"call site. Try using CopyRoutineToLocalContainerTrans "
+                f"to bring the routine into the same Container first.")
         for name in names:
             rt = container.find_routine_psyir(name, allow_private=True)
             if not rt:
                 raise TransformationError(
                     f"{msg_text} Routine '{name}' is not in the same Container"
                     f" ('{container.name}') as the call site. Try using "
-                    f"KernelModuleInlineTrans to bring the routine into the "
-                    f"same Container first.")
+                    f"CopyRoutineToLocalContainerTrans to bring the routine "
+                    f"into the same Container first.")

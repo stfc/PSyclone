@@ -5,11 +5,7 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-''' This module provides the KernelModuleInlineTrans transformation.
-
-TODO #2683 - rename this to {Privatise,Copy,Move}RoutineToLocalContainerTrans
-and move it to psyir/transformations/.
-
+''' This module provides the CopyRoutineToLocalContainerTrans transformation.
 '''
 from typing import Any, Optional, Union
 import warnings
@@ -17,8 +13,8 @@ import warnings
 from psyclone.psyGen import Transformation, CodedKern
 from psyclone.psyir.transformations import TransformationError
 from psyclone.psyir.symbols import (
-    ContainerSymbol, GenericInterfaceSymbol, RoutineSymbol, Symbol,
-    SymbolError)
+    ContainerSymbol, DataSymbol, GenericInterfaceSymbol, ImportInterface,
+    RoutineSymbol, Symbol, SymbolError)
 from psyclone.psyir.nodes import (
     Call, Container, FileContainer, IntrinsicCall, Reference, Routine,
     ScopingNode)
@@ -26,12 +22,12 @@ from psyclone.utils import transformation_documentation_wrapper
 
 
 @transformation_documentation_wrapper
-class KernelModuleInlineTrans(Transformation):
+class CopyRoutineToLocalContainerTrans(Transformation):
     ''' Brings the routine being called into the same Container as the call
     site. For example:
 
-    >>> from psyclone.domain.common.transformations import \\
-    ...     KernelModuleInlineTrans
+    >>> from psyclone.psyir.transformations import \\
+    ...     CopyRoutineToLocalContainerTrans
     >>> from psyclone.psyGen import CodedKern
     >>> from psyclone.psyir.frontend.fortran import FortranReader
     >>> from psyclone.psyir.nodes import Call
@@ -54,7 +50,7 @@ class KernelModuleInlineTrans(Transformation):
     ...     end module two
     ...     """)
     >>> call = psyir.walk(Call)[-1]
-    >>> inline_trans = KernelModuleInlineTrans()
+    >>> inline_trans = CopyRoutineToLocalContainerTrans()
     >>> inline_trans.apply(call)
     >>>
     >>> print(call.parent.parent.debug_string())
@@ -218,12 +214,11 @@ class KernelModuleInlineTrans(Transformation):
         visited_routines.add(routine.symbol)
 
         # We do not support routines that use unresolved symbols or those
-        # representing data declared in their own parent module (we would need
-        # to add new imports from this module at the call site, and we don't
-        # do this yet).
+        # representing private data declared in their own parent module
         try:
             routine.check_outer_scope_accesses(
-                node, kern_or_call, permit_unresolved=False)
+                node, kern_or_call, permit_unresolved=False,
+                permit_public_module_vars=True)
         except SymbolError as err:
             raise TransformationError(
                 f"Cannot apply {self.name} to {kern_or_call} '{kname}' "
@@ -327,7 +322,7 @@ class KernelModuleInlineTrans(Transformation):
         # the target routines themselves call.
         all_routines_to_inline: dict[str, Routine] = {}
         all_interfaces: dict[str, list[str]] = {}
-        KernelModuleInlineTrans._get_all_routines_to_inline(
+        CopyRoutineToLocalContainerTrans._get_all_routines_to_inline(
             all_routines_to_inline, all_interfaces,
             source_container, new_routines, routines_to_inline)
 
@@ -349,7 +344,9 @@ class KernelModuleInlineTrans(Transformation):
             # Decide which symbols need to be brought inside the subroutine
             symbols_to_bring_in = set()
             for symbol in all_symbols:
-                if symbol.is_unresolved or symbol.is_import:
+                if (symbol.is_unresolved or
+                        symbol.is_import or
+                        symbol.is_modulevar):
                     # This symbol may already be in the local symbol table,
                     # but adding it to the 'symbols_to_bring_in' will make the
                     # next step bring into the subroutine all modules that it
@@ -359,6 +356,13 @@ class KernelModuleInlineTrans(Transformation):
             # Bring the selected symbols inside the subroutine
             for symbol in symbols_to_bring_in:
                 if symbol.name not in code_to_inline.symbol_table:
+                    if isinstance(symbol, DataSymbol) and symbol.is_modulevar:
+                        # We have a reference to a local module variable.
+                        # The validate method has already checked that this
+                        # variable has public visibility. Therefore, we
+                        # update the symbol's interface to an ImportInterface.
+                        csym = ContainerSymbol(source_container.name)
+                        symbol.interface = ImportInterface(csym)
                     if symbol.is_import:
                         # We must update its import interface (to ensure it
                         # references a ContainerSymbol in the correct scope)
@@ -444,12 +448,13 @@ class KernelModuleInlineTrans(Transformation):
                             local_routines.append(routine_map[lname])
                     if local_routines:
                         # Recurse into these routines.
-                        KernelModuleInlineTrans._get_all_routines_to_inline(
-                            routines_to_copy,
-                            interfaces_to_copy,
-                            container,
-                            routine_map,
-                            local_routines)
+                        (CopyRoutineToLocalContainerTrans
+                         ._get_all_routines_to_inline(
+                             routines_to_copy,
+                             interfaces_to_copy,
+                             container,
+                             routine_map,
+                             local_routines))
 
     def _target_is_local(self, node: Union[Call, CodedKern]) -> bool:
         '''

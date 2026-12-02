@@ -11,11 +11,11 @@ Python script intended to be passed to PSyclone via the -s option.
 It applies module inlining, and then adds OpenMP task parallelism.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.gocean1p0 import GOKern, GOLoop
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer, OMPParallelDirective
-from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.psyir.transformations import (
+    OMPParallelTrans, CopyRoutineToLocalContainerTrans)
 from psyclone.transformations import (GOceanOMPParallelLoopTrans,
                                       OMPLoopTrans, OMPParallelLoopTrans,
                                       OMPSingleTrans, OMPTaskloopTrans)
@@ -38,7 +38,7 @@ def trans(psyir: FileContainer) -> None:
     omp_do = OMPLoopTrans()
     omp_task = OMPTaskloopTrans()
     omp_single = OMPSingleTrans()
-    module_inline = KernelModuleInlineTrans()
+    module_inline = CopyRoutineToLocalContainerTrans()
 
     # We know that there is only one schedule
     schedule = psyir.walk(InvokeSchedule)[0]

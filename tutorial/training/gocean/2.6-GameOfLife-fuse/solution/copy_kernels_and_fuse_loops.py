@@ -11,7 +11,7 @@ It applies module inlining and then fuses the first three loops of
 the first invoke.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
@@ -26,7 +26,7 @@ def trans(psyir: FileContainer) -> None:
 
     '''
     fuse = GOceanLoopFuseTrans()
-    km_inline = KernelModuleInlineTrans()
+    km_inline = CopyRoutineToLocalContainerTrans()
 
     # Inline all kernels to help gfortran with inlining.
     for kern in psyir.kernels():

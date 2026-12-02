@@ -10,8 +10,7 @@
 
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.transformations import (
-    FoldConditionalReturnExpressionsTrans)
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
+    FoldConditionalReturnExpressionsTrans, CopyRoutineToLocalContainerTrans)
 from psyclone.domain.gocean.transformations import (
     GOOpenCLTrans, GOMoveIterationBoundariesInsideKernelTrans)
 from psyclone.psyir.nodes import FileContainer
@@ -24,7 +23,7 @@ def trans(psyir: FileContainer):
     :param psyir: the PSyIR of the PSy-layer.
 
     '''
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     ocl_trans = GOOpenCLTrans()
     fold_trans = FoldConditionalReturnExpressionsTrans()
     move_boundaries_trans = GOMoveIterationBoundariesInsideKernelTrans()

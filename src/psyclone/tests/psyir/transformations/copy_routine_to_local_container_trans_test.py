@@ -5,14 +5,13 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-''' Tests of the KernelModuleInlineTrans PSyIR transformation. '''
+''' Tests of the CopyRoutineToLocalContainerTrans PSyIR transformation. '''
 
 import warnings
 import re
 import pytest
 
 from fparser.common.readfortran import FortranStringReader
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.parse import ModuleManager
 from psyclone.psyGen import CodedKern, Kern
 from psyclone.psyir.frontend.fortran import FortranReader
@@ -24,20 +23,21 @@ from psyclone.psyir.symbols import (
     RoutineSymbol, ScalarType, StaticInterface, Symbol, SymbolError,
     UnresolvedInterface)
 from psyclone.psyir.transformations import (
-    TransformationError, OMPDeclareTargetTrans)
+    CopyRoutineToLocalContainerTrans, TransformationError,
+    OMPDeclareTargetTrans)
 from psyclone.transformations import ACCRoutineTrans
 from psyclone.tests.gocean_build import GOceanBuild
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import (Compile, count_lines, get_invoke,
                                       make_external_module)
 
-TEST_LOGGER = ("psyclone.domain.common.transformations."
-               "kernel_module_inline_trans")
+TEST_LOGGER = ("psyclone.psyir.transformations."
+               "copy_routine_to_local_container_trans")
 
 
 def test_module_inline_constructor_and_str():
     ''' Test that the transformation can be created and stringified. '''
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     assert (str(inline_trans) == "Copy the routine associated with a (Kernel) "
             "call into the Container of the call site.")
 
@@ -49,11 +49,12 @@ def test_validate_inline_error_if_not_kernel(fortran_reader):
                            idx=0, dist_mem=False)
     schedule = invoke.schedule
     kern_call = schedule.children[0].loop_body[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     with pytest.raises(TransformationError) as err:
         inline_trans.apply(kern_call)
-    assert ("Target of a KernelModuleInlineTrans must be a sub-class of "
-            "psyGen.CodedKern or psyir.nodes.Call but got 'GOLoop'" in
+    assert ("Target of a CopyRoutineToLocalContainerTrans must be a "
+            "sub-class of psyGen.CodedKern or psyir.nodes.Call but "
+            "got 'GOLoop'" in
             str(err.value))
     # Test when it is an IntrinsicCall.
     psyir = fortran_reader.psyir_from_source('''\
@@ -92,7 +93,7 @@ def test_validate_with_imported_subroutine_call():
     kern_schedule.addchild(Call.create(myfunc))
 
     # The validate should succeed
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans.validate(kern_call)
 
 
@@ -101,7 +102,7 @@ def test_validate_invalid_get_callees(monkeypatch):
     exception if the kernel code can not be retrieved.
 
     '''
-    kernel_trans = KernelModuleInlineTrans()
+    kernel_trans = CopyRoutineToLocalContainerTrans()
     _, invoke = get_invoke("single_invoke_kern_with_global.f90",
                            api="gocean", idx=0)
     sched = invoke.schedule
@@ -114,14 +115,14 @@ def test_validate_invalid_get_callees(monkeypatch):
     monkeypatch.setattr(kernel, "get_callees", raise_symbol_error)
     with pytest.raises(TransformationError) as err:
         kernel_trans.apply(kernel)
-    assert ("KernelModuleInlineTrans failed to retrieve PSyIR for Kernel "
-            "'kernel_with_global_code' due to: " in str(err.value))
+    assert ("CopyRoutineToLocalContainerTrans failed to retrieve PSyIR "
+            "for Kernel 'kernel_with_global_code' due to: " in str(err.value))
 
 
 def test_validate_no_inline_global_var(parser):
     ''' Check that we refuse to in-line a kernel that accesses a global
     variable. '''
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     _, invoke = get_invoke("single_invoke_kern_with_global.f90",
                            api="gocean", idx=0)
     sched = invoke.schedule
@@ -242,7 +243,7 @@ def test_call_includes_interface_call(monkeypatch, fortran_reader,
     ''')
     routines = psyir.walk(Routine)
     monkeypatch.setattr(kern_call, "_schedules", [routines[0]])
-    trans = KernelModuleInlineTrans()
+    trans = CopyRoutineToLocalContainerTrans()
     trans.apply(kern_call)
     output = fortran_writer(schedule.parent).lower()
     assert """\
@@ -314,7 +315,7 @@ def test_call_includes_call_with_shadow(fortran_reader, fortran_writer,
     ''')
     routines = psyir.walk(Routine)
     monkeypatch.setattr(kern_call, "_schedules", [routines[0]])
-    trans = KernelModuleInlineTrans()
+    trans = CopyRoutineToLocalContainerTrans()
     trans.apply(kern_call)
     output = fortran_writer(schedule.parent).lower()
     # Check that the call to a shadowed routine is left intact.
@@ -368,7 +369,7 @@ def test_call_with_unresolved_call_rejected(fortran_reader, monkeypatch):
     ''')
     routines = psyir.walk(Routine)
     monkeypatch.setattr(kern_call, "_schedules", [routines[0]])
-    trans = KernelModuleInlineTrans()
+    trans = CopyRoutineToLocalContainerTrans()
     with pytest.raises(TransformationError):
         trans.validate(kern_call)
 
@@ -382,7 +383,7 @@ def test_apply_name_clashes():
                            dist_mem=False)
     schedule = invoke.schedule
     coded_kern = schedule.children[0].loop_body[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
 
     # Check that name clashes which are not subroutines are handled - add a
     # Symbol to the Container symbol table that will clash with the proposed
@@ -401,7 +402,7 @@ def test_apply_name_clashes():
 def test_apply_routine_name_clashes():
     ''' Test that the module-inline transformation copes when the kernel name
     is already used by another Routine in the Container scope.'''
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     # Use LFRic example with a repeated CodedKern
     psy, invoke = get_invoke("4.6_multikernel_invokes.f90", "lfric", idx=0,
                              dist_mem=False)
@@ -444,7 +445,7 @@ def test_validate_unsupported_symbol_shadowing(fortran_reader, monkeypatch):
     monkeypatch.setattr(kern_call, "_schedules", [routine])
 
     # and try to apply the transformation
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     with pytest.raises(TransformationError) as err:
         inline_trans.apply(kern_call)
     assert ("Kernel 'compute_cv_code' cannot be module-inlined because the "
@@ -519,7 +520,7 @@ def test_validate_already_existing_local_routine(fortran_reader, caplog):
     end module my_mod
     ''')
     call = psyir.walk(Call)[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans.validate(call)
 
 
@@ -554,11 +555,11 @@ def test_validate_rejects_local_data_access_in_sub_call(fortran_reader,
     assert routine.symbol.name == "compute_cv_code"
     monkeypatch.setattr(kern_call, "_schedules", [routine])
 
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     with pytest.raises(TransformationError) as err:
         inline_trans.validate(kern_call)
-    assert ("apply KernelModuleInlineTrans to routine 'compute_cv_code->"
-            "do_something' because: " in str(err.value))
+    assert ("apply CopyRoutineToLocalContainerTrans to routine "
+            "'compute_cv_code->do_something' because: " in str(err.value))
     assert ("routine 'do_something' contains accesses to 'some_state' which "
             "is declared" in str(err.value))
 
@@ -587,7 +588,7 @@ def test_validate_fail_to_get_psyir(fortran_reader, config_instance):
     '''
     # Ensure no include paths are set.
     config_instance.include_paths = []
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     code = '''\
     module a_mod
       use my_mod
@@ -650,7 +651,7 @@ def test_validate_nested_scopes(fortran_reader, monkeypatch):
     # The transformation should succeed (because the symbol named 'a' is
     # actually local to the routine. However, the dependence analysis thinks it
     # clashes with the symbol of the same name in the module scope.
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     try:
         intrans.validate(kern_call)
     except TransformationError:
@@ -668,7 +669,7 @@ def test_module_inline_apply_transformation(tmpdir):
 
     # Apply the inline transformation
     kern_call = schedule.children[1].loop_body[0].loop_body[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans.apply(kern_call)
 
     # The new inlined routine must now exist and be private.
@@ -714,7 +715,7 @@ def test_module_inline_apply_kernel_in_multiple_invokes(tmpdir, do_all):
     assert gen.count("end subroutine testkern_qr_code") == 0
 
     # Module inline kernel in the first invoke
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     artrans = ACCRoutineTrans()
     schedule1 = psy.invokes.invoke_list[0].schedule
     for coded_kern in schedule1.walk(CodedKern):
@@ -758,7 +759,7 @@ def test_module_inline_apply_polymorphic_kernel_in_multiple_invokes(tmpdir):
                         "lfric", idx=0, dist_mem=False)
 
     # Module inline kernel in invoke 1
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     artrans = ACCRoutineTrans()
     schedule1 = psy.invokes.invoke_list[0].schedule
     for coded_kern in schedule1.walk(CodedKern):
@@ -786,7 +787,7 @@ def test_module_inline_apply_with_sub_use(tmpdir):
                              idx=0, dist_mem=False)
     schedule = invoke.schedule
     kern_call = schedule.children[0].loop_body[0].loop_body[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans.apply(kern_call)
     gen = str(psy.gen)
     # check that the subroutine has been inlined
@@ -806,7 +807,7 @@ def test_module_inline_apply_same_kernel(tmpdir):
                              "gocean", idx=0)
     schedule = invoke.schedule
     kern_calls = schedule.coded_kernels()
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans.apply(kern_calls[0], update_all=False)
     gen = str(psy.gen)
     # check that the subroutine has been inlined
@@ -830,7 +831,7 @@ def test_module_inline_apply_bring_in_non_local_symbols(
     ''' Test that when the inlined routine uses non local symbols, it brings
     them inside the subroutine when feasible. '''
 
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
 
     # Bring all imports when we can't guarantee where symbols come from
     psyir = fortran_reader.psyir_from_source('''
@@ -1030,7 +1031,7 @@ def test_prepare_code_to_inline_import_to_wildcard(fortran_reader,
     end module my_mod
     ''')
     routine = psyir.walk(Routine)[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     new_routines, _ = inline_trans._prepare_code_to_inline([routine])
     result = fortran_writer(new_routines[0])
     assert "use external_mod\n" in result
@@ -1049,7 +1050,7 @@ def test_prepare_code_to_inline_routine_refs(fortran_reader, fortran_writer):
     end module my_mod
     ''')
     routine = psyir.walk(Routine)[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     new_routines, _ = inline_trans._prepare_code_to_inline([routine])
     result = fortran_writer(new_routines[0])
     assert "use external_mod, only : a" in result
@@ -1089,7 +1090,7 @@ def test_prepare_code_to_inline_call_to_interface(fortran_reader,
     end module my_mod
     ''')
     routine = psyir.walk(Routine)[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     new_routines, interfaces = inline_trans._prepare_code_to_inline([routine])
     assert len(new_routines) == 3
     assert sorted(list(interfaces.keys())) == ["a_2nd_interface",
@@ -1106,7 +1107,7 @@ def test_module_inline_lfric(tmpdir, annexed, dist_mem):
     psy, invoke = get_invoke("4.6_multikernel_invokes.f90", "lfric",
                              name="invoke_0", dist_mem=dist_mem)
     kern_call = invoke.schedule.walk(CodedKern)[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans.apply(kern_call)
     gen = str(psy.gen)
     # check that the subroutine has been inlined
@@ -1131,7 +1132,7 @@ def test_module_inline_lfric_kern_local_call(tmp_path, annexed, dist_mem):
     psy, invoke = get_invoke("1.15.1_invoke_kern_with_local_call.f90", "lfric",
                              dist_mem=dist_mem, idx=0)
     kern_call = invoke.schedule.walk(CodedKern)[0]
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     mod_inline_trans.apply(kern_call)
     gen = str(psy.gen)
     # Import for call to external routine.
@@ -1166,7 +1167,7 @@ def test_module_inline_with_interfaces(tmpdir, do_all):
     psy, invoke = get_invoke("26.8_mixed_precision_args.f90", "lfric",
                              name="invoke_0", dist_mem=False)
     kern_calls = invoke.schedule.walk(CodedKern)
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans.apply(kern_calls[0], update_all=do_all)
     sym = kern_calls[0].scope.symbol_table.lookup("mixed_code_inlined_")
     # Check that the interface symbol is declared and is private.
@@ -1208,7 +1209,7 @@ def test_module_inline_with_renamed_import(monkeypatch,
       end subroutine my_sub
     end module my_mod
     ''')
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     code = '''\
     program my_prog
       implicit none
@@ -1253,7 +1254,7 @@ def test_module_inline_interface_with_renamed_import(monkeypatch,
       end subroutine indirect_interface
     end module my_mod
     ''')
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     # No parent module in which to insert interface definition.
     code = '''\
     program my_prog
@@ -1306,7 +1307,7 @@ def test_psyir_mod_inline(fortran_reader, fortran_writer, tmpdir,
     within a Routine in a Container.
 
     '''
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     code = f'''\
     module a_mod
       {mod_use}
@@ -1405,7 +1406,7 @@ def test_mod_inline_no_container(fortran_reader, fortran_writer, tmpdir,
     end module my_mod
     ''')
 
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     code = '''\
     program my_prog
       use my_mod, only: my_sub
@@ -1457,7 +1458,7 @@ def test_mod_inline_from_wildcard_import(fortran_reader, fortran_writer,
     end module my_mod
     ''')
 
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     code = '''\
     program my_prog
       use my_mod
@@ -1517,7 +1518,7 @@ def test_inline_of_shadowed_import(tmp_path, monkeypatch, fortran_reader,
     end module my_mod
     ''')
 
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     code = '''\
     module this_mod
       implicit none
@@ -1587,7 +1588,7 @@ def test_mod_inline_all_calls_updated(monkeypatch, fortran_reader):
     end module my_mod
     ''')
 
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     # The named import of the routine ensures the RoutineSymbol is in
     # the table of the Container.
     code = '''\
@@ -1641,7 +1642,7 @@ def test_mod_inline_unresolved_sym_in_container(monkeypatch, fortran_reader):
     end module my_mod
     ''')
 
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     code = '''\
     module this_mod
       use my_mod
@@ -1721,7 +1722,7 @@ end module showGenIntf
     container = psyir.walk(Container)[-1]
     routines = container.walk(Routine)
     call = routines[-1].walk(Call)[0]
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     with pytest.raises(TransformationError,
                        match=("routine 'eval' contains accesses to 'fun' "
                               "which is of UnsupportedFortranType")):
@@ -1775,7 +1776,7 @@ def test_mod_inline_shared_wildcard_import(monkeypatch, tmp_path,
     psyir = reader.psyir_from_source(code)
     container = psyir.children[0]
     calls = container.walk(Call)
-    intrans = KernelModuleInlineTrans()
+    intrans = CopyRoutineToLocalContainerTrans()
     intrans.apply(calls[-1])
     # Check that eps20 has the correct interface in the inlined Routine.
     # The imports in the inlined routine should have been followed and
@@ -1796,7 +1797,7 @@ def test_module_inline_deprecation_warning():
     psy, invoke = get_invoke("4.6_multikernel_invokes.f90", "lfric",
                              name="invoke_0", dist_mem=False)
     kern_call = invoke.schedule.walk(CodedKern)[0]
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     with warnings.catch_warnings(record=True) as w:
         # Cause all warnings to be triggered.
         warnings.simplefilter("always")
@@ -1809,3 +1810,43 @@ def test_module_inline_deprecation_warning():
                 "the individual arguments, or unpack the options with "
                 "**options. See the Transformations section of the "
                 "User guide for more details" in str(w[0].message))
+
+
+@pytest.mark.parametrize("visibility, should_inline", [
+    ("public", True),
+    ("private", False)])
+def test_module_inline_module_variable(visibility, should_inline,
+                                       fortran_reader, fortran_writer):
+    """Check that public module variables are imported into a copied
+    routine, while private module variables remain unsupported.
+    """
+    psyir = fortran_reader.psyir_from_source(f'''
+    module source_mod
+      implicit none
+      integer, {visibility} :: shared_value
+    contains
+      subroutine set_value()
+        shared_value = 1
+      end subroutine set_value
+    end module source_mod
+    module caller_mod
+      use source_mod, only: set_value
+    contains
+      subroutine invoke()
+        call set_value()
+      end subroutine invoke
+    end module caller_mod
+    ''')
+    call = psyir.walk(Call)[0]
+    trans = CopyRoutineToLocalContainerTrans()
+
+    if should_inline:
+        trans.apply(call)
+        output = fortran_writer(psyir).lower()
+        assert "use source_mod, only : shared_value" in output
+        assert "shared_value = 1" in output
+    else:
+        with pytest.raises(TransformationError) as err:
+            trans.apply(call)
+        assert ("shared_value" in str(err.value) and
+                "declared in the callee module scope" in str(err.value))

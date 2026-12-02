@@ -10,8 +10,7 @@
 import pytest
 
 from fparser.common.readfortran import FortranStringReader
-from psyclone.domain.common.transformations import (
-    KernelInlineTrans, KernelModuleInlineTrans)
+from psyclone.domain.common.transformations import KernelInlineTrans
 from psyclone.domain.lfric import LFRicKern
 from psyclone.domain.lfric.transformations import LFRicColourAndOMPTrans
 from psyclone.psyGen import CodedKern
@@ -19,7 +18,8 @@ from psyclone.psyir.nodes import (
     ArrayReference, Assignment, Call, CodeBlock, Fparser2CodeBlock, Literal,
     Node, Reference)
 from psyclone.psyir.symbols import ImportInterface, ScalarType
-from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations import (
+    TransformationError, CopyRoutineToLocalContainerTrans)
 from psyclone.tests.gocean_build import GOceanBuild
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
@@ -99,7 +99,7 @@ def test_kernel_inline_trans_defers_body_validation(parser, capsys):
     _, invoke = get_invoke("1_single_invoke.f90", "lfric",
                            idx=0, dist_mem=False)
     kernel = invoke.schedule.walk(CodedKern)[0]
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     routine = kernel.get_callees()[0]
     reader = FortranStringReader("""
         subroutine test()
@@ -131,7 +131,7 @@ def test_kernel_inline_trans_lfric_colouring(tmp_path):
     psy, invoke = get_invoke("1_single_invoke.f90", "lfric",
                              idx=0, dist_mem=False)
     kernel = invoke.schedule.walk(CodedKern)[0]
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     _add_lfric_kernel_body(kernel, use_map=True)
     KernelInlineTrans().apply(kernel)
 
@@ -159,7 +159,7 @@ def test_kernel_inline_trans_gocean(capsys, tmp_path):
     psy, invoke = get_invoke("single_invoke.f90", "gocean",
                              idx=0, dist_mem=False)
     kernel = invoke.schedule.walk(CodedKern)[0]
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     KernelInlineTrans().apply(kernel)
 
     # The code is inlined inside the GOcean loop
@@ -187,7 +187,7 @@ def test_kernel_inline_trans_empty_body_does_not_skip_sibling():
 
     # Now inline the first kernel (which has en empty body)
     kernels = schedule.walk(CodedKern)
-    KernelModuleInlineTrans().apply(kernels[0])
+    CopyRoutineToLocalContainerTrans().apply(kernels[0])
     KernelInlineTrans().apply(kernels[0])
 
     # The resulting body only have one call, that of the second kernel
@@ -206,7 +206,7 @@ def test_kernel_inline_trans_domain_splicing(statement_count):
     # determined by the inlined routine body.
     schedule.children[1].detach()
     kernel = schedule.walk(CodedKern)[0]
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     if statement_count:
         _add_lfric_kernel_body(kernel, statement_count=statement_count)
     KernelInlineTrans().apply(kernel)
@@ -221,7 +221,7 @@ def test_kernel_inline_trans_rechecks_callees(monkeypatch, capsys):
     _, invoke = get_invoke("1_single_invoke.f90", "lfric",
                            idx=0, dist_mem=False)
     kernel = invoke.schedule.walk(CodedKern)[0]
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     KernelInlineTrans().apply(kernel)
     routine = kernel.get_callees()[0]
     monkeypatch.setattr(Call, "get_callees", lambda _: [routine, routine])
@@ -262,7 +262,7 @@ def test_lfric_kernel_with_automatic_array(tmp_path, monkeypatch):
     psy, invoke = get_invoke("15.1.11_builtin_and_op_kernel_invoke.f90",
                              idx=0, api="lfric", dist_mem=True)
 
-    kmit = KernelModuleInlineTrans()
+    kmit = CopyRoutineToLocalContainerTrans()
     ompt = LFRicColourAndOMPTrans()
     inline_trans = KernelInlineTrans()
     ompt.apply(invoke.schedule)
