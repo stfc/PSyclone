@@ -168,6 +168,7 @@ Type annotations
 
 ..
   TODO #3682: Update with https://github.com/stfc/PSyclone/pull/3681#discussion_r4601781496
+
 Use Python 3.9-compatible annotations, following PEP 484
 (https://peps.python.org/pep-0484/). Use ``Union[X, Y]`` from ``typing``
 rather than ``X | Y``. Use ``Optional[X]`` or ``Union[X, None]`` for a value
@@ -262,6 +263,28 @@ standard ``warnings`` import, i.e.:
 
 Care must be taken when testing logging calls added to PSyclone. See
 :ref:`logging_testing` for details.
+
+
+Tests
+-----
+
+Every test must have a concise docstring describing the behaviour it checks.
+Type annotations and Sphinx ``:param:``, ``:raises:`` and ``:returns:`` fields
+are optional for test functions and methods. Add comments explaining the
+purpose of setup steps and groups of assertions where it is not clear from
+the code; avoid comments that merely repeat the code. This also applies to
+Fortran snippets embedded in tests: add Fortran comments where necessary.
+
+For tests requiring declarations or a tree of PSyIR nodes, direct construction
+is appropriate for individual nodes, symbols or datatypes; but for more complex
+state, prefer parsing a small Fortran example with the ``fortran_reader``
+fixture. Judge clarity by the complete setup, including any changes needed after
+parsing, rather than by the Fortran snippet alone.
+
+When testing exceptions, check the error message with the ``match`` argument
+to ``pytest.raises``. Match the full message where practical. Omit only parts
+that make the expectation unwieldy, such as long PSyIR views, Fortran listings
+or other error messages appended as part of the string.
 
 
 .. _style_documentation:
