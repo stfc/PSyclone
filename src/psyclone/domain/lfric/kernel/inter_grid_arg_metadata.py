@@ -10,7 +10,6 @@ associated with an intergrid argument. Supports the creation, modification
 and Fortran output of an intergrid argument.
 
 '''
-from typing import Optional
 from fparser.two import Fortran2003
 
 from psyclone.domain.lfric import LFRicConstants
@@ -46,9 +45,9 @@ class InterGridArgMetadata(FieldArgMetadata):
                  access: str,
                  function_space: str,
                  mesh_arg: str,
-                 stencil: Optional[str] = None,
-                 nlayers: Optional[str] = None,
-                 ndata: Optional[str] = "1"):
+                 stencil: str | None = None,
+                 nlayers: str | None = None,
+                 ndata: str | None = "1"):
         super().__init__(datatype, access, function_space, stencil=stencil,
                          nlayers=nlayers, ndata=ndata)
         self.mesh_arg = mesh_arg
@@ -58,7 +57,7 @@ class InterGridArgMetadata(FieldArgMetadata):
             cls,
             fparser2_tree: Fortran2003.Structure_Constructor
     ) -> tuple[str, str, str, str,
-               Optional[str], Optional[str], Optional[str]]:
+               str | None, str | None, str | None]:
         '''Extract the required metadata from the fparser2 tree and return it
         as strings. Also check that the metadata is in the expected form (but
         do not check the metadata values as that is done separately).

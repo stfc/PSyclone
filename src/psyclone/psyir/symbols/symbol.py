@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 from enum import Enum
-from typing import Optional, Union, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.errors import PSycloneError, InternalError
 from psyclone.psyir.symbols.interfaces import (
@@ -386,7 +386,7 @@ class Symbol(CommentableMixin):
         '''
         return isinstance(self._interface, UnknownInterface)
 
-    def find_symbol_table(self, node: "Node") -> Optional["SymbolTable"]:
+    def find_symbol_table(self, node: "Node") -> "SymbolTable | None":
         '''
         Searches back up the PSyIR tree for the SymbolTable that contains
         this Symbol instance.
@@ -515,8 +515,8 @@ class Symbol(CommentableMixin):
         return self.is_array
 
     def get_replacement(
-            self, mapping: Union[SymbolTable, dict["Symbol", "Symbol"]]
-    ) -> "Symbol":
+            self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> Symbol:
         '''Find this symbol's replacement from the supplied mapping, returning
         self if there is none.
 
@@ -534,7 +534,7 @@ class Symbol(CommentableMixin):
         return mapping.lookup(self.name, otherwise=self)
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
