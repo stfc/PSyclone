@@ -6153,7 +6153,7 @@ class LFRicKernelArgument(KernelArgument):
         return self._name
 
     @property
-    def nlayers(self) -> str:
+    def nlayers(self) -> str | None:
         '''
         :returns: the number of vertical layers of this (field/operator)
             argument, as specified in the Kernel metadata. Default is None
