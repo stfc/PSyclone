@@ -95,7 +95,7 @@ def test_fw_unsupportedtype_routine_symbols_error(fortran_writer):
     with pytest.raises(InternalError) as err:
         fortran_writer.gen_decls(container.symbol_table)
     assert ("Symbol 'eos' is a RoutineSymbol which is not imported, not "
-            "intrinsic, not external or UnsupportedFortranType. This is "
+            "intrinsic, not external or of UnsupportedFortranType. This is "
             "already implicitly declared by the routine itself and should "
             "not be provided to 'gen_vardecl'." in str(err.value))
 
