@@ -10,7 +10,7 @@
 import ast
 from collections import OrderedDict
 import sys
-from typing import Any, Type, TYPE_CHECKING, Union
+from typing import Any, Callable, Type, TYPE_CHECKING, Union
 
 from psyclone.errors import InternalError
 from psyclone.docstring_parser import (
@@ -87,18 +87,20 @@ def stringify_annotation(annotation) -> str:
     return str(annotation)
 
 
-def transformation_documentation_wrapper(*args,
+def transformation_documentation_wrapper(*args: Type["Transformation"],
                                          inherit:
                                          Union[list[Type["Transformation"]],
                                                bool] = True,
                                          add_subtransformations: bool = True,
-                                         **kwargs):
+                                         **kwargs: Any) -> Union[
+        Type["Transformation"],
+        Callable[[Type["Transformation"]], Type["Transformation"]]]:
     '''
     This function should be used as a decorator on a Transformation subclass.
     It updates the apply and validate methods' docstrings for the decorated
     class, according to the value of inherit.
 
-    *args is either a length 1 list of arguments containing the class to be
+    ``*args`` is either a length 1 list of arguments containing the class to be
     wrapped, or a length 0 argument set when options are specified on the
     transformation_docstring_wrapper that is handled by python. The length 0
     set would happen with a case like this:
@@ -115,7 +117,7 @@ def transformation_documentation_wrapper(*args,
 
         mytrans = transformation_documentation_wrapper(inherit=True)(mytrans)
 
-    For this case *args is empty, as only the inherit argument is provided
+    For this case ``*args`` is empty, as only the inherit argument is provided
     to the transformation_documentation_wrapper call and is through kwargs.
 
     Without arguments to the decorator:
@@ -132,12 +134,13 @@ def transformation_documentation_wrapper(*args,
 
         mytrans = transformation_documentation_wrapper(mytrans)
 
-    In this case *args contains the wrapped class in *args, which needs to be
+    In this case ``*args`` contains the wrapped class, which needs to be
     passed manually to the sub-function inside the wrapper.
 
     This allows us to vary the behaviour of the wrapper slightly depending on
     whether any arguments are present.
 
+    :param args: the transformation class, if decorating without options.
     :param inherit: whether to inherit argument docstrings from cls' parent's
                     apply method. If the provided argument is a list, instead
                     the docstrings are updated from each class included in
@@ -145,8 +148,13 @@ def transformation_documentation_wrapper(*args,
                     inherit is False, the wrapper will just update the
                     Transformation's validate docstring from its own
                     apply docstring.
-    :param add_subtransformations: Whether to add parameter docstrings from
+    :param add_subtransformations: whether to add parameter docstrings from
         sub transformations used by this Transformation.
+    :param kwargs: additional keyword arguments (currently unused).
+
+    :returns: the decorated class or a decorator awaiting a class.
+
+    :raises InternalError: if the decorated class is not a Transformation.
     '''
     # List of argument doctrings to never inherit.
     _uninheritable_args = ["options", "nodes", "node_list", "node"]

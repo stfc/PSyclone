@@ -79,6 +79,7 @@ class GlobalReduction(Statement):
 
     @property
     def args(self) -> list[KernelArgument]:
-        ''':returns: the list of arguments associated with this node. Override
-                     the base method and simply return our argument.'''
+        '''
+        :returns: the list containing this reduction's scalar argument.
+        '''
         return [self._scalar]

@@ -17,13 +17,14 @@ by default, so they are documented in their defining modules.
    :show-inheritance:
    :member-order: bysource
 
-{# Keep child module pages reachable even when a package defines no members. #}
+{# Keep child module pages reachable even when a package defines no members.
+   Test pages are excluded in conf.py and must not appear in the toctree. #}
 {% if subnodes %}
 Submodules
 ==========
 
 .. toctree::
-{% for item in subnodes %}
+{% for item in subnodes if item.name != 'psyclone.tests' %}
    {{ item.name }}
 {% endfor %}
 {% endif %}
