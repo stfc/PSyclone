@@ -608,7 +608,8 @@ class FortranWriter(LanguageWriter):
             not symbol.is_intrinsic and not
                 isinstance(symbol.datatype, UnsupportedFortranType)):
             raise InternalError(f"Symbol '{symbol.name}' is a RoutineSymbol "
-                                f"which is not imported or of "
+                                f"which is not imported, not intrinsic, not "
+                                f"external or of "
                                 f"UnsupportedFortranType. This is already "
                                 f"implicitly declared by the routine itself "
                                 f"and should not be provided to 'gen_vardecl'."
