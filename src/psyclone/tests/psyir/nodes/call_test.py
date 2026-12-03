@@ -2141,6 +2141,9 @@ def test_call_previous_accesses_indexed_arg(fortran_reader):
     accesses = call.children[1].previous_accesses()
     assert len(accesses) == 1
     assert accesses[0] is assign.lhs
+    accesses = call.children[2].previous_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is assign.lhs
     access = call.previous_accesses()
     assert len(access) == 1
-    assert access[0] is assign[0].lhs
+    assert access[0] is assign.lhs

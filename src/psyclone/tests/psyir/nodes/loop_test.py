@@ -573,13 +573,9 @@ def test_loop_variable_previous_accesses(fortran_reader):
     psyir = fortran_reader.psyir_from_source(code)
     loop = psyir.walk(Loop)[0]
     accesses = loop.previous_accesses()
-    assert len(accesses) == 0
-    pytest.xfail(reason="#3486 Definition Use Chains don't yet account"
-                        "for loop variables.")
-    # Correct implementation should result in:
-    # assigns = psyir.walk(Assignment)
-    # assert len(accesses) == 1
-    # assert accesses[0] is assigns[0].lhs
+    assigns = psyir.walk(Assignment)
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[0].lhs
 
 
 def test_loop_start_value_next_accesses(fortran_reader):

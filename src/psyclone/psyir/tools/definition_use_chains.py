@@ -236,12 +236,22 @@ class DefinitionUseChain:
         # If there is no set start point, then we look for all
         # accesses after the Reference.
         if self._start_point is None:
-            # Find the highest abs position, as all of these are contained
-            # in the same parent. We start after the last of the provided
-            # references, as for a statement such as b = a + a we don't want
-            # to return any of the References to a if the second a Reference
-            # is provided as an input to the DUC.
-            self._start_point = max(list(self._references_abs_pos.values()))
+            # If the references are children of a Call, then we can start
+            # from after the Call as the Fortran rules guarantee no aliasing
+            # in Call arguments.
+            ancestor_call = self._references[0].ancestor(Call)
+            if self._references[0].ancestor(Call) is not None:
+                self._start_point = max([x.abs_position for
+                                         x in ancestor_call.children]) + 1
+            else:
+                # Find the highest abs position, as all of these are contained
+                # in the same parent. We start after the last of the provided
+                # references, as for a statement such as b = a + a we don't
+                # want to return any of the References to a if the second a
+                # Reference is provided as an input to the DUC.
+                self._start_point = max(
+                    list(self._references_abs_pos.values())
+                )
         # If there is no set stop point, then any Reference after
         # the start point can potentially be a forward access.
         if self._stop_point is None:
@@ -1263,12 +1273,19 @@ class DefinitionUseChain:
         # If there is no set start point, then we look for all accesses after
         # the Reference.
         if self._stop_point is None:
-            # Find the min abs position, as all of these are contained in the
-            # same parent. We stop before any of the provided references, as
-            # for a statement such as 'b = a + a' we don't want to return
-            # any of the References to 'a' if both of the 'a' References
-            # are provided as an input to the DUC.
-            self._stop_point = min(list(self._references_abs_pos.values()))
+            # If the references are children of a Call, then we can start
+            # from after the Call as the Fortran rules guarantee no aliasing
+            # in Call arguments.
+            ancestor_call = self._references[0].ancestor(Call)
+            if self._references[0].ancestor(Call) is not None:
+                self._stop_point = ancestor_call.abs_position
+            else:
+                # Find the min abs position, as all of these are contained in
+                # the same parent. We stop before any of the provided
+                # references, as for a statement such as 'b = a + a' we don't
+                # want to return any of the References to 'a' if both of the
+                # 'a' References are provided as an input to the DUC.
+                self._stop_point = min(list(self._references_abs_pos.values()))
         # If there is no set start point, then any Reference
         # before the stop point can potentially be a backward access.
         if self._start_point is None:
