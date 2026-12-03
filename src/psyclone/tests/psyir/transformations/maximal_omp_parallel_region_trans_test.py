@@ -358,3 +358,47 @@ private in this parallel region.
   !$omp end do
   !$omp end parallel"""
     assert correct in fortran_writer(psyir)
+
+
+def test_maximal_ompparallel_region_trans_call(fortran_reader,
+                                               fortran_writer):
+    '''Test that an assignment write followed by an access in a call
+    is not added to a parallel region.'''
+    code = """subroutine test
+
+    use something, only: a_func
+    integer :: i, j
+    integer, dimension(100) :: b
+
+    j = 1
+    do i = 1, 100
+        b(i) = b(i)
+    end do
+    call a_func(j, b)
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    ltrans = OMPLoopTrans()
+    loops = psyir.walk(Loop)
+    ltrans.apply(loops[0])
+    MaximalOMPParallelRegionTrans().apply(psyir.children[0].children[:])
+    correct = """subroutine test()
+  use something, only : a_func
+  integer :: i
+  integer :: j
+  integer, dimension(100) :: b
+
+  j = 1
+
+  ! MaximalOMPParallelRegionTrans forced [] variable(s) to be private in \
+this parallel region.
+  !$omp parallel default(shared) private(i)
+  !$omp do schedule(auto)
+  do i = 1, 100, 1
+    b(i) = b(i)
+  enddo
+  !$omp end do
+  !$omp end parallel
+  call a_func(j, b)
+
+end subroutine test"""
+    assert correct in fortran_writer(psyir)
