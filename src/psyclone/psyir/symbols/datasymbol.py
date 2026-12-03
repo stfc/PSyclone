@@ -15,7 +15,8 @@ from psyclone.psyir.symbols.typed_symbol import TypedSymbol
 from psyclone.psyir.symbols.interfaces import StaticInterface
 from psyclone.psyir.symbols.symbol import Symbol, SymbolError
 if TYPE_CHECKING:
-    from psyclone.psyir.nodes import DataNode, Node
+    from psyclone.psyir import nodes
+    from psyclone.psyir.nodes import DataNode
     from psyclone.psyir.nodes.symbol_directive import SymbolDirective
     from psyclone.psyir.symbols.datatypes import DataType
     from psyclone.psyir.symbols import ScalarType
@@ -49,7 +50,8 @@ class DataSymbol(TypedSymbol):
             name: str,
             datatype: DataType,
             is_constant: bool = False,
-            initial_value: ScalarType.TYPE_MAP_TO_PYTHON | Node | None = None,
+            initial_value: (ScalarType.TYPE_MAP_TO_PYTHON | nodes.Node |
+                            None) = None,
             **kwargs):
         self._directive: list[SymbolDirective] = []
         super().__init__(name, datatype)
@@ -219,7 +221,8 @@ class DataSymbol(TypedSymbol):
         self._is_constant = value
 
     @property
-    def initial_value(self) -> ScalarType.TYPE_MAP_TO_PYTHON | Node | None:
+    def initial_value(
+            self) -> ScalarType.TYPE_MAP_TO_PYTHON | nodes.Node | None:
         '''
         :returns: the initial value associated with this symbol (if any).
 
@@ -227,8 +230,9 @@ class DataSymbol(TypedSymbol):
         return self._initial_value
 
     @initial_value.setter
-    def initial_value(self,
-                      new_value: ScalarType.TYPE_MAP_TO_PYTHON | Node | None):
+    def initial_value(
+            self,
+            new_value: ScalarType.TYPE_MAP_TO_PYTHON | nodes.Node | None):
         '''
         :param new_value: set or change the initial value associated
             with this DataSymbol. If the value is None then this symbol does
