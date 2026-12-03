@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, TYPE_CHECKING, Union
+from typing import TYPE_CHECKING
 
 from psyclone.psyir.symbols.typed_symbol import TypedSymbol
 from psyclone.psyir.symbols.interfaces import StaticInterface
@@ -44,12 +44,13 @@ class DataSymbol(TypedSymbol):
 
     '''
 
-    def __init__(self, name: str,
-                 datatype: DataType,
-                 is_constant: bool = False,
-                 initial_value: Optional[ScalarType.TYPE_MAP_TO_PYTHON |
-                                         Node] = None,
-                 **kwargs):
+    def __init__(
+            self,
+            name: str,
+            datatype: DataType,
+            is_constant: bool = False,
+            initial_value: ScalarType.TYPE_MAP_TO_PYTHON | Node | None = None,
+            **kwargs):
         self._directive: list[SymbolDirective] = []
         super().__init__(name, datatype)
         self._is_constant = False
@@ -145,9 +146,9 @@ class DataSymbol(TypedSymbol):
         return self._directive
 
     @directive.setter
-    def directive(self,
-                  directive: Optional[Union[SymbolDirective,
-                                            list[SymbolDirective]]] = None):
+    def directive(
+            self,
+            directive: SymbolDirective | list[SymbolDirective] | None = None):
         '''
         Setter for the directives associated with this DataSymbol.
 
@@ -218,7 +219,7 @@ class DataSymbol(TypedSymbol):
         self._is_constant = value
 
     @property
-    def initial_value(self) -> Optional[ScalarType.TYPE_MAP_TO_PYTHON | Node]:
+    def initial_value(self) -> ScalarType.TYPE_MAP_TO_PYTHON | Node | None:
         '''
         :returns: the initial value associated with this symbol (if any).
 
@@ -226,8 +227,8 @@ class DataSymbol(TypedSymbol):
         return self._initial_value
 
     @initial_value.setter
-    def initial_value(self, new_value: Optional[ScalarType.TYPE_MAP_TO_PYTHON |
-                                                Node]):
+    def initial_value(self,
+                      new_value: ScalarType.TYPE_MAP_TO_PYTHON | Node | None):
         '''
         :param new_value: set or change the initial value associated
             with this DataSymbol. If the value is None then this symbol does
