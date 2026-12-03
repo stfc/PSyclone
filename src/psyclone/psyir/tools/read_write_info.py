@@ -149,7 +149,7 @@ class ReadWriteInfo:
     # -------------------------------------------------------------------------
     def add_call(self,
                  signature: Signature,
-                 container_name: Optional[str] = None) -> None:
+                 container_name: str | None = None) -> None:
         '''This function adds a write access to the specified signature and
         container name. The container_name is optional and defaults to "",
         indicating that this signature is not based on importing a symbol
