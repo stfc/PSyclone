@@ -11,7 +11,7 @@
 
 from __future__ import annotations
 import abc
-from typing import Union, TYPE_CHECKING
+from typing import TYPE_CHECKING
 from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
 from psyclone.psyir.symbols.symbol import Symbol
 
@@ -210,7 +210,7 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         return []
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the

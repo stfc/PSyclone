@@ -7,8 +7,6 @@
 
 ''' This module contains the ScopingNode implementation.'''
 
-from typing import Union
-
 from psyclone.core import VariablesAccessMap, Signature, AccessType
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.symbols import (
@@ -163,8 +161,8 @@ class ScopingNode(Node):
         return var_accesses
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
-    ) -> None:
+            self,
+            mapping: SymbolTable | dict[Symbol, Symbol]) -> None:
         '''
         Update any Symbols referenced by this Node (and its descendants) with
         those in the supplied table by name or dictionary by identity. If there
