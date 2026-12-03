@@ -42,7 +42,7 @@ if ! command -v ruff; then
     exit 0
 fi
 
-ruff check --fix .
+ruff check .
 
 if [[ $? -ne 0 ]]; then
     echo "Linting failed"

@@ -103,7 +103,7 @@ filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]
 line-length = 79
-target-version = "py39"
+target-version = "py310"
 # Keep linting Python files only, as with the previous flake8 check.
 include = ["*.py"]
 # Skip external submodules.
