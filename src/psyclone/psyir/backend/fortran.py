@@ -13,21 +13,55 @@ from psyclone.configuration import Config
 from psyclone.errors import InternalError
 from psyclone.psyir.backend.language_writer import LanguageWriter
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader, TYPE_MAP_FROM_FORTRAN)
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.frontend.fparser2 import (
+    TYPE_MAP_FROM_FORTRAN, Fparser2Reader
+)
 from psyclone.psyir.nodes import (
-    ArrayConstructor, BinaryOperation, Call, Container, CodeBlock,
-    ComplexLiteral, DataNode, IntrinsicCall, Literal, Member, Node,
-    OMPDependClause, OMPReductionClause, Operation, Range, Routine, Schedule,
-    UnaryOperation, UnknownDirective, IfBlock)
+    ArrayConstructor,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    ComplexLiteral,
+    Container,
+    DataNode,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Member,
+    Node,
+    OMPDependClause,
+    OMPReductionClause,
+    Operation,
+    Range,
+    Reference,
+    Routine,
+    Schedule,
+    UnaryOperation,
+    UnknownDirective,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ContainerSymbol, DataSymbol, DataType,
-    DataTypeSymbol, GenericInterfaceSymbol, IntrinsicSymbol,
-    PreprocessorInterface, RoutineSymbol, ScalarType, StructureType, Symbol,
-    SymbolTable, UnresolvedInterface, UnresolvedType, UnsupportedFortranType,
-    UnsupportedType, TypedSymbol)
-
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    IntrinsicSymbol,
+    PreprocessorInterface,
+    RoutineSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    TypedSymbol,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 
 # Mapping from PSyIR types to Fortran data types. Simply reverse the
 # map from the frontend, removing the special case of "double
@@ -1164,7 +1198,7 @@ class FortranWriter(LanguageWriter):
                 raise VisitorError(
                     f"In the Fortran backend, a file container should not "
                     f"have any data symbols associated with it, "
-                    f"but found {str(symbol)}.")
+                    f"but found {symbol!s}.")
 
         program_nodes = len([child for child in node.children if
                              isinstance(child, Routine) and child.is_program])
@@ -1626,22 +1660,90 @@ class FortranWriter(LanguageWriter):
         :rtype: str
 
         '''
+        from psyclone.psyir.tools import (
+                DependencyTools, DTCode
+        )
         start = self._visit(node.start_expr)
         stop = self._visit(node.stop_expr)
         step = self._visit(node.step_expr)
 
-        self._depth += 1
-        body = ""
-        for child in node.loop_body:
-            body += self._visit(child)
-        self._depth -= 1
-
         variable_name = node.variable.name
+        if node.is_concurrent:
+            dtools = DependencyTools()
+            # Count the number of perfectly nested loops that can be collapsed
+            num_collapsible_loops = 0
+            next_loop = node
+            previous_iteration_variables = []
+            while isinstance(next_loop, Loop):
+                previous_iteration_variables.append(next_loop.variable)
+                num_collapsible_loops += 1
 
-        return (
-            f"{self._nindent}do {variable_name} = {start}, {stop}, {step}\n"
-            f"{body}"
-            f"{self._nindent}enddo\n")
+                # If it has more than one child, the next loop will not be
+                # perfectly nested, so stop searching. If there is no child,
+                # we have an empty loop and we also stop here.
+                if len(next_loop.loop_body.children) != 1:
+                    if (next_loop.loop_body.children and
+                            isinstance(next_loop.loop_body[0], Loop)):
+                        next_loop.loop_body[0].append_preceding_comment(
+                            "Loop cannot be collapsed because it has siblings")
+                    break
+
+                next_loop = next_loop.loop_body[0]
+                if not isinstance(next_loop, Loop):
+                    break
+
+                # If it is a loop dependent on a previous iteration variable
+                # (e.g. a triangular iteration space), it can not be collapsed
+                for bound in (next_loop.start_expr, next_loop.stop_expr,
+                              next_loop.step_expr):
+                    for ref in bound.walk(Reference):
+                        if ref.symbol in previous_iteration_variables:
+                            break
+                # Check that the next loop has no loop-carried dependencies
+                if not next_loop.independent_iterations(
+                        dep_tools=dtools):
+                    msgs = dtools.get_all_messages()
+                    # This warning message is not a problem
+                    if all(msg.code == DTCode.WARN_SCALAR_WRITTEN_ONCE
+                           for msg in msgs):
+                        continue
+            do_concurrent_decl = (f"{self._nindent}do concurrent ("
+                                  f"{variable_name} = {start}:{stop}:{step}")
+            if num_collapsible_loops > 1:
+                counter = 1
+                while counter < num_collapsible_loops:
+                    counter = counter + 1
+                    node = node.loop_body[0]
+                    start = self._visit(node.start_expr)
+                    stop = self._visit(node.stop_expr)
+                    step = self._visit(node.step_expr)
+                    variable_name = node.variable.name
+                    do_concurrent_decl += (
+                        f", {variable_name} = {start}:{stop}:{step}"
+                    )
+
+            self._depth += 1
+            body = ""
+            for child in node.loop_body:
+                body += self._visit(child)
+            self._depth -= 1
+            do_concurrent_decl += ")\n"
+
+            return (
+                f"{do_concurrent_decl}"
+                f"{body}"
+                f"{self._nindent}enddo\n")
+        else:
+            self._depth += 1
+            body = ""
+            for child in node.loop_body:
+                body += self._visit(child)
+            self._depth -= 1
+            return (
+                f"{self._nindent}do {variable_name} = {start}, {stop}, "
+                f"{step}\n"
+                f"{body}"
+                f"{self._nindent}enddo\n")
 
     def unaryoperation_node(self, node):
         '''This method is called when a UnaryOperation instance is found in
@@ -1873,7 +1975,7 @@ class FortranWriter(LanguageWriter):
                 raise VisitorError(
                     f"Fortran expects all named arguments to occur after all "
                     f"positional arguments but this is not the case for "
-                    f"{str(node)}")
+                    f"{node!s}")
             if name:
                 found_named_arg = True
 
