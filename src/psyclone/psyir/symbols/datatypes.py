@@ -14,7 +14,7 @@ import copy
 from collections import OrderedDict
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Optional, Union, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 from psyclone.configuration import Config
 from psyclone.errors import InternalError
@@ -54,17 +54,17 @@ class DataType(metaclass=abc.ABCMeta):
         '''
         return copy.copy(self)
 
-    def replace_symbols_using(self, table_or_symbol):
+    def replace_symbols_using(
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it
-        is left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
-        :type table_or_symbol: :py:class:`psyclone.psyir.symbols.SymbolTable` |
-            :py:class:`psyclone.psyir.symbols.Symbol`
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
 
@@ -75,7 +75,7 @@ class DataType(metaclass=abc.ABCMeta):
         return set()
 
     @property
-    def is_allocatable(self) -> Optional[bool]:
+    def is_allocatable(self) -> bool | None:
         '''
         :returns: whether this DataType is allocatable. In the base class
             set this to be always False.'''
@@ -90,7 +90,7 @@ class UnresolvedType(DataType):
         return "UnresolvedType"
 
     @property
-    def is_allocatable(self) -> Optional[bool]:
+    def is_allocatable(self) -> bool | None:
         '''
         :returns: whether this DataType is allocatable. In case of an
             UnresolvedType we don't know.'''
@@ -265,20 +265,20 @@ class UnsupportedFortranType(UnsupportedType):
             new._partial_datatype = self._partial_datatype.copy()
         return new
 
-    def replace_symbols_using(self, table_or_symbol):
+    def replace_symbols_using(
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it
-        is left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
         A partial datatype that is a DataTypeSymbol is replaced directly. It
         must not be traversed because the datatype definition may be recursive.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
-        :type table_or_symbol: :py:class:`psyclone.psyir.symbols.SymbolTable` |
-            :py:class:`psyclone.psyir.symbols.Symbol`
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
         partial_datatype = self.partial_datatype
@@ -286,18 +286,11 @@ class UnsupportedFortranType(UnsupportedType):
             return
 
         if not isinstance(partial_datatype, DataTypeSymbol):
-            partial_datatype.replace_symbols_using(table_or_symbol)
+            partial_datatype.replace_symbols_using(mapping)
             return
 
-        if isinstance(table_or_symbol, Symbol):
-            if table_or_symbol.name.lower() != partial_datatype.name.lower():
-                return
-            replacement = table_or_symbol
-        else:
-            replacement = table_or_symbol.lookup(
-                partial_datatype.name, otherwise=partial_datatype)
-
-        self._partial_datatype = replacement
+        self._partial_datatype = partial_datatype.get_replacement(
+            mapping)
 
     @property
     def intrinsic(self):
@@ -325,7 +318,7 @@ class UnsupportedFortranType(UnsupportedType):
         return symbols
 
     @property
-    def is_allocatable(self) -> Optional[bool]:
+    def is_allocatable(self) -> bool | None:
         '''If we have enough information in the partial_datatype,
         determines whether this data type is allocatable or not.
         If it is unknown, it will return None. Note that atm PSyclone
@@ -410,9 +403,9 @@ class ScalarType(DataType):
     def __init__(
             self,
             intrinsic: ScalarType.Intrinsic,
-            precision: Union[int, ScalarType.Precision, "DataNode"],
-            length: Optional[
-                Union[int, ScalarType.CharLengthParam, "DataNode"]] = None
+            precision: int | ScalarType.Precision | "DataNode",
+            length: int | ScalarType.CharLengthParam | "DataNode" | None =
+            None
     ):
         if not isinstance(intrinsic, ScalarType.Intrinsic):
             raise TypeError(
@@ -467,7 +460,7 @@ class ScalarType(DataType):
         return self._length
 
     @length.setter
-    def length(self, value: Union[int, "DataNode", None]):
+    def length(self, value: int | "DataNode" | None):
         '''
         Setter for the length of a character string. If the new value
         is supplied as an int then this is converted into a Literal.
@@ -592,22 +585,22 @@ class ScalarType(DataType):
 
     def replace_symbols_using(
             self,
-            table_or_symbol: Union[SymbolTable, Symbol]) -> None:
+            mapping: SymbolTable | dict[Symbol, Symbol]) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it is
-        left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-                                symbols or a single, replacement Symbol.
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes.datanode import DataNode
         if isinstance(self.precision, DataNode):
-            self._precision.replace_symbols_using(table_or_symbol)
+            self._precision.replace_symbols_using(mapping)
         if isinstance(self._length, DataNode):
-            self._length.replace_symbols_using(table_or_symbol)
+            self._length.replace_symbols_using(mapping)
 
     def get_all_accessed_symbols(self) -> set[Symbol]:
         '''
@@ -817,8 +810,8 @@ class ArrayType(DataType):
             from psyclone.psyir.nodes import Assignment, DataNode
 
             def _dangling_parent(
-                    node: Union[DataNode, ArrayType.Extent]
-            ) -> Union[DataNode, ArrayType.Extent]:
+                    node: DataNode | ArrayType.Extent
+            ) -> DataNode | ArrayType.Extent:
                 ''' Helper routine that copies and adds a dangling parent
                 Assignment to a given node, this implicitly guarantees that the
                 node is not attached anywhere else (and is unexpectedly
@@ -869,7 +862,7 @@ class ArrayType(DataType):
 
     def __init__(
         self,
-        elemental_type: Union[DataType, DataTypeSymbol],
+        elemental_type: DataType | DataTypeSymbol,
         shape
     ):
 
@@ -928,16 +921,16 @@ class ArrayType(DataType):
         self._elemental_type = elemental_type
 
     @property
-    def elemental_type(self) -> Union[DataType, DataTypeSymbol]:
+    def elemental_type(self) -> DataType | DataTypeSymbol:
         '''
         :returns: the datatype of each element in the array.
         '''
         return self._elemental_type
 
     @property
-    def intrinsic(self) -> Union[
-        DataType, DataTypeSymbol, ScalarType.Intrinsic
-    ]:
+    def intrinsic(
+        self
+    ) -> DataType | DataTypeSymbol | ScalarType.Intrinsic:
         '''
         :returns: the intrinsic type of each element in the array.
         '''
@@ -947,7 +940,7 @@ class ArrayType(DataType):
         return self._elemental_type.intrinsic
 
     @property
-    def precision(self) -> Union[None, ScalarType.Precision, int, DataSymbol]:
+    def precision(self) -> None | ScalarType.Precision | int | DataSymbol:
         '''
         :returns: the precision of each element in the array.
         '''
@@ -1211,32 +1204,24 @@ class ArrayType(DataType):
         # such as a DataTypeSymbol datatype (which should not be copied).
         return ArrayType(self.elemental_type, new_shape)
 
-    def replace_symbols_using(self, table_or_symbol):
+    def replace_symbols_using(
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it is
-        left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
-        :type table_or_symbol: :py:class:`psyclone.psyir.symbols.SymbolTable` |
-            :py:class:`psyclone.psyir.symbols.Symbol`
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
         if isinstance(self.elemental_type, DataTypeSymbol):
-            if isinstance(table_or_symbol, Symbol):
-                if table_or_symbol.name.lower() == \
-                        self._elemental_type.name.lower():
-                    self._elemental_type = table_or_symbol
-            else:
-                try:
-                    self._elemental_type = \
-                        table_or_symbol.lookup(self.elemental_type.name)
-                except KeyError:
-                    pass
+            self._elemental_type = self.elemental_type.get_replacement(
+                mapping)
         else:
-            self.elemental_type.replace_symbols_using(table_or_symbol)
+            self.elemental_type.replace_symbols_using(mapping)
 
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes import Node
@@ -1249,7 +1234,7 @@ class ArrayType(DataType):
                 exprns = [dim]
             for bnd in exprns:
                 if isinstance(bnd, Node):
-                    bnd.replace_symbols_using(table_or_symbol)
+                    bnd.replace_symbols_using(mapping)
 
     def get_all_accessed_symbols(self) -> set[Symbol]:
         '''
@@ -1294,9 +1279,9 @@ class StructureType(DataType):
             redirection value if it is a procedure.
         '''
         name: str
-        datatype: Union[DataType, DataTypeSymbol]
+        datatype: DataType | DataTypeSymbol
         visibility: Symbol.Visibility
-        initial_value: Optional[DataNode] = None
+        initial_value: DataNode | None = None
         _preceding_comment: str = ""
         _inline_comment: str = ""
 
@@ -1391,9 +1376,8 @@ class StructureType(DataType):
     @staticmethod
     def create(
         components: list[StructureType.ComponentType],
-        procedure_components: Optional[
-            list[StructureType.ComponentType]] = None,
-        extends: Optional[DataTypeSymbol] = None
+        procedure_components: list[StructureType.ComponentType] | None = None,
+        extends: DataTypeSymbol | None = None
     ) -> 'StructureType':
         '''
         Creates a StructureType from the supplied lists of components.
@@ -1431,7 +1415,7 @@ class StructureType(DataType):
         return self._procedure_components
 
     @property
-    def extends(self) -> Optional[Symbol]:
+    def extends(self) -> Symbol | None:
         '''
         :returns: the type extended by this type, or None.
         '''
@@ -1548,44 +1532,36 @@ class StructureType(DataType):
 
     def replace_symbols_using(
         self,
-        table_or_symbol: Union[SymbolTable, Symbol]
+        mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it
-        is left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
         This base implementation simply propagates the call to any child Nodes.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
         # Since ComponentType is a frozen dataclass it is immutable, therefore
         # we must construct new ones.
         for component in self.components.values():
             if isinstance(component.datatype, DataTypeSymbol):
-                if isinstance(table_or_symbol, Symbol):
-                    if (table_or_symbol.name.lower() ==
-                            component.datatype.name.lower()):
-                        new_type = table_or_symbol
-                    else:
-                        new_type = component.datatype
-                else:
-                    new_type = table_or_symbol.lookup(
-                        component.datatype.name, otherwise=component.datatype)
+                new_type = component.datatype.get_replacement(mapping)
 
             else:
                 # Make a copy before updating any Symbol references so that
                 # replacing them does not modify the original StructureType.
                 new_type = component.datatype.copy()
-                new_type.replace_symbols_using(table_or_symbol)
+                new_type.replace_symbols_using(mapping)
 
             initial_value = component.initial_value
             if initial_value:
                 initial_value = initial_value.copy()
-                initial_value.replace_symbols_using(table_or_symbol)
+                initial_value.replace_symbols_using(mapping)
 
             # Construct the new ComponentType
             key_name = component.name.lower()
@@ -1597,12 +1573,12 @@ class StructureType(DataType):
         # we need to replace the instance with a new one with updated values
         for component in list(self.procedure_components.values()):
             new_type = component.datatype.copy()
-            new_type.replace_symbols_using(table_or_symbol)
+            new_type.replace_symbols_using(mapping)
 
             initial_value = component.initial_value
             if initial_value:
                 initial_value = initial_value.copy()
-                initial_value.replace_symbols_using(table_or_symbol)
+                initial_value.replace_symbols_using(mapping)
 
             self.add_procedure_component(self.ComponentType(
                 component.name, new_type, component.visibility,
@@ -1611,12 +1587,7 @@ class StructureType(DataType):
 
         # Update reference in the extends attribute
         if self.extends:
-            if isinstance(table_or_symbol, Symbol):
-                if table_or_symbol.name.lower() == self.extends.name.lower():
-                    self._extends = table_or_symbol
-            else:
-                self._extends = table_or_symbol.lookup(
-                    self.extends.name, otherwise=self.extends)
+            self._extends = self.extends.get_replacement(mapping)
 
     def get_all_accessed_symbols(self) -> set[Symbol]:
         '''
