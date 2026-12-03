@@ -372,7 +372,7 @@ def test_datasymbol_directive():
     directive = OMPDeclareTargetVariable()
     symbol = DataSymbol("sym", ScalarType.integer_type(),
                         directive=directive)
-    assert symbol.directive is directive
+    assert symbol.directive == [directive]
     assert directive.parent_symbol is symbol
     assert not hasattr(Symbol("generic"), "directive")
 
@@ -381,27 +381,35 @@ def test_datasymbol_directive():
         DataSymbol, datatype=ScalarType.integer_type(),
         directive=OMPDeclareTargetVariable())
     assert isinstance(specialised, DataSymbol)
-    assert isinstance(specialised.directive, OMPDeclareTargetVariable)
-    assert specialised.directive.parent_symbol is specialised
+    assert isinstance(specialised.directive[0], OMPDeclareTargetVariable)
+    assert specialised.directive[0].parent_symbol is specialised
 
     symbol_copy = symbol.copy()
-    assert symbol_copy.directive is not directive
-    assert isinstance(symbol_copy.directive, OMPDeclareTargetVariable)
-    assert symbol_copy.directive.parent_symbol is symbol_copy
+    assert symbol_copy.directive[0] is not directive
+    assert isinstance(symbol_copy.directive[0], OMPDeclareTargetVariable)
+    assert symbol_copy.directive[0].parent_symbol is symbol_copy
 
     with pytest.raises(TypeError) as error:
         symbol.directive = OMPDeclareTargetDirective()
     assert ("The directive associated with a DataSymbol must subclass "
-            "SymbolDirective or be None but got 'OMPDeclareTargetDirective'."
-            in str(error.value))
+            "SymbolDirective, be a list of these or be None but got "
+            "'OMPDeclareTargetDirective'." in str(error.value))
 
     new_symbol = DataSymbol("new", ScalarType.integer_type())
     with pytest.raises(SymbolError) as err:
         new_symbol.directive = directive
     assert "already associated with the symbol 'sym'" in str(err.value)
 
+    # A list is copied.
+    second = OMPDeclareTargetVariable()
+    dlist = [directive, second]
+    symbol.directive = dlist
+    assert symbol.directive == dlist
+    assert symbol.directive is not dlist
+    assert second.parent_symbol is symbol
+
     symbol.directive = None
-    assert symbol.directive is None
+    assert symbol.directive == []
 
 
 def test_datasymbol_copy_properties_directive():
@@ -412,14 +420,14 @@ def test_datasymbol_copy_properties_directive():
 
     target.copy_properties(source)
 
-    assert target.directive is not source.directive
-    assert isinstance(target.directive, OMPDeclareTargetVariable)
-    assert target.directive.parent_symbol is target
-    assert source.directive.parent_symbol is source
+    assert target.directive[0] is not source.directive[0]
+    assert isinstance(target.directive[0], OMPDeclareTargetVariable)
+    assert target.directive[0].parent_symbol is target
+    assert source.directive[0].parent_symbol is source
 
     source.directive = None
     target.copy_properties(source)
-    assert target.directive is None
+    assert target.directive == []
 
 
 def test_datasymbol_table_duplicate_with_directive():
@@ -434,10 +442,10 @@ def test_datasymbol_table_duplicate_with_directive():
     symbol_table.rename_symbol(original, "original_field")
     symbol_table.add(duplicate)
 
-    assert original.directive.parent_symbol is original
-    assert duplicate.directive.parent_symbol is duplicate
-    assert (original.directive.parent_symbol is not
-            duplicate.directive.parent_symbol)
+    assert original.directive[0].parent_symbol is original
+    assert duplicate.directive[0].parent_symbol is duplicate
+    assert (original.directive[0].parent_symbol is not
+            duplicate.directive[0].parent_symbol)
 
 
 def test_datasymbol_copy():
