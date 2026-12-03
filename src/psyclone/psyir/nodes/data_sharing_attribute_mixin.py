@@ -8,7 +8,6 @@
 '''This module contains the DataSharingAttributeMixin.'''
 
 import abc
-from typing import Optional, Union
 
 from psyclone.core import AccessType, AccessSequence, Signature
 from psyclone.psyir.nodes.codeblock import CodeBlock
@@ -38,7 +37,8 @@ class DataSharingAttributeMixin(metaclass=abc.ABCMeta):
         return self._explicitly_private_symbols
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self,
+        mapping: dict[Symbol, Symbol] | SymbolTable
     ) -> None:
         '''
         Replace the Symbol referred to by this object's
@@ -281,7 +281,7 @@ class DataSharingAttributeMixin(metaclass=abc.ABCMeta):
         return False
 
     def _add_reduction_clauses(self,
-                               need_sync: Optional[list[Symbol]] = None
+                               need_sync: list[Symbol] | None = None
                                ) -> None:
         '''
         Analyses the code beneath this node and adds the necessary
