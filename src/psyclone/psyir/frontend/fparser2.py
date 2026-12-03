@@ -1025,7 +1025,7 @@ class Fparser2Reader():
         # Whether to keep the last comments in a given block as CodeBlocks
         self._last_comments_as_codeblocks = last_comments_as_codeblocks
 
-    def generate_parse_tree_from_file(self, file_path: Union[Path, str] = ""):
+    def generate_parse_tree_from_file(self, file_path: Path | str = ""):
         '''
         Use the provided file to generate a fparser2 parsetree.
 
