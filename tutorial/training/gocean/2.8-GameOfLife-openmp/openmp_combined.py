@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
+
 '''
 Python script intended to be passed to PSyclone via the -s option.
 It applies module inlining, then adds 'omp do' to all loops and then

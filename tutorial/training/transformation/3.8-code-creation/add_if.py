@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F821, F841
+
 '''
 A generic transformation script that creates two different versions
 of a loop, depending on iteration count.

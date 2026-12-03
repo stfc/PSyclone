@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
+
 '''Python script intended to be passed to PSyclone via the -s option.
 It adds OpenMP offload directives to all kernels.
 '''
@@ -24,7 +27,6 @@ def trans(psyir: FileContainer) -> None:
     then add OpenMP offloading directives.
 
     :param psyir: the PSyIR layer to transform.
-    :type psyir: :py:class:`psyclone.psyir.nodes.FileContainer`
 
     '''
 
@@ -38,11 +40,13 @@ def trans(psyir: FileContainer) -> None:
     module_inline = KernelModuleInlineTrans()
     for kern in psyir.walk(GOKern):
         module_inline.apply(kern)
-        TODO3: Add a the declare target
+        # TODO3: Add the declare target.
+        ...
 
     loop_offloading = OMPLoopTrans(
-    TODO1 Create the teamsdistributeparalleldo transformation
-        )
+        # TODO1: Create the teamsdistributeparalleldo transformation.
+        ...
+    )
     target_trans = OMPTargetTrans()
 
     for subroutine in psyir.walk(Routine):
@@ -50,12 +54,13 @@ def trans(psyir: FileContainer) -> None:
         #  outer loops, or you loop over children of the schedule,
         #  but then you need to check that each child is indeed a loop
         for loop in subroutine.walk(Loop):
-            TODO2: check loop.loop_type, or if the child
-                   is a loop, then apply loop_offloading
+            # TODO2: Check loop.loop_type, or if the child
+            # is a loop, then apply loop_offloading.
+            ...
 
-            TODO3: Now you also need to add target_trans around the
-                   directive. The ``ancestor`` method is the easiest
-                   option (look for the first node of type ``Directive``).
-                   Using ``parent`` works, but be aware that there is a
-                   ``Schedule`` node, so you would need ``parent.parent``
-                target_trans.apply()
+            # TODO3: Now you also need to add target_trans around the
+            # directive. The ``ancestor`` method is the easiest
+            # option (look for the first node of type ``Directive``).
+            # Using ``parent`` works, but be aware that there is a
+            # ``Schedule`` node, so you would need ``parent.parent``.
+            target_trans.apply(...)

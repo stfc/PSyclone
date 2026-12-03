@@ -23,7 +23,6 @@ def trans(psyir: FileContainer) -> None:
     fuse the first three loops of the first invoke.
 
     :param psyir: the PSyIR of the PSy-layer.
-    :type psyir: :py:class:`psyclone.psyir.nodes.FileContainer`
 
     '''
     fuse = GOceanLoopFuseTrans()
@@ -45,7 +44,7 @@ def trans(psyir: FileContainer) -> None:
 
     # TODO: First merge the first two j loops. You can address them
     # using `schedule[index]`
-    fuse.apply ...
+    fuse.apply(...)
 
     # do j do i count
     #      do i born
@@ -54,7 +53,7 @@ def trans(psyir: FileContainer) -> None:
 
     # TODO: Then merge the (previous third, now second) loop to the
     # fused loop
-    fuse.apply ...
+    fuse.apply(...)
     # do j do i count
     #      do i born
     #      do i die
@@ -65,13 +64,13 @@ def trans(psyir: FileContainer) -> None:
     # TODO: Fuse the three inner loops: first the first two
     # To access an inner loop you need to get the loop_body of the
     # outer loop, e.g.: schedule[0].loop_body[0]
-    fuse.apply ...
+    fuse.apply(...)
     # do j do i count born
     #      do i die
     # do j do i combine
 
     # TODO: Then merge in the previous third, now second) inner loop
-    fuse.apply ...
+    fuse.apply(...)
     # do j do i count born die
     # do j do i combine
     print(schedule.view())

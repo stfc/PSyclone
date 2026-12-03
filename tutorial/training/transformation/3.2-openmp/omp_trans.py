@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
+
 '''A simple generic transformation script to apply omp parallel do.
 '''
 
@@ -31,5 +34,6 @@ def trans(psyir: FileContainer) -> None:
     # Apply it to each loop over latitude containing a kernel
     for loop in psyir.walk(Loop):
         print("loop", loop.loop_type)
-        if loop.loop_type == "TODO #loop type as defined in inference rules"
+        if loop.loop_type == "TODO #loop type as defined in inference rules":
             # Apply transformation
+            ...

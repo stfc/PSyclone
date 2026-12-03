@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F841
+
 """
 A simple generic transformation script to apply omp parallel and omp do.
 """
@@ -22,7 +25,7 @@ Loop.set_loop_type_inference_rules({
 
 
 def trans(psyir: FileContainer) -> None:
-"""
+    """
     Transform a specific Schedule by making all loops
     over latitudes OpenMP parallel, and adding an omp parallel
     in the calling subroutine. Also add an omp master region
@@ -49,8 +52,10 @@ def trans(psyir: FileContainer) -> None:
             # since PSyclone will otherwise prevent you from adding a `omp do`
             # with no surrounding omp parallel.
             omp_do.apply(loop)
-        elif loop.loop_type is None and  # Check file name before applying
+        # TODO: Check file name before applying.
+        elif loop.loop_type is None and ...:
             # TODO: Add omp parallel in the time stepping loop
+            ...
 
     # In the time stepping function, we need to add omp master around
     # calls to output field (otherwise each thread would print the

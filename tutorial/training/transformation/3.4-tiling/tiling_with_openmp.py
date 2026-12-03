@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
+
 '''
 This example inlines all kernels, fuses loops together, applies OpenMP
 parallelisation, and then tiles the fused loops.
@@ -39,9 +42,10 @@ def trans(psyir: FileContainer) -> None:
     inline = InlineTrans()
 
     for call in psyir.walk(Call):
-        if call.routine.name != #TODO: not for output_field
+        if call.routine.name != ...:  # TODO: not for output_field
             print("Inlining", call.routine)
-            TODO appy inlining, first module_inline, then inline
+            # TODO: Apply inlining, first module_inline, then inline.
+            ...
 
     # Study the output code - and find a way to add openmp - ideally
     # by using `openmp parallel` only once around all loops.

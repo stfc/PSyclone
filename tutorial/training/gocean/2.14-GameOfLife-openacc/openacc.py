@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
+
 '''Python script intended to be passed to PSyclone via the -s option.
 It adds OpenACC directives to execute the code on GPUs.
 '''
@@ -22,7 +25,7 @@ def trans(psyir: FileContainer) -> None:
     '''
     Take the supplied psyir object, use the existing fuse_loops
     script to do module inlining and fuse the first three loops,
-    then apply OpenACC directives. 
+    then apply OpenACC directives.
 
     :param psyir: the PSyIR layer to transform.
 
@@ -46,14 +49,17 @@ def trans(psyir: FileContainer) -> None:
         # Apply the OpenACC Loop transformation to *every* loop
         # nest in the schedule (which are all outer loops).
         for child in schedule.children:
-            TODO1: apply ltrans
-            TODO1:  bonus points: when using MPI, there could be
-            TODO1:  non-loop statement in the schedule (halo exchange)
-            TODO1:  So only apply this if the child is a loop
+            # TODO1: apply ltrans
+            # TODO1:  bonus points: when using MPI, there could be
+            # TODO1:  non-loop statement in the schedule (halo exchange)
+            # TODO1:  So only apply this if the child is a loop
+            ...
 
 
         # Put all of the loops in a single parallel region
-        TODO2: apply ptrans around the whole schedule
+        # TODO2: apply ptrans around the whole schedule
+        ...
 
         # Add an enter-data directive
-        TODO3: apply dtrans to the schedule
+        # TODO3: apply dtrans to the schedule
+        ...
