@@ -90,7 +90,7 @@ if not NEMOV4:
         "traqsr.f90",
         # Contains GOTO statments that break analysis of firstprivate.
         # May be resolvable after #3420
-        "trosk.F90",
+        "trosk.f90",
     ])
 
 ASYNC_ISSUES = [
