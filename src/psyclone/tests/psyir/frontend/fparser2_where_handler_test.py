@@ -8,7 +8,6 @@
 ''' Module containing pytest tests for the handling of the WHERE
 construct in the PSyIR. '''
 
-from typing import Optional
 import pytest
 
 from fparser.common.readfortran import FortranStringReader
@@ -28,8 +27,8 @@ from psyclone.tests.utilities import Compile
 def process_where(
     code: str,
     fparser_cls: type,
-    symbols: Optional[list[str]] = None,
-    scalars: Optional[list[str]] = None
+    symbols: list[str] | None = None,
+    scalars: list[str] | None = None
 ) -> tuple[Schedule, utils.Base]:
     '''
     Utility routine to process the supplied Fortran code and return the

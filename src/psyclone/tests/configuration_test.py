@@ -14,7 +14,6 @@ import os
 from pathlib import Path
 import re
 import sys
-from typing import Optional
 
 import pytest
 
@@ -122,7 +121,7 @@ def int_entry_fixture(request):
 
 def get_config(config_file: Path,
                content: str,
-               overwrite: Optional[str] = None) -> Config:
+               overwrite: str | None = None) -> Config:
     '''
     A utility function that creates and populates a temporary
     PSyclone configuration file for testing purposes.
