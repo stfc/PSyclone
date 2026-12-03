@@ -7,8 +7,6 @@
 
 ''' This module contains the DataNode abstract node implementation.'''
 
-from typing import Optional
-
 from psyclone.psyir.nodes.node import Node
 
 
@@ -36,7 +34,7 @@ class DataNode(Node):
             return ScalarType.integer_type()
         return UnresolvedType()
 
-    def is_character(self, unknown_as: Optional[bool] = None) -> bool:
+    def is_character(self, unknown_as: bool | None = None) -> bool:
         '''
         :param unknown_as: Determines behaviour in the case where it cannot be
             determined whether the DataNode is a character. Defaults to None,

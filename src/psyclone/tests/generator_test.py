@@ -19,7 +19,6 @@ import shutil
 import stat
 import sys
 from textwrap import dedent
-from typing import Optional
 import pytest
 
 from fparser.common.readfortran import FortranStringReader
@@ -1296,7 +1295,7 @@ def test_code_transformation_backend_validation(validate: bool,
     # the values passed in
     def dummy_fortran_writer(check_global_constraints: bool,
                              disable_copy: bool,
-                             indent_string: Optional[str] = None):
+                             indent_string: str | None = None):
         # pylint: disable=unused-argument
         """A dummy function used to test that the FortranWriter
         gets the backend-validation flag as intended.

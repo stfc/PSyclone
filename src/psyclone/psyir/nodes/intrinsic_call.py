@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections import namedtuple
 from collections.abc import Iterable
 from enum import Enum
-from typing import List, Tuple, Callable, Union
+from typing import Callable
 
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.errors import InternalError
@@ -20,14 +20,15 @@ from psyclone.psyir.nodes.call import Call
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.reference import Reference
-from psyclone.psyir.symbols import IntrinsicSymbol, Symbol
+from psyclone.psyir.symbols import DataTypeSymbol, IntrinsicSymbol, Symbol
 from psyclone.psyir.symbols.datatypes import (
-    DataType,
     ArrayType,
+    DataType,
+    NoType,
     ScalarType,
     UnresolvedType,
     UnsupportedFortranType,
-    NoType,
+    UnsupportedType,
 )
 
 # pylint: disable=too-many-branches
@@ -124,7 +125,7 @@ def _compute_reference_accesses(
 
 def _type_of_arg_with_rank_minus_one(
         arg: Reference, scalar_type: ScalarType
-) -> Union[ScalarType, ArrayType]:
+) -> ScalarType | ArrayType:
     '''
     Returns a DataType with with the type of the provided scalar_type
     with one rank less than the input arg. If arg is an array of rank 1,
@@ -4860,9 +4861,14 @@ class IntrinsicCall(Call):
 
     @property
     def datatype(self) -> DataType:
-        """Return the datatype of this IntrinsicCall.
+        """Return the datatype of this intrinsic call.
 
-        :returns: The datatype corresponding to this IntrinsicCall.
+        :returns: the datatype of the result, or
+            :py:class:`psyclone.psyir.symbols.UnresolvedType` when type
+            information is insufficient.
+
+        :raises InternalError: if the datatype computation fails because the
+            node is incomplete or its arguments are invalid for the intrinsic.
         """
         # If the return type is None then return NoType
         if self.intrinsic.return_type is None:
@@ -4879,29 +4885,26 @@ class IntrinsicCall(Call):
                     or "ScalarType expected 'precision' argument to be of "
                         "type " in str(err)):
                     return UnresolvedType()
-                # This should never happen, propogate as an InternalError.
+                # This should never happen, propagate as an InternalError.
                 outerr = err
             except AttributeError as err:
-                # This is to handle when we call .intrinsic or
-                # .precision on an UnresolvedType
-                # If we get an attribute error, and its because of attempting
-                # to lookup the precision or intrinsic, then it is likely
-                # due to looking up the datatype elements of an Unresolved
-                # or UnsupportedType - in those cases then we should
-                # return an UnresolvedType and not error.
-                if (("has no attribute 'precision'" or
-                     "has no attribute 'intrinsic'" in str(err))
-                    and "NoneType" not in
-                        str(err)):
+                # Missing type information can prevent queries of intrinsic,
+                # precision or shape. Only handle errors on those datatype
+                # objects; errors on known types or missing arguments indicate
+                # invalid or incomplete PSyIR and must still be reported.
+                if isinstance(err.obj, (UnresolvedType,
+                                        UnsupportedType,
+                                        DataTypeSymbol)):
                     return UnresolvedType()
                 outerr = err
             # Fall through to the internalerror.
             # Can't use debug string due to this being a potentially
             # incomplete IntrinsicCall
             raise InternalError(
-                f"Failed to compute the datatype of a "
-                f"'{self.intrinsic.name}' intrinsic. This is likely due "
-                f"to not fully initialising the intrinsic correctly."
+                f"Failed to compute the datatype of a '{self.intrinsic.name}' "
+                f"intrinsic. This is likely due "
+                f"to an incomplete node or the provided arguments are not "
+                f"valid for the intrinsic."
             ) from outerr
         else:
             return self.intrinsic.return_type
@@ -4934,7 +4937,7 @@ class IntrinsicCall(Call):
             " values are '' (default), 'nvfortran-all', 'nvfortran-uniform'"
         )
 
-    def _find_matching_interface(self) -> Tuple[str]:
+    def _find_matching_interface(self) -> tuple[str]:
         '''
         Finds the matching required argument interface for this node to
         add argument names from.
@@ -4947,7 +4950,7 @@ class IntrinsicCall(Call):
             # Pull out the list of optional argument names.
             optional_names = list(self.intrinsic.optional_args.keys())
             # Create a list of all the possible interface's argument lists.
-            potential_interfaces: List[Tuple[str]] = [
+            potential_interfaces: list[tuple[str]] = [
                     names for names in self.intrinsic.required_args.arg_names
             ]
             # Remove any of the interfaces that don't contain
@@ -5158,7 +5161,7 @@ class IntrinsicCall(Call):
 
     @classmethod
     def create(cls, intrinsic: IntrinsicCall.Intrinsic,
-               arguments: Iterable[Union[DataNode, tuple[str, DataNode]]] = ()
+               arguments: Iterable[DataNode | tuple[str, DataNode]] = ()
                ) -> IntrinsicCall:
         '''Create an instance of this class given the type of intrinsic and a
         list of nodes (or name-and-node tuples) for its arguments. Any

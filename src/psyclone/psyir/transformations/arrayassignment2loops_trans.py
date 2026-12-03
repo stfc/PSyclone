@@ -11,7 +11,7 @@ further transformations e.g. loop fusion or if the back-end does
 not support array ranges.
 
 '''
-from typing import Optional, Any
+from typing import Any
 
 from psyclone.errors import LazyString
 from psyclone.psyGen import Transformation
@@ -68,7 +68,7 @@ class ArrayAssignment2LoopsTrans(Transformation):
     def apply(
         self,
         node: Assignment,
-        options: Optional[dict[str, Any]] = None,
+        options: dict[str, Any] | None = None,
         allow_strings: bool = False,
         verbose: bool = False,
         **kwargs
@@ -161,7 +161,7 @@ class ArrayAssignment2LoopsTrans(Transformation):
     def validate(
         self,
         node: Assignment,
-        options: Optional[dict[str, Any]] = None,
+        options: dict[str, Any] | None = None,
         **kwargs
     ):
         '''Perform various checks to ensure that it is valid to apply the
@@ -413,7 +413,7 @@ class ArrayAssignment2LoopsTrans(Transformation):
 
 
 def _walk_until_non_elemental_call(
-        node: Node, search_type: type, stop_type: Optional[type] = None
+        node: Node, search_type: type, stop_type: type | None = None
 ) -> list[Node]:
     ''' Custom walk operation that stops at Calls that are not elemental. The
     elemental restriction was not possible to implement with the generic

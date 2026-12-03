@@ -8,8 +8,7 @@
 ''' This module provides the PSyIR Fortran front-end.'''
 
 from pathlib import Path
-
-from typing import cast, Optional, Union
+from typing import cast
 
 from psyclone.configuration import Config
 from psyclone.psyir.nodes import (Assignment, FileContainer, Node, Routine,
@@ -47,7 +46,7 @@ class FortranReader():
                  ignore_directives: bool = True,
                  conditional_openmp_statements: bool = False,
                  last_comments_as_codeblocks: bool = False,
-                 resolve_modules: Union[bool, list[str]] = False):
+                 resolve_modules: bool | list[str] = False):
 
         if ignore_comments and not ignore_directives:
             raise ValueError(
@@ -88,7 +87,7 @@ class FortranReader():
     def psyir_from_expression(
         self,
         source_code: str,
-        symbol_table: Optional[SymbolTable] = None
+        symbol_table: SymbolTable | None = None
     ) -> Node:
         '''Generate the PSyIR tree for the supplied Fortran statement. The
         symbol table is expected to provide all symbols found in the
@@ -128,7 +127,7 @@ class FortranReader():
     def psyir_from_statement(
         self,
         source_code: str,
-        symbol_table: Optional[SymbolTable] = None
+        symbol_table: SymbolTable | None = None
     ) -> Node:
         '''Generate the PSyIR tree for the supplied Fortran statement. The
         symbol table is expected to provide all symbols found in the
@@ -165,7 +164,7 @@ class FortranReader():
         self._processor.process_nodes(fake_parent, tree.children)
         return fake_parent[0].detach()
 
-    def psyir_from_file(self, file_path: Union[str, Path]) -> FileContainer:
+    def psyir_from_file(self, file_path: str | Path) -> FileContainer:
         ''' Generate the PSyIR tree representing the given Fortran file.
 
         :param file_path: path of the file to be read and parsed.
