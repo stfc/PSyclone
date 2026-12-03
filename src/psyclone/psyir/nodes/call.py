@@ -11,7 +11,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Tuple, Union, Optional
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType, VariablesAccessMap
@@ -165,7 +164,7 @@ class Call(Statement, DataNode):
             call.append_named_arg(name, arg)
 
     def append_named_arg(self,
-                         name: Union[str, None],
+                         name: str | None,
                          arg: DataNode):
         '''Append a named argument to this call.
 
@@ -188,7 +187,7 @@ class Call(Statement, DataNode):
         self.children.append(arg)
 
     def insert_named_arg(self,
-                         name: Union[str, None],
+                         name: str | None,
                          arg: DataNode,
                          index: int) -> None:
         '''Insert a named argument to the call.
@@ -342,7 +341,7 @@ class Call(Statement, DataNode):
         return var_accesses
 
     @property
-    def symbol(self) -> Optional[Symbol]:
+    def symbol(self) -> Symbol | None:
         '''
         :returns: the routine symbol that this call calls.
         '''
@@ -352,7 +351,7 @@ class Call(Statement, DataNode):
         return None
 
     @property
-    def routine(self) -> Optional[Reference]:
+    def routine(self) -> Reference | None:
         '''
         :returns: the routine reference that this call calls.
         '''
@@ -376,7 +375,7 @@ class Call(Statement, DataNode):
         return super().datatype
 
     @property
-    def arguments(self) -> Tuple[DataNode, ...]:
+    def arguments(self) -> tuple[DataNode, ...]:
         '''
         :returns: the children of this node that represent its arguments.
         '''
@@ -384,7 +383,7 @@ class Call(Statement, DataNode):
             return tuple(self.children[1:])
         return ()
 
-    def argument_by_name(self, name: str) -> Union[DataNode, None]:
+    def argument_by_name(self, name: str) -> DataNode | None:
         '''
         :param name: The name of the argument to lookup.
 
@@ -399,7 +398,7 @@ class Call(Statement, DataNode):
         return self.arguments[arg_names.index(lname)]
 
     @property
-    def is_elemental(self) -> Optional[bool]:
+    def is_elemental(self) -> bool | None:
         '''
         :returns: whether the routine being called is elemental (provided with
             an input array it will apply the operation individually to each of
@@ -412,7 +411,7 @@ class Call(Statement, DataNode):
         return None
 
     @property
-    def is_pure(self) -> Optional[bool]:
+    def is_pure(self) -> bool | None:
         '''
         :returns: whether the routine being called is pure (guaranteed to
             return the same result when provided with the same argument
@@ -683,8 +682,8 @@ class Call(Statement, DataNode):
             do not match.
 
         """
-        def type_symbols_match(type1: Union[DataTypeSymbol, DataType],
-                               type2: Union[DataTypeSymbol, DataType]) -> bool:
+        def type_symbols_match(type1: DataTypeSymbol | DataType,
+                               type2: DataTypeSymbol | DataType) -> bool:
             '''
             :returns: True if the two types correspond to DataTypeSymbols with
                       the same name (case insensitive), False otherwise.
@@ -856,7 +855,7 @@ class Call(Statement, DataNode):
     def get_callee(
             self,
             use_first_callee_and_no_arg_check: bool = False
-    ) -> Tuple[Routine, list[int]]:
+    ) -> tuple[Routine, list[int]]:
         '''
         Searches for the implementation(s) of the target routine for this Call
         including argument checks.

@@ -7,8 +7,6 @@
 
 ''' This module contains the Loop node implementation.'''
 
-from typing import Union, Optional
-
 from psyclone.core import VariablesAccessMap
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.node import Node
@@ -16,7 +14,7 @@ from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes import Schedule
-from psyclone.psyir.symbols import DataSymbol, ScalarType, Symbol, SymbolTable
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.core import AccessType, Signature
 from psyclone.errors import InternalError, GenerationError
 
@@ -251,7 +249,7 @@ class Loop(Statement):
         return self._children[0]
 
     @property
-    def variable(self) -> Optional[DataSymbol]:
+    def variable(self) -> DataSymbol | None:
         '''
         :returns: the control variable for this loop.
         '''
@@ -383,33 +381,6 @@ class Loop(Statement):
             result += f", loop_type='{self.loop_type}'"
         return result + "]"
 
-    def replace_symbols_using(
-        self,
-        table_or_symbol: Union[SymbolTable, Symbol]
-    ):
-        '''
-        Replace the Symbol referred to by this object's `variable` with those
-        in the supplied SymbolTable (or just the supplied Symbol instance) if
-        they have matching names. If there is no match for a given Symbol then
-        it is left unchanged.
-
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
-
-        '''
-        if self.variable:
-            if isinstance(table_or_symbol, Symbol):
-                if table_or_symbol.name.lower() == self.variable.name.lower():
-                    self.variable = table_or_symbol
-            else:
-                try:
-                    new_sym = table_or_symbol.lookup(self.variable.name)
-                    self.variable = new_sym
-                except KeyError:
-                    pass
-
-        super().replace_symbols_using(table_or_symbol)
-
     def __str__(self):
         # Give Loop sub-classes a specialised name
         name = self.__class__.__name__
@@ -425,17 +396,6 @@ class Loop(Statement):
             result += str(entity) + "\n"
         result += "End " + name
         return result
-
-    def get_all_accessed_symbols(self) -> set[Symbol]:
-        '''
-        :returns: a set of all the symbols accessed inside this Loop.
-        '''
-        symbols = super().get_all_accessed_symbols()
-        if self.variable:
-            # TODO #3124: This is needed because the loop variable reference
-            # is not part of the tree
-            symbols.add(self.variable)
-        return symbols
 
     def reference_accesses(self) -> VariablesAccessMap:
         '''
@@ -495,25 +455,6 @@ class Loop(Statement):
         return dtools.can_loop_be_parallelised(
             self, test_all_variables=test_all_variables,
             signatures_to_ignore=signatures_to_ignore)
-
-    def enters_scope(self, scope, visited_nodes=None) -> bool:
-        '''
-        This is a Reference method, but sometimes it will reach this point
-        because self.reference_accesses returns a Loop as the Node associated
-        with the loop variable.
-        In this case we can always return False as we know that this variable
-        gets the iteration value.
-
-        #TODO #3124: Alternatively move the loop variable to a child Reference.
-
-        :param scope: the given scope that we evaluate.
-        :param visited_nodes: a set of nodes already visited, this is necessary
-            because the dependency chains may contain cycles. Defaults to an
-            empty set.
-        :returns: whether the symbol lifetime starts before the given scope.
-        '''
-        # pylint: disable=unused-argument
-        return False
 
     def next_accesses(self) -> list[Node]:
         '''

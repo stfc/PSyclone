@@ -385,6 +385,44 @@ def test_psy_data_node_lower_to_language_level():
         'CALL psy_data % PostEnd'
 
 
+def test_psy_data_lower_reuses_symbols(fortran_reader):
+    '''Lowering merges declarations before moving the body so references to
+    duplicate parameters and COMMON aliases use the enclosing symbols.
+    '''
+    psyir = fortran_reader.psyir_from_source("""
+subroutine test()
+  integer, parameter :: n = 3
+  real :: value
+  common /blk/ value
+end subroutine
+subroutine inner()
+  integer, parameter :: n = 3
+  real :: alias
+  common /blk/ alias
+  alias = n
+end subroutine
+""")
+    routine, inner = psyir.walk(Routine)
+    outer_param = routine.symbol_table.lookup("n")
+    outer_common = routine.symbol_table.lookup("value")
+    # PSyData scopes have no direct Fortran representation. Populate the body
+    # with the parsed inner routine's declarations and assignment and then
+    # andd the PSyData node to the first Routine.
+    assignment = inner.children[0].detach()
+    psy_node = PSyDataNode.create([assignment], routine.symbol_table)
+    routine.addchild(psy_node)
+    for symbol in inner.symbol_table.symbols:
+        psy_node.psy_data_body.symbol_table.add(symbol)
+
+    psy_node.lower_to_language_level()
+
+    assert assignment.parent is routine
+    assert assignment.lhs.symbol is outer_common
+    assert assignment.rhs.symbol is outer_param
+    assert "alias" not in routine.symbol_table
+    assert "n_1" not in routine.symbol_table
+
+
 def test_psy_data_node_lower_to_language_level_with_kwargs():
     '''Check that the  generic PSyDataNode is lowered as expected when it
     is provided with keyword arguments. '''

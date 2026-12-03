@@ -9,7 +9,7 @@
 PSyclone kernel-layer-specific PSyIR which uses specialised classes.
 
 '''
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.domain.gocean.kernel import GOceanKernelMetadata, GOceanContainer
 from psyclone.errors import PSycloneError
@@ -101,7 +101,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         self._metadata_name = metadata_name
 
     def validate(self, node: Container,
-                 options: Optional[dict[str, str]] = None,
+                 options: dict[str, str] | None = None,
                  **kwargs: Any) -> None:
         '''Validate the supplied PSyIR tree.
 
@@ -173,7 +173,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         # TODO #288: Validate kernel arguments against metadata.
 
     def apply(self, node: Container,
-              options: Optional[dict[str, str]] = None,
+              options: dict[str, str] | None = None,
               **kwargs: Any) -> None:
         '''Raise the supplied language-level GOcean kernel PSyIR to
         GOcean-specific kernel PSyIR. Specialises the kernel container
