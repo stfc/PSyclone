@@ -1166,10 +1166,10 @@ def test_fw_container_symbol_declare_target(fortran_reader, fortran_writer):
     assert output == (
         "module target_mod\n"
         "  implicit none\n"
-        "  real, public :: real_var\n"
-        "  !$omp declare target(real_var)\n"
         "  integer, public :: renamed_int\n"
         "  !$omp declare target(renamed_int)\n"
+        "  real, public :: real_var\n"
+        "  !$omp declare target(real_var)\n"
         "  public\n\n"
         "  contains\n\n"
         "end module target_mod\n")
