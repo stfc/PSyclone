@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from collections.abc import Sequence
-from typing import Any
+from typing import TypedDict
 
 from pyparsing import ParseException
 
@@ -307,8 +307,14 @@ def get_mesh(metadata: expr.NamedArg,
     return mesh
 
 
+class StencilInfo(TypedDict):
+    '''The stencil information stored in the kernel metadata.'''
+    type: str
+    extent: int | None
+
+
 def get_stencil(metadata: expr.FunctionVar,
-                valid_types: Sequence[str]) -> dict[str, Any]:
+                valid_types: Sequence[str]) -> StencilInfo:
     '''Returns stencil_type and stencil_extent as a dictionary
     object from stencil metadata if the metadata conforms to the
     stencil(type[,extent]) format
@@ -436,7 +442,7 @@ class Descriptor():
     # pylint: disable=too-many-arguments
     def __init__(self, access: str | None, space: str | None,
                  metadata_index: int,
-                 stencil: dict[str, Any] | None = None,
+                 stencil: StencilInfo | None = None,
                  mesh: str | None = None,
                  argument_type: str | None = None):
         self._access = access
@@ -475,7 +481,7 @@ class Descriptor():
         return self._metadata_index
 
     @property
-    def stencil(self) -> dict[str, Any] | None:
+    def stencil(self) -> StencilInfo | None:
         '''
         :returns: type of stencil access for this argument.
 
