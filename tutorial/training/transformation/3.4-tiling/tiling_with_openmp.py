@@ -14,13 +14,22 @@ parallelisation, and then tiles the fused loops.
 '''
 
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
-from psyclone.psyir.transformations import MoveTrans, TransformationError
+from psyclone.psyir.nodes import (
+    Assignment,
+    Call,
+    FileContainer,
+    Loop,
+    Reference,
+)
+from psyclone.psyir.transformations import (
+    InlineTrans,
+    LoopFuseTrans,
+    LoopTilingTrans,
+    MoveTrans,
+    OMPParallelTrans,
+    TransformationError,
+)
 from psyclone.transformations import OMPLoopTrans
-from psyclone.psyir.transformations import (InlineTrans, LoopFuseTrans,
-                                            LoopTilingTrans,
-                                            OMPParallelTrans)
-from psyclone.psyir.nodes import (Assignment, Call, FileContainer, Loop,
-                                  Reference)
 
 
 def trans(psyir: FileContainer) -> None:

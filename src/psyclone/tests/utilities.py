@@ -7,26 +7,26 @@
 
 ''' Test utilities including support for testing that code compiles. '''
 
-from contextlib import contextmanager
 import difflib
 import os
-from pathlib import Path
-from pprint import pprint
 import subprocess
 import sys
+from contextlib import contextmanager
+from pathlib import Path
+from pprint import pprint
 
 import pytest
-
 from fparser import api as fpapi
 from fparser.one.block_statements import BeginSource
+
 from psyclone.configuration import Config
-from psyclone.line_length import FortLineLength
-from psyclone.parse import ModuleInfo, FileInfo, ModuleManager
-from psyclone.parse.algorithm import parse
-from psyclone.psyir.nodes.node import Node
-from psyclone.psyGen import Invoke, PSyFactory, PSy
 from psyclone.errors import PSycloneError
+from psyclone.line_length import FortLineLength
+from psyclone.parse import FileInfo, ModuleInfo, ModuleManager
+from psyclone.parse.algorithm import parse
+from psyclone.psyGen import Invoke, PSy, PSyFactory
 from psyclone.psyir.nodes import ScopingNode
+from psyclone.psyir.nodes.node import Node
 
 # The various file suffixes we recognise as being Fortran
 FORTRAN_SUFFIXES = ["f90", "F90", "x90"]

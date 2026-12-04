@@ -7,9 +7,17 @@
 
 ''' Module containing tests for the Fortran expression parser '''
 
-from psyclone.expression import (BinaryOperator, FunctionVar, Grouping,
-                                 LiteralArray, NamedArg, Slicing,
-                                 VAR_OR_FUNCTION, FORT_EXPRESSION, SLICING)
+from psyclone.expression import (
+    FORT_EXPRESSION,
+    SLICING,
+    VAR_OR_FUNCTION,
+    BinaryOperator,
+    FunctionVar,
+    Grouping,
+    LiteralArray,
+    NamedArg,
+    Slicing,
+)
 
 
 def my_test(name, parser, test_string, names=None):

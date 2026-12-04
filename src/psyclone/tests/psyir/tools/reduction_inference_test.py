@@ -6,9 +6,8 @@
 
 ''' Module containing tests for the reduction inference tool.'''
 
-from psyclone.core import Signature, AccessSequence
-from psyclone.psyir.nodes import (
-    Loop, BinaryOperation, IntrinsicCall)
+from psyclone.core import AccessSequence, Signature
+from psyclone.psyir.nodes import BinaryOperation, IntrinsicCall, Loop
 from psyclone.psyir.tools import ReductionInferenceTool
 
 

@@ -7,15 +7,26 @@
 
 '''Module containing tests for the sign2code transformation.'''
 
-import pytest
 import warnings
 
-from psyclone.psyir.transformations import Sign2CodeTrans, TransformationError
-from psyclone.psyir.symbols import SymbolTable, DataSymbol, \
-    ArgumentInterface, ScalarType
-from psyclone.psyir.nodes import Reference, BinaryOperation, Assignment, \
-    Literal, KernelSchedule, IntrinsicCall
+import pytest
+
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Reference,
+)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+)
+from psyclone.psyir.transformations import Sign2CodeTrans, TransformationError
 from psyclone.tests.utilities import Compile
 
 

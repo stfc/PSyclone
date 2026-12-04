@@ -8,11 +8,18 @@
 ''' Performs py.test tests on the IfBlock PSyIR node. '''
 
 import pytest
-from psyclone.psyir.nodes import IfBlock, Literal, Reference, Schedule, \
-    Return, Assignment
-from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.errors import InternalError, GenerationError
+
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import (
+    Assignment,
+    IfBlock,
+    Literal,
+    Reference,
+    Return,
+    Schedule,
+)
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.tests.utilities import check_links
 from psyclone.utils import colored
 

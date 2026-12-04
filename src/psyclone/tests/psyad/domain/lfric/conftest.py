@@ -8,6 +8,7 @@
 '''Provides fixtures for the adjoint tests.'''
 
 import pytest
+
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicConstants
 

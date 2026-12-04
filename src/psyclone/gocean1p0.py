@@ -22,29 +22,61 @@ import re
 from fparser.two.Fortran2003 import NoMatchError, Nonlabel_Do_Stmt
 from fparser.two.parser import ParserFactory
 
+import psyclone.expression as expr
 from psyclone.configuration import Config, ConfigurationError
 from psyclone.core import Signature
 from psyclone.domain.common.psylayer import PSyLoop
 from psyclone.domain.gocean import GOceanConstants, GOSymbolTable
 from psyclone.errors import GenerationError, InternalError
-import psyclone.expression as expr
 from psyclone.parse.algorithm import Arg, KernelCall
 from psyclone.parse.kernel import Descriptor, KernelType
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import (
-    PSy, Invokes, Invoke, InvokeSchedule, CodedKern, Arguments, Argument,
-    KernelArgument, args_filter, AccessType, HaloExchange)
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+    AccessType,
+    Argument,
+    Arguments,
+    CodedKern,
+    HaloExchange,
+    Invoke,
+    Invokes,
+    InvokeSchedule,
+    KernelArgument,
+    PSy,
+    args_filter,
+)
 from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    Literal, Schedule, KernelSchedule, StructureReference, IntrinsicCall,
-    Reference, Call, Assignment, ACCEnterDataDirective, ACCParallelDirective,
-    ACCKernelsDirective, Container, ACCUpdateDirective, Routine,
-    BinaryOperation, Node)
+    ACCEnterDataDirective,
+    ACCKernelsDirective,
+    ACCParallelDirective,
+    ACCUpdateDirective,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Node,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    ImportInterface, ScalarType, DataSymbol, RoutineSymbol, ContainerSymbol,
-    UnresolvedType, DataTypeSymbol, UnresolvedInterface,
-    StructureType, ArrayType, Symbol)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 from psyclone.psyir.tools import DependencyTools
 
 
@@ -1096,7 +1128,8 @@ class GOKern(CodedKern):
         psyir = astp.generate_psyir(self.ast)
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.gocean.transformations import (
-            RaisePSyIR2GOceanKernTrans)
+            RaisePSyIR2GOceanKernTrans,
+        )
         raise_trans = RaisePSyIR2GOceanKernTrans(self._metadata_name)
         try:
             raise_trans.apply(psyir)

@@ -14,14 +14,15 @@ import copy
 from collections import OrderedDict
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from psyclone.configuration import Config
 from psyclone.errors import InternalError
 from psyclone.psyir.commentable_mixin import CommentableMixin
-from psyclone.psyir.symbols.datasymbol import DataSymbol
 from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
+from psyclone.psyir.symbols.datasymbol import DataSymbol
 from psyclone.psyir.symbols.symbol import Symbol
+
 if TYPE_CHECKING:
     from psyclone.psyir.nodes.datanode import DataNode
     from psyclone.psyir.symbols import SymbolTable
@@ -868,7 +869,7 @@ class ArrayType(DataType):
 
         # This import must be placed here to avoid circular dependencies.
         # pylint: disable-next=import-outside-toplevel
-        from psyclone.psyir.nodes import Literal, DataNode
+        from psyclone.psyir.nodes import DataNode, Literal
 
         def _node_from_int(var):
             ''' Helper routine that simply creates a Literal out of an int.

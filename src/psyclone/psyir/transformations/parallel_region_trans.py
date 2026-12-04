@@ -10,14 +10,16 @@ This module provides the implementation of ParallelRegionTrans
 
 '''
 import logging
-from collections.abc import Iterable
 from abc import ABC, abstractmethod
-from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+from collections.abc import Iterable
+
 from psyclone import psyGen
-from psyclone.psyir.transformations.region_trans import RegionTrans
-from psyclone.psyir.nodes import CodeBlock, Node, Return, RegionDirective
+from psyclone.psyir.nodes import CodeBlock, Node, RegionDirective, Return
 from psyclone.psyir.symbols import DataSymbol
+from psyclone.psyir.transformations.region_trans import RegionTrans
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

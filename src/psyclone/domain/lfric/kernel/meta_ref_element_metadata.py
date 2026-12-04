@@ -9,10 +9,12 @@
 the values for the LFRic kernel meta_ref_element metadata.
 
 '''
-from psyclone.domain.lfric.kernel.common_declaration_metadata import \
-    CommonDeclarationMetadata
-from psyclone.domain.lfric.kernel.meta_ref_element_arg_metadata import \
-    MetaRefElementArgMetadata
+from psyclone.domain.lfric.kernel.common_declaration_metadata import (
+    CommonDeclarationMetadata,
+)
+from psyclone.domain.lfric.kernel.meta_ref_element_arg_metadata import (
+    MetaRefElementArgMetadata,
+)
 
 
 class MetaRefElementMetadata(CommonDeclarationMetadata):

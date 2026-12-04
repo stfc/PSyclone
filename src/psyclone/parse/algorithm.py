@@ -10,28 +10,57 @@ PSyclone-conformant Algorithm code.
 
 '''
 from __future__ import annotations
+
 from collections import OrderedDict
 
-from fparser.two.utils import walk
 # pylint: disable=no-name-in-module
 from fparser.two.Fortran2003 import (
-    Main_Program, Module,
-    Subroutine_Subprogram, Function_Subprogram, Use_Stmt, Call_Stmt,
-    Actual_Arg_Spec, Data_Ref, Part_Ref, Char_Literal_Constant,
-    Section_Subscript_List, Name, Real_Literal_Constant,
-    Int_Literal_Constant, Function_Reference, Level_2_Unary_Expr,
-    Add_Operand, Parenthesis, Structure_Constructor, Component_Spec_List,
-    Proc_Component_Ref, Kind_Selector, Type_Declaration_Stmt,
-    Declaration_Type_Spec, Entity_Decl, Intrinsic_Type_Spec,
-    Data_Component_Def_Stmt, Component_Decl)
-# pylint: enable=no-name-in-module
+    Actual_Arg_Spec,
+    Add_Operand,
+    Call_Stmt,
+    Char_Literal_Constant,
+    Component_Decl,
+    Component_Spec_List,
+    Data_Component_Def_Stmt,
+    Data_Ref,
+    Declaration_Type_Spec,
+    Entity_Decl,
+    Function_Reference,
+    Function_Subprogram,
+    Int_Literal_Constant,
+    Intrinsic_Type_Spec,
+    Kind_Selector,
+    Level_2_Unary_Expr,
+    Main_Program,
+    Module,
+    Name,
+    Parenthesis,
+    Part_Ref,
+    Proc_Component_Ref,
+    Real_Literal_Constant,
+    Section_Subscript_List,
+    Structure_Constructor,
+    Subroutine_Subprogram,
+    Type_Declaration_Stmt,
+    Use_Stmt,
+)
+from fparser.two.utils import walk
 
-from psyclone.configuration import Config, LFRIC_API_NAMES
+# pylint: enable=no-name-in-module
+from psyclone.configuration import LFRIC_API_NAMES, Config
 from psyclone.errors import InternalError
 from psyclone.parse.kernel import (
-    BuiltInKernelTypeFactory, get_kernel_ast, KernelType, KernelTypeFactory)
-from psyclone.parse.utils import check_api, check_line_length, ParseError, \
-    parse_fp2
+    BuiltInKernelTypeFactory,
+    KernelType,
+    KernelTypeFactory,
+    get_kernel_ast,
+)
+from psyclone.parse.utils import (
+    ParseError,
+    check_api,
+    check_line_length,
+    parse_fp2,
+)
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 
 # pylint: disable=too-many-statements
@@ -490,10 +519,12 @@ def get_builtin_defs(api):
 
     # pylint: disable=import-outside-toplevel
     if api in LFRIC_API_NAMES:
-        from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP \
-            as builtins
-        from psyclone.domain.lfric.lfric_builtins import \
-            BUILTIN_DEFINITIONS_FILE as fname
+        from psyclone.domain.lfric.lfric_builtins import (
+            BUILTIN_DEFINITIONS_FILE as fname,
+        )
+        from psyclone.domain.lfric.lfric_builtins import (
+            BUILTIN_MAP as builtins,
+        )
     else:
         # We don't support any built-ins for this API
         builtins = {}

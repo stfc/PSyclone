@@ -9,25 +9,52 @@
 API-agnostic tests for various transformation classes.
 '''
 
-import sys
 import os
+import sys
+
 import pytest
 from fparser.common.readfortran import FortranStringReader
-from psyclone.psyir.nodes import (
-    CodeBlock, Literal, Loop, Node, Reference, Schedule, Statement,
-    ACCLoopDirective, OMPMasterDirective, Fparser2CodeBlock,
-    OMPDoDirective, OMPLoopDirective, Routine)
-from psyclone.psyir.symbols import (
-     ContainerSymbol, ScalarType, ImportInterface, DataSymbol)
-from psyclone.psyir.transformations import (
-    ProfileTrans, RegionTrans, TransformationError, OMPTaskloopTrans,
-    OMPDeclareTargetTrans, ACCLoopTrans, OMPParallelTrans)
-from psyclone.tests.utilities import get_invoke
-from psyclone.transformations import (
-    ACCEnterDataTrans, ACCParallelTrans, OMPLoopTrans,
-    OMPSingleTrans, OMPMasterTrans)
+
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
+from psyclone.psyir.nodes import (
+    ACCLoopDirective,
+    CodeBlock,
+    Fparser2CodeBlock,
+    Literal,
+    Loop,
+    Node,
+    OMPDoDirective,
+    OMPLoopDirective,
+    OMPMasterDirective,
+    Reference,
+    Routine,
+    Schedule,
+    Statement,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+)
+from psyclone.psyir.transformations import (
+    ACCLoopTrans,
+    OMPDeclareTargetTrans,
+    OMPParallelTrans,
+    OMPTaskloopTrans,
+    ProfileTrans,
+    RegionTrans,
+    TransformationError,
+)
+from psyclone.tests.utilities import get_invoke
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    OMPLoopTrans,
+    OMPMasterTrans,
+    OMPSingleTrans,
+)
 
 GOCEAN_BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 os.pardir, os.pardir, "test_files",

@@ -11,8 +11,9 @@
 
 import sys
 from collections import OrderedDict
-import numpy as np
+
 import matplotlib.pyplot as plt
+import numpy as np
 
 
 def plot_xy_slices(states, tstep):

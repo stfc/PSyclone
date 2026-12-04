@@ -10,16 +10,26 @@
 
 import pytest
 
-from psyclone.errors import InternalError
 from psyclone.configuration import Config
+from psyclone.errors import InternalError
 from psyclone.psyir.backend.fortran import (
-    add_attributes_to_unsupported_declaration)
+    add_attributes_to_unsupported_declaration,
+)
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import Container, Routine
 from psyclone.psyir.symbols import (
-    ArgumentInterface, DataSymbol, UnresolvedType, RoutineSymbol,
-    UnsupportedType, UnsupportedFortranType, ImportInterface, ContainerSymbol,
-    Symbol, SymbolTable, ScalarType)
+    ArgumentInterface,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 from psyclone.tests.utilities import Compile
 
 

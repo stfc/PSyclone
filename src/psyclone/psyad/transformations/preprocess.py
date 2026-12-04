@@ -12,12 +12,14 @@ translated to adjoint PSyIR.
 '''
 from psyclone.core import SymbolicMaths
 from psyclone.psyad.utils import node_is_passive
-from psyclone.psyir.nodes import (Assignment, IntrinsicCall, Range, Reference)
-from psyclone.psyir.transformations import (DotProduct2CodeTrans,
-                                            Matmul2CodeTrans,
-                                            ArrayAssignment2LoopsTrans,
-                                            TransformationError,
-                                            Reference2ArrayRangeTrans)
+from psyclone.psyir.nodes import Assignment, IntrinsicCall, Range, Reference
+from psyclone.psyir.transformations import (
+    ArrayAssignment2LoopsTrans,
+    DotProduct2CodeTrans,
+    Matmul2CodeTrans,
+    Reference2ArrayRangeTrans,
+    TransformationError,
+)
 
 
 def preprocess_trans(kernel_psyir, active_variable_names):

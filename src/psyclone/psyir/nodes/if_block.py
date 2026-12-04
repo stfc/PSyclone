@@ -8,7 +8,7 @@
 ''' This module contains the IfBlock node implementation.'''
 
 from psyclone.core import VariablesAccessMap
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.statement import Statement

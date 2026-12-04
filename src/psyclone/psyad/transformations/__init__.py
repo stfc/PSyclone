@@ -7,6 +7,7 @@
 
 '''PSyAD transformations package module'''
 
-from psyclone.psyad.transformations.tangent_linear_error import \
-    TangentLinearError
 from psyclone.psyad.transformations.assignment_trans import AssignmentTrans
+from psyclone.psyad.transformations.tangent_linear_error import (
+    TangentLinearError,
+)

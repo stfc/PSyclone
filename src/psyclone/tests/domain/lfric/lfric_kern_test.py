@@ -10,28 +10,42 @@ pytest. At the moment the tests here do not fully cover LFRicKern as
 tests for other classes end up covering the rest.'''
 
 import os
-import pytest
 
+import pytest
 from fparser import api as fpapi
 
 import psyclone
 from psyclone.configuration import Config
 from psyclone.core import AccessType
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
-from psyclone.domain.lfric import (LFRicConstants, LFRicTypes, LFRicKern,
-                                   LFRicKernMetadata, LFRicLoop)
-from psyclone.errors import InternalError, GenerationError
+from psyclone.domain.lfric import (
+    LFRicConstants,
+    LFRicKern,
+    LFRicKernMetadata,
+    LFRicLoop,
+    LFRicTypes,
+)
+from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
+from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    Container, KernelSchedule, Literal, Reference, Routine)
+    Container,
+    KernelSchedule,
+    Literal,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, DataSymbol, GenericInterfaceSymbol,
-    ScalarType)
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    GenericInterfaceSymbol,
+    ScalarType,
+)
 from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import LFRicColourTrans
-from psyclone.psyir.backend.visitor import VisitorError
 
 BASE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
                 os.path.abspath(__file__)))), "test_files", "lfric")

@@ -9,26 +9,30 @@
     using pytest. '''
 
 import os
-import pytest
-import fparser
 
+import fparser
+import pytest
 from fparser import api as fpapi
+
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicConstants, LFRicKernMetadata
-from psyclone.lfric import LFRicHaloExchange, HaloReadAccess
 from psyclone.errors import GenerationError, InternalError
 from psyclone.gen_kernel_stub import generate
+from psyclone.lfric import HaloReadAccess, LFRicHaloExchange
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
-from psyclone.psyir.nodes import Node, Loop
+from psyclone.psyir.nodes import Loop, Node
 from psyclone.psyir.symbols import Symbol
 from psyclone.psyir.transformations import ACCKernelsTrans
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.transformations import (ACCEnterDataTrans, check_intergrid,
-                                      LFRicColourTrans,
-                                      LFRicOMPParallelLoopTrans,
-                                      TransformationError)
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    LFRicColourTrans,
+    LFRicOMPParallelLoopTrans,
+    TransformationError,
+    check_intergrid,
+)
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),

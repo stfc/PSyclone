@@ -9,23 +9,21 @@
 PSyIR front-end"""
 
 import pytest
-
 from fparser.two import Fortran2003
 
+from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.commentable_mixin import CommentableMixin
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Container,
-    Routine,
     Assignment,
-    Loop,
-    IfBlock,
     Call,
     CodeBlock,
+    Container,
+    IfBlock,
+    Loop,
+    Routine,
 )
-from psyclone.psyir.commentable_mixin import CommentableMixin
 from psyclone.psyir.symbols import DataTypeSymbol, StructureType
-
-from psyclone.psyir.backend.fortran import FortranWriter
 
 # Test code
 CODE = """

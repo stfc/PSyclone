@@ -13,9 +13,8 @@ it needs to be extended for generating pure C code.
 '''
 from psyclone.psyir.backend.language_writer import LanguageWriter
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.nodes import BinaryOperation, UnaryOperation, IntrinsicCall
+from psyclone.psyir.nodes import BinaryOperation, IntrinsicCall, UnaryOperation
 from psyclone.psyir.symbols import ScalarType
-
 
 # PSyIR datatypes now support precision as well as intrinsics. It is
 # not clear how to map PSyIR intrinsics and precision onto C types,

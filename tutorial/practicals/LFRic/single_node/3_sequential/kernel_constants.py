@@ -23,8 +23,7 @@ This script can be applied via the -s option in the psyclone command,
 it is not designed to be directly run from python.
 
 '''
-from psyclone.transformations import LFRicKernelConstTrans, \
-    TransformationError
+from psyclone.transformations import LFRicKernelConstTrans, TransformationError
 
 # The number of layers to use when modifying a kernel to make the
 # associated kernel value constant (rather than passing it in by

@@ -110,7 +110,7 @@ include = ["*.py"]
 extend-exclude = ["external"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F"]
+select = ["E", "W", "F", "I"]
 # Allow multiple leading '#' characters used for Doxygen markup.
 ignore = ["E266"]
 
