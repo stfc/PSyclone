@@ -7,76 +7,122 @@
 
 ''' PSyIR nodes package module '''
 
-from psyclone.psyir.nodes.array_constructor import ArrayConstructor
 from psyclone.psyir.nodes.acc_clauses import (
-    ACCAsyncQueueClause, ACCCopyClause, ACCCopyInClause,
-    ACCCopyOutClause)
-from psyclone.psyir.nodes.array_reference import ArrayReference
-from psyclone.psyir.nodes.array_of_structures_reference import (
-    ArrayOfStructuresReference)
-from psyclone.psyir.nodes.assignment import Assignment
-from psyclone.psyir.nodes.atomic_mixin import (
-    AtomicDirectiveType,
-    AtomicDirectiveMixin,
+    ACCAsyncQueueClause,
+    ACCCopyClause,
+    ACCCopyInClause,
+    ACCCopyOutClause,
 )
-from psyclone.psyir.nodes.codeblock import (
-    CodeBlock, Fparser2CodeBlock, TreeSitterCodeBlock)
-from psyclone.psyir.nodes.container import Container
-from psyclone.psyir.nodes.node import Node
-from psyclone.psyir.nodes.scoping_node import ScopingNode
-from psyclone.psyir.nodes.schedule import Schedule
-from psyclone.psyir.nodes.return_stmt import Return
+from psyclone.psyir.nodes.acc_directives import (
+    ACCAtomicDirective,
+    ACCDataDirective,
+    ACCDirective,
+    ACCEnterDataDirective,
+    ACCKernelsDirective,
+    ACCLoopDirective,
+    ACCParallelDirective,
+    ACCRegionDirective,
+    ACCRoutineDirective,
+    ACCStandaloneDirective,
+    ACCUpdateDirective,
+    ACCWaitDirective,
+)
+from psyclone.psyir.nodes.array_constructor import ArrayConstructor
 from psyclone.psyir.nodes.array_member import ArrayMember
 from psyclone.psyir.nodes.array_of_structures_member import (
-    ArrayOfStructuresMember)
-from psyclone.psyir.nodes.operation import (
-    Operation, UnaryOperation, BinaryOperation)
-from psyclone.psyir.nodes.literal import Literal
+    ArrayOfStructuresMember,
+)
+from psyclone.psyir.nodes.array_of_structures_reference import (
+    ArrayOfStructuresReference,
+)
+from psyclone.psyir.nodes.array_reference import ArrayReference
+from psyclone.psyir.nodes.assignment import Assignment
+from psyclone.psyir.nodes.atomic_mixin import (
+    AtomicDirectiveMixin,
+    AtomicDirectiveType,
+)
+from psyclone.psyir.nodes.call import Call, CallMatchingArgumentsNotFound
+from psyclone.psyir.nodes.clause import Clause, OperatorClause
+from psyclone.psyir.nodes.codeblock import (
+    CodeBlock,
+    Fparser2CodeBlock,
+    TreeSitterCodeBlock,
+)
 from psyclone.psyir.nodes.complex_literal import ComplexLiteral
+from psyclone.psyir.nodes.container import Container
+from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.directive import (
+    Directive,
+    RegionDirective,
+    StandaloneDirective,
+)
+from psyclone.psyir.nodes.dynamic_omp_task_directive import (
+    DynamicOMPTaskDirective,
+)
+from psyclone.psyir.nodes.extract_node import ExtractNode
+from psyclone.psyir.nodes.file_container import FileContainer
 from psyclone.psyir.nodes.if_block import IfBlock
 from psyclone.psyir.nodes.intrinsic_call import IntrinsicCall
-from psyclone.psyir.nodes.reference import Reference
-from psyclone.psyir.nodes.loop import Loop
-from psyclone.psyir.nodes.extract_node import ExtractNode
 from psyclone.psyir.nodes.kernel_schedule import KernelSchedule
+from psyclone.psyir.nodes.literal import Literal
+from psyclone.psyir.nodes.loop import Loop
 from psyclone.psyir.nodes.member import Member
-from psyclone.psyir.nodes.value_range_check_node import ValueRangeCheckNode
+from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.omp_clauses import (
+    OMPDefaultClause,
+    OMPDependClause,
+    OMPFirstprivateClause,
+    OMPGrainsizeClause,
+    OMPNogroupClause,
+    OMPNowaitClause,
+    OMPNumTasksClause,
+    OMPPrivateClause,
+    OMPReductionClause,
+    OMPScheduleClause,
+    OMPSharedClause,
+)
+from psyclone.psyir.nodes.omp_directives import (
+    OMPAtomicDirective,
+    OMPBarrierDirective,
+    OMPCriticalDirective,
+    OMPDeclareTargetDirective,
+    OMPDirective,
+    OMPDoDirective,
+    OMPLoopDirective,
+    OMPMasterDirective,
+    OMPParallelDirective,
+    OMPParallelDoDirective,
+    OMPRegionDirective,
+    OMPSerialDirective,
+    OMPSimdDirective,
+    OMPSingleDirective,
+    OMPStandaloneDirective,
+    OMPTargetDirective,
+    OMPTaskloopDirective,
+    OMPTaskwaitDirective,
+    OMPTeamsDistributeParallelDoDirective,
+    OMPTeamsLoopDirective,
+)
+from psyclone.psyir.nodes.omp_task_directive import OMPTaskDirective
+from psyclone.psyir.nodes.operation import (
+    BinaryOperation,
+    Operation,
+    UnaryOperation,
+)
 from psyclone.psyir.nodes.profile_node import ProfileNode
 from psyclone.psyir.nodes.psy_data_node import PSyDataNode
-from psyclone.psyir.nodes.read_only_verify_node import ReadOnlyVerifyNode
 from psyclone.psyir.nodes.ranges import Range
+from psyclone.psyir.nodes.read_only_verify_node import ReadOnlyVerifyNode
+from psyclone.psyir.nodes.reference import Reference
+from psyclone.psyir.nodes.return_stmt import Return
 from psyclone.psyir.nodes.routine import Routine
-from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.schedule import Schedule
+from psyclone.psyir.nodes.scoping_node import ScopingNode
 from psyclone.psyir.nodes.statement import Statement
-from psyclone.psyir.nodes.structure_reference import StructureReference
 from psyclone.psyir.nodes.structure_member import StructureMember
-from psyclone.psyir.nodes.call import Call, CallMatchingArgumentsNotFound
-from psyclone.psyir.nodes.file_container import FileContainer
-from psyclone.psyir.nodes.directive import (
-    Directive, StandaloneDirective, RegionDirective)
-from psyclone.psyir.nodes.dynamic_omp_task_directive import (
-    DynamicOMPTaskDirective)
-from psyclone.psyir.nodes.acc_directives import (
-    ACCDirective, ACCLoopDirective, ACCEnterDataDirective,
-    ACCParallelDirective, ACCKernelsDirective, ACCDataDirective,
-    ACCUpdateDirective, ACCStandaloneDirective, ACCRegionDirective,
-    ACCRoutineDirective, ACCAtomicDirective, ACCWaitDirective)
-from psyclone.psyir.nodes.omp_directives import (
-    OMPDirective, OMPDoDirective, OMPParallelDirective,
-    OMPParallelDoDirective, OMPSingleDirective, OMPMasterDirective,
-    OMPSerialDirective, OMPTaskloopDirective, OMPTaskwaitDirective,
-    OMPStandaloneDirective, OMPRegionDirective, OMPTargetDirective,
-    OMPLoopDirective, OMPDeclareTargetDirective,
-    OMPTeamsDistributeParallelDoDirective, OMPAtomicDirective,
-    OMPSimdDirective, OMPTeamsLoopDirective, OMPBarrierDirective,
-    OMPCriticalDirective)
+from psyclone.psyir.nodes.structure_reference import StructureReference
 from psyclone.psyir.nodes.unknown_directive import UnknownDirective
-from psyclone.psyir.nodes.clause import Clause, OperatorClause
-from psyclone.psyir.nodes.omp_clauses import (
-    OMPGrainsizeClause, OMPNogroupClause, OMPNowaitClause, OMPNumTasksClause,
-    OMPPrivateClause, OMPDefaultClause, OMPReductionClause, OMPScheduleClause,
-    OMPFirstprivateClause, OMPSharedClause, OMPDependClause)
-from psyclone.psyir.nodes.omp_task_directive import OMPTaskDirective
+from psyclone.psyir.nodes.value_range_check_node import ValueRangeCheckNode
 from psyclone.psyir.nodes.while_loop import WhileLoop
 
 # The entities in the __all__ list are made available to import directly from

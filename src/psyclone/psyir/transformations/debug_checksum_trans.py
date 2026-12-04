@@ -12,14 +12,16 @@ from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Assignment, Node, Reference, Routine
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.nodes.structure_accessor_mixin import (
-    StructureAccessorMixin
+    StructureAccessorMixin,
 )
 from psyclone.psyir.symbols import (
-    DataSymbol, PreprocessorInterface, ScalarType
+    DataSymbol,
+    PreprocessorInterface,
+    ScalarType,
 )
 from psyclone.psyir.transformations.region_trans import RegionTrans
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError
+    TransformationError,
 )
 from psyclone.utils import transformation_documentation_wrapper
 

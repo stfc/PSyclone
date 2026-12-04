@@ -8,9 +8,10 @@
 ''' Module containing pytest fixtures for the LFRic-specific tests. '''
 
 import pytest
+
 from psyclone.configuration import Config
 from psyclone.domain.lfric.lfric_kern import LFRicKern
-from psyclone.parse.kernel import get_kernel_parse_tree, KernelTypeFactory
+from psyclone.parse.kernel import KernelTypeFactory, get_kernel_parse_tree
 
 
 @pytest.fixture(autouse=True)

@@ -7,17 +7,17 @@
 
 ''' This module contains the tests for the type info computation functions.'''
 
-import pytest
-
 from enum import Enum
 
+import pytest
+
 from psyclone.errors import InternalError
+from psyclone.psyir.nodes import BinaryOperation, Reference
+from psyclone.psyir.symbols import ScalarType, UnresolvedType
 from psyclone.psyir.tools.type_info_computation import (
     compute_precision,
-    compute_scalar_type
+    compute_scalar_type,
 )
-from psyclone.psyir.nodes import Reference, BinaryOperation
-from psyclone.psyir.symbols import ScalarType, UnresolvedType
 
 
 def test_compute_precision(fortran_reader, monkeypatch):

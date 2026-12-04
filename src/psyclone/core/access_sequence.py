@@ -9,6 +9,7 @@
 
 
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from psyclone.core.access_type import AccessType
@@ -62,8 +63,8 @@ class AccessInfo():
         of its components.
         '''
         # pylint: disable=import-outside-toplevel
-        from psyclone.psyir.nodes.array_mixin import ArrayMixin
         from psyclone.psyir.nodes import Reference
+        from psyclone.psyir.nodes.array_mixin import ArrayMixin
         if not isinstance(self._node, Reference):
             return False
         return self._node.has_descendant(ArrayMixin)

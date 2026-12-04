@@ -14,10 +14,14 @@ from psyclone.domain.lfric.transformations import LFRicExtractTrans
 from psyclone.line_length import FortLineLength
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import (
-    Literal, Routine, Schedule, Call, StructureReference)
+    Call,
+    Literal,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import ScalarType
 from psyclone.tests.utilities import Compile, get_invoke
-
 
 API = "lfric"
 

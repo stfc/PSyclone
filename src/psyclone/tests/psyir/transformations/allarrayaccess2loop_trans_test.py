@@ -9,14 +9,17 @@
 transformation.'''
 
 import os
+
 import pytest
 
-from psyclone.psyir.transformations import AllArrayAccess2LoopTrans
 from psyclone.psyGen import Transformation
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Assignment
-from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations import (
+    AllArrayAccess2LoopTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile
 
 # Constants

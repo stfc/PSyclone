@@ -9,15 +9,24 @@
 '''
 
 from __future__ import annotations
+
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from psyclone.errors import PSycloneError, InternalError
-from psyclone.psyir.symbols.interfaces import (
-    AutomaticInterface, SymbolInterface, ArgumentInterface,
-    UnresolvedInterface, ImportInterface, UnknownInterface,
-    CommonBlockInterface, DefaultModuleInterface, StaticInterface)
+from psyclone.errors import InternalError, PSycloneError
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.symbols.interfaces import (
+    ArgumentInterface,
+    AutomaticInterface,
+    CommonBlockInterface,
+    DefaultModuleInterface,
+    ImportInterface,
+    StaticInterface,
+    SymbolInterface,
+    UnknownInterface,
+    UnresolvedInterface,
+)
+
 if TYPE_CHECKING:
     from psyclone.psyir.nodes import Node
     from psyclone.psyir.symbols import SymbolTable

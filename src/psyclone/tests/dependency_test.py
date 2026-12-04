@@ -15,7 +15,7 @@ from psyclone.domain.lfric import KernStubArgList, LFRicKern, LFRicKernMetadata
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.nodes import Assignment, IfBlock, Loop
-from psyclone.tests.utilities import get_psylayer_schedule, get_invoke, get_ast
+from psyclone.tests.utilities import get_ast, get_invoke, get_psylayer_schedule
 
 # Constants
 API = "nemo"

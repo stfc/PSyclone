@@ -17,7 +17,10 @@ from psyclone.domain.lfric import LFRicConstants
 from psyclone.psyGen import CodedKern, InvokeSchedule
 from psyclone.psyir.transformations import ACCKernelsTrans
 from psyclone.transformations import (
-    ACCEnterDataTrans, ACCRoutineTrans, LFRicColourTrans)
+    ACCEnterDataTrans,
+    ACCRoutineTrans,
+    LFRicColourTrans,
+)
 
 
 def trans(psyir):

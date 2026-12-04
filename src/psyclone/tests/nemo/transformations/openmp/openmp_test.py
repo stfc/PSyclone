@@ -9,10 +9,12 @@
     the PSy representation of NEMO code '''
 
 import os
+
 import pytest
+
 from psyclone.errors import GenerationError
 from psyclone.psyGen import TransInfo
-from psyclone.psyir.nodes import OMPDoDirective, OMPParallelDirective, Loop
+from psyclone.psyir.nodes import Loop, OMPDoDirective, OMPParallelDirective
 from psyclone.psyir.transformations import OMPParallelTrans
 from psyclone.transformations import OMPLoopTrans, OMPParallelLoopTrans
 

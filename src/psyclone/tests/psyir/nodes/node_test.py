@@ -7,23 +7,45 @@
 
 ''' Performs py.test tests on the Node PSyIR node. '''
 
-import sys
 import os
 import re
-import pytest
+import sys
+
 import graphviz
+import pytest
 
 from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
-from psyclone.psyGen import PSyFactory, Kern
+from psyclone.psyGen import Kern, PSyFactory
 from psyclone.psyir.backend.debug_writer import DebugWriter
-from psyclone.psyir.nodes import Schedule, Reference, Container, Routine, \
-    Assignment, Return, Loop, Literal, Statement, node, KernelSchedule, \
-    BinaryOperation, ArrayReference, Call, Range
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    KernelSchedule,
+    Literal,
+    Loop,
+    Range,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    Statement,
+    node,
+)
 from psyclone.psyir.nodes.node import ChildrenList, Node
-from psyclone.psyir.symbols import DataSymbol, SymbolError, \
-    ScalarType, SymbolTable, ArrayType, RoutineSymbol, NoType
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataSymbol,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    SymbolError,
+    SymbolTable,
+)
 from psyclone.tests.utilities import get_invoke
 from psyclone.utils import colored
 

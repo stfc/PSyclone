@@ -9,43 +9,94 @@
     Visitor Pattern to traverse relevant fparser2 nodes and contains the logic
     to transform each node into the equivalent PSyIR representation.'''
 
+import os
+import re
+import sys
 from collections import OrderedDict
 from dataclasses import dataclass, field
-import re
-import os
-import sys
 from typing import Iterable
 
 from fparser.common.readfortran import (
-    FortranStringReader, FortranFileReader, FortranReaderBase)
+    FortranFileReader,
+    FortranReaderBase,
+    FortranStringReader,
+)
+from fparser.common.sourceinfo import FortranFormat
 from fparser.two import C99Preprocessor, Fortran2003, utils
 from fparser.two.parser import ParserFactory
-from fparser.two.utils import walk, BlockBase, StmtBase, Base
-from fparser.common.sourceinfo import FortranFormat
 from fparser.two.symbol_table import SYMBOL_TABLES
-from fparser.two.utils import FortranSyntaxError, NoMatchError
+from fparser.two.utils import (
+    Base,
+    BlockBase,
+    FortranSyntaxError,
+    NoMatchError,
+    StmtBase,
+    walk,
+)
 
 from psyclone.configuration import Config
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.commentable_mixin import CommentableMixin
 from psyclone.psyir.nodes import (
-    ArrayConstructor, ArrayMember, ACCRoutineDirective,
-    ArrayOfStructuresReference, ArrayReference, Assignment,
-    BinaryOperation, Call, CodeBlock, Container, ComplexLiteral,
-    DataNode, Directive, FileContainer, IfBlock, IntrinsicCall, Literal, Loop,
-    Member, Node, OMPDeclareTargetDirective, Range, Reference, Return,
-    Routine, Schedule, StructureReference, UnaryOperation, WhileLoop,
-    Fparser2CodeBlock, ScopingNode, UnknownDirective)
-
+    ACCRoutineDirective,
+    ArrayConstructor,
+    ArrayMember,
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    ComplexLiteral,
+    Container,
+    DataNode,
+    Directive,
+    FileContainer,
+    Fparser2CodeBlock,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Member,
+    Node,
+    OMPDeclareTargetDirective,
+    Range,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    ScopingNode,
+    StructureReference,
+    UnaryOperation,
+    UnknownDirective,
+    WhileLoop,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, AutomaticInterface, ScalarType,
-    CommonBlockInterface, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    DefaultModuleInterface, GenericInterfaceSymbol, ImportInterface,
-    NoType, RoutineSymbol, StaticInterface,
-    StructureType, Symbol, SymbolError, UnknownInterface,
-    UnresolvedInterface, UnresolvedType, UnsupportedFortranType,
-    UnsupportedType, SymbolTable)
+    ArgumentInterface,
+    ArrayType,
+    AutomaticInterface,
+    CommonBlockInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    DefaultModuleInterface,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    StructureType,
+    Symbol,
+    SymbolError,
+    SymbolTable,
+    UnknownInterface,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 
 # fparser dynamically generates classes which confuses pylint membership checks
 # pylint: disable=maybe-no-member
@@ -4689,7 +4740,9 @@ class Fparser2Reader():
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.transformations import (
-                Reference2ArrayRangeTrans, TransformationError)
+            Reference2ArrayRangeTrans,
+            TransformationError,
+        )
         # For each reference, we need to know if they are used as an array
         # access (and convert it to ArrayReference) or not. If we cannot
         # guarantee how it is used we cannot safely proceed.
@@ -4814,7 +4867,9 @@ class Fparser2Reader():
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.transformations import (
-                Reference2ArrayRangeTrans, TransformationError)
+            Reference2ArrayRangeTrans,
+            TransformationError,
+        )
 
         def _contains_intrinsic_reduction(pnodes):
             '''

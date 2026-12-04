@@ -11,12 +11,15 @@ invoke. This script can be applied via the -s option in the psyclone
 command.
 
 '''
-from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.transformations import LFRicOMPParallelLoopTrans, \
-    TransformationError, LFRicColourTrans, \
-    LFRicOMPLoopTrans
-from psyclone.psyGen import Loop
 from psyclone.domain.lfric import LFRicConstants
+from psyclone.psyGen import Loop
+from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.transformations import (
+    LFRicColourTrans,
+    LFRicOMPLoopTrans,
+    LFRicOMPParallelLoopTrans,
+    TransformationError,
+)
 
 
 def trans(psyir):

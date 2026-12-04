@@ -10,7 +10,7 @@
 import pytest
 
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes import Loop, Literal
+from psyclone.psyir.nodes import Literal, Loop
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.transformations import ColourTrans
 

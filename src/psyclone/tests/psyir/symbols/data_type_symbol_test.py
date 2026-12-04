@@ -11,8 +11,15 @@ import pytest
 
 from psyclone.psyir.nodes import Reference
 from psyclone.psyir.symbols import (
-    ArrayType, AutomaticInterface, DataSymbol, DataTypeSymbol,
-    Symbol, UnresolvedInterface, UnresolvedType, ScalarType)
+    ArrayType,
+    AutomaticInterface,
+    DataSymbol,
+    DataTypeSymbol,
+    ScalarType,
+    Symbol,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 
 
 def test_create_datatypesymbol():
