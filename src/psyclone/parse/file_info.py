@@ -10,12 +10,13 @@
 '''
 
 from __future__ import annotations
+
+from collections.abc import Iterable
 import copy
 import hashlib
 import logging
-import pickle
 from pathlib import Path
-from collections.abc import Iterable
+import pickle
 
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory

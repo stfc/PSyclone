@@ -9,7 +9,7 @@
 are written, and which ones are read.'''
 
 import logging
-from typing import List, Optional, Tuple
+from typing import List, Tuple
 
 from psyclone.core import Signature
 
@@ -94,7 +94,7 @@ class ReadWriteInfo:
     # -------------------------------------------------------------------------
     def add_read(self,
                  signature: Signature,
-                 container_name: Optional[str] = None) -> None:
+                 container_name: str | None = None) -> None:
         '''This function adds a read access to the specified signature and
         container name. The container_name is optional and defaults to "",
         indicating that this signature is not based on importing a symbol
@@ -113,7 +113,7 @@ class ReadWriteInfo:
     # -------------------------------------------------------------------------
     def add_write(self,
                   signature: Signature,
-                  container_name: Optional[str] = None) -> None:
+                  container_name: str | None = None) -> None:
         '''This function adds a write access to the specified signature and
         container name. The container_name is optional and defaults to "",
         indicating that this signature is not based on importing a symbol
@@ -145,7 +145,7 @@ class ReadWriteInfo:
     # -------------------------------------------------------------------------
     def remove(self,
                signature: Signature,
-               container_name: Optional[str] = "") -> None:
+               container_name: str | None = "") -> None:
         '''
         This function removes a signature (if required with the corresponding
         module name specified) from the read and/or write list. If no

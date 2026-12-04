@@ -15,10 +15,10 @@ from collections.abc import Iterable
 import copy
 from difflib import SequenceMatcher
 import logging
-from pathlib import Path
-from typing import cast
 import os
+from pathlib import Path
 import re
+from typing import cast
 
 from psyclone.errors import InternalError
 from psyclone.parse.file_info import FileInfo
