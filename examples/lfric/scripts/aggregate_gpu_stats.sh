@@ -84,6 +84,6 @@ count_uniq "Added inner loop nested parallelism"
 count_uniq "Added OMP threading"
 
 check_above "Module-inline successful" 302
-check_above "Deferred-Inline successful" 86
-check_above "Offload independent loop" 92
-check_above "Offload with cell colouring" 42
+check_above "Deferred-Inline successful" 92
+check_above "Offload independent loop" 96
+check_above "Offload with cell colouring" 45
