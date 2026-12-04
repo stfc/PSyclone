@@ -31,7 +31,7 @@ NEMO_MODULES_TO_IMPORT = [
     "ldfdyn", "sbcapr", "sbctide", "zdfgls", "sbcrnf", "sbcisf", "dynldf_iso",
     "stopts", "icb_oce", "domvvl", "sms_pisces", "zdfmfc", "abl", "ice1d",
     "sed", "p2zlim", "oce_trc", "p4zpoc", "tide_mod", "sbcwave", "isf_oce",
-    "step_oce", "bdyice", "lbcnfd", "dynvor"
+    "step_oce", "icetab", "par_ice", "bdyice", "lbcnfd", "dynvor"
 ]
 
 # Files that PSyclone could process but would reduce the performance.
@@ -40,8 +40,9 @@ NOT_PERFORMANT = [
     "icbdia.f90", "icbini.f90", "icbstp.f90", "iom.f90", "iom_nf90.f90",
     "obs_grid.f90", "obs_averg_h2d.f90", "obs_profiles_def.f90",
     "obs_types.f90", "obs_read_prof.f90", "obs_write.f90", "tide_mod.f90",
-    "zdfosm.f90", "obs_read_surf.f90",
-]
+    "zdfosm.f90", "obs_read_surf.f90", "obs_surf_def.f90",
+    "sbcblk_algo_andreas.f90", "isfcpl.f90", "trcsms_cfc.f90"
+    ]
 
 # If routine names contain these substrings then we do not profile them
 PROFILING_IGNORE = ["flo_dom", "macho", "mpp_", "nemo_gcm", "dyn_ldf"
@@ -87,6 +88,9 @@ def inline_calls(schedule):
                  "iom_", "hist", "mpi_", "timing_", "oasis_"]
     ignore_codeblocks = ["bdy_dyn3d_frs", "bdy_dyn3d_spe", "bdy_dyn3d_zro",
                          "bdy_dyn3d_zgrad"]
+    full_inline = ["tab_1d_2d_inlined_", "tab_2d_1d_inlined_",
+                   "tab_2d_3d_inlined_"]
+
     mod_inline_trans = KernelModuleInlineTrans()
     inline_trans = InlineTrans()
     for call in schedule.walk(Call):
@@ -107,7 +111,8 @@ def inline_calls(schedule):
 
         # TODO #924 - SKIP ACTUAL INLINING FOR NOW. Currently this causes
         # failures when processing NEMO and this needs further work.
-        continue
+        if name not in full_inline:
+            continue
 
         try:
             options = {}
