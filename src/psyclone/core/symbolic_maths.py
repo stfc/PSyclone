@@ -20,6 +20,7 @@ from sympy.simplify.simplify import simplify
 
 if TYPE_CHECKING:
     from sympy.core.basic import Basic
+    from sympy.core.expr import Expr
     from sympy.core.symbol import Symbol as SympySymbol
 
     from psyclone.psyir.nodes import Node
@@ -160,7 +161,7 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def _subtract(exp1: Node | None, exp2: Node | None,
+    def _subtract(exp1: Node, exp2: Node,
                   identical_variables: dict[str, str] | None = None,
                   all_variables_positive: bool | None = None
                   ) -> Basic | list[Basic]:
@@ -194,7 +195,7 @@ class SymbolicMaths:
         # SymPy expressions:
         writer = SymPyWriter()
         sympy_expressions: Any = writer(
-            [exp1, exp2],  # type: ignore[list-item]
+            [exp1, exp2],
             identical_variables=identical_variables,
             all_variables_positive=all_variables_positive)
 
@@ -277,7 +278,7 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def solve_equal_for(exp1: Basic, exp2: Basic,
+    def solve_equal_for(exp1: Expr, exp2: Expr,
                         symbol: SympySymbol) -> set | str:
         '''Returns all solutions of exp1==exp2, solved for
         the specified symbol. It restricts the solution domain to integer
@@ -303,7 +304,7 @@ class SymbolicMaths:
         # a non-integer solution later.
         # We use solvers.solveset to allow testing to monkeypatch solveset
 
-        solution = solvers.solveset(exp1 - exp2,  # type: ignore[operator]
+        solution = solvers.solveset(exp1 - exp2,
                                     symbol)
         if solution == Complexes:
             # The solution is actually independent of the symbol
