@@ -9,7 +9,7 @@
 kernel based on the kernel metadata.
 
 '''
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.domain.lfric.arg_ordering import ArgOrdering
@@ -81,7 +81,7 @@ class KernelInterface(ArgOrdering):
         # as arguments.
         self._forced_symtab = SymbolTable()
 
-    def generate(self, var_accesses: Optional[VariablesAccessMap] = None):
+    def generate(self, var_accesses: VariablesAccessMap | None = None):
         '''Call the generate base class then add the argument list as it can't
         be appended as we go along.
 
@@ -113,7 +113,7 @@ class KernelInterface(ArgOrdering):
         self._arglist = self._arglist[:len_arglist]
 
     def cell_position(self,
-                      var_accesses: Optional[VariablesAccessMap] = None
+                      var_accesses: VariablesAccessMap | None = None
                       ) -> None:
         '''Create an LFRic cell-position object and add it to the symbol table
         and argument list.
@@ -128,7 +128,7 @@ class KernelInterface(ArgOrdering):
         self._arglist.append(symbol)
 
     def mesh_height(self,
-                    var_accesses: Optional[VariablesAccessMap] = None
+                    var_accesses: VariablesAccessMap | None = None
                     ) -> None:
         '''Create LFRic mesh height (nlayers) objects and add to the
         symbol table and argument list.
@@ -157,7 +157,7 @@ class KernelInterface(ArgOrdering):
                     self._arglist.append(sym)
 
     def field_ndata(self,
-                    var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                    var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add any distinct values of ndata (number of data values per dof)
         required by field arguments to the argument list. Also add these
         accesses to `var_accesses` if supplied.

@@ -12,7 +12,6 @@ back ends.
 '''
 
 import inspect
-from typing import Optional
 
 from psyclone.configuration import Config
 from psyclone.errors import PSycloneError
@@ -75,7 +74,7 @@ class PSyIRVisitor():
     _DEFAULT_INDENT = "  "
 
     def __init__(self, skip_nodes: bool = False,
-                 indent_string: Optional[str] = None,
+                 indent_string: str | None = None,
                  initial_indent_depth: int = 0,
                  check_global_constraints: bool = True,
                  disable_copy: bool = False):
