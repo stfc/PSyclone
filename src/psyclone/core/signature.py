@@ -8,7 +8,6 @@
 '''This module provides management of variable access information.'''
 
 from __future__ import annotations
-from typing import Optional, Union
 
 from psyclone.errors import InternalError
 
@@ -32,8 +31,8 @@ class Signature:
 
     '''
     def __init__(self,
-                 variable: Union[str, tuple[str, ...], list[str], Signature],
-                 sub_sig: Optional[Signature] = None) -> None:
+                 variable: str | tuple[str, ...] | list[str] | Signature,
+                 sub_sig: Signature | None = None) -> None:
         self._signature: tuple[str, ...]
         sub_tuple: tuple[str, ...]
         if sub_sig:
@@ -68,7 +67,7 @@ class Signature:
         return len(self._signature)
 
     # ------------------------------------------------------------------------
-    def __getitem__(self, indx: Union[int, slice]) -> Union[str, Signature]:
+    def __getitem__(self, indx: int | slice) -> str | Signature:
         if isinstance(indx, slice):
             return Signature(self._signature[indx])
         return self._signature[indx]

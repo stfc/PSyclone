@@ -10,7 +10,7 @@ functions.'''
 
 from __future__ import annotations
 from enum import Enum
-from typing import Any, cast, Optional, TYPE_CHECKING
+from typing import Any, cast, TYPE_CHECKING
 
 from sympy import (Complexes, ConditionSet, core, EmptySet, expand,
                    FiniteSet, ImageSet, simplify_logic, solvers,
@@ -48,7 +48,7 @@ class SymbolicMaths:
 
     # Class variable to store the SymbolicMaths instance if sympy is
     # available, or None otherwise.
-    _instance: Optional[SymbolicMaths] = None
+    _instance: SymbolicMaths | None = None
 
     class Fuzzy(Enum):
         '''
@@ -76,8 +76,8 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def equal(exp1: Optional[Node], exp2: Optional[Node],
-              identical_variables: Optional[dict[str, str]] = None) -> bool:
+    def equal(exp1: Node | None, exp2: Node | None,
+              identical_variables: dict[str, str] | None = None) -> bool:
         '''Test if the two PSyIR expressions are symbolically equivalent.
         The optional identical_variables dictionary can contain information
         about variables which are known to be the same. For example, if
@@ -160,9 +160,9 @@ class SymbolicMaths:
 
     # -------------------------------------------------------------------------
     @staticmethod
-    def _subtract(exp1: Optional[Node], exp2: Optional[Node],
-                  identical_variables: Optional[dict[str, str]] = None,
-                  all_variables_positive: Optional[bool] = None
+    def _subtract(exp1: Node | None, exp2: Node | None,
+                  identical_variables: dict[str, str] | None = None,
+                  all_variables_positive: bool | None = None
                   ) -> Basic | list[Basic]:
         '''Subtracts two PSyIR expressions and returns the simplified result
         of this operation. An expression might result in multiple SymPy
@@ -213,7 +213,7 @@ class SymbolicMaths:
 
     @staticmethod
     def greater_than(exp1: Node, exp2: Node,
-                     all_variables_positive: Optional[bool] = None
+                     all_variables_positive: bool | None = None
                      ) -> SymbolicMaths.Fuzzy:
         '''
         Determines whether exp1 is, or might be, numerically greater than exp2.
@@ -245,7 +245,7 @@ class SymbolicMaths:
 
     @staticmethod
     def less_than(exp1: Node, exp2: Node,
-                  all_variables_positive: Optional[bool] = None
+                  all_variables_positive: bool | None = None
                   ) -> SymbolicMaths.Fuzzy:
         '''
         Determines whether exp1 is, or might be, numerically less than exp2.

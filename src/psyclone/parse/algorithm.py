@@ -11,7 +11,7 @@ PSyclone-conformant Algorithm code.
 '''
 from __future__ import annotations
 from collections import OrderedDict
-from typing import cast, Optional, Union
+from typing import cast
 
 from fparser.two.utils import walk
 # pylint: disable=no-name-in-module
@@ -128,7 +128,7 @@ class Parser():
         self._builtin_name_map, \
             self._builtin_defs_file = get_builtin_defs(self._api)
 
-        self._alg_filename: Optional[str] = None
+        self._alg_filename: str | None = None
 
     def parse(self, alg_filename):
         '''Takes a PSyclone conformant algorithm file as input and outputs a
@@ -474,7 +474,7 @@ class Parser():
 # Section 2: Support functions
 
 
-def get_builtin_defs(api: str) -> tuple[dict, Optional[str]]:
+def get_builtin_defs(api: str) -> tuple[dict, str | None]:
     '''
     Get the names of the supported built-in operations and the file
     containing the associated meta-data for the supplied API
@@ -490,7 +490,7 @@ def get_builtin_defs(api: str) -> tuple[dict, Optional[str]]:
     check_api(api)
 
     builtins: dict
-    fname: Optional[str]
+    fname: str | None
     # pylint: disable=import-outside-toplevel
     if api in LFRIC_API_NAMES:
         from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP \
@@ -575,9 +575,9 @@ def get_invoke_label(parse_tree, alg_filename, identifier="name"):
     return invoke_label
 
 
-def get_kernel(parse_tree: Union[Part_Ref, Structure_Constructor],
+def get_kernel(parse_tree: Part_Ref | Structure_Constructor,
                alg_filename: str,
-               arg_type_defns: dict[str, tuple[str, Union[str, None]]]
+               arg_type_defns: dict[str, tuple[str, str | None]]
                ) -> tuple[str, list[Arg]]:
     '''Takes the parse tree of an invoke kernel argument and returns the
     name of the kernel and a list of Arg instances which capture the
@@ -637,7 +637,7 @@ def get_kernel(parse_tree: Union[Part_Ref, Structure_Constructor],
         argument_list = [parse_tree.items[1]]
 
     arguments = []
-    datatype: Optional[tuple[str, Optional[str]]]
+    datatype: tuple[str, str | None] | None
     for argument in argument_list:
         if isinstance(argument, (Real_Literal_Constant, Int_Literal_Constant)):
             # A simple constant e.g. 1.0, or 1_i_def
@@ -866,7 +866,7 @@ class InvokeCall():
 
     def __init__(self, kcalls, name=None, invoke_name="invoke"):
         self._kcalls = kcalls
-        self._name: Optional[str]
+        self._name: str | None
         if name:
             # Prefix the name with invoke_name + '_" unless it already
             # starts with that ...
@@ -878,7 +878,7 @@ class InvokeCall():
             self._name = None
 
     @property
-    def name(self) -> Optional[str]:
+    def name(self) -> str | None:
         '''
         :returns: the name of this invoke call, if it has one.
 

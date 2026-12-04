@@ -9,12 +9,13 @@
 
 '''
 
+from __future__ import annotations
 import copy
 import hashlib
 import logging
 import pickle
 from pathlib import Path
-from typing import Optional, Union, Iterable
+from typing import Iterable
 
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory
@@ -40,13 +41,13 @@ class _CacheFileInfo:
     """
     def __init__(self):
         # Hash sum
-        self._source_code_hash_sum: Optional[str] = None
+        self._source_code_hash_sum: str | None = None
 
         # Fparser tree
-        self._fparser_tree: Optional[Fortran2003.Program] = None
+        self._fparser_tree: Fortran2003.Program | None = None
 
         # Psyir node
-        self._psyir_node: Optional[FileContainer] = None
+        self._psyir_node: FileContainer | None = None
 
 
 class FileInfo:
@@ -71,10 +72,10 @@ class FileInfo:
 
     """
     def __init__(self,
-                 filepath: Union[str, Path],
+                 filepath: str | Path,
                  cache_active: bool = False,
-                 cache_path: Optional[Path] = None,
-                 resolve_imports: Union[bool, Iterable[str]] = False
+                 cache_path: Path | None = None,
+                 resolve_imports: bool | Iterable[str] = False
                  ):
 
         # Full path to file
@@ -84,44 +85,44 @@ class FileInfo:
         self._cache_active: bool = cache_active
 
         # Cache filepath
-        self._cache_path: Optional[Path] = cache_path
+        self._cache_path: Path | None = cache_path
 
         # Source code:
-        self._source_code: Optional[str] = None
+        self._source_code: str | None = None
 
         # Source code hash sum:
-        self._source_code_hash_sum: Optional[str] = None
+        self._source_code_hash_sum: str | None = None
 
         # Fparser node
-        self._fparser_tree: Optional[Fortran2003.Program] = None
+        self._fparser_tree: Fortran2003.Program | None = None
 
         # Flag indicating that, based on a previous attempt,
         # the fparser tree can't be generated due to an error
         self._fparser_tree_triggers_error: bool = False
 
         # Psyir node
-        self._psyir_node: Optional[FileContainer] = None
+        self._psyir_node: FileContainer | None = None
 
         # Filepath of cache
-        self._cache_filename: Optional[Path] = None
+        self._cache_filename: Path | None = None
 
         # This reference to `_CacheFileInfo` is created when loading
         # cached information from a cache file.
         # In case the checksums mismatch, no object will be referenced.
         # Consequently, this object will always have a checksum matching
         # the one from the source code.
-        self._cache_data_load: Optional[_CacheFileInfo] = None
+        self._cache_data_load: _CacheFileInfo | None = None
 
         # This reference is used whenever writing cache data to the
         # persistent storage.
         # It will also be partly updated if the `psyir` or
         # `fparser tree` was created in the meantime and a cache update
         # is requested.
-        self._cache_data_save: Optional[_CacheFileInfo] = None
+        self._cache_data_save: _CacheFileInfo | None = None
 
         # Whether to resolve imports. It can be a list of module names to
         # provide finer control.
-        self._resolve_imports: Union[bool, Iterable[str]] = resolve_imports
+        self._resolve_imports: bool | Iterable[str] = resolve_imports
 
     def _get_cache_filepath(self):
         """Return the filepath of the cache.

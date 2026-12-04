@@ -12,8 +12,9 @@ It makes use of the FileInfo class which is then used for caching.
 
 '''
 
+from __future__ import annotations
 from pathlib import Path
-from typing import cast, Dict, List, Optional, Union
+from typing import cast
 
 from fparser.two import Fortran2003
 from fparser.two.Fortran2003 import Program
@@ -59,7 +60,7 @@ class ModuleInfo:
         self,
         module_name: str,
         file_info: FileInfo,
-        psyir_container_node: Optional[Container] = None
+        psyir_container_node: Container | None = None
     ):
         if not isinstance(module_name, str):
             raise TypeError("Expected type 'str' for argument 'module_name'")
@@ -74,18 +75,18 @@ class ModuleInfo:
         self._file_info: FileInfo = file_info
 
         # The PSyIR representation
-        self._psyir_container_node: Optional[Container] = psyir_container_node
+        self._psyir_container_node: Container | None = psyir_container_node
 
         # A cache for the module dependencies: this is just a set
         # of all modules USEd by this module.
         # We use an (ordered) list to preserve the order of the
         # used modules
-        self._used_module_names: Optional[List[str]] = None
+        self._used_module_names: list[str] | None = None
 
         # This is a dictionary containing the sets of symbols imported from
         # each module, indexed by the module names: dict[str, set[str]].
-        self._map_module_name_to_used_symbols: Optional[
-            Dict[str, set[str]]] = None
+        self._map_module_name_to_used_symbols: (
+            dict[str, set[str]] | None) = None
 
     # ------------------------------------------------------------------------
     @property
@@ -125,7 +126,7 @@ class ModuleInfo:
                 f" to read source code for module '{self._name}'") from err
 
     # ------------------------------------------------------------------------
-    def get_fparser_tree(self) -> Union[Program, None]:
+    def get_fparser_tree(self) -> Program | None:
         '''Returns the fparser AST for this module.
 
         :returns: The fparser AST for this module.
@@ -178,7 +179,7 @@ class ModuleInfo:
             self._map_module_name_to_used_symbols[mod_name] = all_symbols
 
     # ------------------------------------------------------------------------
-    def get_used_module_names(self) -> List[str]:
+    def get_used_module_names(self) -> list[str]:
         '''This function returns a set of all modules `used` in this
         module. Fortran `intrinsic` modules will be ignored. The information
         is based on the fparser parse tree of the module (since fparser can
@@ -191,7 +192,7 @@ class ModuleInfo:
         if self._used_module_names is None:
             self._extract_import_information()
 
-        return cast(List[str], self._used_module_names)
+        return cast(list[str], self._used_module_names)
 
     # ------------------------------------------------------------------------
     def get_used_symbols_from_modules(self):
@@ -263,7 +264,7 @@ class ModuleInfo:
                             f"module named '{self.name}'")
 
     # ------------------------------------------------------------------------
-    def get_symbol(self, name: str) -> Union[Symbol, None]:
+    def get_symbol(self, name: str) -> Symbol | None:
         '''
         Gets the PSyIR Symbol with the supplied name from the Container
         representing this Fortran module (if available).

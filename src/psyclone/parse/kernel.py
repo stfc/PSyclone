@@ -10,9 +10,10 @@ PSyclone-conformant kernel code.
 
 '''
 
+from __future__ import annotations
 import os
 from pathlib import Path
-from typing import Any, Optional, Sequence, Union
+from typing import Any, Sequence
 
 from pyparsing import ParseException
 
@@ -34,8 +35,8 @@ from psyclone.psyir.symbols.symbol_table import SymbolTable
 
 
 def get_kernel_filepath(module_name: str,
-                        kernel_paths: Sequence[Union[str, Path]],
-                        alg_filename: Union[str, Path]) -> str:
+                        kernel_paths: Sequence[str | Path],
+                        alg_filename: str | Path) -> str:
     '''Search for a kernel module file containing a module with
     'module_name'. The assumed convention is that the name of the
     kernel file is the name of the module with .f90 or .F90 appended.
@@ -114,7 +115,7 @@ def get_kernel_filepath(module_name: str,
     return matches.pop()
 
 
-def get_kernel_parse_tree(filepath: Union[str, Path]) -> BeginSource:
+def get_kernel_parse_tree(filepath: str | Path) -> BeginSource:
     '''Parse the file in filepath with fparser1 and return a parse tree.
 
     :param filepath: path to a file (hopefully) containing PSyclone
@@ -143,8 +144,8 @@ def get_kernel_parse_tree(filepath: Union[str, Path]) -> BeginSource:
 
 
 def get_kernel_ast(module_name: str,
-                   alg_filename: Union[str, Path],
-                   kernel_paths: Sequence[Union[str, Path]],
+                   alg_filename: str | Path,
+                   kernel_paths: Sequence[str | Path],
                    line_length: bool) -> BeginSource:
     '''Search for the kernel source code containing a module with the name
     'module_name' looking in the directory and subdirectories
@@ -187,7 +188,7 @@ class KernelTypeFactory():
         self._type = api
 
     def create(self, parse_tree: BeginSource,
-               name: Optional[str] = None) -> "KernelType":
+               name: str | None = None) -> "KernelType":
         '''Create API-specific information about the kernel metadata and a
         reference to its code. The API is set when the factory is
         created.
@@ -223,8 +224,8 @@ class BuiltInKernelTypeFactory(KernelTypeFactory):
     # pylint: disable=arguments-differ
     def create(  # type: ignore[override]
             self, builtin_names: Sequence[str],
-            builtin_defs_file: Union[str, Path],
-            name: Optional[str] = None) -> "KernelType":
+            builtin_defs_file: str | Path,
+            name: str | None = None) -> "KernelType":
         '''Create API-specific information about the builtin metadata. This
         method finds and parses the metadata then makes use of the
         KernelTypeFactory parent class to return the api-specific
@@ -432,11 +433,11 @@ class Descriptor():
 
     '''
     # pylint: disable=too-many-arguments
-    def __init__(self, access: Optional[str], space: Optional[str],
+    def __init__(self, access: str | None, space: str | None,
                  metadata_index: int,
-                 stencil: Optional[dict[str, Any]] = None,
-                 mesh: Optional[str] = None,
-                 argument_type: Optional[str] = None):
+                 stencil: dict[str, Any] | None = None,
+                 mesh: str | None = None,
+                 argument_type: str | None = None):
         self._access = access
         self._space = space
         if not isinstance(metadata_index, int) or metadata_index < 0:
@@ -449,7 +450,7 @@ class Descriptor():
         self._argument_type = argument_type
 
     @property
-    def access(self) -> Optional[str]:
+    def access(self) -> str | None:
         '''
         :returns: whether argument is read/write etc.
 
@@ -457,7 +458,7 @@ class Descriptor():
         return self._access
 
     @property
-    def function_space(self) -> Optional[str]:
+    def function_space(self) -> str | None:
         '''
         :returns: which function space/grid-point type argument is on.
 
@@ -473,7 +474,7 @@ class Descriptor():
         return self._metadata_index
 
     @property
-    def stencil(self) -> Optional[dict[str, Any]]:
+    def stencil(self) -> dict[str, Any] | None:
         '''
         :returns: type of stencil access for this argument.
 
@@ -481,7 +482,7 @@ class Descriptor():
         return self._stencil
 
     @property
-    def mesh(self) -> Optional[str]:
+    def mesh(self) -> str | None:
         '''
         :returns: the mesh the argument is on.
 
@@ -489,7 +490,7 @@ class Descriptor():
         return self._mesh
 
     @property
-    def argument_type(self) -> Optional[str]:
+    def argument_type(self) -> str | None:
         '''
         :returns: the type of the argument depending on the specific
                   API (e.g. scalar, field, grid property, operator).
@@ -521,7 +522,7 @@ class KernelProcedure():
     # pylint: disable=too-many-branches
     @staticmethod
     def get_procedure(ast: Type, name: str, modast: BeginSource
-                      ) -> tuple[Optional[Subroutine], str]:
+                      ) -> tuple[Subroutine | None, str]:
         '''
         Get the name of the subroutine associated with the Kernel. This is
         a type-bound procedure in the meta-data which may take one of three
@@ -552,8 +553,8 @@ class KernelProcedure():
         :raises InternalError: if we get an empty string for the name of the \
                                type-bound procedure.
         '''
-        bname: Optional[str] = None
-        subnames: Optional[list[str]]
+        bname: str | None = None
+        subnames: list[str] | None
         # Search the the meta-data for a SpecificBinding
         for statement in ast.content:
             if isinstance(statement, fparser1.statements.SpecificBinding):
@@ -616,7 +617,7 @@ class KernelProcedure():
         return self._name
 
     @property
-    def ast(self) -> Optional[Subroutine]:
+    def ast(self) -> Subroutine | None:
         '''
         :returns: the parse tree of the kernel subroutine
 
@@ -658,7 +659,7 @@ def get_kernel_metadata(name: str, ast: BeginSource) -> Type:
 
 
 def get_kernel_interface(name: str, ast: BeginSource
-                         ) -> tuple[Optional[str], Optional[list[str]]]:
+                         ) -> tuple[str | None, list[str] | None]:
     '''Takes the kernel module parse tree and returns the interface part
     of the parse tree.
 
@@ -698,7 +699,7 @@ def get_kernel_interface(name: str, ast: BeginSource
 
 def getkerneldescriptors(name: str, ast: Type,
                          var_name: str = 'meta_args',
-                         var_type: Optional[str] = None
+                         var_type: str | None = None
                          ) -> expr.LiteralArray:
     '''Get the required argument metadata information for a kernel.
 
@@ -777,7 +778,7 @@ class KernelType():
     :raises ParseError: if the module name does not end in '_mod'.
 
     '''
-    def __init__(self, ast: BeginSource, name: Optional[str] = None):
+    def __init__(self, ast: BeginSource, name: str | None = None):
 
         if name is None:
             # if no name is supplied then use the module name to
@@ -821,7 +822,7 @@ class KernelType():
         # or gocean1p0.py.
         iterates_over = self.get_integer_variable("iterates_over")
         if operates_on:
-            self._iterates_over: Optional[str] = operates_on
+            self._iterates_over: str | None = operates_on
         elif iterates_over:
             self._iterates_over = iterates_over
         else:
@@ -849,7 +850,7 @@ class KernelType():
         return self._name
 
     @property
-    def iterates_over(self) -> Optional[str]:
+    def iterates_over(self) -> str | None:
         '''
         :returns: the name of the iteration space supported by this kernel.
 
@@ -885,7 +886,7 @@ class KernelType():
     def __repr__(self) -> str:
         return f"KernelType({self.name}, {self.iterates_over})"
 
-    def get_integer_variable(self, name: str) -> Optional[str]:
+    def get_integer_variable(self, name: str) -> str | None:
         ''' Parse the kernel meta-data and find the value of the
         integer variable with the supplied name. Return None if no
         matching variable is found. The search is not case sensitive.
