@@ -25,8 +25,10 @@ program multikernel_invokes_6
   real(r_def)                :: rdt
 
   call invoke(                                         &
+       !                         AS1      AS2 W0
        testkern_any_space_1_type(f1, rdt, f2, f3, qr), &
        testkern_any_space_1_type(f2, rdt, f1, f3, qr), &
+       !                         AS1 AS1 AS1
        testkern_any_space_2_type(f1, f2, op, istep),   &
        testkern_any_space_2_type(f2, f1, op, istep)    &
        )

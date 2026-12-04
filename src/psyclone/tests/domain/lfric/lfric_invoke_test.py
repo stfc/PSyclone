@@ -10,9 +10,10 @@
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import FunctionSpace, LFRicConstants
+from psyclone.domain.lfric import FunctionSpace, LFRicConstants, LFRicInvoke
 from psyclone.domain.lfric.lfric_global_reductions import (
     LFRicGlobalMax, LFRicGlobalSum)
+from psyclone.psyGen import Kern
 from psyclone.psyir.nodes import Loop
 from psyclone.psyir.transformations import OMPParallelTrans
 from psyclone.errors import GenerationError, InternalError
@@ -171,3 +172,35 @@ def test_lfricinvoke_halo_depths():
     _, invoke = get_invoke("1.4_into_halos_invoke.f90", idx=0,
                            api=TEST_API, dist_mem=True)
     assert invoke._alg_unique_halo_depth_args == ["hdepth"]
+
+
+@pytest.mark.parametrize(
+    "test_file, kern_idx, arg_spaces",
+    # 2nd kernel has args on ADS, AS and Any W2
+    [("4.13_multikernel_invokes_w3_anyd.f90", 1,
+     [(0, "any_discontinuous_space_1", "any_discontinuous_space_1"),
+      # Any-space has been resolved to W0
+      (1, "any_space_1", "w0"),
+      # Any-W2 is left unchanged (since we know it's W2 and continuous)
+      (2, "any_w2", "any_w2")]),
+     ("4.17_multikernel_invokes_cell_dof_builtin.f90", 3,
+      [(1, "any_space_1", "w1"),
+       (2, "any_space_1", "w1")])])
+def test_invoke_resolve_spaces(monkeypatch, test_file, kern_idx, arg_spaces):
+    '''
+    Test the _resolve_function_spaces() method.
+
+    '''
+    # Initially monkeypatch the _resolve_function_space so that it's a nop
+    with monkeypatch.context() as monkey:
+        monkey.setattr(LFRicInvoke, "_resolve_function_spaces",
+                       lambda _1: None)
+        _, invoke = get_invoke(test_file, idx=0, api=TEST_API, dist_mem=True)
+        kernels = invoke.schedule.walk(Kern)
+        kern = kernels[kern_idx]
+        for arg in arg_spaces:
+            assert kern.args[arg[0]].function_space.orig_name == arg[1]
+    # Now call the actual method and check the function spaces.
+    invoke._resolve_function_spaces()
+    for arg in arg_spaces:
+        assert kern.args[arg[0]].function_space.orig_name == arg[2]
