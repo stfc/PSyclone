@@ -262,7 +262,7 @@ class FileInfo:
         try:
             cache: _CacheFileInfo = pickle.load(filehandler)
         except Exception as ex:
-            logger.warn(
+            logger.warning(
                 f"Error while reading cache file - ignoring: {str(ex)}")
             return
 
@@ -285,11 +285,11 @@ class FileInfo:
 
         """
         if not self._cache_active:
-            return None
+            return
 
         if self._source_code_hash_sum is None:
             # Nothing to cache
-            return None
+            return
 
         cache_updated = False
         if self._cache_data_save is None:
@@ -329,7 +329,7 @@ class FileInfo:
             pass
 
         if not cache_updated:
-            return None
+            return
 
         logger = logging.getLogger(__name__)
 
@@ -350,7 +350,7 @@ class FileInfo:
             filehandler = self._get_cache_filepath().open("xb")
         except Exception as err:
             logger.warning("Unable to write to cache file: " + str(err))
-            return None
+            return
 
         # Dump to cache file
         try:
@@ -360,7 +360,7 @@ class FileInfo:
             self._cache_data_save = None
             logger.warning("Error while storing cache data - ignoring: " +
                            str(err))
-            return None
+            return
 
         logger.info(
             f"Cache file updated with hashsum "

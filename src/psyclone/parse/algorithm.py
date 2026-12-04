@@ -629,8 +629,8 @@ def get_kernel(parse_tree: Part_Ref | Structure_Constructor,
         raise ParseError(
             f"Kernel '{kernel_name}' is invoked without arguments in Algorithm"
             f" file '{alg_filename}'. This is not valid.")
-    elif isinstance(parse_tree.items[1],
-                    (Section_Subscript_List, Component_Spec_List)):
+    if isinstance(parse_tree.items[1],
+                  (Section_Subscript_List, Component_Spec_List)):
         argument_list = parse_tree.items[1].items
     else:
         # Expecting a single entry rather than a list
