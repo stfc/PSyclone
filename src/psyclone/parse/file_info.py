@@ -466,9 +466,7 @@ class FileInfo:
         # We generate PSyIR from the fparser tree using the same options as
         # were provided to the PSyclone invocation.
         processor = Fparser2Reader(
-            resolve_modules=(self._resolve_imports
-                             if isinstance(self._resolve_imports, bool)
-                             else list(self._resolve_imports))
+            resolve_modules=self._resolve_imports
         )
         self._psyir_node = processor.generate_psyir(fparse_tree)
         self._psyir_node.name = self._filepath.name
