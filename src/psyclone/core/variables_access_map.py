@@ -71,7 +71,7 @@ class VariablesAccessMap(dict):
     def all_data_accesses(self) -> list[Signature]:
         '''
         :returns: all Signatures in this instance that have a data access (i.e.
-                  the data associated with them is read or written).
+            the data associated with them is read or written).
         '''
         result = []
         for sig in self.all_signatures:

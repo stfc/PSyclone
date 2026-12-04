@@ -166,7 +166,7 @@ class FileInfo:
     def basename(self) -> str:
         '''
         :returns: the base name (i.e. without path or suffix) of the filename
-                  that this FileInfo object represents.
+            that this FileInfo object represents.
         '''
 
         return self._filepath.stem

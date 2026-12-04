@@ -60,7 +60,7 @@ def check_line_length(filename: str) -> None:
 
     :raises InternalError: if the specified file can not be opened or read.
     :raises ParseError: if one of more lines are longer than the 132
-                        line length limit.
+        line length limit.
     '''
     fll = FortLineLength()
     try:
@@ -83,7 +83,7 @@ def parse_fp2(filename: str, ignore_comments: bool = True) -> Program:
 
     :param filename: source file (including path) to read.
     :param ignore_comments: whether to remove the comments from the input
-                           file. Default is True.
+        file. Default is True.
     :returns: fparser2 AST for the source file.
     :raises ParseError: if the file could not be parsed.
 

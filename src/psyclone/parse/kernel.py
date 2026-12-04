@@ -120,10 +120,10 @@ def get_kernel_parse_tree(filepath: str | Path) -> BeginSource:
     '''Parse the file in filepath with fparser1 and return a parse tree.
 
     :param filepath: path to a file (hopefully) containing PSyclone
-                     kernel code.
+        kernel code.
 
     :returns: Parse tree of the kernel code contained in the specified
-              file.
+        file.
 
     :raises ParseError: if fparser fails to parse the file
 
@@ -321,7 +321,7 @@ def get_stencil(metadata: expr.FunctionVar,
         a dict with keys 'type' (str) and 'extent' (int).
 
     :raises ParseError: if the supplied meta-data is not a recognised
-                        stencil specification
+        stencil specification
 
     '''
 
@@ -381,7 +381,7 @@ def get_char_value(metadata: expr.NamedArg,
     :param keyword: the name of the meta-data entry to extract.
 
     :returns: a label or int (as a string) representing the value
-              of the metadata element.
+        of the metadata element.
 
     :raises ParseError: if the supplied metadata doesn't represent
         a named argument for the specified keyword.
@@ -430,7 +430,7 @@ class Descriptor():
         None if the argument is not supplied.
 
     :raises InternalError: if the metadata_index argument is not an int or is
-                           less than zero.
+        less than zero.
 
     '''
     # pylint: disable=too-many-arguments
@@ -470,7 +470,7 @@ class Descriptor():
     def metadata_index(self) -> int:
         '''
         :returns: the position of the corresponding argument descriptor in
-                  the kernel metadata.
+            the kernel metadata.
         '''
         return self._metadata_index
 
@@ -494,7 +494,7 @@ class Descriptor():
     def argument_type(self) -> str | None:
         '''
         :returns: the type of the argument depending on the specific
-                  API (e.g. scalar, field, grid property, operator).
+            API (e.g. scalar, field, grid property, operator).
 
         '''
         return self._argument_type
@@ -667,8 +667,8 @@ def get_kernel_interface(name: str, ast: BeginSource
     :param ast: parse tree of the kernel module code.
 
     :returns: Name of the interface block and the names of the module
-              procedures (lower case). Or None, None if there is no
-              interface or the interface has no module procedures.
+        procedures (lower case). Or None, None if there is no
+        interface or the interface has no module procedures.
 
     :raises ParseError: if more than one interface is found.
     '''
@@ -718,11 +718,11 @@ def getkerneldescriptors(name: str, ast: Type,
     :raises ParseError: if 'var_name' is not an array.
     :raises ParseError: if 'var_name' is not a 1D array.
     :raises ParseError: if the argument metadata is invalid and cannot
-                        be parsed.
+        be parsed.
     :raises ParseError: if the dimensions specified do not tally with
-                        the number of metadata arguments.
+        the number of metadata arguments.
     :raises ParseError: if var_type is specified and a structure
-                        constructor for a different type is found.
+        constructor for a different type is found.
     '''
     descs = ast.get_variable(var_name)
     if "INTEGER" in str(descs):

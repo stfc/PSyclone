@@ -265,7 +265,7 @@ class ModuleManager:
             to analyse.
 
         :returns: the FileInfo objects for any files that we have not
-                  previously visited.
+            previously visited.
 
         '''
         new_files = []
@@ -299,7 +299,7 @@ class ModuleManager:
         :param file_list: the files to search.
 
         :returns: information on the file that contains the module or None if
-                  it wasn't found.
+            it wasn't found.
 
         '''
         mod_info = None
@@ -413,9 +413,9 @@ class ModuleManager:
         in the ModuleManager.
 
         :param error_if_file_already_processed: If `True`, raise an error
-                if a file was already processed.
+            if a file was already processed.
         :param error_if_module_already_processed: If `True`, raise an error
-                if a module was already processed.
+            if a module was already processed.
 
         :raises KeyError: If module was already processed if
             error_if_file_already_processed is `True`
@@ -511,7 +511,7 @@ class ModuleManager:
         :param module_name: Name of the module.
 
         :returns: object describing the requested module or None if the
-                  manager has been configured to ignore this module.
+            manager has been configured to ignore this module.
 
         :raises FileNotFoundError: if the module_name is not found in
             either the cached data nor in the search path.

@@ -102,7 +102,7 @@ class AccessInfo():
     def is_data_access(self) -> bool:
         '''
         :returns: whether or not this access is to the data associated with
-                  a signature (i.e. is not just an inquiry-type access).
+            a signature (i.e. is not just an inquiry-type access).
         '''
         return self._access_type not in AccessType.non_data_accesses()
 
@@ -116,7 +116,7 @@ class AccessInfo():
     def description(self) -> str:
         '''
         :returns: a textual description of this access for use in error
-                  messages.
+            messages.
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes import Assignment
@@ -182,7 +182,7 @@ class AccessSequence(list):
     def is_called(self) -> bool:
         '''
         :returns: whether or not any accesses of this variable
-                  represent a call.
+            represent a call.
         '''
         return any(access.access_type == AccessType.CALL for access in self)
 

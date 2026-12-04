@@ -470,7 +470,7 @@ def get_builtin_defs(api: str) -> tuple[dict, str | None]:
     :param api: the specified PSyclone API.
 
     :returns: a 2-tuple containing a dictionary of the supported
-              built-ins and the filename where these built-ins are specified.
+        built-ins and the filename where these built-ins are specified.
 
     '''
 
@@ -804,7 +804,7 @@ class AlgFileInfo():
     found within the contents of the file.
 
     :param name: the name of the algorithm program unit (program,
-                     module, subroutine or function)
+        module, subroutine or function)
     :param calls: information about the invoke calls in the algorithm code.
 
     '''
