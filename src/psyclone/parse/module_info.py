@@ -33,10 +33,10 @@ class ModuleInfoError(PSycloneError):
     happens - typically indicating that some module information cannot be
     found.
 
-    :param str value: the message associated with the error.
+    :param value: the message associated with the error.
 
     """
-    def __init__(self, value):
+    def __init__(self, value: str):
         PSycloneError.__init__(self, value)
         self.value = "ModuleInfoError: " + str(value)
 
@@ -200,14 +200,15 @@ class ModuleInfo:
         a dictionary with the used module name as key, and a set of all
         imported symbol names as value.
 
-        :returns: a dictionary that gives for each module name the set \
+        :returns: a dictionary that gives for each module name the set
             of symbols imported from it.
 
         '''
         if self._map_module_name_to_used_symbols is None:
             self._extract_import_information()
 
-        return self._map_module_name_to_used_symbols
+        return cast(dict[str, set[str]],
+                    self._map_module_name_to_used_symbols)
 
     def get_psyir(self) -> Container | None:
         '''Returns the PSyIR representation of this module. This is based
@@ -279,7 +280,7 @@ class ModuleInfo:
 
         '''
         try:
-            container: Container = self.get_psyir()
+            container = self.get_psyir()
 
             # Handle "alternative" implementation of get_psyir_container_mode"
             if container is None:
@@ -294,12 +295,12 @@ class ModuleInfo:
         except KeyError:
             return None
 
-    def view_tree(self, indent=""):
+    def view_tree(self, indent: str = "") -> str:
         """
         Show the module information with markdown style in a tree-like
         structure supporting indentation.
 
-        :param str indent: the string to use for indentation.
+        :param indent: the string to use for indentation.
         """
         retstr = ""
         retstr += f"{indent}- name: '{self.name}'\n"

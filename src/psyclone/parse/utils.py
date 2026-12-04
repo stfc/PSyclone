@@ -27,20 +27,20 @@ class ParseError(PSycloneError):
     '''Provides a PSyclone-specific error class for the situation when
     the PSyclone code parsing finds an error in the input.
 
-    :param str value: the message associated with the error.
+    :param value: the message associated with the error.
 
     '''
-    def __init__(self, value):
+    def __init__(self, value: str):
         PSycloneError.__init__(self, value)
         self.value = "Parse Error: " + str(value)
 
 # support functions
 
 
-def check_api(api):
+def check_api(api: str) -> None:
     '''Check that the supplied API is valid.
 
-    :param str api: The API to check.
+    :param api: The API to check.
     :raises ParseError: if the supplied API is not recognised.
 
     '''
@@ -52,11 +52,11 @@ def check_api(api):
             f"Supported types are {_config.supported_apis}.")
 
 
-def check_line_length(filename):
+def check_line_length(filename: str) -> None:
     '''Check that the code contained within the filename file
     conforms to the 132 line length limit.
 
-    :param str filename: The name of the file containing the code.
+    :param filename: The name of the file containing the code.
 
     :raises InternalError: if the specified file can not be opened or read.
     :raises ParseError: if one of more lines are longer than the 132
@@ -77,11 +77,11 @@ def check_line_length(filename):
             f"'-l/--limit' setting on the PSyclone command line.")
 
 
-def parse_fp2(filename, ignore_comments: bool = True) -> Program:
+def parse_fp2(filename: str, ignore_comments: bool = True) -> Program:
     '''Parse a Fortran source file contained in the file 'filename' using
     fparser2.
 
-    :param str filename: source file (including path) to read.
+    :param filename: source file (including path) to read.
     :param ignore_comments: whether to remove the comments from the input
                            file. Default is True.
     :returns: fparser2 AST for the source file.

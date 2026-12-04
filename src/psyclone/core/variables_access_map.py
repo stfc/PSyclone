@@ -111,7 +111,7 @@ class VariablesAccessMap(dict):
 
         :param signature: signature of the variable.
 
-        :returns: True if the specified variable is written (at least \
+        :returns: True if the specified variable is written (at least
             once).
 
         :raises: KeyError if the signature name cannot be found.

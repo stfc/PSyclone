@@ -273,7 +273,7 @@ class BuiltInKernelTypeFactory(KernelTypeFactory):
                 f"BuiltInKernelTypeFactory:create: Failed to parse the meta-"
                 f"data for PSyclone built-ins in file '{fname}'.") from err
 
-        # Now we have the parse tree, call our parent class to create \
+        # Now we have the parse tree, call our parent class to create
         # the object
         return KernelTypeFactory.create(self, parse_tree, name)
 # pylint: enable=too-few-public-methods
@@ -290,7 +290,7 @@ def get_mesh(metadata: expr.NamedArg,
     :returns: the name of the mesh.
 
     :raises ParseError: if the supplied meta-data is not a recognised
-                        mesh identifier.
+        mesh identifier.
     :raises ParseError: if the mesh type is unsupported.
 
     '''
@@ -320,7 +320,7 @@ def get_stencil(metadata: expr.FunctionVar,
     :returns: The stencil type and extent described in the meta-data, as
         a dict with keys 'type' (str) and 'extent' (int).
 
-    :raises ParseError: if the supplied meta-data is not a recognised \
+    :raises ParseError: if the supplied meta-data is not a recognised
                         stencil specification
 
     '''
@@ -429,7 +429,7 @@ class Descriptor():
     :param argument_type: the type of this argument. Defaults to
         None if the argument is not supplied.
 
-    :raises InternalError: if the metadata_index argument is not an int or is \
+    :raises InternalError: if the metadata_index argument is not an int or is
                            less than zero.
 
     '''
@@ -544,15 +544,14 @@ class KernelProcedure():
             statement (None if there is more than one implementation) and
             the name of that Subroutine.
 
-        :raises ParseError: if the supplied Kernel meta-data does not \
-                            have a type-bound procedure or interface.
-        :raises ParseError: if no implementation is found for the \
-                             type-bound procedure or interface module \
-                             procedures.
-        :raises ParseError: if the type-bound procedure specifies a binding \
-                            name but the generic name is not "code".
-        :raises InternalError: if we get an empty string for the name of the \
-                               type-bound procedure.
+        :raises ParseError: if the supplied Kernel meta-data does not
+            have a type-bound procedure or interface.
+        :raises ParseError: if no implementation is found for the
+            type-bound procedure or interface module procedures.
+        :raises ParseError: if the type-bound procedure specifies a binding
+            name but the generic name is not "code".
+        :raises InternalError: if we get an empty string for the name of the
+            type-bound procedure.
         '''
         bname: str | None = None
         subnames: list[str] | None
@@ -718,11 +717,11 @@ def getkerneldescriptors(name: str, ast: Type,
     :raises ParseError: if 'var_name' is not found in the metadata.
     :raises ParseError: if 'var_name' is not an array.
     :raises ParseError: if 'var_name' is not a 1D array.
-    :raises ParseError: if the argument metadata is invalid and cannot \
+    :raises ParseError: if the argument metadata is invalid and cannot
                         be parsed.
-    :raises ParseError: if the dimensions specified do not tally with \
+    :raises ParseError: if the dimensions specified do not tally with
                         the number of metadata arguments.
-    :raises ParseError: if var_type is specified and a structure \
+    :raises ParseError: if var_type is specified and a structure
                         constructor for a different type is found.
     '''
     descs = ast.get_variable(var_name)
@@ -772,10 +771,10 @@ class KernelType():
     :param ast: fparser1 AST for the parsed kernel meta-data.
     :param name: name of the Fortran derived type describing the kernel.
 
-    :raises ParseError: if the supplied AST does not contain a Fortran \
-    module.
-    :raises ParseError: if the module name is too short to contain \
-    '_mod' at the end.
+    :raises ParseError: if the supplied AST does not contain a Fortran
+        module.
+    :raises ParseError: if the module name is too short to contain
+        '_mod' at the end.
     :raises ParseError: if the module name does not end in '_mod'.
 
     '''
@@ -928,17 +927,17 @@ class KernelType():
 
         :returns: list of values (lower-case).
 
-        :raises InternalError: if we fail to parse the LHS of the array \
-                               declaration or the array constructor.
+        :raises InternalError: if we fail to parse the LHS of the array
+            declaration or the array constructor.
         :raises ParseError: if the array is not of rank 1.
-        :raises ParseError: if the array extent is not specified using an \
-                            integer literal.
-        :raises ParseError: if the RHS of the declaration is not an array \
-                            constructor.
-        :raises InternalError: if the parse tree for the array constructor \
-                               does not have the expected structure.
-        :raises ParseError: if the number of items in the array constructor \
-                            does not match the extent of the array.
+        :raises ParseError: if the array extent is not specified using an
+            integer literal.
+        :raises ParseError: if the RHS of the declaration is not an array
+            constructor.
+        :raises InternalError: if the parse tree for the array constructor
+            does not have the expected structure.
+        :raises ParseError: if the number of items in the array constructor
+            does not match the extent of the array.
 
         '''
         # Ensure the classes are setup for the Fortran parser

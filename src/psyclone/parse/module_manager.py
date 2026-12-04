@@ -224,7 +224,7 @@ class ModuleManager:
 
         :param directories: the directory/directories to add.
 
-        :param bool recursive: whether recursively all subdirectories should
+        :param recursive: whether recursively all subdirectories should
             be added to the search path.
 
         :raises RuntimeError: if one of the directories specified is neither
@@ -328,7 +328,7 @@ class ModuleManager:
     def add_ignore_module(self, module_name: str) -> None:
         '''Adds the specified module name to the modules to be ignored.
 
-        :param str module_name: name of the module to ignore.
+        :param module_name: name of the module to ignore.
 
         '''
         self._ignore_modules.add(module_name.lower())
