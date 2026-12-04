@@ -910,9 +910,9 @@ class Call(Statement, DataNode):
 
     def next_accesses(self) -> list[Node]:
         '''
-        :returns: the nodes containing previous accesses of all the symbols accessed
-            within this node. For each symbol this includes every possible control flow
-            until a guaranteed write is found.
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
         '''
         # Avoid circular import
         # pylint: disable=import-outside-toplevel
@@ -928,9 +928,9 @@ class Call(Statement, DataNode):
 
     def previous_accesses(self) -> list[Node]:
         '''
-        :returns: the nodes containing previous accesses of all the symbols accessed
-            within this node. For each symbol this includes every possible control flow
-            until a guaranteed write is found.
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
         '''
         # Avoid circular import
         # pylint: disable=import-outside-toplevel
