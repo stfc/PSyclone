@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401
+
 '''File containing a PSyclone transformation script for the LFRic
 API to apply OpenMP Parallel Loop parallelisation. This script can be
 applied via the -s option in the psyclone command, it is not designed
