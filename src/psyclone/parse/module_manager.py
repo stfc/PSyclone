@@ -216,7 +216,7 @@ class ModuleManager:
 
     # ------------------------------------------------------------------------
     def add_search_path(self,
-                        directories: str | Path | list[str] | list[Path],
+                        directories: str | Path | list[str | Path],
                         recursive: bool = True) -> None:
         '''If the directory is not already contained in the search path,
         add it. Directory can either be a string, in which case it is a single
@@ -230,7 +230,6 @@ class ModuleManager:
         :raises RuntimeError: if one of the directories specified is neither
             a string nor a Path.
         '''
-        dir_list: list
         if not isinstance(directories, list):
             # Make sure we always have a list
             dir_list = [directories]
