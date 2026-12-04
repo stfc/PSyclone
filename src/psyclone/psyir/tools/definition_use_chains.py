@@ -73,6 +73,28 @@ class DefinitionUseChain:
                     f"list of References but found "
                     f"'{type(ref).__name__}'."
                 )
+
+        # These are maps of signatures to node for the region of code provided
+        # to the DUC, for every signature:
+        # - The uses collects every possible read reached from the start of the
+        # region (until we find any guaranteed write).
+        self._uses = {}
+        # - The defout collects the nodes that could represent end points of
+        # the signature use chain (all writes before the guaranteed write).
+        self._defsout = {}
+        # - The killed is a working collection used by compute_x_uses to store
+        # writes found that are defenitely not the final write.
+        self._killed = {}
+        # - The reaches collects all nodes that can be reached for each
+        # signature from the start of the region.
+        self._reaches = {}
+
+        # If there are no references we skip the remainder of the setup, as
+        # we should not crash.
+        if len(references) == 0:
+            self._references = references
+            self._scope = []
+            return
         # We need all the references to have the same ancestor Schedule and
         # belong to the same child of the Schedule.
         # Skip this check if we only have 1 input.
@@ -135,24 +157,9 @@ class DefinitionUseChain:
                     f"DefinitionUseChain must be a Node but found a non-Node "
                     f"element. Full input is '{str(control_flow_region)}'."
                 )
-            self._scope = control_flow_region
+            self._scope = control_flow_region[:]
 
-        # These are maps of signatures to node for the region of code provided
-        # to the DUC, for every singature:
-        # - The uses collects every possible read reached from the start of the
-        # region (until we find any guaranteed write).
-        self._uses = {}
-        # - The defout collects the nodes that could represent end points of
-        # the signature use chain (all writes before the guaranteed write).
-        self._defsout = {}
-        # - The killed is a working collection used by compute_x_uses to store
-        # writes found that are defenitely not the final write.
-        self._killed = {}
-        # - The reaches collects all nodes that can be reached for each
-        # signature from the start of the region.
-        self._reaches = {}
-
-        # Initialise the maps.
+        # Initialise the maps with empty lists for each Signature.
         for sig in self._reference_signatures:
             self._uses[sig] = []
             self._defsout[sig] = []
@@ -216,6 +223,8 @@ class DefinitionUseChain:
         :returns: the forward accesses of the references given to this
                   DefinitionUseChain
         """
+        if len(self._references) == 0:
+            return {}
         # Compute the abs position caches as we'll use these a lot.
         # The compute_cached_abs_position will only do this if needed
         # so we don't need to check here.
@@ -227,12 +236,23 @@ class DefinitionUseChain:
         # If there is no set start point, then we look for all
         # accesses after the Reference.
         if self._start_point is None:
-            # Find the highest abs position, as all of these are contained
-            # in the same parent. We start after the last of the provided
-            # references, as for a statement such as b = a + a we don't want
-            # to return any of the References to a if the second a Reference
-            # is provided as an input to the DUC.
-            self._start_point = max(list(self._references_abs_pos.values()))
+            # If the references are children of a Call, then we can start
+            # from after the Call as the Fortran rules guarantee no aliasing
+            # in Call arguments.
+            ancestor_call = self._references[0].ancestor(Call)
+            if self._references[0].ancestor(Call) is not None:
+                self._start_point = (
+                    ancestor_call.get_last_descendant_node().abs_position
+                )
+            else:
+                # Find the highest abs position, as all of these are contained
+                # in the same parent. We start after the last of the provided
+                # references, as for a statement such as b = a + a we don't
+                # want to return any of the References to a if the second a
+                # Reference is provided as an input to the DUC.
+                self._start_point = max(
+                    list(self._references_abs_pos.values())
+                )
         # If there is no set stop point, then any Reference after
         # the start point can potentially be a forward access.
         if self._stop_point is None:
@@ -1002,7 +1022,11 @@ class DefinitionUseChain:
                     if (
                         any([ref is ref2 for
                              ref2 in self._references])
-                        and self._stop_point == ref.abs_position
+                        and (self._stop_point == ref.abs_position
+                             or (ref.ancestor(Call) and
+                                 self._stop_point
+                                 == ref.ancestor(Call).abs_position)
+                            )
                     ):
                         return
                 # This is a write to the reference, so kill the previous
@@ -1241,6 +1265,8 @@ class DefinitionUseChain:
         :returns: the backward accesses of the reference given to this
                   DefinitionUseChain
         """
+        if len(self._references) == 0:
+            return {}
         # Compute the abs position caches as we'll use these a lot.
         # The compute_cached_abs_position will only do this if needed
         # so we don't need to check here.
@@ -1252,12 +1278,19 @@ class DefinitionUseChain:
         # If there is no set start point, then we look for all accesses after
         # the Reference.
         if self._stop_point is None:
-            # Find the min abs position, as all of these are contained in the
-            # same parent. We stop before any of the provided references, as
-            # for a statement such as 'b = a + a' we don't want to return
-            # any of the References to 'a' if both of the 'a' References
-            # are provided as an input to the DUC.
-            self._stop_point = min(list(self._references_abs_pos.values()))
+            # If the references are children of a Call, then we can start
+            # from after the Call as the Fortran rules guarantee no aliasing
+            # in Call arguments.
+            ancestor_call = self._references[0].ancestor(Call)
+            if self._references[0].ancestor(Call) is not None:
+                self._stop_point = ancestor_call.abs_position
+            else:
+                # Find the min abs position, as all of these are contained in
+                # the same parent. We stop before any of the provided
+                # references, as for a statement such as 'b = a + a' we don't
+                # want to return any of the References to 'a' if both of the
+                # 'a' References are provided as an input to the DUC.
+                self._stop_point = min(list(self._references_abs_pos.values()))
         # If there is no set start point, then any Reference
         # before the stop point can potentially be a backward access.
         if self._start_point is None:
