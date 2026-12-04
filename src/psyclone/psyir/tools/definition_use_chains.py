@@ -157,7 +157,7 @@ class DefinitionUseChain:
                     f"DefinitionUseChain must be a Node but found a non-Node "
                     f"element. Full input is '{str(control_flow_region)}'."
                 )
-            self._scope = control_flow_region
+            self._scope = control_flow_region[:]
 
         # Initialise the maps with empty lists for each Signature.
         for sig in self._reference_signatures:
@@ -241,8 +241,9 @@ class DefinitionUseChain:
             # in Call arguments.
             ancestor_call = self._references[0].ancestor(Call)
             if self._references[0].ancestor(Call) is not None:
-                self._start_point = max([x.abs_position for
-                                         x in ancestor_call.children]) + 1
+                self._start_point = (
+                    ancestor_call.get_last_descendant_node().abs_position
+                )
             else:
                 # Find the highest abs position, as all of these are contained
                 # in the same parent. We start after the last of the provided
@@ -1021,7 +1022,11 @@ class DefinitionUseChain:
                     if (
                         any([ref is ref2 for
                              ref2 in self._references])
-                        and self._stop_point == ref.abs_position
+                        and (self._stop_point == ref.abs_position
+                             or (ref.ancestor(Call) and
+                                 self._stop_point
+                                 == ref.ancestor(Call).abs_position)
+                            )
                     ):
                         return
                 # This is a write to the reference, so kill the previous

@@ -130,8 +130,9 @@ class WhileLoop(Statement):
 
     def next_accesses(self) -> list[Node]:
         '''
-        :returns: the combined next_accesses for the children of this
-            WhileLoop
+        :returns: the nodes containing next accesses of all the symbols accessed
+            within this node. For each symbol this includes every possible control flow
+            until a guaranteed write is found.
         '''
         next_accesses = self._get_next_accesses(self.loop_body[:])
         # Find all the next_accesses for the References in the condition.
@@ -151,8 +152,9 @@ class WhileLoop(Statement):
 
     def previous_accesses(self) -> list[Node]:
         '''
-        :returns: the combined previous_accesses for the children of this
-            WhileLoop
+        :returns: the nodes containing previous accesses of all the symbols accessed
+            within this node. For each symbol this includes every possible control flow
+            until a guaranteed write is found.
         '''
         prev_accesses = self._get_prev_accesses(self.loop_body[:])
         # Find all the previous_accesses for the References in the condition.

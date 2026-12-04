@@ -220,16 +220,20 @@ class RegionDirective(Directive):
         The next_accesses of a directive is the combined next_accesses
         of the Nodes in the dir_body.
 
-        :returns: the next_accesses for this directive.
+        :returns: the nodes containing next accesses of all the symbols accessed
+            within this node. For each symbol this includes every possible control flow
+            until a guaranteed write is found.
         '''
         return self._get_next_accesses(self.dir_body.children[:])
 
     def previous_accesses(self) -> list[Node]:
         '''
-        The next_accesses of a directive is the combined previous_accesses
+        The previous_accesses of a directive is the combined previous_accesses
         of the Nodes in the dir_body.
 
-        :returns: the previous_accesses for this directive.
+        :returns: the nodes containing previous accesses of all the symbols accessed
+            within this node. For each symbol this includes every possible control flow
+            until a guaranteed write is found.
         '''
         return self._get_prev_accesses(self.dir_body.children[:])
 

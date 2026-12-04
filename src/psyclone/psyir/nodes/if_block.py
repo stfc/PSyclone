@@ -169,7 +169,9 @@ class IfBlock(Statement):
 
     def next_accesses(self) -> list[Node]:
         '''
-        :returns: the combined next_accesses for the children of this IfBlock.
+        :returns: the nodes containing next accesses of all the symbols accessed
+            within this node. For each symbol this includes every possible control flow
+            until a guaranteed write is found.
         '''
         access_nodes = []
         for child in self.if_body:
@@ -195,8 +197,9 @@ class IfBlock(Statement):
 
     def previous_accesses(self) -> list[Node]:
         '''
-        :returns: the combined previous_accesses for the children of this
-            IfBlock.
+        :returns: the nodes containing previous accesses of all the symbols accessed
+            within this node. For each symbol this includes every possible control flow
+            until a guaranteed write is found.
         '''
         access_nodes = []
         for child in self.if_body:
