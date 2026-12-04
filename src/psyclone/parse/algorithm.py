@@ -11,7 +11,6 @@ PSyclone-conformant Algorithm code.
 '''
 from __future__ import annotations
 from collections import OrderedDict
-from typing import cast
 
 from fparser.two.utils import walk
 # pylint: disable=no-name-in-module
@@ -41,8 +40,8 @@ from psyclone.psyir.symbols.symbol_table import SymbolTable
 # Section 1: parse the algorithm file
 
 
-def parse(alg_filename, api="", invoke_name="invoke", kernel_paths=None,
-          line_length=False) -> tuple[Program, AlgFileInfo]:
+def parse(alg_filename: str, api="", invoke_name="invoke",
+          kernel_paths=None, line_length=False) -> tuple[Program, AlgFileInfo]:
     '''Takes a PSyclone conformant algorithm file as input and outputs a
     parse tree of the code contained therein and an object containing
     information about the 'invoke' calls in the algorithm file and any
@@ -126,9 +125,9 @@ class Parser():
         self._builtin_name_map, \
             self._builtin_defs_file = get_builtin_defs(self._api)
 
-        self._alg_filename: str | None = None
+        self._alg_filename: str = ""
 
-    def parse(self, alg_filename) -> tuple[Program, AlgFileInfo]:
+    def parse(self, alg_filename: str) -> tuple[Program, AlgFileInfo]:
         '''Takes a PSyclone conformant algorithm file as input and outputs a
         parse tree of the code contained therein and an object
         containing information about the 'invoke' calls in the
@@ -329,7 +328,8 @@ class Parser():
 
         '''
         kernel_name, args = get_kernel(
-            argument, cast(str, self._alg_filename), self._arg_type_defns)
+            argument, self._alg_filename, self._arg_type_defns)
+        kernel_call: KernelCall | BuiltInCall
         if kernel_name.lower() in self._builtin_name_map:
             # This is a builtin kernel
             kernel_call = self.create_builtin_kernel_call(
@@ -493,7 +493,8 @@ def get_builtin_defs(api: str) -> tuple[dict, str | None]:
     return builtins, fname
 
 
-def get_invoke_label(parse_tree, alg_filename, identifier="name") -> str:
+def get_invoke_label(parse_tree, alg_filename: str,
+                     identifier="name") -> str:
     '''Takes an invoke argument contained in the parse_tree argument and
     returns the label specified within it.
 
