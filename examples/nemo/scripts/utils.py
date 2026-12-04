@@ -31,7 +31,7 @@ NEMO_MODULES_TO_IMPORT = [
     "ldfdyn", "sbcapr", "sbctide", "zdfgls", "sbcrnf", "sbcisf", "dynldf_iso",
     "stopts", "icb_oce", "domvvl", "sms_pisces", "zdfmfc", "abl", "ice1d",
     "sed", "p2zlim", "oce_trc", "p4zpoc", "tide_mod", "sbcwave", "isf_oce",
-    "step_oce", "bdyice", "lbcnfd", "dynvor"
+    "step_oce", "icetab", "par_ice", "bdyice", "lbcnfd", "dynvor"
 ]
 
 # Files that PSyclone could process but would reduce the performance.
@@ -88,6 +88,9 @@ def inline_calls(schedule):
                  "iom_", "hist", "mpi_", "timing_", "oasis_"]
     ignore_codeblocks = ["bdy_dyn3d_frs", "bdy_dyn3d_spe", "bdy_dyn3d_zro",
                          "bdy_dyn3d_zgrad"]
+    full_inline = ["tab_1d_2d_inlined_", "tab_2d_1d_inlined_",
+                   "tab_2d_3d_inlined_"]
+
     mod_inline_trans = KernelModuleInlineTrans()
     inline_trans = InlineTrans()
     for call in schedule.walk(Call):
@@ -108,7 +111,8 @@ def inline_calls(schedule):
 
         # TODO #924 - SKIP ACTUAL INLINING FOR NOW. Currently this causes
         # failures when processing NEMO and this needs further work.
-        continue
+        if name not in full_inline:
+            continue
 
         try:
             options = {}

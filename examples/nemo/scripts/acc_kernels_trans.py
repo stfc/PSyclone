@@ -34,8 +34,8 @@ from utils import (add_profiling, inline_calls,
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes import (
-    IfBlock, ArrayReference, Assignment, BinaryOperation, Loop, Routine,
-    Literal, ACCLoopDirective, Statement)
+    IfBlock, ArrayReference, Assignment, BinaryOperation, FileContainer,
+    Loop, Routine, Literal, ACCLoopDirective, Statement)
 from psyclone.psyir.transformations import (
     ACCKernelsTrans, ACCUpdateTrans,
     TransformationError, ProfileTrans, ACCLoopTrans)
@@ -88,8 +88,15 @@ FILES_TO_SKIP = NOT_PERFORMANT + [
     "mathelp.f90",
     # Runtime crash in pt2pt_dp:884
     "lbclnk.f90",
+    # Signal 11 with 26.11
+    "trcice_pisces.f90",
     # Launch failed (L1174)
     "histcom.f90",
+    # Results don't match CPU
+    # "icethd_do.f90",
+    "icethd_sal.f90",
+    "icevar.f90",
+    "ldfc1d_c2d.f90",
     # Same error for 722 but simple arrays here. Inner loop bounds
     # depend on outer loop index.
     "trcdmp.f90"]
@@ -151,6 +158,30 @@ EXCLUDING = {
     # Exclude due to compiler bug preventing CPU multicore executions.
     "dom_vvl_init": ExcludeSettings({"ifs_scalars": True}),
 }
+
+
+def filter_files_by_name(name: str) -> bool:
+    '''
+    :returns: whether to transform a file with the given name. Contrary to
+        FILES_TO_SKIP, this will still run the files through psyclone.
+    '''
+    # The two options below are useful for file-by-file exhaustive tests.
+    # If the environment has ONLY_FILE defined, only process that one file and
+    # known-good files that need a "declare target" inside.
+    only_file = os.environ.get('ONLY_FILE', False)
+    if only_file:
+        files_to_do = [only_file]
+        files_to_do.extend(
+            ["lib_fortran.f90", "solfrac_mod.f90", "sbc_phy.f90"])
+        if name not in files_to_do:
+            return True
+    # If the environment has ALL_BUT_FILE defined, process all files but
+    # the one named file.
+    all_but_file = os.environ.get('ALL_BUT_FILE', False)
+    if all_but_file and name == all_but_file:
+        return True
+
+    return False
 
 
 def log_msg(name: str, msg: str, node: Node) -> None:
@@ -225,9 +256,8 @@ def valid_acc_kernel(node):
             # arrays are often static in NEMO. Hence, we disallow IFs where the
             # logical expression involves the latter.
             #if any(len(array.children) == 1 for array in arrays):
-            if not all(array.symbol.datatype.is_allocatable() or
-                       array.symbol.datatype.is_automatic() for
-                       array in arrays):
+            if not all(array.symbol.datatype.is_allocatable or
+                       array.symbol.is_automatic for array in arrays):
                 log_msg(routine_name,
                         "IF references arrays that may not be "
                         "allocatable/automatic", enode)
@@ -369,13 +399,15 @@ def try_kernels_trans(nodes):
         return False
 
 
-def trans(psyir):
+def trans(psyir: FileContainer):
     """Applies OpenACC 'kernels' directives to NEMO code. Data movement can be
     handled manually or through CUDA's managed-memory functionality.
 
     :param psyir: the PSyIR of the provided file.
-    :type psyir: :py:class:`psyclone.psyir.nodes.FileContainer`
     """
+    if filter_files_by_name(psyir.name):
+        return
+
     for subroutine in psyir.walk(Routine):
         print(f"Transforming subroutine: {subroutine.name}")
 
