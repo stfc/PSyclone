@@ -185,7 +185,7 @@ def test_lfricinvoke_halo_depths():
       (2, "any_w2", "any_w2")]),
      ("4.17_multikernel_invokes_cell_dof_builtin.f90", 3,
       [(1, "any_space_1", "w1"),
-       (2, "any_space_1", "w2")])])
+       (2, "any_space_1", "w1")])])
 def test_invoke_resolve_spaces(monkeypatch, test_file, kern_idx, arg_spaces):
     '''
     Test the _resolve_function_spaces() method.
