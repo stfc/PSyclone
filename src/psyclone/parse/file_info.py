@@ -15,7 +15,7 @@ import hashlib
 import logging
 import pickle
 from pathlib import Path
-from typing import Iterable
+from collections.abc import Iterable
 
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory
@@ -79,13 +79,13 @@ class FileInfo:
                  ):
 
         # Full path to file
-        self._filepath: Path = Path(filepath)
+        self._filepath = Path(filepath)
 
         # Use cache features
-        self._cache_active: bool = cache_active
+        self._cache_active = cache_active
 
         # Cache filepath
-        self._cache_path: Path | None = cache_path
+        self._cache_path = cache_path
 
         # Source code:
         self._source_code: str | None = None
@@ -98,7 +98,7 @@ class FileInfo:
 
         # Flag indicating that, based on a previous attempt,
         # the fparser tree can't be generated due to an error
-        self._fparser_tree_triggers_error: bool = False
+        self._fparser_tree_triggers_error = False
 
         # Psyir node
         self._psyir_node: FileContainer | None = None
@@ -122,7 +122,7 @@ class FileInfo:
 
         # Whether to resolve imports. It can be a list of module names to
         # provide finer control.
-        self._resolve_imports: bool | Iterable[str] = resolve_imports
+        self._resolve_imports = resolve_imports
 
     def _get_cache_filepath(self):
         """Return the filepath of the cache.
@@ -163,11 +163,10 @@ class FileInfo:
             str(self._source_code_hash_sum)[:55] + ".psycache")
 
     @property
-    def basename(self):
+    def basename(self) -> str:
         '''
         :returns: the base name (i.e. without path or suffix) of the filename
                   that this FileInfo object represents.
-        :rtype: str
         '''
 
         return self._filepath.stem

@@ -108,12 +108,11 @@ class ModuleInfo:
         return self._file_info.filepath
 
     # ------------------------------------------------------------------------
-    def get_source_code(self):
+    def get_source_code(self) -> str:
         '''Returns the source code for the module using the associated
         FileInfo instance (which caches it).
 
         :returns: the source code.
-        :rtype: str
 
         :raises ModuleInfoError: when the file cannot be read.
 
@@ -195,7 +194,7 @@ class ModuleInfo:
         return cast(list[str], self._used_module_names)
 
     # ------------------------------------------------------------------------
-    def get_used_symbols_from_modules(self):
+    def get_used_symbols_from_modules(self) -> dict[str, set[str]]:
         '''This function returns information about which modules are used by
         this module, and also which symbols are imported. The return value is
         a dictionary with the used module name as key, and a set of all
@@ -203,7 +202,6 @@ class ModuleInfo:
 
         :returns: a dictionary that gives for each module name the set \
             of symbols imported from it.
-        :rtype: dict[str, set[str]]
 
         '''
         if self._map_module_name_to_used_symbols is None:
@@ -211,7 +209,7 @@ class ModuleInfo:
 
         return self._map_module_name_to_used_symbols
 
-    def get_psyir(self):
+    def get_psyir(self) -> Container | None:
         '''Returns the PSyIR representation of this module. This is based
         on the fparser tree (see get_parse_tree), and the information is
         cached. If the PSyIR must be modified, it needs to be copied,
@@ -221,7 +219,6 @@ class ModuleInfo:
         If the conversion to PSyIR fails then None is returned.
 
         :returns: PSyIR representing this module.
-        :rtype: :py:class:`psyclone.psyir.nodes.Container` | NoneType
 
         :raises InternalError: if the named Container (module) does not
             exist in the PSyIR.

@@ -13,7 +13,8 @@ PSyclone-conformant kernel code.
 from __future__ import annotations
 import os
 from pathlib import Path
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from pyparsing import ParseException
 

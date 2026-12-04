@@ -10,11 +10,13 @@ which module is contained in which file (including full location). '''
 
 
 from __future__ import annotations
+from collections import OrderedDict
+from collections.abc import Iterable
 import copy
 from difflib import SequenceMatcher
 import logging
 from pathlib import Path
-from typing import cast, Iterable, OrderedDict
+from typing import cast
 import os
 import re
 
@@ -340,9 +342,8 @@ class ModuleManager:
         self._ignore_files.add(substring)
 
     # ------------------------------------------------------------------------
-    def ignores(self):
+    def ignores(self) -> set[str]:
         ''':returns: the set of modules to ignore.
-        :rtype: set[str]
 
         '''
         return self._ignore_modules

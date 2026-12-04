@@ -12,6 +12,7 @@ the parser modules.
 
 import io
 
+from fparser.two.Fortran2003 import Program
 from fparser.two.parser import ParserFactory
 from fparser.common.readfortran import FortranFileReader
 from fparser.two.utils import FortranSyntaxError
@@ -76,7 +77,7 @@ def check_line_length(filename):
             f"'-l/--limit' setting on the PSyclone command line.")
 
 
-def parse_fp2(filename, ignore_comments: bool = True):
+def parse_fp2(filename, ignore_comments: bool = True) -> Program:
     '''Parse a Fortran source file contained in the file 'filename' using
     fparser2.
 
@@ -84,7 +85,6 @@ def parse_fp2(filename, ignore_comments: bool = True):
     :param ignore_comments: whether to remove the comments from the input
                            file. Default is True.
     :returns: fparser2 AST for the source file.
-    :rtype: :py:class:`fparser.two.Fortran2003.Program`
     :raises ParseError: if the file could not be parsed.
 
     '''
