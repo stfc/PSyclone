@@ -7,7 +7,6 @@
 
 .. testsetup::
 
-    import os
     from pathlib import Path
     from psyclone.parse import ModuleManager
 
