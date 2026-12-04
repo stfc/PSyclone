@@ -73,6 +73,23 @@ class Loop(Statement):
         # Call the variable setter for error checking
         if variable is not None:
             self.variable = variable
+        self.is_concurrent = False
+
+    @property
+    def is_concurrent(self) -> bool:
+        '''
+        :returns: if this loop has been flagged as concurrent.
+        '''
+        return self._is_concurrent
+
+    @is_concurrent.setter
+    def is_concurrent(self, is_concurrent: bool) -> None:
+        '''
+        Sets whether this loop is potentially concurrent.
+
+        :returns: if this loop should be flagged as concurrent.
+        '''
+        self._is_concurrent = is_concurrent
 
     @property
     def loop_type(self):
