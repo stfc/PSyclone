@@ -8,7 +8,7 @@
 '''This module provides management of variable access information.'''
 
 
-from typing import List, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.core.signature import Signature
 from psyclone.core.access_sequence import AccessSequence
@@ -24,7 +24,7 @@ class VariablesAccessMap(dict):
 
     '''
 
-    def __str__(self):
+    def __str__(self) -> str:
         '''Gives a shortened visual representation of all variables
         and their access mode '''
 
@@ -58,20 +58,20 @@ class VariablesAccessMap(dict):
             self[signature] = var_info
 
     @property
-    def all_signatures(self):
-        ''':returns: all signatures contained in this instance, sorted (in \
-                     order to make test results reproducible).
-        :rtype: List[:py:class:`psyclone.core.Signature`]
+    def all_signatures(self) -> list[Signature]:
+        '''
+        :returns: all signatures contained in this instance, sorted (in
+            order to make test results reproducible).
         '''
         list_of_vars = list(self.keys())
         list_of_vars.sort()
         return list_of_vars
 
     @property
-    def all_data_accesses(self) -> List[Signature]:
+    def all_data_accesses(self) -> list[Signature]:
         '''
         :returns: all Signatures in this instance that have a data access (i.e.
-                  the data associated with them is read or written).
+            the data associated with them is read or written).
         '''
         result = []
         for sig in self.all_signatures:
@@ -111,7 +111,7 @@ class VariablesAccessMap(dict):
 
         :param signature: signature of the variable.
 
-        :returns: True if the specified variable is written (at least \
+        :returns: True if the specified variable is written (at least
             once).
 
         :raises: KeyError if the signature name cannot be found.
@@ -123,8 +123,7 @@ class VariablesAccessMap(dict):
     def is_read(self, signature: Signature) -> bool:
         '''Checks if the specified variable signature is at least read once.
 
-        :param signature: signature of the variable
-        :type signature: :py:class:`psyclone.core.Signature`
+        :param signature: signature of the variable.
 
         :returns: True if the specified variable name is read (at least
             once).
@@ -138,12 +137,10 @@ class VariablesAccessMap(dict):
         '''Checks if the specified variable signature has at least one
         READWRITE access (which is typically only used in a function call).
 
-        :param signature: signature of the variable
-        :type signature: :py:class:`psyclone.core.Signature`
+        :param signature: signature of the variable.
 
-        :returns: True if the specified variable name has (at least one) \
+        :returns: True if the specified variable name has (at least one)
             READWRITE access.
-        :rtype: bool
 
         :raises: KeyError if the signature cannot be found.'''
 

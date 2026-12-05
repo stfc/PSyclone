@@ -9,12 +9,14 @@
 
 '''
 
+from __future__ import annotations
+
+from collections.abc import Iterable
 import copy
 import hashlib
 import logging
-import os
+from pathlib import Path
 import pickle
-from typing import Iterable
 
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory
@@ -40,13 +42,13 @@ class _CacheFileInfo:
     """
     def __init__(self):
         # Hash sum
-        self._source_code_hash_sum: hashlib._Hash = None
+        self._source_code_hash_sum: str | None = None
 
         # Fparser tree
-        self._fparser_tree: Fortran2003.Program = None
+        self._fparser_tree: Fortran2003.Program | None = None
 
         # Psyir node
-        self._psyir_node: FileContainer = None
+        self._psyir_node: FileContainer | None = None
 
 
 class FileInfo:
@@ -71,57 +73,57 @@ class FileInfo:
 
     """
     def __init__(self,
-                 filepath: str,
+                 filepath: str | Path,
                  cache_active: bool = False,
-                 cache_path: str | None = None,
+                 cache_path: Path | None = None,
                  resolve_imports: bool | Iterable[str] = False
                  ):
 
         # Full path to file
-        self._filename: str = filepath
+        self._filepath = Path(filepath)
 
         # Use cache features
-        self._cache_active: bool = cache_active
+        self._cache_active = cache_active
 
         # Cache filepath
         self._cache_path = cache_path
 
         # Source code:
-        self._source_code: str = None
+        self._source_code: str | None = None
 
         # Source code hash sum:
-        self._source_code_hash_sum: hashlib._Hash = None
+        self._source_code_hash_sum: str | None = None
 
         # Fparser node
-        self._fparser_tree: Fortran2003.Program = None
+        self._fparser_tree: Fortran2003.Program | None = None
 
         # Flag indicating that, based on a previous attempt,
         # the fparser tree can't be generated due to an error
-        self._fparser_tree_triggers_error: bool = False
+        self._fparser_tree_triggers_error = False
 
         # Psyir node
-        self._psyir_node: FileContainer = None
+        self._psyir_node: FileContainer | None = None
 
         # Filepath of cache
-        self._cache_filename = None
+        self._cache_filename: Path | None = None
 
         # This reference to `_CacheFileInfo` is created when loading
         # cached information from a cache file.
         # In case the checksums mismatch, no object will be referenced.
         # Consequently, this object will always have a checksum matching
         # the one from the source code.
-        self._cache_data_load: _CacheFileInfo = None
+        self._cache_data_load: _CacheFileInfo | None = None
 
         # This reference is used whenever writing cache data to the
         # persistent storage.
         # It will also be partly updated if the `psyir` or
         # `fparser tree` was created in the meantime and a cache update
         # is requested.
-        self._cache_data_save: _CacheFileInfo = None
+        self._cache_data_save: _CacheFileInfo | None = None
 
         # Whether to resolve imports. It can be a list of module names to
         # provide finer control.
-        self._resolve_imports: bool | Iterable[str] = resolve_imports
+        self._resolve_imports = resolve_imports
 
     def _get_cache_filepath(self):
         """Return the filepath of the cache.
@@ -142,9 +144,7 @@ class FileInfo:
             # If cache path is not specified, we use the source code path
             # E.g.,
             # path/to/file.f90 => path/to/file.psycache
-            (filepath_no_ext, _) = os.path.splitext(self._filename)
-
-            self._cache_filename = filepath_no_ext + ".psycache"
+            self._cache_filename = self._filepath.with_suffix(".psycache")
             return self._cache_filename
 
         # Cache path was specified.
@@ -160,31 +160,26 @@ class FileInfo:
         # Therefore, we associate each cache file to a hashsum.
         # The hashsum is truncated so that the entire filename
         # fits in a 64 byte character string.
-        return os.path.join(
-            self._cache_path, self._source_code_hash_sum[:55] + ".psycache"
-        )
+        return self._cache_path / (
+            str(self._source_code_hash_sum)[:55] + ".psycache")
 
     @property
-    def basename(self):
+    def basename(self) -> str:
         '''
         :returns: the base name (i.e. without path or suffix) of the filename
-                  that this FileInfo object represents.
-        :rtype: str
+            that this FileInfo object represents.
         '''
 
-        # Remove the path from the filename.
-        basename = os.path.basename(self._filename)
-        # splitext returns (root, ext) and it's `root` that we want.
-        return os.path.splitext(basename)[0]
+        return self._filepath.stem
 
     # ------------------------------------------------------------------------
     @property
-    def filename(self):
+    def filepath(self) -> Path:
         '''
-        :returns: the full filename that this FileInfo object represents.
-        :rtype: str
+        :returns: the full path of the file that this FileInfo object
+            represents.
         '''
-        return self._filename
+        return self._filepath
 
     def get_source_code(self) -> str:
         '''Returns the source code of the file. The first time, it
@@ -202,22 +197,22 @@ class FileInfo:
             return self._source_code
 
         logger = logging.getLogger(__name__)
-        logger.info(f"Source file '{self._filename}': loading source code")
+        logger.info(f"Source file '{self._filepath}': loading source code")
 
         try:
             # Specifying errors='ignore' simply skips any characters that
             # result in decoding errors. (Comments in a code may contain all
             # sorts of weird things.)
             with open(
-                self._filename, "r", encoding="utf-8", errors="ignore"
+                self._filepath, "r", encoding="utf-8", errors="ignore"
             ) as file_in:
                 self._source_code = file_in.read()
         except FileNotFoundError as err:
             raise FileNotFoundError(
-                f"FileInfo: No such file or directory '{self._filename}'."
+                f"FileInfo: No such file or directory '{self._filepath}'."
             ) from err
 
-        logger.info(f"Source file '{self._filename}': loaded OK")
+        logger.info(f"Source file '{self._filepath}': loaded OK")
 
         if self._cache_active:
             # Update the hash sum
@@ -226,7 +221,7 @@ class FileInfo:
 
         return self._source_code
 
-    def _cache_load(self) -> _CacheFileInfo:
+    def _cache_load(self) -> None:
         """Load fparser parse tree from the cache file if possible.
 
         This also checks for matching checksums after loading the data
@@ -245,7 +240,7 @@ class FileInfo:
 
         # Check whether cache was already loaded
         if self._cache_data_load is not None:
-            return self._cache_data_load
+            return
 
         logger = logging.getLogger(__name__)
 
@@ -255,21 +250,21 @@ class FileInfo:
         # basically garbage. This will lead either to an Exception from the
         # unpickling or a non-matching checksum which is both caught below.
         try:
-            filehandler = open(self._get_cache_filepath(), "rb")
+            filehandler = self._get_cache_filepath().open("rb")
             logger.info(
                 f"Using cache file '{self._get_cache_filepath()}'")
         except FileNotFoundError:
             logger.info(
                 f"No cache file '{self._get_cache_filepath()}' found")
-            return None
+            return
 
         # Unpack cache file
         try:
             cache: _CacheFileInfo = pickle.load(filehandler)
         except Exception as ex:
-            logger.warn(
+            logger.warning(
                 f"Error while reading cache file - ignoring: {str(ex)}")
-            return None
+            return
 
         # Verify checksums
         if cache._source_code_hash_sum != self._source_code_hash_sum:
@@ -277,7 +272,7 @@ class FileInfo:
                 f"Cache hashsum mismatch: "
                 f"source {self._source_code_hash_sum} "
                 f"vs. cache {cache._source_code_hash_sum}")
-            return None
+            return
 
         self._cache_data_load = cache
 
@@ -290,11 +285,11 @@ class FileInfo:
 
         """
         if not self._cache_active:
-            return None
+            return
 
         if self._source_code_hash_sum is None:
             # Nothing to cache
-            return None
+            return
 
         cache_updated = False
         if self._cache_data_save is None:
@@ -334,7 +329,7 @@ class FileInfo:
             pass
 
         if not cache_updated:
-            return None
+            return
 
         logger = logging.getLogger(__name__)
 
@@ -348,20 +343,14 @@ class FileInfo:
             # writing access of the same file.
 
             # We first remove a potentially existing file.
-            try:
-                os.remove(self._get_cache_filepath())
-            except FileNotFoundError:
-                pass
+            self._get_cache_filepath().unlink(missing_ok=True)
 
             # Then we open it in exclusive mode.
             # If it already exists, an exception would be raised.
-            fd = os.open(self._get_cache_filepath(),
-                         os.O_CREAT | os.O_WRONLY | os.O_EXCL)
-
-            filehandler = os.fdopen(fd, "wb")
+            filehandler = self._get_cache_filepath().open("xb")
         except Exception as err:
             logger.warning("Unable to write to cache file: " + str(err))
-            return None
+            return
 
         # Dump to cache file
         try:
@@ -371,7 +360,7 @@ class FileInfo:
             self._cache_data_save = None
             logger.warning("Error while storing cache data - ignoring: " +
                            str(err))
-            return None
+            return
 
         logger.info(
             f"Cache file updated with hashsum "
@@ -403,13 +392,13 @@ class FileInfo:
 
         logger = logging.getLogger(__name__)
 
-        logger.info(f"Source file '{self._filename}': Running fparser")
+        logger.info(f"Source file '{self._filepath}': Running fparser")
 
         try:
             source_code = self.get_source_code()
         except FileNotFoundError as err:
             raise FileInfoFParserError(
-                f"File '{self._filename}' not found:\n{str(err)}")
+                f"File '{self._filepath}' not found:\n{str(err)}")
 
         # Check for cache
         self._cache_load()
@@ -465,7 +454,7 @@ class FileInfo:
                 self._psyir_node = self._cache_data_load._psyir_node
                 return self._psyir_node
 
-        logger.info(f"Generating PSyIR for '{self._filename}'")
+        logger.info(f"Generating PSyIR for '{self._filepath}'")
 
         # First, we get the fparser tree
         fparse_tree = self.get_fparser_tree(
@@ -476,12 +465,11 @@ class FileInfo:
 
         # We generate PSyIR from the fparser tree using the same options as
         # were provided to the PSyclone invocation.
-        _, filename = os.path.split(self.filename)
         processor = Fparser2Reader(
             resolve_modules=self._resolve_imports
         )
         self._psyir_node = processor.generate_psyir(fparse_tree)
-        self._psyir_node.name = filename
+        self._psyir_node.name = self._filepath.name
 
         # TODO #2786: Uncomment if psyir nodes are serializable
         # self._cache_save()

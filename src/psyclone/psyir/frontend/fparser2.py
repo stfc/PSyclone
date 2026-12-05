@@ -949,7 +949,7 @@ class Fparser2Reader():
         self,
         ignore_directives: bool = True,
         last_comments_as_codeblocks: bool = False,
-        resolve_modules: bool | list[str] = False,
+        resolve_modules: bool | Iterable[str] = False,
         ignore_comments: bool = False,
         free_form: bool = False,
         conditional_openmp: bool = False,
