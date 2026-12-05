@@ -9,7 +9,7 @@
 
 import pytest
 
-from psyclone.errors import LazyString, PSycloneError
+from psyclone.errors import InternalError, LazyString, PSycloneError
 
 
 # LazyString class
@@ -53,3 +53,14 @@ def test_psycloneerror():
     assert isinstance(error.value, LazyString)
     assert repr(error) == "PSycloneError()"
     assert str(error) == "PSyclone Error: hello"
+
+
+def test_psycloneerror_command_line(monkeypatch):
+    '''Test that the command line is prepended to the error message (also
+    for subclasses) if it has been set.'''
+    monkeypatch.setattr(PSycloneError, "command_line", "psyclone a.f90")
+    assert (str(PSycloneError("hello")) ==
+            "PSyclone command line: psyclone a.f90\nPSyclone Error: hello")
+    assert (str(InternalError("oops")) ==
+            "PSyclone command line: psyclone a.f90\n"
+            "PSyclone internal error: oops")
