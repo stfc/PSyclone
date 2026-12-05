@@ -793,6 +793,46 @@ end subroutine x"""
     assert correct in out
 
 
+@pytest.mark.parametrize("omp_directive", ["do", "loop", "paralleldo"])
+def test_omplooptrans_nested_loop_directives_error(
+        fortran_reader, omp_directive):
+    '''Test that OMPLoopTrans raises a TransformationError if the target loop
+    already contains or is contained within an OpenMP loop directive.'''
+    code = """
+    subroutine test()
+        integer :: i, k
+        integer, dimension(100, 100) :: arr
+        do k = 1, 100
+            do i = 1, 100
+                arr(i, k) = 1
+            end do
+        end do
+    end subroutine test"""
+    ltrans = OMPLoopTrans(omp_directive=omp_directive)
+
+    # Outer loop transformed first, then inner loop.
+    psyir = fortran_reader.psyir_from_source(code)
+    outer_loop, inner_loop = psyir.walk(Loop)
+    ltrans.apply(outer_loop)
+    with pytest.raises(
+        TransformationError,
+        match=("Cannot apply OMPLoopTrans to a loop that is already within an "
+               "OpenMP loop directive."),
+    ):
+        ltrans.apply(inner_loop)
+
+    # Inner loop transformed first, then outer loop.
+    psyir = fortran_reader.psyir_from_source(code)
+    outer_loop, inner_loop = psyir.walk(Loop)
+    ltrans.apply(inner_loop)
+    with pytest.raises(
+        TransformationError,
+        match=(r"Nodes of type 'OMP.*Directive' cannot be enclosed by a "
+               r"OMPLoopTrans transformation"),
+    ):
+        ltrans.apply(outer_loop)
+
+
 def test_regiontrans_wrong_children():
     ''' Check that the validate method raises the expected error if
         passed the wrong children of a Node. (e.g. those representing the

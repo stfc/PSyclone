@@ -7,15 +7,19 @@
 
 ''' Transformation to insert OpenMP directives to parallelise PSyIR Loops. '''
 
+from typing import Any
+
 from psyclone.configuration import Config
-from psyclone.psyir.nodes import Directive, Schedule, Routine
+from psyclone.psyir.nodes import Directive, Loop, Routine, Schedule
 from psyclone.psyir.nodes.omp_directives import (
-    OMPDoDirective, OMPLoopDirective, OMPParallelDoDirective,
-    OMPTeamsDistributeParallelDoDirective, OMPTeamsLoopDirective,
-    OMPScheduleClause, OMPBarrierDirective, OMPParallelDirective,
-    OMPReductionClause, MAP_REDUCTION_OP_TO_OMP)
+    MAP_REDUCTION_OP_TO_OMP, OMPBarrierDirective, OMPDoDirective,
+    OMPLoopDirective, OMPParallelDirective, OMPParallelDoDirective,
+    OMPReductionClause, OMPScheduleClause, OMPTaskloopDirective,
+    OMPTeamsDistributeParallelDoDirective, OMPTeamsLoopDirective)
 from psyclone.psyir.transformations.parallel_loop_trans import (
     ParallelLoopTrans)
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError)
 from psyclone.utils import transformation_documentation_wrapper
 
 #: Mapping from simple string to actual directive class.
@@ -99,6 +103,12 @@ class OMPLoopTrans(ParallelLoopTrans):
     <BLANKLINE>
 
     '''
+
+    # Exclude OpenMP loop directives so that nested OpenMP loop directives
+    # cannot be created.
+    excluded_node_types = ParallelLoopTrans.excluded_node_types + (
+        OMPDoDirective, OMPLoopDirective, OMPTaskloopDirective,
+    )
 
     def __init__(self, omp_directive="do", omp_schedule="auto"):
         super().__init__()
@@ -266,6 +276,31 @@ class OMPLoopTrans(ParallelLoopTrans):
             node.omp_schedule = self._omp_schedule
             node.reprod = self._reprod
         return node
+
+    def validate(
+        self,
+        node: Loop,
+        options: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> None:
+        '''Perform validation checks before applying the transformation.
+
+        :param node: the target PSyIR Loop node.
+        :param options: a dictionary with options for transformations
+            and validation.
+
+        :raises TransformationError: if the target loop is already within an
+            OpenMP loop directive.
+
+        '''
+        super().validate(node, options=options, **kwargs)
+        if node.ancestor(
+            (OMPDoDirective, OMPLoopDirective, OMPTaskloopDirective)
+        ):
+            raise TransformationError(
+                f"Cannot apply {self.name} to a loop that is already within "
+                f"an OpenMP loop directive."
+            )
 
     def apply(self, node, options=None,
               reprod: bool | None = None,
