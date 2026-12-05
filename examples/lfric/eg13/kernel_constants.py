@@ -23,7 +23,7 @@ $ psyclone -api lfric -s ./kernel_constants.py \
 
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.psyir.nodes import FileContainer
 from psyclone.transformations import LFRicKernelConstTrans
 
@@ -48,7 +48,7 @@ def trans(psyir: FileContainer):
     :param psyir: the PSyIR of the PSy-layer.
 
     '''
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     const_trans = LFRicKernelConstTrans()
 
     done = set()

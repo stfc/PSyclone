@@ -11,8 +11,7 @@ Also adds redundant computation to the level-1 halo for setval_* generically.
 '''
 import os
 import sys
-from psyclone.domain.common.transformations import (
-    KernelInlineTrans, KernelModuleInlineTrans)
+from psyclone.domain.common.transformations import KernelInlineTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.transformations import (
@@ -21,7 +20,7 @@ from psyclone.psyir.nodes import (
     Call, Directive, IntrinsicCall, Loop, Routine, Schedule)
 from psyclone.psyir.transformations import (
     ACCKernelsTrans, Matmul2CodeTrans, OMPTargetTrans, TransformationError,
-    OMPDeclareTargetTrans, OMPParallelTrans)
+    OMPDeclareTargetTrans, OMPParallelTrans, CopyRoutineToLocalContainerTrans)
 from psyclone.transformations import (
     LFRicColourTrans, LFRicOMPLoopTrans,
     ACCParallelTrans, ACCRoutineTrans,
@@ -93,7 +92,7 @@ def trans(psyir):
     otrans = LFRicOMPLoopTrans()
     const = LFRicConstants()
     cpu_parallel = OMPParallelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans = KernelInlineTrans()
 
     if OFFLOAD_DIRECTIVES.startswith("omp"):

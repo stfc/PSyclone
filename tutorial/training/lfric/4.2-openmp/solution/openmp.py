@@ -10,12 +10,12 @@ Python script intended to be passed to PSyclone via the -s option.
 It adds a generic OpenMP parallelisation to the code.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.lfric import LFRicKern, LFRicLoop
 from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
-from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.psyir.transformations import (
+    OMPParallelTrans, CopyRoutineToLocalContainerTrans)
 from psyclone.transformations import OMPLoopTrans, TransformationError
 
 
@@ -30,7 +30,7 @@ def trans(psyir: FileContainer) -> None:
     '''
     omp_parallel = OMPParallelTrans()
     omp_loop = OMPLoopTrans()
-    module_inline = KernelModuleInlineTrans()
+    module_inline = CopyRoutineToLocalContainerTrans()
 
     for invoke in psyir.walk(InvokeSchedule):
 

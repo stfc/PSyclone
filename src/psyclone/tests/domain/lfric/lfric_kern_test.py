@@ -17,7 +17,6 @@ from fparser import api as fpapi
 import psyclone
 from psyclone.configuration import Config
 from psyclone.core import AccessType
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.lfric import (LFRicConstants, LFRicTypes, LFRicKern,
                                    LFRicKernMetadata, LFRicLoop)
 from psyclone.errors import InternalError, GenerationError
@@ -29,6 +28,7 @@ from psyclone.psyir.nodes import (
 from psyclone.psyir.symbols import (
     ArgumentInterface, ArrayType, DataSymbol, GenericInterfaceSymbol,
     ScalarType)
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import LFRicColourTrans
 from psyclone.psyir.backend.visitor import VisitorError
@@ -155,7 +155,7 @@ def test_get_callees_same_container(monkeypatch):
     sched = invoke.schedule
     # Module-inline the kernels so that they are in the same Container as the
     # call site.
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kern in sched.walk(LFRicKern):
         mod_inline_trans.apply(kern)
         # Remove the cached schedule to force get_callees() to search.

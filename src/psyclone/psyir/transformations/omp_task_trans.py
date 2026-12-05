@@ -53,7 +53,8 @@ class OMPTaskTrans(ParallelLoopTrans):
         Validity checks for input arguments.
 
         Note that currently this implementation calls the `apply` methods
-        of KernelModuleInlineTrans and FoldConditionalReturnExpressionsTrans.
+        of CopyRoutineToLocalContainerTrans and
+        FoldConditionalReturnExpressionsTrans.
         Although a copy of the provided node is used for this (so as to
         avoid any modifications to it in case the validation fails), this
         pattern indicates we should possibly re-write this transformation to
@@ -85,9 +86,9 @@ class OMPTaskTrans(ParallelLoopTrans):
 
         kerns = node_copy.walk(Kern)
         # pylint: disable=import-outside-toplevel
-        from psyclone.domain.common.transformations import \
-            KernelModuleInlineTrans
-        kintrans = KernelModuleInlineTrans()
+        from psyclone.psyir.transformations import \
+            CopyRoutineToLocalContainerTrans
+        kintrans = CopyRoutineToLocalContainerTrans()
         cond_trans = FoldConditionalReturnExpressionsTrans()
         intrans = InlineTrans()
 
@@ -153,9 +154,9 @@ class OMPTaskTrans(ParallelLoopTrans):
         '''
         kerns = node.walk(Kern)
         # pylint: disable=import-outside-toplevel
-        from psyclone.domain.common.transformations import (
-            KernelModuleInlineTrans)
-        kintrans = KernelModuleInlineTrans()
+        from psyclone.psyir.transformations import (
+            CopyRoutineToLocalContainerTrans)
+        kintrans = CopyRoutineToLocalContainerTrans()
         cond_trans = FoldConditionalReturnExpressionsTrans()
         intrans = InlineTrans()
         for kern in kerns:

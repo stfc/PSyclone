@@ -12,10 +12,10 @@
 It adds OpenMP offload directives to all kernels.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.gocean1p0 import GOKern
 from psyclone.psyir.nodes import Directive, FileContainer, Loop, Routine
-from psyclone.psyir.transformations import TransformationError, OMPTargetTrans
+from psyclone.psyir.transformations import (
+    TransformationError, OMPTargetTrans, CopyRoutineToLocalContainerTrans)
 from psyclone.transformations import OMPDeclareTargetTrans, OMPLoopTrans
 
 from copy_kernels_and_fuse_loops import trans as fuse_trans
@@ -37,7 +37,7 @@ def trans(psyir: FileContainer) -> None:
 
     # Module inline all kernels (so they can be modified)
     # Then add an OpenMP routine statement to each of them:
-    module_inline = KernelModuleInlineTrans()
+    module_inline = CopyRoutineToLocalContainerTrans()
     for kern in psyir.walk(GOKern):
         module_inline.apply(kern)
         # TODO3: Add the declare target.

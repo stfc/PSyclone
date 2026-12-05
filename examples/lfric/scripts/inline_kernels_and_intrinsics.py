@@ -10,9 +10,9 @@
 optimisations: inline kernels into modules, expand intrinsics into code.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.psyir.nodes import IntrinsicCall, Routine, KernelSchedule
-from psyclone.psyir.transformations import Matmul2CodeTrans
+from psyclone.psyir.transformations import (
+    Matmul2CodeTrans, CopyRoutineToLocalContainerTrans)
 from psyclone.transformations import TransformationError
 
 
@@ -25,7 +25,7 @@ def trans(psyir):
     '''
 
     matmul_trans = Matmul2CodeTrans()
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
 
     # Try to Inline all kernels into the PSy module
     for kernel in psyir.coded_kernels():

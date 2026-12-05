@@ -25,21 +25,21 @@ The GNU Fortran compiler on the other hand is not able to inline
 code from a different file at all, but it can inline successfully if the
 code is contained in the same file.
 
-PSyclone's `KernelModuleInlineTrans` can move the code from the kernel
-files into the psy-layer files, which in turn will enable GNU Fortran
-to inline the kernel calls. This step is also a pre-requisite for
-full inlining, i.e. replacing a function call with the content
-of the function.
+PSyclone's `CopyRoutineToLocalContainerTrans` can move the code from the
+kernel files into the psy-layer files, which in turn will enable GNU
+Fortran to inline the kernel calls. This step is also a pre-requisite for
+full inlining, i.e.  replacing a function call with the content of the
+function.
 
 In order add all kernels to the psy-layer file, the PSyclone
-`KernelModuleInlineTrans` transformation has to
+`CopyRoutineToLocalContainerTrans` transformation has to
 be applied to each kernel that should be module inlined. This
 requires a script which PSyclone will call after the psy-layer
 has been created, but before the Fortran code is produced.
 
 The following example script shows a script that will module inline
 the first kernel. It imports the inline transformation
-`KernelModuleInlineTrans` to be used on the kernels that should
+`CopyRoutineToLocalContainerTrans` to be used on the kernels that should
 be inlined. It then gets the psy-layer representation of the
 `invoke_compute` invoke statement. Have a look at `time_step_alg_mod.x90`
 to see the name 'compute' used in the one invoke statement.
@@ -47,7 +47,7 @@ It then takes the first kernel in this schedule (`schedule[0]`) and
 applies the inline tranformation.
 
 
-    from psyclone.transformations import KernelModuleInlineTrans
+    from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
     from psyclone.gocean1p0 import GOKern
 
     def trans(psyir):
@@ -61,7 +61,7 @@ applies the inline tranformation.
         :rtype: :py:class:`psyclone.psyGen.PSy`
     
         '''
-        module_inline = KernelModuleInlineTrans()
+        module_inline = CopyRoutineToLocalContainerTrans()
     
         for subroutine in psyir.kernels:
             if subroutine.name == "invoke_compute":

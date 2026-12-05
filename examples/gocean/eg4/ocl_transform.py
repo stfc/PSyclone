@@ -11,7 +11,7 @@
 '''
 
 from psyclone.transformations import KernelImportsToArguments
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.domain.gocean.transformations import (
     GOOpenCLTrans, GOMoveIterationBoundariesInsideKernelTrans)
 from psyclone.psyir.nodes import FileContainer
@@ -26,7 +26,7 @@ def trans(psyir: FileContainer):
 
     '''
     # Convert any kernel accesses to imported data into arguments
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     ktrans = KernelImportsToArguments()
     for kern in psyir.kernels():
         mod_inline_trans.apply(kern)
