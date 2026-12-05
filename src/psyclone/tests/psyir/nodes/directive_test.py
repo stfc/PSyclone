@@ -11,12 +11,14 @@ import os
 from collections import OrderedDict
 import pytest
 
-from psyclone.core import Signature
+from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import GenerationError
+from psyclone.gocean1p0 import GOKern
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir import nodes
 from psyclone.psyir.symbols import ScalarType
+from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import ACCDataTrans, LFRicOMPParallelLoopTrans
 
 BASE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
@@ -205,3 +207,40 @@ def test_standalonedirective_children_validation():
         cdir.addchild(schedule)
     assert ("Item 'Schedule' can't be child 0 of 'StandaloneDirective'. The "
             "valid format is: 'Clause*'." in str(excinfo.value))
+
+
+def test_create_data_movement_deep_copy_refs_non_ref_node(monkeypatch):
+    '''Test that create_data_movement_deep_copy_refs() uses the symbol looked
+    up in the symbol table rather than assuming the access node has a
+    `.symbol` attribute (e.g. GOKern or LFRicKern).'''
+    # 1. Explicit test with GOKern as the recorded access node.
+    _, invoke = get_invoke("single_invoke.f90", "gocean", idx=0)
+    sched = invoke.schedule
+    gokern = sched.walk(GOKern)[0]
+
+    def fake_reference_accesses():
+        vam = VariablesAccessMap()
+        vam.add_access(Signature("cu_fld"), AccessType.READWRITE, gokern)
+        return vam
+
+    monkeypatch.setattr(gokern, "reference_accesses", fake_reference_accesses)
+    ACCDataTrans().apply(sched.children)
+    directive = sched.children[0]
+    copy_syms = [
+        ref.symbol for clause in directive.clauses
+        for ref in clause.children if isinstance(ref, nodes.Reference)
+    ]
+    assert sched.symbol_table.lookup("cu_fld") in copy_syms
+
+    # 2. End-to-end test with LFRicKern (which records itself as access node).
+    _, invoke_info = parse(
+        os.path.join(BASE_PATH, "1_single_invoke.f90"), api="lfric")
+    psy = PSyFactory("lfric", distributed_memory=False).create(invoke_info)
+    lfric_sched = psy.invokes.invoke_list[0].schedule
+    ACCDataTrans().apply(lfric_sched.children)
+    lfric_dir = lfric_sched.children[0]
+    lfric_syms = [
+        ref.symbol.name for clause in lfric_dir.clauses
+        for ref in clause.children if isinstance(ref, nodes.Reference)
+    ]
+    assert "f1_data" in lfric_syms
