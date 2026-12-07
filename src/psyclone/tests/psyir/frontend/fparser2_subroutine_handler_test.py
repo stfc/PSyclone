@@ -20,9 +20,8 @@ from psyclone.psyir.frontend.fparser2 import (
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Container, Routine, CodeBlock, FileContainer
 from psyclone.psyir.symbols import (
-    ArgumentInterface, DataSymbol, ExternalInterface, IntrinsicInterface,
-    NoType, RoutineSymbol, ScalarType, Symbol, UnresolvedType,
-    UnsupportedFortranType)
+    ArgumentInterface, DataSymbol, NoType, RoutineSymbol, ScalarType,
+    Symbol, UnresolvedType, UnsupportedFortranType)
 
 IN_OUTS = []
 # subroutine no declarations
@@ -770,8 +769,7 @@ end subroutine x"""
                       ScalarType)
     assert (symtab.lookup("sum").datatype.intrinsic ==
             ScalarType.Intrinsic.INTEGER)
-    assert isinstance(symtab.lookup("sum").interface,
-                      IntrinsicInterface)
+    assert symtab.lookup("sum").datatype.is_intrinsic
 
 
 def test_subroutine_contains_intrinsic_and_type_decl(fortran_reader):
@@ -791,15 +789,15 @@ def test_subroutine_contains_intrinsic_and_type_decl(fortran_reader):
     assert isinstance(symtab.lookup("cos").datatype, ScalarType)
     assert (symtab.lookup("cos").datatype.intrinsic ==
             ScalarType.Intrinsic.REAL)
-    assert isinstance(symtab.lookup("cos").interface, IntrinsicInterface)
+    assert symtab.lookup("cos").datatype.is_intrinsic
     assert isinstance(symtab.lookup("sum").datatype, ScalarType)
     assert (symtab.lookup("sum").datatype.intrinsic ==
             ScalarType.Intrinsic.INTEGER)
-    assert isinstance(symtab.lookup("sum").interface, IntrinsicInterface)
+    assert symtab.lookup("sum").datatype.is_intrinsic
     assert isinstance(symtab.lookup("sin").datatype, ScalarType)
     assert (symtab.lookup("sin").datatype.intrinsic ==
             ScalarType.Intrinsic.REAL)
-    assert isinstance(symtab.lookup("sin").interface, IntrinsicInterface)
+    assert symtab.lookup("sin").datatype.is_intrinsic
 
 
 def test_subroutine_with_intrinsic_and_visibility(fortran_reader):
@@ -846,8 +844,7 @@ end subroutine x"""
     assert isinstance(symtab.lookup("sum").datatype, ScalarType)
     assert (symtab.lookup("sum").datatype.intrinsic ==
             ScalarType.Intrinsic.INTEGER)
-    assert isinstance(symtab.lookup("sum").interface,
-                      ExternalInterface)
+    assert symtab.lookup("sum").datatype.is_external
 
 
 def test_subroutine_contains_external_argument(fortran_reader):
@@ -864,8 +861,7 @@ end subroutine x"""
             ScalarType.Intrinsic.INTEGER)
     assert isinstance(symtab.lookup("sum").interface,
                       ArgumentInterface)
-    assert isinstance(symtab.lookup("sum").interface,
-                      ExternalInterface)
+    assert symtab.lookup("sum").datatype.is_external
 
 
 def test_subroutine_contains_external_and_type_decl(fortran_reader):
@@ -885,15 +881,15 @@ def test_subroutine_contains_external_and_type_decl(fortran_reader):
     assert isinstance(symtab.lookup("cos").datatype, ScalarType)
     assert (symtab.lookup("cos").datatype.intrinsic ==
             ScalarType.Intrinsic.REAL)
-    assert isinstance(symtab.lookup("cos").interface, ExternalInterface)
+    assert symtab.lookup("cos").datatype.is_external
     assert isinstance(symtab.lookup("sum").datatype, ScalarType)
     assert (symtab.lookup("sum").datatype.intrinsic ==
             ScalarType.Intrinsic.INTEGER)
-    assert isinstance(symtab.lookup("sum").interface, ExternalInterface)
+    assert symtab.lookup("sum").datatype.is_external
     assert isinstance(symtab.lookup("sin").datatype, ScalarType)
     assert (symtab.lookup("sin").datatype.intrinsic ==
             ScalarType.Intrinsic.REAL)
-    assert isinstance(symtab.lookup("sin").interface, ExternalInterface)
+    assert symtab.lookup("sin").datatype.is_external
 
 
 def test_subroutine_with_external_and_visibility(fortran_reader):

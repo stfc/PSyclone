@@ -39,11 +39,11 @@ from psyclone.psyir.nodes import (
 
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArgumentExternalInterface,
+    ArgumentInterface,
     ArrayType, AutomaticInterface, ScalarType,
-    CommonBlockInterface, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    DefaultModuleInterface, ExternalInterface, GenericInterfaceSymbol,
-    IntrinsicInterface, ImportInterface, NoType, RoutineSymbol,
+    CommonBlockInterface, ContainerSymbol, DataSymbol, DataType,
+    DataTypeSymbol, DefaultModuleInterface, GenericInterfaceSymbol,
+    ImportInterface, NoType, RoutineSymbol,
     StaticInterface, StructureType, Symbol, SymbolError, UnknownInterface,
     UnresolvedInterface, UnresolvedType, UnsupportedFortranType,
     UnsupportedType, SymbolTable)
@@ -2064,15 +2064,6 @@ class Fparser2Reader():
                 # We have a parameter so should set its interface to static.
                 interface = StaticInterface()
 
-            if has_intrinsic_attr and interface is None:
-                # We have an intrinsic so set its interface to Intrinsic.
-                interface = IntrinsicInterface()
-
-            if has_external_attr and interface is None:
-                # We have an external function, so set its interface to
-                # External.
-                interface = ExternalInterface()
-
             if allocatable and has_constant_value:
                 raise GenerationError(
                     f"ALLOCATABLE and PARAMETER attributes are not compatible "
@@ -2178,6 +2169,14 @@ class Fparser2Reader():
                 # scalar
                 datatype = this_type
 
+            if has_external_attr:
+                datatype.intrinsic_external_property = (
+                    DataType.IntrinsicExternalProperty.EXTERNAL
+                )
+            elif has_intrinsic_attr:
+                datatype.intrinsic_external_property = (
+                    DataType.IntrinsicExternalProperty.INTRINSIC
+                )
             # Make sure the declared symbol exists in the SymbolTable.
             tag = None
             try:
@@ -2203,9 +2202,17 @@ class Fparser2Reader():
                                        initial_value=init_expr)
                 else:
                     if sym.is_intrinsic or sym.is_external:
+                        # We need to keep the old peroperty.
+                        if sym.is_external:
+                            datatype.intrinsic_external_property = (
+                                DataType.IntrinsicExternalProperty.EXTERNAL
+                            )
+                        else:
+                            datatype.intrinsic_external_property = (
+                                DataType.IntrinsicExternalProperty.INTRINSIC
+                            )
                         sym.datatype = datatype
                         sym.visibility = visibility
-                        this_interface = sym.interface
                     elif not sym.is_unresolved:
                         raise SymbolError(
                             f"Symbol '{sym_name}' already present in "
@@ -2245,11 +2252,10 @@ class Fparser2Reader():
                 # symbol is static (endures for the lifetime of the program)
                 # unless it is a pointer initialisation.
                 sym.interface = StaticInterface()
-            elif (isinstance(this_interface, (IntrinsicInterface,
-                                              ExternalInterface)) and
-                  isinstance(sym, DataSymbol)):
-                # If we manage to create a DataSymbol but will give it an
-                # ExternalInterface or an IntrinsicInterface, we need it
+            elif ((has_external_attr or has_intrinsic_attr)
+                  and isinstance(sym, DataSymbol)):
+                # If we manage to create a DataSymbol but its an itnrinsic
+                # or interface, we need it
                 # to be a RoutineSymbol instead.
                 new_sym = RoutineSymbol(sym_name, sym.datatype,
                                         visibility=visibility,
@@ -2870,13 +2876,6 @@ class Fparser2Reader():
 
             elif isinstance(node, (Fortran2003.Intrinsic_Stmt,
                                    Fortran2003.External_Stmt)):
-                # Work out the appropriate interface
-                if isinstance(node, Fortran2003.Intrinsic_Stmt):
-                    interface = IntrinsicInterface()
-                    base_type = "intrinsic"
-                else:
-                    interface = ExternalInterface()
-                    base_type = "external"
                 for name in node.items[1].items:
                     try:
                         sym = parent.symbol_table.lookup(str(name))
@@ -2889,11 +2888,18 @@ class Fparser2Reader():
                             new_sym = RoutineSymbol(
                                 name=str(name),
                                 datatype=sym.datatype,
-                                interface=interface,
                                 visibility=sym.visibility
                             )
+                            # Work out the appropriate datatype property.
+                            if isinstance(node, Fortran2003.Intrinsic_Stmt):
+                                new_sym.datatype.intrinsic_external_property \
+                                    = DataType.IntrinsicExternalProperty.\
+                                    INTRINSIC
+                            else:
+                                new_sym.datatype.intrinsic_external_property \
+                                    = DataType.IntrinsicExternalProperty.\
+                                    EXTERNAL
                             parent.symbol_table.swap(sym, new_sym)
-                        sym.interface = interface
                     except KeyError:
                         # If there is no existing symbol with the name then
                         # we can safely add it to the table.
@@ -2903,13 +2909,20 @@ class Fparser2Reader():
                         # an if branch.
                         kwargs = ({} if visibility is None
                                   else {"visibility": visibility})
+                        # Work out the datatype property.
+                        if isinstance(node, Fortran2003.Intrinsic_Stmt):
+                            prop = DataType.IntrinsicExternalProperty.INTRINSIC
+                            base_type = "intrinsic"
+                        else:
+                            prop = DataType.IntrinsicExternalProperty.EXTERNAL
+                            base_type = "external"
                         parent.symbol_table.new_symbol(
                             root_name=str(name),
                             symbol_type=RoutineSymbol,
                             datatype=UnsupportedFortranType(
-                                f"{base_type} :: {str(name)}"
+                                f"{base_type} :: {str(name)}",
+                                intrinsic_external_property = prop
                             ),
-                            interface=interface,
                             **kwargs
                         )
             elif isinstance(node, (Fortran2003.Access_Stmt,
@@ -2975,9 +2988,6 @@ class Fparser2Reader():
                     # argument (as it had no 'intent' qualifier). Mark
                     # that it is an argument by specifying its interface.
                     arg_interface = ArgumentInterface
-                    if isinstance(symbol.interface,
-                                  ExternalInterface):
-                        arg_interface = ArgumentExternalInterface
                     # Although a Fortran argument has intent(inout) by default,
                     # specifying this for an argument that is actually read
                     # only (and is declared as such in the caller) causes

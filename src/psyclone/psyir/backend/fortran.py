@@ -1120,6 +1120,9 @@ class FortranWriter(LanguageWriter):
                           symbol.is_external or symbol.is_intrinsic):
                         new_declns.append(self.gen_vardecl(
                                 symbol, include_visibility=is_module_scope))
+                    elif symbol.is_external or symbol.is_intrinsic:
+                        new_declns.append(self.gen_vardecl(
+                                symbol, include_visibility=is_module_scope))
                     elif not (symbol.is_modulevar or symbol.is_automatic):
                         raise VisitorError(
                             f"Routine symbol '{symbol.name}' has "

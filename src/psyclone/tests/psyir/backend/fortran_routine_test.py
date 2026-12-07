@@ -523,7 +523,6 @@ def test_fw_intrinsic_and_external_members(fortran_reader, fortran_writer,
 
     end subroutine sub"""
     psyir = fortran_reader.psyir_from_source(code)
-
     correct = """subroutine sub(external_func3)
   external :: EXTERNAL_FUNC1
   integer, external :: external_func3

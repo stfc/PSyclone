@@ -297,7 +297,11 @@ def test_new_symbol_duplicate_intrinsic():
         datatype=symbols.ScalarType.real_type(),
     )
 
-    # Now create another symbol with the same name but an intrinsic interface
+    # Now create another symbol with the same name but an intrinsic
+    dtype = symbols.ScalarType.real_type()
+    dtype.intrinsic_external_property = (
+        symbols.DataType.IntrinsicExternalProperty.INTRINSIC
+    )
     with pytest.raises(
         symbols.SymbolError,
         match="Cannot create symbol 'a' as a symbol with "
@@ -306,9 +310,8 @@ def test_new_symbol_duplicate_intrinsic():
     ):
         sym_table.new_symbol(
             root_name="a",
-            symbol_type=symbols.DataSymbol,
-            datatype=symbols.ScalarType.real_type(),
-            interface=symbols.IntrinsicInterface()
+            symbol_type=symbols.RoutineSymbol,
+            datatype = dtype
         )
 
 
@@ -3331,23 +3334,29 @@ def test_rename_symbol_errors():
             in str(err.value))
 
     # Cannot rename an Intrinsic symbol
-    asym = symbols.DataSymbol("sin", symbols.ScalarType.integer_type(),
-                              interface=symbols.IntrinsicInterface())
+    dtype = symbols.ScalarType.integer_type()
+    dtype.intrinsic_external_property = (
+        symbols.DataType.IntrinsicExternalProperty.INTRINSIC
+    )
+    asym = symbols.DataSymbol("sin", dtype)
     table.add(asym)
     with pytest.raises(
         symbols.SymbolError,
-        match="Cannot rename symbol 'sin' because it has an Intrinsic "
-              "interface."
+        match="Cannot rename symbol 'sin' because it is an Intrinsic "
+              "declaration."
     ):
         table.rename_symbol(asym, "cos")
 
-    asym = symbols.DataSymbol("cos", symbols.ScalarType.integer_type(),
-                              interface=symbols.ExternalInterface())
+    dtype = symbols.ScalarType.integer_type()
+    dtype.intrinsic_external_property = (
+        symbols.DataType.IntrinsicExternalProperty.EXTERNAL
+    )
+    asym = symbols.DataSymbol("cos", dtype)
     table.add(asym)
     with pytest.raises(
         symbols.SymbolError,
-        match="Cannot rename symbol 'cos' because it has an External "
-              "interface."
+        match="Cannot rename symbol 'cos' because it is an External "
+              "symbol."
     ):
         table.rename_symbol(asym, "cosh")
 
