@@ -46,6 +46,11 @@ class PSycloneError(Exception):
     :param str value: the message associated with the error.
 
     '''
+    # The command line PSyclone was invoked with (set by the generator).
+    # If not empty, it is prepended to the error message to make it easier
+    # to reproduce a problem.
+    command_line: str = ""
+
     def __init__(self, value):
         Exception.__init__(self, value)
         self.value = LazyString(lambda: f"PSyclone Error: {value}")
@@ -54,6 +59,9 @@ class PSycloneError(Exception):
         return type(self).__name__ + "()"
 
     def __str__(self):
+        if PSycloneError.command_line:
+            return (f"PSyclone command line: {PSycloneError.command_line}\n"
+                    f"{self.value}")
         return str(self.value)
 
 
