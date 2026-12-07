@@ -1,10 +1,12 @@
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026 Science and Technology
 #                         Facilities Council
 # SPDX-License-Identifier: BSD-3-Clause
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
+
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F821, F841
 
 '''
 A generic transformation script that creates two different versions
