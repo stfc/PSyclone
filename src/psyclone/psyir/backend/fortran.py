@@ -1025,8 +1025,14 @@ class FortranWriter(LanguageWriter):
                 unresolved_symbols.append(sym)
                 all_symbols.remove(sym)
 
+        # We only look for psyclone internal interface when we're at the
+        # module scope level.
         internal_interface_symbol = symbol_table.lookup(
-            "_psyclone_internal_interface", otherwise=None)
+            "_psyclone_internal_interface", otherwise=None,
+            scope_limit=(None if (is_module_scope
+                                  or symbol_table.node is None)
+                         else symbol_table.node.ancestor(
+                             (Routine, Container), include_self=True)))
         if internal_interface_symbol and (internal_interface_symbol in
                                           all_symbols):
             # We will declare an abstract interface last.
