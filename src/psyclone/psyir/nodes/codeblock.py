@@ -317,7 +317,7 @@ class Fparser2CodeBlock(CodeBlock):
         TODO #2863 - these limitations (blanket use of READWRITE and the
         ignoring of Fortran intrinsics) need to be re-visited.
 
-        :returns: the symbol names used inside the CodeBock.
+        :returns: the symbol names used inside the CodeBlock.
         '''
         # Purposely inlined to lazily load this module only when needed
         # pylint: disable=import-outside-toplevel
@@ -351,7 +351,8 @@ class Fparser2CodeBlock(CodeBlock):
                     check = node.parent
                 else:
                     check = node
-                if isinstance(check.parent, Fortran2003.Data_Ref):
+                if isinstance(check.parent, (Fortran2003.Data_Ref,
+                                             Fortran2003.Proc_Component_Ref)):
                     # The first child is the base reference, the others are
                     # accessor names, which are not symbols
                     if check.parent.children[0] is not check:

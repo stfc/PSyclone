@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from psyclone.configuration import Config
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.lfric_loop import LFRicLoop
+from psyclone.domain.lfric.lfric_meshes import LFRicMeshes
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import InvokeCall
 from psyclone.psyGen import Invoke
@@ -81,7 +82,6 @@ class LFRicInvoke(Invoke):
             LFRicCMAOperators,
             LFRicFunctionSpaces,
             LFRicLMAOperators,
-            LFRicMeshes,
             LFRicMeshProperties,
             LFRicProxies,
             LFRicReferenceElement,
