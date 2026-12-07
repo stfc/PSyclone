@@ -46,13 +46,12 @@ from psyclone.psyir.nodes import Loop, DataNode, Literal, Assignment, \
     Routine, Node, IfBlock, Schedule, Range, WhileLoop, \
     CodeBlock
 from psyclone.core import Signature
-from psyclone.psyir.symbols import ArrayType, INTEGER_TYPE
+from psyclone.psyir.symbols import ArrayType, ScalarType
 from psyclone.psyir.tools.fortran_to_z3 import FortranToZ3
 from psyclone.psyir.tools.scalar_assignment_tracker import (
     ScalarAssignmentTracker, ScalarKind, ScalarVersionFactory,
     is_scalar_integer, is_scalar_logical)
 from typing import Optional, Tuple
-from fparser.two import Fortran2003, Fortran2008
 
 # Analysis Options
 # ================
@@ -481,7 +480,7 @@ class ArrayIndexAnalysis:
         var_begin = self._translate_integer_expr_with_subst(start)
         var_end = self._translate_integer_expr_with_subst(stop)
         if step is None:
-            step = Literal("1", INTEGER_TYPE)  # pragma: no cover
+            step = Literal("1", ScalarType.integer_type())  # pragma: no cover
         var_step = self._translate_integer_expr_with_subst(step)
         i = self._fresh_integer_var()
         self._add_constraint(var_step != zero)
@@ -823,10 +822,9 @@ def _free_vars(expr: z3.ExprRef) -> list[z3.ExprRef]:
 
 def _is_stop(node: Node) -> bool:
     '''Determines whether or not the given PSyIR node represents a
-    Fortran "stop" or "error stop" statement.'''
-    if isinstance(node, CodeBlock) and len(node.get_ast_nodes) == 1:
-        stmt = node.get_ast_nodes[0]
-        if (isinstance(stmt, Fortran2003.Stop_Stmt) or
-                isinstance(stmt, Fortran2008.Error_Stop_Stmt)):
-            return True
-    return False
+    Fortran "stop" or "error stop" statement.
+
+    :param node: the node to check.
+    :returns: whether the node is (only) a stop statement.
+    '''
+    return isinstance(node, CodeBlock) and node.contains_stop_stmt(only=True)
