@@ -11,8 +11,6 @@ This module contains the InlineTrans transformation.
 '''
 from psyclone.domain.lfric.lfric_loop import LFRicLoop
 
-from typing import Dict, List, Optional
-
 from psyclone.core import SymbolicMaths
 from psyclone.errors import LazyString, InternalError
 from psyclone.psyGen import Transformation
@@ -119,7 +117,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
 
     def apply(self,
               node: Call,
-              routine: Optional[Routine] = None,
+              routine: Routine | None = None,
               allow_no_args_check_if_only_one_callee: bool = False,
               permit_codeblocks: bool = False,
               permit_unsupported_type_args: bool = False,
@@ -319,7 +317,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
 
     @staticmethod
     def _create_allocatable_array(node: Call, symbol: DataSymbol,
-                                  shape: List) -> None:
+                                  shape: list) -> None:
         """Convert an automatic array to an allocatable array and add the
         required allocation and deallocation around the call site.
 
@@ -399,7 +397,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
         """
         # We first build a lookup table of all optional arguments
         # to see whether it's present or not.
-        optional_sym_present_dict: Dict[str, bool] = dict()
+        optional_sym_present_dict: dict[str, bool] = dict()
         for optional_arg_idx, datasymbol in enumerate(
             routine_node.symbol_table.datasymbols
         ):
@@ -682,7 +680,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
         formal_args: list[DataSymbol],
         routine_node: Routine,
         allow_no_args_check_if_only_one_callee: bool = False,
-    ) -> List[Node]:
+    ) -> list[Node]:
         '''
         Create a new list of indices for the supplied actual argument
         (ArrayMixin) by replacing any Ranges with the appropriate expressions

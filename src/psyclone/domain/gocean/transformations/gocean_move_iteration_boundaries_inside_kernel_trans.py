@@ -7,7 +7,7 @@
 
 '''This module contains the GOMoveIterationBoundariesInsideKernelTrans.'''
 
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.psyir.transformations.callee_transformation_mixin import (
     CalleeTransformationMixin)
@@ -70,7 +70,7 @@ class GOMoveIterationBoundariesInsideKernelTrans(Transformation,
         return "GOMoveIterationBoundariesInsideKernelTrans"
 
     def validate(self, node: GOKern,
-                 options: Optional[dict[str, Any]] = None,
+                 options: dict[str, Any] | None = None,
                  **kwargs: Any) -> None:
         '''Ensure that it is valid to apply this transformation to the
         supplied node.
@@ -94,7 +94,7 @@ class GOMoveIterationBoundariesInsideKernelTrans(Transformation,
         self._check_callee_implementation_is_local(node)
 
     def apply(self, node: GOKern,
-              options: Optional[dict[str, Any]] = None,
+              options: dict[str, Any] | None = None,
               **kwargs: Any) -> None:
         '''Apply this transformation to the supplied node.
 

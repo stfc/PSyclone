@@ -19,8 +19,6 @@
 
 import re
 
-from typing import Optional
-
 from fparser.two.Fortran2003 import NoMatchError, Nonlabel_Do_Stmt
 from fparser.two.parser import ParserFactory
 
@@ -196,7 +194,7 @@ class GOLoop(PSyLoop):
 
     def __init__(
         self,
-        parent: Optional[Node],
+        parent: Node | None,
         variable: Symbol,
         loop_type: str = "",
         field_name: str = "",
@@ -228,7 +226,7 @@ class GOLoop(PSyLoop):
 
     @staticmethod
     def create(
-        parent: Optional[Node],
+        parent: Node | None,
         variable: Symbol,
         loop_type: str,
         field_name: str = "",
@@ -938,7 +936,7 @@ class GOKern(CodedKern):
         call: KernelCall,
         inner_symbol: Symbol,
         outer_symbol: Symbol,
-        parent: Optional[Node] = None
+        parent: Node | None = None
     ):
         super().__init__(GOKernelArguments, call, parent, check=False)
         # Store the name of this kernel type (i.e. the name of the

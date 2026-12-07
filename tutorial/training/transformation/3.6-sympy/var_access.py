@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2017-2026 Science and Technology
 #                         Facilities Council
@@ -38,7 +37,7 @@ psyir = reader.psyir_from_source(CODE)
 # Get and print variable access info:
 # -----------------------------------
 # Use the `reference_accesses` method to get all info of the psyir
-var_access_map =
+var_access_map = ...
 
 print("Variable Accesses Map - Summary:")
 print(var_access_map)

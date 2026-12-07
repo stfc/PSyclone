@@ -7,8 +7,6 @@
 
 ''' This module contains the implementation of the Reference node.'''
 
-from typing import Optional, Union
-
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import PSycloneError
 # We cannot import from 'nodes' directly due to circular import
@@ -283,7 +281,7 @@ class Reference(DataNode):
         return chain.find_forward_accesses()[sig]
 
     def escapes_scope(
-            self, scope: Node, visited_nodes: Optional[set] = None
+            self, scope: Node, visited_nodes: set | None = None
     ) -> bool:
         '''
         Whether the symbol lifetime continues after the given scope. For
@@ -352,7 +350,7 @@ class Reference(DataNode):
         return False
 
     def enters_scope(
-            self, scope: Node, visited_nodes: Optional[set] = None
+            self, scope: Node, visited_nodes: set | None = None
     ) -> bool:
         '''
         Whether the symbol lifetime starts before the given scope. For
@@ -407,7 +405,7 @@ class Reference(DataNode):
         return False
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Update any Symbols referenced by this Node with those in the

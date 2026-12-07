@@ -8,7 +8,6 @@
 ''' This module contains the implementation of the abstract ArrayMixin. '''
 
 import abc
-from typing import Optional, Tuple
 
 from psyclone.core import SymbolicMaths
 from psyclone.errors import InternalError
@@ -475,7 +474,7 @@ class ArrayMixin(metaclass=abc.ABCMeta):
                 return False
         return True
 
-    def is_full_range(self, index: Optional[int] = None) -> bool:
+    def is_full_range(self, index: int | None = None) -> bool:
         ''' Returns whether the array access iterates over the whole
         associated array. Can optionally be provided a single index
         to check if it iterates over a whole dimension of the array.
@@ -510,7 +509,7 @@ class ArrayMixin(metaclass=abc.ABCMeta):
         return True
 
     @property
-    def indices(self) -> Tuple[Node]:
+    def indices(self) -> tuple[Node]:
         '''
         Supports semantic-navigation by returning the list of nodes
         representing the index expressions for this array reference.

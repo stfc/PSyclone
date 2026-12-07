@@ -10,7 +10,7 @@ This module implements a class that captures all the arguments
 of a Kernel as required by an `invoke` of that kernel.
 '''
 
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 from psyclone.core import VariablesAccessMap
 from psyclone.domain.lfric.arg_ordering import ArgOrdering
 from psyclone.domain.lfric.function_space import FunctionSpace
@@ -86,7 +86,7 @@ class KernCallInvokeArgList(ArgOrdering):
         return self._operators
 
     def generate(self,
-                 var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                 var_accesses: VariablesAccessMap | None = None) -> None:
         ''' Ensures that our internal lists of arguments of various
         types are reset (as calling generate() populates them) before calling
         this method in the parent class.
@@ -104,7 +104,7 @@ class KernCallInvokeArgList(ArgOrdering):
 
     def scalar(self,
                scalar_arg: "LFRicKernelArgument",
-               var_accesses: Optional[VariablesAccessMap] = None
+               var_accesses: VariablesAccessMap | None = None
                ) -> None:
         '''
         Add the necessary argument for a scalar quantity as well as an
@@ -149,7 +149,7 @@ class KernCallInvokeArgList(ArgOrdering):
         self._scalars.append(sym)
 
     def fs_common(self, function_space: FunctionSpace,
-                  var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                  var_accesses: VariablesAccessMap | None = None) -> None:
         ''' Does nothing as there are no arguments associated with function
         spaces at the algorithm level.
 
@@ -162,7 +162,7 @@ class KernCallInvokeArgList(ArgOrdering):
     def field_vector(
             self,
             argvect: "LFRicKernelArgument",
-            var_accesses: Optional[VariablesAccessMap] = None) -> None:
+            var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add the field vector associated with the argument 'argvect' to the
         argument list and an associated Symbol to the SymbolTable.
 
@@ -220,7 +220,7 @@ class KernCallInvokeArgList(ArgOrdering):
 
     def stencil_2d(self,
                    arg: "LFRicKernelArgument",
-                   var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                   var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add general 2D stencil information associated with the argument
         'arg' to the argument list. This method passes through to the
         :py:meth:`KernCallInvokeArgList.stencil` method.
@@ -236,7 +236,7 @@ class KernCallInvokeArgList(ArgOrdering):
     def stencil_unknown_extent(
             self,
             arg: "LFRicKernelArgument",
-            var_accesses: Optional[VariablesAccessMap] = None) -> None:
+            var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add stencil information to the argument list associated with the
         argument 'arg' if the extent is unknown. If supplied it also stores
         this access in var_accesses.
@@ -254,7 +254,7 @@ class KernCallInvokeArgList(ArgOrdering):
     def stencil_2d_unknown_extent(
             self,
             arg: "LFRicKernelArgument",
-            var_accesses: Optional[VariablesAccessMap] = None) -> None:
+            var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add 2D stencil information to the argument list associated with the
         argument 'arg' if the extent is unknown. If supplied it also stores
         this access in var_accesses.
@@ -271,7 +271,7 @@ class KernCallInvokeArgList(ArgOrdering):
 
     def operator(self,
                  arg: "LFRicKernelArgument",
-                 var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                 var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add the operator argument. If supplied it also stores this access
         in var_accesses.
 
@@ -301,7 +301,7 @@ class KernCallInvokeArgList(ArgOrdering):
                     metadata_posn=arg.metadata_index)
 
     def quad_rule(self,
-                  var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                  var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add quadrature-related information to the kernel argument list.
         Adds the necessary arguments to the argument list and suitable
         symbols to the SymbolTable. Optionally also adds variable access
@@ -329,7 +329,7 @@ class KernCallInvokeArgList(ArgOrdering):
             self.append(sym.name, var_accesses)
 
     def halo_depth(self,
-                   var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                   var_accesses: VariablesAccessMap | None = None) -> None:
         '''
         Add a halo-depth argument to the Kernel argument list.
         Optionally, also adds variable access information to the var_accesses

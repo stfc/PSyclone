@@ -10,7 +10,6 @@
 
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import List, Optional
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType, VariablesAccessMap
@@ -55,7 +54,7 @@ class LFRicKern(CodedKern):
         '''
         alg_name: str
         psy_name: str
-        kernel_args: List[str]
+        kernel_args: list[str]
 
     def __init__(self):
         # The super-init is called from the _setup() method which in turn
@@ -99,7 +98,7 @@ class LFRicKern(CodedKern):
                                 api_config.default_kind["integer"]}
         # TODO #2054 - this 'routine' property can be replaced once this
         # class sub-classes Call.
-        self.routine: Optional[Reference] = None
+        self.routine: Reference | None = None
 
     def reference_accesses(self) -> VariablesAccessMap:
         '''
@@ -235,7 +234,7 @@ class LFRicKern(CodedKern):
     def _setup(self,
                ktype,
                module_name: str,
-               args: List[Arg],
+               args: list[Arg],
                parent,
                check: bool = True):
         # pylint: disable=too-many-arguments
@@ -583,7 +582,7 @@ class LFRicKern(CodedKern):
         return symbol.name
 
     @property
-    def ntilecolours_var(self) -> Optional[str]:
+    def ntilecolours_var(self) -> str | None:
         '''
         Getter for the name of the variable holding the number of colours
         (over tiled cells) associated with this kernel call.
@@ -784,7 +783,7 @@ class LFRicKern(CodedKern):
 
         return stub_module
 
-    def get_interface_symbol(self) -> Optional[GenericInterfaceSymbol]:
+    def get_interface_symbol(self) -> GenericInterfaceSymbol | None:
         '''
         :returns: the interface symbol for this kernel if it is polymorphic,
                   None otherwise.
@@ -795,7 +794,7 @@ class LFRicKern(CodedKern):
         cntr = kscheds[0].ancestor(Container)
         return cntr.symbol_table.lookup(self.name)
 
-    def get_callees(self) -> List[KernelSchedule]:
+    def get_callees(self) -> list[KernelSchedule]:
         '''Returns the PSyIR Schedule(s) representing the kernel code. The base
         class creates the PSyIR schedule(s) on first invocation which is then
         checked for consistency with the kernel metadata here. The Schedule is
