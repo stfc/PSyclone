@@ -63,7 +63,7 @@ install PSyclone itself. Again, the simplest way of doing this is to use
 ``pip``::
 
   > cd <PSYCLONEHOME>
-  > pip install --user -e[all] .
+  > pip install --user -e .[all]
 
 where ``-e`` requests an 'editable' installation so that changes to
 the PSyclone source are immediately reflected in the installed
