@@ -55,6 +55,11 @@ or in developer (editable) mode using
 
     $ pip install -e .
 
+To install all optional dependencies (documentation, testing and
+Tree-sitter support) use:
+
+    $ pip install .[all]
+
 PSyclone is also available in the
 [Conda](https://anaconda.org/conda-forge/psyclone) and
 [Spack](https://packages.spack.io/package.html?name=py-psyclone) package

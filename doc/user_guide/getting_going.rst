@@ -85,6 +85,13 @@ please see the
        cd PSyclone-X.Y.Z
        pip install .
 
+    Optional dependencies, such as those needed to build the documentation
+    or run the test suite, can be installed by adding the ``all`` extra:
+
+    .. code-block:: bash
+
+       pip install .[all]
+
 
 .. _getting-going-install-loc:
 

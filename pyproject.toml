@@ -48,6 +48,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Convenience extra that installs all optional dependencies. Referencing the
+# package itself avoids duplicating the individual dependency lists below.
+all = ["PSyclone[doc,test,treesitter]"]
 doc = [
     # Have to pin Sphinx to a pre-9.0 version because of
     # https://github.com/sphinx-doc/sphinx/issues/14223

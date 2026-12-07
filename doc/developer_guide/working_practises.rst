@@ -63,11 +63,13 @@ install PSyclone itself. Again, the simplest way of doing this is to use
 ``pip``::
 
   > cd <PSYCLONEHOME>
-  > pip install --user -e[doc,test] .
+  > pip install --user -e[all] .
 
 where ``-e`` requests an 'editable' installation so that changes to
 the PSyclone source are immediately reflected in the installed
-package.
+package and ``all`` installs all the optional dependencies (use
+``doc``, ``test`` or ``treesitter`` instead to install only the
+dependencies required for a particular task).
 
 The ``doc`` extra is necessary to build the html documentation:
 
