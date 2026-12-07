@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2017-2026 Science and Technology
 #                         Facilities Council
@@ -26,12 +25,12 @@ end subroutine test
 reader = FortranReader()
 
 # Use the reader to convert source code to PSyIR
-psyir = 
+psyir = ...
 
 # You can now transform the PSyIR
 
 # Output Fortran source code:
 writer = FortranWriter()
-fortran = # write out the Fortran source code
+fortran = ...  # TODO: Write out the Fortran source code.
 print("Source code:")
 print(fortran)
