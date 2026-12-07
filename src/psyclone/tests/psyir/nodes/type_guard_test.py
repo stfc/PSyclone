@@ -162,7 +162,7 @@ def test_type_guard_replace_symbols_using(fortran_reader, table):
         table.add(new_tt)
         type_guard.replace_symbols_using(table)
     else:
-        type_guard.replace_symbols_using(new_tt)
+        type_guard.replace_symbols_using({type_guard.comparison_type: new_tt})
     # Comparison Type should have been updated.
     assert type_guard.comparison_type is new_tt
 
@@ -192,7 +192,9 @@ def test_type_guard_replace_symbols_using(fortran_reader, table):
         table.add(new_wp)
         type_guard.replace_symbols_using(table)
     else:
-        type_guard.replace_symbols_using(new_wp)
+        type_guard.replace_symbols_using(
+            {type_guard.comparison_type.precision.symbol: new_wp}
+        )
     # Comparison Type should have been updated.
     assert type_guard.comparison_type.precision.symbol is new_wp
 

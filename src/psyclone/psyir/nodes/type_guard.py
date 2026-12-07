@@ -227,7 +227,7 @@ class TypeGuard(Statement):
 
     def replace_symbols_using(
         self,
-        table_or_symbol: Union[SymbolTable, Symbol]
+        mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace Symbols referred to by this object's `comparison_type` with
@@ -235,18 +235,19 @@ class TypeGuard(Statement):
         instance) if they have matching names. If there is no match for a
         given Symbol then it is left unchanged.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
         if isinstance(self.comparison_type, DataTypeSymbol):
-            if isinstance(table_or_symbol, Symbol):
-                if (table_or_symbol.name.lower() ==
-                        self.comparison_type.name.lower()):
-                    self.comparison_type = table_or_symbol
+            if isinstance(mapping, dict):
+                new_sym = mapping.get(self.comparison_type, None)
+                if new_sym is not None:
+                    self.comparison_type = new_sym
             else:
                 try:
-                    new_sym = table_or_symbol.lookup(
+                    new_sym = mapping.lookup(
                             self.comparison_type.name)
                     self.comparison_type = new_sym
                 except KeyError:
@@ -257,10 +258,10 @@ class TypeGuard(Statement):
         elif (isinstance(self.comparison_type, ScalarType) and
               isinstance(self.comparison_type.precision, DataNode)):
             self.comparison_type.precision.replace_symbols_using(
-                table_or_symbol
+                mapping
             )
 
-        super().replace_symbols_using(table_or_symbol)
+        super().replace_symbols_using(mapping)
 
     def get_all_accessed_symbols(self) -> set[Symbol]:
         '''

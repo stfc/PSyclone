@@ -10,7 +10,7 @@ creation time will create callbacks according to the PSyData API.
 This is the base class for nodes that e.g. create kernel extraction
 or profiling. '''
 
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 from collections import namedtuple
 
 from psyclone.configuration import Config
@@ -77,8 +77,8 @@ class PSyDataNode(Statement):
     _default_prefix = ""
 
     def __init__(self, ast=None, children=None, parent=None, *,
-                 prefix: Optional[str] = None,
-                 region_name: Optional[tuple[str, str]] = None):
+                 prefix: str | None = None,
+                 region_name: tuple[str, str] | None = None):
 
         super().__init__(ast=ast, children=children, parent=parent)
 
@@ -223,9 +223,9 @@ class PSyDataNode(Statement):
 
     @classmethod
     def create(cls, children: list[Node], symbol_table: SymbolTable,
-               ast: Optional["Fortran2003.Base"] = None, *,
-               prefix: Optional[str] = None,
-               region_name: Optional[tuple[str, str]] = None,
+               ast: "Fortran2003.Base | None" = None, *,
+               prefix: str | None = None,
+               region_name: tuple[str, str] | None = None,
                **kwargs):
         '''
         Creates a new (sub-class of a) PSyData node with the supplied
@@ -512,8 +512,8 @@ class PSyDataNode(Statement):
 
     def lower_to_language_level(
         self, *,
-        pre_var_list: Optional[list[tuple[str, Signature]]] = None,
-        post_var_list: Optional[list[tuple[str, Signature]]] = None,
+        pre_var_list: list[tuple[str, Signature]] | None = None,
+        post_var_list: list[tuple[str, Signature]] | None = None,
         pre_var_postfix: str = "", post_var_postfix: str = ""
     ) -> Node:
         # pylint: disable=arguments-differ
@@ -547,8 +547,8 @@ class PSyDataNode(Statement):
         '''
         def gen_type_bound_call(
             typename: str, methodname: str,
-            argument_list: Optional[list[str]] = None,
-            annotations: Optional[list[str]] = None
+            argument_list: list[str] | None = None,
+            annotations: list[str] | None = None
         ) -> CodeBlock:
             ''' Helper utility to generate type-bound calls. Since this is
             not directly supported in the PSyIR the call is inserted in a
@@ -662,14 +662,15 @@ class PSyDataNode(Statement):
             call = gen_type_bound_call(self._var_name, "PreEnd")
             self.parent.children.insert(self.position, call)
 
-        # Insert the body of the profiled region between the start and
-        # end calls
-        for child in self.psy_data_body.pop_all_children():
-            self.parent.children.insert(self.position, child)
         # If there is any symbol in the PSyData scope (it could have been
         # added by any posterior modification writing to child.scope) it needs
-        # to be moved together with the nodes
+        # to be moved together with the nodes. Merge while the body is still
+        # attached so references to reused symbols can be updated.
         self.scope.symbol_table.merge(self.psy_data_body.symbol_table)
+        # Insert the body of the profiled region between the start and
+        # end calls.
+        for child in self.psy_data_body.pop_all_children():
+            self.parent.children.insert(self.position, child)
 
         if has_var:
             # Only add PostStart() if there is at least one variable.
