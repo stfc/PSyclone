@@ -1,5 +1,5 @@
    36) #3700 for #3655. CodeBlock.get_symbol_names should ignore derived
-   type accessors
+   type accessors.
 
    35) #3706 towards #3705. Moves from flake8 to ruff for linting.
 
