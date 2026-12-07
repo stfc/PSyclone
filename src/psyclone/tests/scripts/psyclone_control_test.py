@@ -131,6 +131,68 @@ secondary:
     assert "file_pattern" not in parsed_out["secondary"]
 
 
+def test_psyclone_control_includes_are_recursive_and_ordered(tmp_path):
+    """Test that nested includes are read before their parent files."""
+    file3 = tmp_path / "file3.yaml"
+    file3.write_text("""
+phases: [phase]
+phase:
+  comment: file3
+""", encoding="utf-8")
+    file4 = tmp_path / "file4.yaml"
+    file4.write_text("""
+phases: [phase]
+phase:
+  comment: file4
+""", encoding="utf-8")
+    file2 = tmp_path / "file2.yaml"
+    file2.write_text("""
+include: [file3.yaml, file4.yaml]
+phase:
+  comment: file2
+""", encoding="utf-8")
+    file1 = tmp_path / "file1.yaml"
+    file1.write_text("""
+include: file2.yaml
+phase:
+  comment: file1
+""", encoding="utf-8")
+
+    control = PsycloneControl(script_paths=[])
+    control.read(file1)
+
+    assert control.get_info("phase").comment == "file1"
+    assert control._all_files_read == [
+        file3.resolve(), file4.resolve(), file2.resolve(), file1.resolve()
+    ]
+
+
+@pytest.mark.parametrize("include", [None, {}, ["file.yaml", 1]])
+def test_psyclone_control_rejects_invalid_include(tmp_path, include):
+    """Test that an include must be a filename or list of filenames."""
+    control_file = tmp_path / "control.yaml"
+    control_file.write_text(yaml.safe_dump({"include": include}),
+                            encoding="utf-8")
+    control = PsycloneControl(script_paths=[])
+
+    if include is None:
+        control.read(control_file)
+    else:
+        with pytest.raises(ValueError, match="must be a YAML filename"):
+            control.read(control_file)
+
+
+def test_psyclone_control_rejects_include_cycle(tmp_path):
+    """Test that recursive includes produce a useful error."""
+    file1 = tmp_path / "file1.yaml"
+    file2 = tmp_path / "file2.yaml"
+    file1.write_text("include: file2.yaml\n", encoding="utf-8")
+    file2.write_text("include: file1.yaml\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Recursive include detected"):
+        PsycloneControl(script_paths=[]).read(file1)
+
+
 def test_file_specific_script_resolution(tmp_path):
     """
     Validate looking up file-specific scripts inside source tree trees.

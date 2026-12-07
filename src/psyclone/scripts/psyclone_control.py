@@ -492,11 +492,51 @@ class PsycloneControl:
         rule will overwrite any previous rule.
 
         :param file_path: the file_path to read.
+
+        Include files are read before the contents of this file are applied.
+        Include paths are interpreted relative to the file containing them.
+
+        :raises ValueError: if an include is not a filename or list of
+            filenames, or if an include cycle is detected.
         """
+
+        self._read(file_path, [])
+
+    def _read(self, file_path: Path, include_stack: list[Path]) -> None:
+        """Read a control file and its included files.
+
+        :param file_path: the control file to read.
+        :param include_stack: the files currently being read, used to detect
+            recursive includes.
+
+        :raises ValueError: if an include is invalid or recursive.
+        """
+
+        file_path = file_path.resolve()
+        if file_path in include_stack:
+            cycle = " -> ".join(str(path) for path in
+                                include_stack + [file_path])
+            raise ValueError(f"Recursive include detected: {cycle}")
 
         with open(file_path, "r", encoding="utf8") as stream:
             dependencies = yaml.safe_load(stream)
-            self._all_files_read.append(file_path.resolve())
+
+        include = dependencies.pop("include", None)
+        if include is not None:
+            if isinstance(include, str):
+                include_files = [include]
+            elif isinstance(include, list) and all(
+                    isinstance(path, str) for path in include):
+                include_files = include
+            else:
+                raise ValueError(
+                    f"The 'include' entry in '{file_path}' must be a YAML "
+                    "filename or a list of YAML filenames.")
+            for include_file in include_files:
+                self._read(file_path.parent / include_file,
+                           include_stack + [file_path])
+
+        self._all_files_read.append(file_path)
 
         # First take phases (if available)
         if dependencies.get("phases", None):
