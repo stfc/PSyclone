@@ -584,6 +584,16 @@ as in a build-time transmutation script, it should be used with the
 `succeed_on_timeout=True` option. This means the analysis may report no
 conflicts when there is one, but it will have tried to find one.
 
+The bookkeeping that gives each assignment to a scalar variable a unique
+version is provided by the `ScalarAssignmentTracker`. This class is
+independent of Z3 and can also be used by PSyIR transformations. The
+`ScalarAssignmentRenamingTrans` transformation uses it to give each scalar
+assignment in a routine a unique target symbol.
+
+.. autoclass:: psyclone.psyir.tools.scalar_assignment_tracker.ScalarAssignmentTracker
+    :no-index:
+    :members:
+
 DefinitionUseChain
 ==================
 PSyclone also provides a DefinitionUseChain class, which can search for forward

@@ -46,9 +46,11 @@ from psyclone.psyir.nodes import Loop, DataNode, Literal, Assignment, \
     Routine, Node, IfBlock, Schedule, Range, WhileLoop, \
     CodeBlock
 from psyclone.core import Signature
-from psyclone.psyir.symbols import DataType, ScalarType, ArrayType, \
-    INTEGER_TYPE
+from psyclone.psyir.symbols import ArrayType, INTEGER_TYPE
 from psyclone.psyir.tools.fortran_to_z3 import FortranToZ3
+from psyclone.psyir.tools.scalar_assignment_tracker import (
+    ScalarAssignmentTracker, ScalarKind, ScalarVersionFactory,
+    is_scalar_integer, is_scalar_logical)
 from typing import Optional, Tuple
 from fparser.two import Fortran2003, Fortran2008
 
@@ -121,6 +123,39 @@ class ArrayIndexAnalysisOptions:
 
 # Analysis
 # ========
+
+class _Z3VersionFactory(ScalarVersionFactory):
+    '''Factory that creates Z3 expressions for the versions of scalar
+    variables tracked by :class:`ScalarAssignmentTracker`.
+
+    :param analysis: the analysis instance that owns the constraint set and
+        the Z3 options.
+    '''
+
+    def __init__(self, analysis):
+        self._analysis = analysis
+
+    def initial(self, signature: Signature, kind: ScalarKind):
+        '''Return the Z3 expression representing the initial value of the
+        variable.'''
+        return self._analysis._smt_var(signature, kind)
+
+    def on_assignment(self, signature: Signature, rhs_value,
+                      kind: ScalarKind):
+        '''Create a fresh Z3 variable and constrain it to equal the RHS.'''
+        if kind == ScalarKind.LOGICAL:
+            fresh_sym = z3.FreshBool()
+        else:
+            fresh_sym = self._analysis._fresh_integer_var()
+        self._analysis._add_constraint(fresh_sym == rhs_value)
+        return fresh_sym
+
+    def on_kill(self, signature: Signature, kind: ScalarKind):
+        '''Return a fresh, unconstrained Z3 variable.'''
+        if kind == ScalarKind.LOGICAL:
+            return z3.FreshBool()
+        return self._analysis._fresh_integer_var()
+
 
 class ArrayIndexAnalysis:
     '''The analysis class provides a method 'get_loop_conflicts()' to
@@ -278,11 +313,9 @@ class ArrayIndexAnalysis:
         '''Initialise the analysis by setting all the internal state
         variables accordingly.'''
 
-        # The substitution maps integer and logical Fortran variables
-        # to SMT symbols
-        self.subst = {}
-        # We have a stack of these to support save/restore
-        self.subst_stack = []
+        # The tracker maps integer and logical Fortran variables to their
+        # current SMT values.
+        self.tracker = ScalarAssignmentTracker(_Z3VersionFactory(self))
         # The constraint set is represented as a list of boolean SMT formulae
         self.constraints = []
         # The access dict maps each array name to a list of array accesses
@@ -325,11 +358,11 @@ class ArrayIndexAnalysis:
 
     def _save_subst(self):
         '''Push copy of current substitution to the stack.'''
-        self.subst_stack.append(self.subst.copy())
+        self.tracker.save()
 
     def _restore_subst(self):
         '''Pop substitution from stack into current substitution.'''
-        self.subst = self.subst_stack.pop()
+        self.tracker.restore()
 
     def _fresh_integer_var(self) -> z3.ExprRef:
         '''Create an fresh SMT integer variable.'''
@@ -352,68 +385,51 @@ class ArrayIndexAnalysis:
         else:
             return z3.IntVal(val)
 
-    def _kill_integer_var(self, var: str):
+    def _logical_var(self, var: str) -> z3.ExprRef:
+        '''Create a logical SMT variable with the given name.'''
+        return z3.Bool(var)
+
+    def _smt_var(self, signature: Signature,
+                 kind: ScalarKind) -> z3.ExprRef:
+        '''Create the SMT variable corresponding to a Fortran variable.
+
+        :param signature: the variable.
+        :param kind: the kind of scalar variable.
+        :returns: the corresponding SMT variable.
+        '''
+        if kind == ScalarKind.LOGICAL:
+            return self._logical_var(str(signature))
+        return self._integer_var(str(signature))
+
+    def _kill_integer_var(self, var):
         '''Clear knowledge of integer 'var' by mapping it to a fresh,
         unconstrained symbol.'''
-        fresh_sym = self._fresh_integer_var()
-        smt_var = self._integer_var(var)
-        self.subst[smt_var] = fresh_sym
+        signature = var if isinstance(var, Signature) else Signature(var)
+        self.tracker.kill(signature, ScalarKind.INTEGER)
 
-    def _kill_logical_var(self, var: str):
+    def _kill_logical_var(self, var):
         '''Clear knowledge of logical 'var' by mapping it to a fresh,
-        unconstrained symbol'''
-        fresh_sym = z3.FreshBool()
-        smt_var = z3.Bool(var)
-        self.subst[smt_var] = fresh_sym
+        unconstrained symbol.'''
+        signature = var if isinstance(var, Signature) else Signature(var)
+        self.tracker.kill(signature, ScalarKind.LOGICAL)
 
     def _kill_all_written_vars(self, node: Node):
         '''Kill all scalar integer/logical variables written inside 'node'.'''
-        var_accesses = node.reference_accesses()
-        for sig, access_seq in var_accesses.items():
-            for access_info in access_seq.all_write_accesses:
-                if isinstance(access_info.node, Loop):
-                    self._kill_integer_var(sig.var_name)
-                    break
-                elif isinstance(access_info.node, Reference):
-                    if _is_scalar_integer(access_info.node.datatype):
-                        self._kill_integer_var(sig.var_name)
-                        break
-                    elif _is_scalar_logical(access_info.node.datatype):
-                        self._kill_logical_var(sig.var_name)
-                        break
-                    elif isinstance(access_info.node.datatype, ArrayType):
-                        # If an array variable is modified we kill intrinsic
-                        # vars associated with it. This is overly safe:
-                        # we probably only need to kill these vars if the
-                        # array is passed to a mutating routine/intrinsic.
-                        if sig.var_name in self.array_intrins_vars:
-                            for v in self.array_intrins_vars[sig.var_name]:
-                                self._kill_integer_var(v)
-                        break
+        self.tracker.kill_all_written(node, self.array_intrins_vars)
 
     def _add_constraint(self, smt_expr: z3.BoolRef):
         '''Add the SMT constraint to the constraint set.'''
         self.constraints.append(smt_expr)
 
-    def _add_integer_assignment(self, var: str, smt_expr: z3.ExprRef):
+    def _add_integer_assignment(self, var, smt_expr: z3.ExprRef):
         '''Add an integer assignment constraint to the constraint set.'''
-        # Create a fresh symbol
-        fresh_sym = self._fresh_integer_var()
-        # Assert equality between this symbol and the given SMT expression
-        self._add_constraint(fresh_sym == smt_expr)
-        # Update the substitution
-        smt_var = self._integer_var(var)
-        self.subst[smt_var] = fresh_sym
+        signature = var if isinstance(var, Signature) else Signature(var)
+        self.tracker.assign(signature, smt_expr, ScalarKind.INTEGER)
 
-    def _add_logical_assignment(self, var: str, smt_expr: z3.BoolRef):
+    def _add_logical_assignment(self, var, smt_expr: z3.BoolRef):
         '''Add a logical assignment constraint to the constraint set.'''
-        # Create a fresh symbol
-        fresh_sym = z3.FreshBool()
-        # Assert equality between this symbol and the given SMT expression
-        self._add_constraint(fresh_sym == smt_expr)
-        # Update the substitution
-        smt_var = z3.Bool(var)
-        self.subst[smt_var] = fresh_sym
+        signature = var if isinstance(var, Signature) else Signature(var)
+        self.tracker.assign(signature, smt_expr, ScalarKind.LOGICAL)
 
     def _apply_subst(self, expr: z3.ExprRef) -> z3.ExprRef:
         '''Apply the current substitution to the given expression.'''
@@ -422,10 +438,12 @@ class ArrayIndexAnalysis:
         # this can be inefficient. Therefore, we first narrow down
         # the substitution to cover only the free variables present
         # in the expression, and then apply it.
+        subst = {self._smt_var(sig, kind): value
+                 for sig, (kind, value) in self.tracker.items()}
         subst_pairs = []
         for fv in _free_vars(expr):
-            if fv in self.subst:
-                subst_pairs.append((fv, self.subst[fv]))
+            if fv in subst:
+                subst_pairs.append((fv, subst[fv]))
         return z3.substitute(expr, *subst_pairs)
 
     def _translate_integer_expr_with_subst(self, expr: Node):
@@ -678,17 +696,17 @@ class ArrayIndexAnalysis:
                 (sig, indices) = stmt.lhs.get_signature_and_indices()
                 indices_flat = [i for inds in indices for i in inds]
                 if indices_flat == [] and len(sig) == 1:
-                    if _is_scalar_integer(stmt.lhs.datatype):
+                    if is_scalar_integer(stmt.lhs.datatype):
                         rhs_smt = self._translate_integer_expr_with_subst(
                                     stmt.rhs)
-                        self._add_integer_assignment(sig.var_name, rhs_smt)
+                        self._add_integer_assignment(sig, rhs_smt)
                         if self.in_loop_to_parallelise:
                             self._add_all_array_accesses(stmt.rhs, cond)
                         return
-                    elif _is_scalar_logical(stmt.lhs.datatype):
+                    elif is_scalar_logical(stmt.lhs.datatype):
                         rhs_smt = self._translate_logical_expr_with_subst(
                                     stmt.rhs)
-                        self._add_logical_assignment(sig.var_name, rhs_smt)
+                        self._add_logical_assignment(sig, rhs_smt)
                         if self.in_loop_to_parallelise:
                             self._add_all_array_accesses(stmt.rhs, cond)
                         return
@@ -744,8 +762,8 @@ class ArrayIndexAnalysis:
             # Analyse loop body for each iteration variable separately
             for var in iteration_vars:
                 self._save_subst()
-                smt_loop_var = self._integer_var(stmt.variable.name)
-                self.subst[smt_loop_var] = var
+                self.tracker.bind(Signature(stmt.variable.name), var,
+                                  ScalarKind.INTEGER)
                 # Introduce constraints on loop variable
                 self._constrain_loop_var(
                     var, stmt.start_expr, stmt.stop_expr, stmt.step_expr)
@@ -789,19 +807,6 @@ class ArrayIndexAnalysis:
 
 # Helper functions
 # ================
-
-
-def _is_scalar_integer(dt: DataType) -> bool:
-    '''Check that type is a scalar integer of unspecified precision.'''
-    return (isinstance(dt, ScalarType) and
-            dt.intrinsic == ScalarType.Intrinsic.INTEGER and
-            dt.precision == ScalarType.Precision.UNDEFINED)
-
-
-def _is_scalar_logical(dt: DataType) -> bool:
-    '''Check that type is a scalar logical.'''
-    return (isinstance(dt, ScalarType) and
-            dt.intrinsic == ScalarType.Intrinsic.BOOLEAN)
 
 
 def _free_vars(expr: z3.ExprRef) -> list[z3.ExprRef]:

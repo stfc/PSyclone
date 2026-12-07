@@ -86,6 +86,8 @@ from psyclone.psyir.transformations.replace_reference_by_literal_trans import (
 )
 from psyclone.psyir.transformations.reference2arrayrange_trans import \
     Reference2ArrayRangeTrans
+from psyclone.psyir.transformations.scalar_assignment_renaming_trans import \
+    ScalarAssignmentRenamingTrans
 from psyclone.psyir.transformations.scalarisation_trans import \
     ScalarisationTrans
 from psyclone.psyir.transformations.parallel_region_trans import \
@@ -163,6 +165,8 @@ __all__ = [
     "RegionTrans",
     "ReplaceInductionVariablesTrans",
     "ReplaceReferenceByLiteralTrans",
+    "ScalarAssignmentRenamingTrans",
+    "ScalarisationTrans",
     "TransformationError",
     "ValueRangeCheckTrans",
     "ParallelRegionTrans",

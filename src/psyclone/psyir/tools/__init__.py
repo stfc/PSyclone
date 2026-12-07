@@ -8,22 +8,27 @@
 '''Tool module, containing all generic (API independent) tools.
 '''
 
+from psyclone.psyir.tools.array_index_analysis import (ArrayIndexAnalysis,
+    ArrayIndexAnalysisOptions)
 from psyclone.psyir.tools.call_tree_utils import CallTreeUtils
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
 from psyclone.psyir.tools.dependency_tools import DTCode, DependencyTools
+from psyclone.psyir.tools.fortran_to_z3 import FortranToZ3
 from psyclone.psyir.tools.read_write_info import ReadWriteInfo
-from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
 from psyclone.psyir.tools.reduction_inference import ReductionInferenceTool
-from psyclone.psyir.tools.array_index_analysis import (ArrayIndexAnalysis,
-    ArrayIndexAnalysisOptions)
+from psyclone.psyir.tools.scalar_assignment_tracker import (
+    ScalarAssignmentTracker, ScalarKind, ScalarVersionFactory)
 
 # For AutoAPI documentation generation.
-__all__ = ['CallTreeUtils',
+__all__ = ['ArrayIndexAnalysis',
+           'ArrayIndexAnalysisOptions',
+           'CallTreeUtils',
            'DTCode',
+           'DefinitionUseChain',
            'DependencyTools',
-           'DefinitionUseChain', 
+           'FortranToZ3',
            'ReadWriteInfo',
            'ReductionInferenceTool',
-           'ArrayIndexAnalysis',
-           'ArrayIndexAnalysisOptions',
-           'FortranToZ3']
+           'ScalarAssignmentTracker',
+           'ScalarKind',
+           'ScalarVersionFactory']
