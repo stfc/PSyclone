@@ -362,8 +362,9 @@ private in this parallel region.
 
 def test_maximal_ompparallel_region_trans_call(fortran_reader,
                                                fortran_writer):
-    '''Test that an assignment write followed by an access in a call
-    is not added to a parallel region.'''
+    '''Test that a call with arguments that potentially read a variable set
+    during a parallel region, terminates the region. '''
+
     code = """subroutine test
 
     use something, only: a_func

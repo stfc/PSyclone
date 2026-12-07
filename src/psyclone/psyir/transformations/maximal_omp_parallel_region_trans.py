@@ -107,9 +107,8 @@ class MaximalOMPParallelRegionTrans(MaximalRegionTrans):
         start_position = node.lhs.abs_position
         end_position = last_element.get_last_descendant_node().abs_position
         for access in accesses:
-            # We can ignore writes as this overwrites any data from
-            # this assignment. We check its not a read as arguments to
-            # Calls may be readwrite.
+            # We can ignore write-only as this overwrites any data from
+            # this assignment.
             if (isinstance(access, Reference) and access.is_write and not
                     access.is_read):
                 continue
