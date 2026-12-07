@@ -149,6 +149,24 @@ def test_loop_private_scalar(fortran_reader, fortran_writer):
     assert "tmp_v1 = tmp_v3" in code
 
 
+def test_array_accesses_are_not_renamed(fortran_reader, fortran_writer):
+    '''Test that assignments to array elements and whole arrays are left
+    alone and do not cause spurious copies of the array.'''
+    code = _apply(fortran_reader, fortran_writer, '''
+        subroutine sub(arr, n)
+          integer, intent(inout) :: arr(10)
+          integer, intent(in) :: n
+          call modify(arr)
+          arr(n) = 1
+          arr = 0
+        end subroutine sub
+        ''')
+    assert "arr(n) = 1" in code
+    assert "arr = 0" in code
+    # No spurious copy of the array should be introduced.
+    assert "arr_v" not in code
+
+
 def test_call_writes(fortran_reader, fortran_writer):
     '''Test that a call which may write a scalar argument is handled.'''
     code = _apply(fortran_reader, fortran_writer, '''

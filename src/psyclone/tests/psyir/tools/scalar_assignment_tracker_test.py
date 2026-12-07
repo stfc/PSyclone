@@ -37,9 +37,10 @@
 '''Tests for the ScalarAssignmentTracker class.'''
 
 from psyclone.core import Signature
-from psyclone.psyir.nodes import Assignment, Routine
+from psyclone.psyir.nodes import Assignment, Loop, Routine
 from psyclone.psyir.tools.scalar_assignment_tracker import (
-    ScalarAssignmentTracker, ScalarKind, ScalarVersionFactory, scalar_kind)
+    ScalarAssignmentTracker, ScalarKind, ScalarVersionFactory, scalar_kind,
+    scalar_assignment_target, written_scalars)
 
 
 class _TestFactory(ScalarVersionFactory):
@@ -116,3 +117,129 @@ def test_tracker_kill_all_written(fortran_reader):
     assert tracker.current(Signature("a"), ScalarKind.INTEGER) == \
         "kill:a:integer"
     assert tracker.current(Signature("b"), ScalarKind.INTEGER) == "old_b"
+
+
+def test_scalar_assignment_target(fortran_reader):
+    '''Test the scalar_assignment_target() helper.'''
+    psyir = fortran_reader.psyir_from_source('''
+        subroutine sub(arr, flag, n)
+          integer, intent(inout) :: arr(10)
+          integer, intent(inout) :: n
+          logical, intent(inout) :: flag
+          real :: value
+          n = 1
+          flag = .true.
+          value = 1.0
+          arr(1) = 2
+          arr = 0
+        end subroutine sub
+        ''')
+    results = [scalar_assignment_target(assignment)
+               for assignment in psyir.walk(Assignment)]
+    assert results == [
+        (Signature("n"), ScalarKind.INTEGER),
+        (Signature("flag"), ScalarKind.LOGICAL),
+        None,   # real scalar is not supported
+        None,   # array element
+        None,   # whole-array assignment
+    ]
+
+
+def test_scalar_assignment_target_structure(fortran_reader):
+    '''Test that a structure-member assignment is not a supported target.'''
+    psyir = fortran_reader.psyir_from_source('''
+        subroutine sub(a)
+          type(my_type) :: a
+          a%b = 1
+        end subroutine sub
+        ''')
+    assignment = psyir.walk(Assignment)[0]
+    assert scalar_assignment_target(assignment) is None
+
+
+def test_written_scalars(fortran_reader):
+    '''Test the written_scalars() helper, including loop variables and
+    structure accesses.'''
+    psyir = fortran_reader.psyir_from_source('''
+        subroutine sub(arr, a, b, c)
+          integer, intent(inout) :: arr(10)
+          integer, intent(in) :: a
+          integer, intent(inout) :: b
+          logical, intent(inout) :: c
+          type(my_type) :: s
+          integer :: i, j
+          do i = 1, 10
+            do j = 1, 10
+              b = a
+              c = .true.
+              arr(i) = b
+              s%m = 1
+            end do
+          end do
+        end subroutine sub
+        ''')
+    loop = psyir.walk(Loop)[0]
+    result = written_scalars(loop)
+    # Loop variables are reported as integer writes by default.
+    assert (Signature("i"), ScalarKind.INTEGER) in result
+    assert (Signature("j"), ScalarKind.INTEGER) in result
+    assert (Signature("b"), ScalarKind.INTEGER) in result
+    assert (Signature("c"), ScalarKind.LOGICAL) in result
+    # Arrays and array elements are not scalars.
+    assert all(sig != Signature("arr") for sig, _ in result)
+    # Read-only variables are not reported.
+    assert all(sig != Signature("a") for sig, _ in result)
+    # Each variable is reported at most once.
+    assert len(result) == len(set(result))
+
+    without_loops = written_scalars(loop, include_loop_vars=False)
+    assert all(sig not in (Signature("i"), Signature("j"))
+               for sig, _ in without_loops)
+    assert (Signature("b"), ScalarKind.INTEGER) in without_loops
+
+
+def test_written_scalars_cached_accesses(fortran_reader):
+    '''Test that written_scalars() can reuse pre-computed access
+    information.'''
+    psyir = fortran_reader.psyir_from_source('''
+        subroutine sub(a, b)
+          integer, intent(inout) :: a
+          integer, intent(in) :: b
+          a = b + 1
+        end subroutine sub
+        ''')
+    assignment = psyir.walk(Assignment)[0]
+    var_accesses = assignment.reference_accesses()
+    assert written_scalars(assignment, var_accesses=var_accesses) == \
+        [(Signature("a"), ScalarKind.INTEGER)]
+
+
+def test_kill_all_written_array_intrins(fortran_reader):
+    '''Test that writing a whole array also kills the synthetic variables
+    holding the results of intrinsics applied to that array, and that writing
+    a single element does not.'''
+    psyir = fortran_reader.psyir_from_source('''
+        subroutine sub(arr, other, b)
+          integer, intent(inout) :: arr(10)
+          integer, intent(inout) :: other(10)
+          integer, intent(in) :: b
+          arr(b) = 1
+          other = 0
+        end subroutine sub
+        ''')
+    (element_write, whole_write) = psyir.walk(Assignment)
+    tracker = ScalarAssignmentTracker(_TestFactory())
+    tracker.bind(Signature("#size_arr_1"), "size", ScalarKind.INTEGER)
+    tracker.bind(Signature("#size_other_1"), "other", ScalarKind.INTEGER)
+    intr = {"arr": {"#size_arr_1"}, "other": {"#size_other_1"}}
+
+    # Writing a single element of 'arr' leaves its size unchanged.
+    tracker.kill_all_written(element_write, intr)
+    assert tracker.current(Signature("#size_arr_1"),
+                           ScalarKind.INTEGER) == "size"
+
+    # Writing the whole of 'other' kills its size.
+    tracker.kill_all_written(whole_write, intr)
+    assert tracker.current(Signature("#size_other_1"),
+                           ScalarKind.INTEGER) == \
+        "kill:#size_other_1:integer"

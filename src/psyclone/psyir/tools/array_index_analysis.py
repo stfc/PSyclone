@@ -50,7 +50,7 @@ from psyclone.psyir.symbols import ArrayType, ScalarType
 from psyclone.psyir.tools.fortran_to_z3 import FortranToZ3
 from psyclone.psyir.tools.scalar_assignment_tracker import (
     ScalarAssignmentTracker, ScalarKind, ScalarVersionFactory,
-    is_scalar_integer, is_scalar_logical)
+    scalar_assignment_target)
 from typing import Optional, Tuple
 
 # Analysis Options
@@ -420,16 +420,6 @@ class ArrayIndexAnalysis:
         '''Add the SMT constraint to the constraint set.'''
         self.constraints.append(smt_expr)
 
-    def _add_integer_assignment(self, var, smt_expr: z3.ExprRef):
-        '''Add an integer assignment constraint to the constraint set.'''
-        signature = var if isinstance(var, Signature) else Signature(var)
-        self.tracker.assign(signature, smt_expr, ScalarKind.INTEGER)
-
-    def _add_logical_assignment(self, var, smt_expr: z3.BoolRef):
-        '''Add a logical assignment constraint to the constraint set.'''
-        signature = var if isinstance(var, Signature) else Signature(var)
-        self.tracker.assign(signature, smt_expr, ScalarKind.LOGICAL)
-
     def _apply_subst(self, expr: z3.ExprRef) -> z3.ExprRef:
         '''Apply the current substitution to the given expression.'''
         # The Z3 substitute() function takes a list of pairs rather
@@ -691,24 +681,17 @@ class ArrayIndexAnalysis:
 
         # Assignment
         if isinstance(stmt, Assignment):
-            if isinstance(stmt.lhs, Reference):
-                (sig, indices) = stmt.lhs.get_signature_and_indices()
-                indices_flat = [i for inds in indices for i in inds]
-                if indices_flat == [] and len(sig) == 1:
-                    if is_scalar_integer(stmt.lhs.datatype):
-                        rhs_smt = self._translate_integer_expr_with_subst(
-                                    stmt.rhs)
-                        self._add_integer_assignment(sig, rhs_smt)
-                        if self.in_loop_to_parallelise:
-                            self._add_all_array_accesses(stmt.rhs, cond)
-                        return
-                    elif is_scalar_logical(stmt.lhs.datatype):
-                        rhs_smt = self._translate_logical_expr_with_subst(
-                                    stmt.rhs)
-                        self._add_logical_assignment(sig, rhs_smt)
-                        if self.in_loop_to_parallelise:
-                            self._add_all_array_accesses(stmt.rhs, cond)
-                        return
+            target = scalar_assignment_target(stmt)
+            if target:
+                (sig, kind) = target
+                if kind == ScalarKind.LOGICAL:
+                    rhs_smt = self._translate_logical_expr_with_subst(stmt.rhs)
+                else:
+                    rhs_smt = self._translate_integer_expr_with_subst(stmt.rhs)
+                self.tracker.assign(sig, rhs_smt, kind)
+                if self.in_loop_to_parallelise:
+                    self._add_all_array_accesses(stmt.rhs, cond)
+                return
 
         # Schedule
         if isinstance(stmt, Schedule):

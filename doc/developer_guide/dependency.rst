@@ -594,6 +594,10 @@ assignment in a routine a unique target symbol.
     :no-index:
     :members:
 
+.. autofunction:: psyclone.psyir.tools.scalar_assignment_tracker.scalar_assignment_target
+
+.. autofunction:: psyclone.psyir.tools.scalar_assignment_tracker.written_scalars
+
 DefinitionUseChain
 ==================
 PSyclone also provides a DefinitionUseChain class, which can search for forward

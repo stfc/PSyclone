@@ -44,8 +44,9 @@ translating code to SMT constraints.'''
 from enum import Enum
 from typing import Optional
 
-from psyclone.core import Signature
-from psyclone.psyir.nodes import Loop, Node, Reference
+from psyclone.core import Signature, VariablesAccessMap
+from psyclone.psyir.nodes import Assignment, Loop, Node, Reference
+from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.symbols import ArrayType, DataType, ScalarType
 
 
@@ -72,22 +73,108 @@ def scalar_kind(datatype: DataType) -> Optional[ScalarKind]:
     return None
 
 
-def is_scalar_integer(datatype: DataType) -> bool:
-    '''Check that type is a scalar integer of unspecified precision.
+def scalar_assignment_target(node: Assignment) \
+        -> Optional[tuple[Signature, ScalarKind]]:
+    '''Return the scalar variable assigned by the given Assignment, together
+    with its kind, or None if the assignment does not assign a supported
+    scalar variable.
 
-    :param datatype: the datatype to check.
-    :returns: whether the datatype is a supported scalar integer.
+    An assignment is only considered if its left-hand side is a plain
+    reference to a scalar integer or logical variable, i.e. it has no array
+    indices and no structure accessors.
+
+    :param node: the assignment to inspect.
+    :returns: a (Signature, ScalarKind) pair, or None.
     '''
-    return scalar_kind(datatype) == ScalarKind.INTEGER
+    if not isinstance(node.lhs, Reference):
+        return None
+    (sig, indices) = node.lhs.get_signature_and_indices()
+    if len(sig) != 1:
+        return None
+    if [index for inds in indices for index in inds]:
+        return None
+    kind = scalar_kind(node.lhs.datatype)
+    if kind is None:
+        return None
+    return (sig, kind)
 
 
-def is_scalar_logical(datatype: DataType) -> bool:
-    '''Check that type is a scalar logical.
+def _scalar_write_kind(node: Reference) -> Optional[ScalarKind]:
+    '''Return the kind of scalar variable written by the given Reference, or
+    None if it does not write a supported scalar variable.
 
-    :param datatype: the datatype to check.
-    :returns: whether the datatype is a supported scalar logical.
+    An access to an array element (e.g. ``a(i)``) or to a whole array
+    (e.g. ``a``) is not a scalar write even though the PSyIR datatype of an
+    array-element access is the elemental type.
+
+    :param node: the Reference to inspect.
+    :returns: the kind of the variable written, or None.
     '''
-    return scalar_kind(datatype) == ScalarKind.LOGICAL
+    if isinstance(node, ArrayMixin) and node.indices:
+        return None
+    return scalar_kind(node.datatype)
+
+
+def written_scalars(node: Node, include_loop_vars: bool = True,
+                    var_accesses: Optional[VariablesAccessMap] = None) \
+        -> list[tuple[Signature, ScalarKind]]:
+    '''Return the scalar integer/logical variables written inside the given
+    node. Accesses to array elements and to whole arrays are not scalar
+    writes and are therefore not reported.
+
+    A write to a Loop node itself represents the update of that loop's
+    variable and so is reported as a write to a scalar integer.
+
+    :param node: the node to inspect.
+    :param include_loop_vars: whether writes to loop variables should be
+        included in the result.
+    :param var_accesses: the access information for ``node``, if it has
+        already been computed. If not supplied it is calculated here.
+    :returns: a list of (Signature, ScalarKind) pairs, with at most one
+        entry per variable.
+    '''
+    if var_accesses is None:
+        var_accesses = node.reference_accesses()
+    result = []
+    for sig, access_seq in var_accesses.items():
+        for access_info in access_seq.all_write_accesses:
+            if isinstance(access_info.node, Loop):
+                if include_loop_vars:
+                    result.append((sig, ScalarKind.INTEGER))
+                break
+            if isinstance(access_info.node, Reference):
+                kind = _scalar_write_kind(access_info.node)
+                if kind:
+                    result.append((sig, kind))
+                break
+    return result
+
+
+def _written_arrays(node: Node,
+                    var_accesses: Optional[VariablesAccessMap] = None) \
+        -> list[Signature]:
+    '''Return the arrays written as a whole inside the given node. Accesses
+    to individual array elements are not reported because they cannot change
+    the shape of the array.
+
+    :param node: the node to inspect.
+    :param var_accesses: the access information for ``node``, if it has
+        already been computed. If not supplied it is calculated here.
+    :returns: a list of Signatures, with at most one entry per variable.
+    '''
+    if var_accesses is None:
+        var_accesses = node.reference_accesses()
+    result = []
+    for sig, access_seq in var_accesses.items():
+        for access_info in access_seq.all_write_accesses:
+            if isinstance(access_info.node, Reference):
+                ref = access_info.node
+                is_element = isinstance(ref, ArrayMixin) and ref.indices
+                if isinstance(ref.symbol.datatype, ArrayType) \
+                        and not is_element:
+                    result.append(sig)
+                break
+    return result
 
 
 class ScalarVersionFactory:
@@ -202,22 +289,13 @@ class ScalarAssignmentTracker:
             killed too.
         '''
         var_accesses = node.reference_accesses()
-        for sig, access_seq in var_accesses.items():
-            for access_info in access_seq.all_write_accesses:
-                if isinstance(access_info.node, Loop):
-                    self.kill(sig, ScalarKind.INTEGER)
-                    break
-                if isinstance(access_info.node, Reference):
-                    kind = scalar_kind(access_info.node.datatype)
-                    if kind:
-                        self.kill(sig, kind)
-                        break
-                    if isinstance(access_info.node.datatype, ArrayType):
-                        if (array_intrins_vars and
-                                sig.var_name in array_intrins_vars):
-                            for name in array_intrins_vars[sig.var_name]:
-                                self.kill(Signature(name), ScalarKind.INTEGER)
-                        break
+        for sig, kind in written_scalars(node, var_accesses=var_accesses):
+            self.kill(sig, kind)
+        if not array_intrins_vars:
+            return
+        for sig in _written_arrays(node, var_accesses=var_accesses):
+            for name in array_intrins_vars.get(sig.var_name, ()):
+                self.kill(Signature(name), ScalarKind.INTEGER)
 
     def save(self):
         '''Push a copy of the current mapping onto the stack.'''
@@ -251,4 +329,4 @@ class ScalarAssignmentTracker:
 
 # For Sphinx AutoAPI documentation generation
 __all__ = ["ScalarAssignmentTracker", "ScalarKind", "ScalarVersionFactory",
-           "is_scalar_integer", "is_scalar_logical", "scalar_kind"]
+           "scalar_assignment_target", "scalar_kind", "written_scalars"]

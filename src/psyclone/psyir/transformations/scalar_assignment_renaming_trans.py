@@ -50,7 +50,8 @@ from psyclone.psyir.nodes import (
     Routine, Schedule, StructureReference, WhileLoop)
 from psyclone.psyir.symbols import DataSymbol
 from psyclone.psyir.tools.scalar_assignment_tracker import (
-    ScalarAssignmentTracker, ScalarKind, ScalarVersionFactory, scalar_kind)
+    ScalarAssignmentTracker, ScalarKind, ScalarVersionFactory,
+    scalar_assignment_target, scalar_kind, written_scalars)
 from psyclone.psyir.transformations.transformation_error import (
     TransformationError)
 from psyclone.utils import transformation_documentation_wrapper
@@ -219,28 +220,18 @@ class ScalarAssignmentRenamingTrans(Transformation):
                 ref.symbol = current
 
     def _written_scalars(self, node):
-        '''Return the scalar variables written by the supplied node.
+        '''Return the simple scalar variables written by the supplied node.
+
+        Loop variables are excluded because this transformation does not
+        rename them, and structure accesses are excluded because only plain
+        scalar references are renamed.
 
         :param node: the node to inspect.
         :returns: a list of (Signature, ScalarKind) pairs.
         '''
-        result = []
-        seen = set()
-        var_accesses = node.reference_accesses()
-        for sig, access_seq in var_accesses.items():
-            if len(sig) != 1 or sig in seen:
-                continue
-            for access in access_seq.all_write_accesses:
-                # Loop variables are handled by the Loop node itself.
-                if isinstance(access.node, Loop):
-                    continue
-                if isinstance(access.node, Reference):
-                    kind = scalar_kind(access.node.datatype)
-                    if kind:
-                        result.append((sig, kind))
-                        seen.add(sig)
-                        break
-        return result
+        return [(sig, kind) for sig, kind
+                in written_scalars(node, include_loop_vars=False)
+                if len(sig) == 1]
 
     @staticmethod
     def _insert_after(node, assignments):
@@ -290,16 +281,13 @@ class ScalarAssignmentRenamingTrans(Transformation):
 
         :param node: the assignment to process.
         '''
-        if isinstance(node.lhs, Reference):
-            sig, indices = node.lhs.get_signature_and_indices()
-            indices_flat = [index for inds in indices for index in inds]
-            if indices_flat == [] and len(sig) == 1:
-                kind = scalar_kind(node.lhs.datatype)
-                if kind:
-                    self._replace_reads(node.rhs)
-                    new_symbol = self._tracker.assign(sig, None, kind)
-                    node.lhs.symbol = new_symbol
-                    return
+        target = scalar_assignment_target(node)
+        if target:
+            (sig, kind) = target
+            self._replace_reads(node.rhs)
+            new_symbol = self._tracker.assign(sig, None, kind)
+            node.lhs.symbol = new_symbol
+            return
         # Unsupported assignment: still update reads and handle any scalar
         # writes in the statement conservatively.
         written = self._written_scalars(node)
