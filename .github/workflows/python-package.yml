@@ -120,11 +120,11 @@ jobs:
           # than the latest release from pypi.
           # pip install external/fparser
           pip install .[test,treesitter]
-      - name: Lint with flake8
+      - name: Lint with Ruff
         run: |
           # Stop the build if there are Python syntax errors or undefined names.
-          # See PSyclone/setup.cfg for configuration of this check.
-          flake8 --count --show-source --statistics .
+          # See PSyclone/pyproject.toml for configuration of this check.
+          ruff check --output-format=github .
       - name: Run examples
         run: |
           ( make -j 2 -C examples transform > /dev/null )
