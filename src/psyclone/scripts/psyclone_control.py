@@ -170,7 +170,6 @@ class PsyclonePhase:
         self._file_pattern: Optional[str] = None
         self._output_template: str = self.DEFAULT_OUTPUT_TEMPLATE
         self._rules: list[PsycloneRule] = []
-        self._default_parameter = {}
 
     @property
     def name(self) -> str:
@@ -473,7 +472,7 @@ class PsycloneControl:
             control instance.
         """
 
-        yaml_dict = {"phases": self._all_phases}
+        yaml_dict: dict[str, Any] = {"phases": self._all_phases}
         for phase in self._all_phases:
             yaml_dict[phase] = self._psyclone_info[phase].get_yaml_dict()
 
@@ -527,6 +526,6 @@ if __name__ == "__main__":
                         help="The PSyclone control yaml file to read.")
     args = parser.parse_args()
 
-    psyclone_control = PsycloneControl(Path("."), [Path(".")])
+    psyclone_control = PsycloneControl([Path(".")])
     psyclone_control.read(args.file)
     print(psyclone_control.to_yaml())
