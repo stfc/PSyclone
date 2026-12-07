@@ -7,7 +7,7 @@
 
 '''This module contains the GOConstLoopBoundsTrans.'''
 
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.errors import InternalError
 from psyclone.gocean1p0 import GOInvokeSchedule, GOLoop
@@ -69,7 +69,7 @@ class GOConstLoopBoundsTrans(Transformation):
         return "GOConstLoopBoundsTrans"
 
     def validate(self, node: GOInvokeSchedule,
-                 options: Optional[dict[str, Any]] = None,
+                 options: dict[str, Any] | None = None,
                  **kwargs: Any) -> None:
         '''Checks if it is valid to apply the GOConstLoopBoundsTrans
         transform.
@@ -146,7 +146,7 @@ class GOConstLoopBoundsTrans(Transformation):
                 f"'{node.name}' because it does not have any field arguments.")
 
     def apply(self, node: GOInvokeSchedule,
-              options: Optional[dict[str, Any]] = None,
+              options: dict[str, Any] | None = None,
               **kwargs: Any) -> None:
         ''' Modify the GOcean kernel loops in a GOInvokeSchedule to use
         common constant loop bound variables.

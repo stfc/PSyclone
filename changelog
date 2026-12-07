@@ -1,3 +1,20 @@
+   37) #3693 for #3691. Make LFRicMeshes an LFRicCollection.
+
+   36) #3700 for #3655. CodeBlock.get_symbol_names should ignore derived
+   type accessors.
+
+   35) #3706 towards #3705. Moves from flake8 to ruff for linting.
+
+   34) #3682 for #3416. Removes support for Python 3.9 and update type
+   hinting syntax.
+ 
+   33) #3661 for #3554. Re-use parameters and COMMON aliases when merging
+   symbol tables.
+
+   32) #3767 for #3675. Fixes the datatype method failing due to insufficient
+   information in the tree, falling back to returning UnresolvedType when
+   required.
+
    31) #3686. Adds support for new LFRic W1H and W1V spaces in advance of
    their addition upstream.
 

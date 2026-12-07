@@ -6,10 +6,9 @@
 # -----------------------------------------------------------------------------
 
 ''' This module contains the Literal node implementation.'''
+from psyclone.psyir.symbols import SymbolTable
 
 import re
-
-from typing import Union
 
 from psyclone.core import VariablesAccessMap, Signature, AccessType
 from psyclone.psyir.nodes.datanode import DataNode
@@ -167,24 +166,24 @@ class Literal(DataNode):
                     Signature(symbol.name), AccessType.CONSTANT, self)
         return access_info
 
-    def replace_symbols_using(self, table_or_symbol):
+    def replace_symbols_using(
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it
-        is left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
-        :type table_or_symbol: :py:class:`psyclone.psyir.symbols.SymbolTable` |
-            :py:class:`psyclone.psyir.symbols.Symbol`
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
-        self.datatype.replace_symbols_using(table_or_symbol)
-        super().replace_symbols_using(table_or_symbol)
+        self.datatype.replace_symbols_using(mapping)
+        super().replace_symbols_using(mapping)
 
     @property
-    def value_as_python(self) -> Union[str, bool, int, float]:
+    def value_as_python(self) -> str | bool | int | float | None:
         '''
         .. warning::
             value_as_python doesn't attempt to preserve the precision

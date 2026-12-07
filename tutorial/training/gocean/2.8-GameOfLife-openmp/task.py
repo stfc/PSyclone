@@ -1,10 +1,12 @@
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2021-2026 Science and Technology
 #                         Facilities Council
 # SPDX-License-Identifier: BSD-3-Clause
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
+
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
 
 '''
 Python script intended to be passed to PSyclone via the -s option.
@@ -19,7 +21,6 @@ from psyclone.psyir.transformations import OMPParallelTrans
 from psyclone.transformations import (GOceanOMPParallelLoopTrans,
                                       OMPLoopTrans, OMPParallelLoopTrans,
                                       OMPSingleTrans, OMPTaskloopTrans)
-                                      ,
 
 
 from copy_kernels_and_fuse_loops import trans as fuse_trans
@@ -59,10 +60,12 @@ def trans(psyir: FileContainer) -> None:
     # Easier to understand when using walk:
     for omp_par in schedule.walk(OMPParallelDirective):
         # Apply omp_single to .children[0] of the omp_par directive:
+        ...
 
     # Next apply omp_task to all outer loops:
     for loop in schedule.walk(GOLoop):
-        if loop.loop_type ...
+        if loop.loop_type == ...:  # TODO: Select outer loops.
+            ...
 
     print(schedule.view())
 
