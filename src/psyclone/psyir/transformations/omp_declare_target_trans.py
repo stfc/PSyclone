@@ -31,7 +31,7 @@ class OMPDeclareTargetTrans(Transformation,
 
     >>> from psyclone.psyir.frontend.fortran import FortranReader
     >>> from psyclone.psyir.backend.fortran import FortranWriter
-    >>> from psyclone.psyir.nodes import Loop
+    >>> from psyclone.psyir.nodes import Routine
     >>> from psyclone.psyir.transformations import OMPDeclareTargetTrans
     >>>
     >>> tree = FortranReader().psyir_from_source("""
