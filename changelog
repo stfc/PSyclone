@@ -1,3 +1,6 @@
+   36) #3700 for #3655. CodeBlock.get_symbol_names should ignore derived
+   type accessors.
+
    35) #3706 towards #3705. Moves from flake8 to ruff for linting.
 
    34) #3682 for #3416. Removes support for Python 3.9 and update type
