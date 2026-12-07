@@ -10,7 +10,7 @@
 import ast
 from collections import OrderedDict
 import sys
-from typing import Any, Type, TYPE_CHECKING
+from typing import Any, Callable, Type, TYPE_CHECKING
 
 from psyclone.errors import InternalError
 from psyclone.docstring_parser import (
@@ -92,9 +92,9 @@ def transformation_documentation_wrapper(*args: Type["Transformation"],
                                          list[Type["Transformation"]] |
                                          bool = True,
                                          add_subtransformations: bool = True,
-                                         **kwargs: Any) -> Union[
-        Type["Transformation"],
-        Callable[[Type["Transformation"]], Type["Transformation"]]]:
+                                         **kwargs: Any) -> (
+        Type["Transformation"] |
+        Callable[[Type["Transformation"]], Type["Transformation"]]):
     '''
     This function should be used as a decorator on a Transformation subclass.
     It updates the apply and validate methods' docstrings for the decorated
