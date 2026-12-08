@@ -400,15 +400,18 @@ class DefinitionUseChain:
                     # as it's not conditional. Since we don't always include
                     # the LHS of an assignment into the chain we skip the
                     # signature if it's not present in the chain defsout dict.
+                    to_remove = []
                     for i, sig in enumerate(self._reference_signatures):
                         if (sig in chain.defsout and
                                 len(chain.defsout[sig]) > 0):
-                            self._references.pop(i)
-                            self._reference_signatures.pop(i)
                             # Make sure we propagate the defsout updates
                             # to ensure we don't go past it for other
                             # accesses above.
                             self._defsout[sig].extend(chain.defsout[sig])
+                            to_remove.append(i)
+                    for i in to_remove[::-1]:
+                        self._references.pop(i)
+                        self._reference_signatures.pop(i)
                     # If we have found an end point for all references then
                     # we can finish.
                     if len(self._references) == 0:
@@ -473,10 +476,13 @@ class DefinitionUseChain:
                                 self._reaches[sig].append(ref)
                     # If we have a defsout in the chain then we can stop as we
                     # will never get past the write as it's not conditional.
+                    to_remove = []
                     for i, sig in enumerate(self._reference_signatures):
                         if len(chain.defsout[sig]) > 0:
-                            self._references.pop(i)
-                            self._reference_signatures.pop(i)
+                            to_remove.append(i)
+                    for i in to_remove[::-1]:
+                        self._references.pop(i)
+                        self._reference_signatures.pop(i)
                     # If we have found an end point for all references then
                     # we can finish.
                     if len(self._references) == 0:
@@ -701,7 +707,8 @@ class DefinitionUseChain:
                         UnsupportedType
                     ):
                         continue
-                    if (self._defsout[sig][-1] is assign.lhs and
+                    if ((len(self._defsout[sig]) == 0 or
+                        self._defsout[sig][-1] is assign.lhs) and
                             len(self._killed[sig]) == 0):
                         self._uses[sig].append(reference)
             else:
@@ -782,14 +789,14 @@ class DefinitionUseChain:
                         return
                 elif isinstance(reference, Call):
                     self._check_forward_call(reference)
-                elif (reference.get_signature_and_indices()[0] in
-                      self._reference_signatures):
-                    self._check_forward_matched_reference(reference)
                 # If we have a reference whose datatype is an
                 # UnsupportedType then we must assume it is aliased and
                 # therefore can access any other UnsupportedType Reference.
                 elif isinstance(reference.datatype, UnsupportedType):
                     self._check_forward_unsupported_type(reference)
+                elif (reference.get_signature_and_indices()[0] in
+                      self._reference_signatures):
+                    self._check_forward_matched_reference(reference)
 
     def _find_basic_blocks(
         self, nodelist: list[Node]
@@ -1242,14 +1249,14 @@ class DefinitionUseChain:
                     self._check_backward_codeblock(reference)
                 elif isinstance(reference, Call):
                     self._check_backward_call(reference)
-                elif (reference.get_signature_and_indices()[0] in
-                      self._reference_signatures):
-                    self._check_backward_matched_reference(reference)
                 # If we have a reference whose datatype is an
                 # UnsupportedType then we must assume it is aliased and
                 # therefore can access any other UnsupportedType Reference.
                 elif isinstance(reference.datatype, UnsupportedType):
                     self._check_backward_unsupported_type(reference)
+                elif (reference.get_signature_and_indices()[0] in
+                      self._reference_signatures):
+                    self._check_backward_matched_reference(reference)
 
     def find_backward_accesses(self) -> dict[Signature, list[Node]]:
         """
@@ -1451,13 +1458,16 @@ class DefinitionUseChain:
                                     self._reaches[sig].append(ref)
                     # If we have a defsout in the chain then we can stop as we
                     # will never get past the write as it's not conditional.
+                    to_remove = []
                     for i, sig in enumerate(self._reference_signatures):
                         # Not all references are passed into all subchains.
                         if sig in chain.defsout:
                             if len(chain.defsout[sig]) > 0:
-                                self._references.pop(i)
-                                self._reference_signatures.pop(i)
                                 self._defsout[sig].extend(chain.defsout[sig])
+                                to_remove.append(i)
+                    for i in to_remove[::-1]:
+                        self._references.pop(i)
+                        self._reference_signatures.pop(i)
                     # If we have found an end point for all references then
                     # we can stop.
                     if len(self._references) == 0:

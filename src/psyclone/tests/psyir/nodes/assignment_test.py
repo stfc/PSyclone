@@ -489,3 +489,94 @@ def test_previous_accesses(fortran_reader):
     assigns = psyir.walk(Assignment)
     reaches = assigns[1].previous_accesses()
     assert len(reaches) == 0
+
+
+def test_pointer_multireference_next_accesses(fortran_reader):
+    """Multiple pointer references must not crash the DUC, and we need to
+    find both a and d for a and b when searching from an Assignment in full."""
+    psyir = fortran_reader.psyir_from_source("""
+        subroutine test
+            integer, target :: x=1, y=2, z=3
+            integer, pointer :: a, b, d
+            integer :: c
+
+            a => x
+            b => y
+            d => z
+            c = a + b
+            a = d
+        end subroutine test
+    """)
+    assigns = psyir.walk(Assignment)
+
+    accesses = assigns[-2].next_accesses()
+    assert len(accesses) == 2
+    assert accesses[0] is assigns[-1].rhs
+    assert accesses[1] is assigns[-1].lhs
+
+
+def test_pointer_multireference_prev_accesses(fortran_reader):
+    """Multiple pointer references must not crash the DUC, and we need to
+    find a for a and b when searching from an Assignment in full."""
+    psyir = fortran_reader.psyir_from_source("""
+        subroutine test
+            integer, target :: x=1, y=2, z=3
+            integer, pointer :: a, b, d
+            integer :: c
+
+            a => x
+            b => y
+            d => z
+            a = d
+            c = a + b
+            a => x
+            b => y
+            d => z
+        end subroutine test
+    """)
+    assigns = psyir.walk(Assignment)
+
+    accesses = assigns[-4].previous_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[-5].lhs
+
+def test_all_written_signatures_end_their_chains_next_accesses(
+        fortran_reader
+):
+    """When we have multiple references in an assignment, each signature
+    must stop at its first guaranteed write."""
+    psyir = fortran_reader.psyir_from_source("""
+        subroutine test(a, b, c)
+            integer :: a, b, c
+            a = b
+            a = 1
+            b = 1
+            if (b > 0) c = b
+        end subroutine test
+    """)
+    assigns = psyir.walk(Assignment)
+    accesses = assigns[0].next_accesses()
+    assert len(accesses) == 2
+    assert accesses[0] is assigns[1].lhs
+    assert accesses[1] is assigns[2].lhs
+
+
+def test_all_written_signatures_end_their_chains_prev_accesses(
+        fortran_reader
+):
+    """When we have multiple references in an assignment, each signature
+    must stop at its first guaranteed write."""
+    psyir = fortran_reader.psyir_from_source("""
+        subroutine test(a, b, c)
+            integer :: a, b, c
+            if (b > 0) c = b
+            a = 1
+            b = 1
+            a = b
+        end subroutine test
+    """)
+    assigns = psyir.walk(Assignment)
+    accesses = assigns[-1].previous_accesses()
+    assert len(accesses) == 2
+    assert accesses[0] is assigns[1].lhs
+    assert accesses[1] is assigns[2].lhs
