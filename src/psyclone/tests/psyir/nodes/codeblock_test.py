@@ -10,6 +10,8 @@
 import pytest
 
 from fparser.common.readfortran import FortranStringReader
+from fparser.two import Fortran2003
+from fparser.two.utils import walk
 from psyclone.configuration import Config
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Assignment, Reference, Schedule
@@ -210,6 +212,30 @@ def test_codeblock_get_symbol_names_and_representative_references(parser):
                  'really_true', 'for_real', 'field']:
         assert name not in sym_names
         assert scope.symbol_table.lookup(name, otherwise=None) is None
+
+
+@pytest.mark.parametrize("component, expected", [
+    ("self%field", {"self"}),
+    ("self%fields(index)%field", {"self", "index"}),
+    ("self%fields(indices%value)%field", {"self", "indices"})])
+def test_codeblock_constructor_component_symbols(component, expected):
+    '''Constructor components are not symbols, but their indices are.'''
+    # The DataRef inside a constructor are Proc_Component_Ref
+    scope = Schedule()
+    block = CodeBlock.create(
+        f"invoke({component}, 1.0)", partial_code="expression",
+        parent=scope)
+
+    # Sanity check that the expression has a Proc_Component_Ref
+    assert walk(block.parse_tree_nodes, Fortran2003.Proc_Component_Ref)
+
+    # The top-level constructor is also a symbol name
+    expected = expected | {"invoke"}
+    assert set(block.get_symbol_names()) == expected
+
+    # Only the symbols are declared and inserted as a Reference child
+    assert {ref.symbol.name for ref in block.walk(Reference)} == expected
+    assert {symbol.name for symbol in scope.symbol_table.symbols} == expected
 
 
 def test_codeblock_get_symbol_names_comments_and_directives():
