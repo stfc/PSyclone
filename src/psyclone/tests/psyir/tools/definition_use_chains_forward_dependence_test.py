@@ -531,12 +531,14 @@ end subroutine bar
     c_sig = ref.get_signature_and_indices()[0]
     chains = DefinitionUseChain(ref, [routine])
     reaches = chains.find_forward_accesses()
-    # 2 results:
+    # 3 results:
     # b = C + d (Assignment 6)
     # call bar(c, d) (The second Call)
-    assert len(reaches[c_sig]) == 2
+    # b = b + C (Assignment 7)
+    assert len(reaches[c_sig]) == 3
     assert reaches[c_sig][0] is routine.walk(Assignment)[5].rhs.children[0]
     assert reaches[c_sig][1] is routine.walk(Call)[1].arguments[0]
+    assert reaches[c_sig][2] is routine.walk(Assignment)[6].rhs.children[1]
 
 
 def test_definition_use_chain_find_forward_accesses_assignment(
