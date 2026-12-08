@@ -7,8 +7,6 @@
 
 '''This module contains the MaximalOMPParallelRegionTrans.'''
 
-from typing import Union
-
 from psyclone.psyir.nodes import (
         Assignment,
         OMPTaskwaitDirective,
@@ -108,11 +106,11 @@ class MaximalOMPParallelRegionTrans(MaximalRegionTrans):
         last_element = current_block[-1]
         start_position = node.lhs.abs_position
         end_position = last_element.get_last_descendant_node().abs_position
-
         for access in accesses:
-            # We can ignore writes as this overwrites any data from
+            # We can ignore write-only as this overwrites any data from
             # this assignment.
-            if isinstance(access, Reference) and access.is_write:
+            if (isinstance(access, Reference) and access.is_write and not
+                    access.is_read):
                 continue
             pos = access.abs_position
             # If we have a read access outside of the region then
@@ -155,7 +153,7 @@ class MaximalOMPParallelRegionTrans(MaximalRegionTrans):
         added_node.append_preceding_comment(comment)
 
     def apply(
-        self, nodes: Union[Node, Schedule, list[Node]], **kwargs
+        self, nodes: Node | Schedule | list[Node], **kwargs
     ) -> None:
         '''Applies the transformation to the nodes provided.
 

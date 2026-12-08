@@ -9,7 +9,7 @@
 LFRic kernel-layer-specific PSyIR which uses specialised classes.
 
 '''
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.domain.lfric.kernel import (
     LFRicKernelContainer, LFRicKernelMetadata)
@@ -59,7 +59,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
         super().__init__()
 
     def validate(self, node: Container,
-                 options: Optional[dict[str, str]] = None,
+                 options: dict[str, str] | None = None,
                  **kwargs: Any) -> None:
         '''Validate the supplied PSyIR tree.
 
@@ -128,7 +128,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
         _ = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
 
     def apply(self, node: Container,
-              options: Optional[dict[str, str]] = None,
+              options: dict[str, str] | None = None,
               **kwargs: Any) -> None:
         '''Raise the supplied language-level kernel to LFRic-specific kernel
         PSyIR. Specialises the kernel container to an LFRic-specific

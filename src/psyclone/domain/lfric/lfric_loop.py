@@ -11,7 +11,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType, VariablesAccessMap, Signature
@@ -118,7 +118,7 @@ class LFRicLoop(PSyLoop):
         self._upper_bound_name = None
         self._upper_bound_halo_depth = None
 
-    def lower_to_language_level(self) -> Optional[Node]:
+    def lower_to_language_level(self) -> Node | None:
         '''In-place replacement of DSL or high-level concepts into generic
         PSyIR constructs. This function replaces an LFRicLoop with a PSyLoop
         and inserts the loop boundaries into the new PSyLoop, or removes

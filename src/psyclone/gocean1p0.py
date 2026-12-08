@@ -199,7 +199,7 @@ class GOLoop(PSyLoop):
 
     def __init__(
         self,
-        parent: Optional[Node],
+        parent: Node | None,
         variable: Symbol,
         loop_type: str = "",
         field_name: str = "",
@@ -231,7 +231,7 @@ class GOLoop(PSyLoop):
 
     @staticmethod
     def create(
-        parent: Optional[Node],
+        parent: Node | None,
         variable: Symbol,
         loop_type: str,
         field_name: str = "",

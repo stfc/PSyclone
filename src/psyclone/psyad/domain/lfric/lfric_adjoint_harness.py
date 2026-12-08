@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.core import AccessType
 from psyclone.domain.lfric import (
@@ -507,8 +507,8 @@ def _lfric_log_write(sym_table, kernel, var1, var2):
 
 def generate_lfric_adjoint_harness(
     tl_psyir: Container,
-    coord_arg_idx: Optional[int] = None,
-    panel_id_arg_idx: Optional[int] = None,
+    coord_arg_idx: int | None = None,
+    panel_id_arg_idx: int | None = None,
     test_name: str = "adjoint_test"
 ) -> Container:
     """Constructs and returns the PSyIR for a Container and Routine that
