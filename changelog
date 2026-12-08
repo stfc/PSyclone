@@ -1,3 +1,5 @@
+   38) #3710 for #3709. Fix MaxiamlOMPParallelRegion bug.
+ 
    37) #3693 for #3691. Make LFRicMeshes an LFRicCollection.
 
    36) #3700 for #3655. CodeBlock.get_symbol_names should ignore derived
