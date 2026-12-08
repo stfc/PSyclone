@@ -19,7 +19,6 @@
 '''
 
 import argparse
-import io
 import sys
 import traceback
 

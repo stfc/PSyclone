@@ -524,7 +524,16 @@ class xDSLWriter(LanguageWriter):
 
         return psy_ir.IfBlock.get(condition, if_body, else_body)
 
-    def binaryoperation_node(self, node):
+    def binaryoperation_node(self, node: BinaryOperation) -> psy_ir.BinaryOperation:
+        '''Convert a PSyIR binary operation to xDSL.
+
+        :param node: the operation to convert.
+
+        :returns: the corresponding xDSL operation.
+
+        :raises VisitorError: if the node does not have two children.
+        :raises VisitorError: if the operator is not supported.
+        '''
         if len(node.children) != 2:
             raise VisitorError(
               "BinaryOperation malformed or incomplete. It "
@@ -555,15 +564,24 @@ class xDSLWriter(LanguageWriter):
         try:
             opstring = opmap[node.operator]
         except KeyError as err:
-            raise six.raise_from(VisitorError(
-                    f"The xDSL backend does not support the '{node.operator}' operator."), err
-            )
+            raise VisitorError(
+                f"The xDSL backend does not support the "
+                f"'{node.operator}' operator.") from err
         return psy_ir.BinaryOperation.get(
           opstring, self._visit(node.children[0]),
           self._visit(node.children[1])
         )
 
-    def unaryoperation_node(self, node):
+    def unaryoperation_node(self, node: UnaryOperation) -> psy_ir.UnaryOperation:
+        '''Convert a PSyIR unary operation to xDSL.
+
+        :param node: the operation to convert.
+
+        :returns: the corresponding xDSL operation.
+
+        :raises VisitorError: if the node does not have one children.
+        :raises VisitorError: if the operator is not supported.
+        '''
         if len(node.children) != 1:
             raise VisitorError(
               "UnaryOperation malformed or incomplete. It "
@@ -581,9 +599,9 @@ class xDSLWriter(LanguageWriter):
         try:
             opstring = opmap[node.operator]
         except KeyError as err:
-            raise six.raise_from(VisitorError(
-                    f"The xDSL backend does not support the '{node.operator}' operator."), err
-            )
+            raise VisitorError(
+                f"The xDSL backend does not support the "
+                f"'{node.operator}' operator.") from err
         return psy_ir.UnaryOperation.get(
           opstring, self._visit(node.children[0])
         )

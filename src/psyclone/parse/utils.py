@@ -10,7 +10,6 @@ the parser modules.
 
 '''
 
-import io
 
 from fparser.two.parser import ParserFactory
 from fparser.common.readfortran import FortranFileReader

@@ -1932,7 +1932,8 @@ def test_int_to_real_x_precision(tmpdir, kind_name):
     # Note that monkeypatching required to change field type, field proxy
     # type and the field data precisions is extensive and complicated.
     # Modifying the test algorithm is easier and more effective.
-    with open(os.path.join(BASE_PATH, "15.28.2_int_to_real_X_builtin.f90"), encoding='utf-8') as alg_file:
+    with open(os.path.join(BASE_PATH, "15.28.2_int_to_real_X_builtin.f90"),
+              encoding='utf-8') as alg_file:
         alg_code = alg_file.read()
 
     # Modify the 'real'-valued field type and precision, and store the

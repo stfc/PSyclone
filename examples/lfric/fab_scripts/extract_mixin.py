@@ -14,7 +14,6 @@ scripts.
 import logging
 import shutil
 from pathlib import Path
-from typing import Optional
 from collections.abc import Iterable
 
 from fab.build_config import BuildConfig

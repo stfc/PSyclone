@@ -9,7 +9,6 @@
 API-agnostic tests for various transformation classes.
 '''
 
-import sys
 import os
 import pytest
 from fparser.common.readfortran import FortranStringReader

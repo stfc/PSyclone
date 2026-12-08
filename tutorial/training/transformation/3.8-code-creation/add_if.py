@@ -13,7 +13,6 @@ A generic transformation script that creates two different versions
 of a loop, depending on iteration count.
 '''
 
-from typing import Optional
 
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.backend.fortran import FortranWriter

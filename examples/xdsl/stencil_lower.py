@@ -5,7 +5,7 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-from subprocess import run, PIPE
+from subprocess import run
 
 '''
   Example xDSL / MLIR lowering script - the DMP options are hard-wired
