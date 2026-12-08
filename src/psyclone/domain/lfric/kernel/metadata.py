@@ -87,8 +87,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import ClassVar, Optional, TYPE_CHECKING, Union
 
-from psyclone.domain.common.kernel.metadata import (
-    KernelMetadata, normalise as _normalise)
+from psyclone.domain.common.kernel.metadata import KernelMetadata
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
@@ -121,18 +120,6 @@ class LFRicArgumentMetadata(ABC):
     """Common interface and parsing factory for LFRic argument metadata."""
 
     access: str
-
-    @staticmethod
-    def _get_value(node: Node) -> str:
-        """Extract a metadata name or literal from a PSyIR node.
-
-        :param node: a metadata reference or literal.
-        :returns: the normalised value.
-        :raises ParseError: if the node does not represent a value.
-        """
-        # Reuse the common metadata grammar for names and literals.
-        # pylint: disable=protected-access
-        return KernelMetadata._validate_and_get_value(node)
 
     @property
     def access_type(self) -> AccessType:
@@ -172,7 +159,7 @@ class LFRicArgumentMetadata(ABC):
                 f" Found: '{node.debug_string()}'."
             )
         arguments = tuple(node.arguments)
-        value_name = cls._get_value
+        value_name = KernelMetadata.get_value
         names = tuple(node.argument_names)
         if len(arguments) < 3:
             raise ParseError(
@@ -264,7 +251,7 @@ def _normalise_label(value: object, description: str, default: str) -> str:
     """
     if value is None:
         return default
-    result = _normalise(str(value), description)
+    result = KernelMetadata.get_label(str(value), description)
     if result == default:
         return result
     if result.isnumeric():
@@ -306,7 +293,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         """
         arguments = tuple(node.arguments)
         names = tuple(node.argument_names)
-        value_name = cls._get_value
+        value_name = KernelMetadata.get_value
         named = {name.lower(): argument
                  for name, argument in zip(names, arguments)
                  if name is not None}
@@ -330,7 +317,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
                 raise ParseError(
                     f"Expected stencil(type[, extent]) metadata."
                     f" Found: '{node.debug_string()}'.")
-            stencil = _normalise(
+            stencil = KernelMetadata.get_label(
                 value_name(stencil_node.arguments[0]), "stencil type",
                 LFRicConstants().VALID_STENCIL_TYPES)
             if len(stencil_node.arguments) == 2:
@@ -381,7 +368,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "datatype",
-            _normalise(
+            KernelMetadata.get_label(
                 self.datatype,
                 "field datatype descriptor",
                 const.VALID_FIELD_DATA_TYPES,
@@ -390,7 +377,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "access",
-            _normalise(
+            KernelMetadata.get_label(
                 self.access,
                 "field access descriptor",
                 const.VALID_FIELD_ACCESS_TYPES,
@@ -399,7 +386,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "function_space",
-            _normalise(
+            KernelMetadata.get_label(
                 self.function_space,
                 "field function space",
                 const.VALID_FUNCTION_SPACE_NAMES,
@@ -409,7 +396,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
             object.__setattr__(
                 self,
                 "stencil",
-                _normalise(
+                KernelMetadata.get_label(
                     self.stencil,
                     "stencil type",
                     const.VALID_STENCIL_TYPES,
@@ -513,7 +500,7 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
         if len(arguments) != 3:
             raise ParseError(f"Scalar metadata must have three arguments."
                              f" Found: '{node.debug_string()}'.")
-        value_name = cls._get_value
+        value_name = KernelMetadata.get_value
         return cls(value_name(arguments[1]), value_name(arguments[2]))
 
     def __post_init__(self) -> None:
@@ -526,7 +513,7 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "datatype",
-            _normalise(
+            KernelMetadata.get_label(
                 self.datatype,
                 "scalar datatype descriptor",
                 const.VALID_SCALAR_DATA_TYPES,
@@ -535,7 +522,7 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "access",
-            _normalise(
+            KernelMetadata.get_label(
                 self.access,
                 "scalar access descriptor",
                 const.VALID_SCALAR_ACCESS_TYPES,
@@ -574,7 +561,7 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
         if len(arguments) != 4:
             raise ParseError(f"Scalar-array metadata must have four arguments."
                              f" Found: '{node.debug_string()}'.")
-        value_name = cls._get_value
+        value_name = KernelMetadata.get_value
         return cls(value_name(arguments[1]), value_name(arguments[2]),
                    int(value_name(arguments[3])))
 
@@ -588,7 +575,7 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "datatype",
-            _normalise(
+            KernelMetadata.get_label(
                 self.datatype,
                 "scalar-array datatype descriptor",
                 const.VALID_ARRAY_DATA_TYPES,
@@ -597,7 +584,7 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "access",
-            _normalise(
+            KernelMetadata.get_label(
                 self.access,
                 "scalar-array access descriptor",
                 const.VALID_ARRAY_ACCESS_TYPES,
@@ -648,7 +635,7 @@ class FieldVectorArgMetadata(_FieldArgMetadataBase):
         :param named: the named constructor arguments.
         :returns: additional arguments for the metadata constructor.
         """
-        return {"vector_length": cls._get_value(
+        return {"vector_length": KernelMetadata.get_value(
             node.arguments[0].children[1])}
 
     def __post_init__(self) -> None:
@@ -698,7 +685,7 @@ class InterGridArgMetadata(_FieldArgMetadataBase):
         :param named: the named constructor arguments.
         :returns: additional arguments for the metadata constructor.
         """
-        return {"mesh_arg": cls._get_value(
+        return {"mesh_arg": KernelMetadata.get_value(
             named["mesh_arg"])}
 
     def __post_init__(self) -> None:
@@ -711,7 +698,7 @@ class InterGridArgMetadata(_FieldArgMetadataBase):
         object.__setattr__(
             self,
             "mesh_arg",
-            _normalise(
+            KernelMetadata.get_label(
                 self.mesh_arg,
                 "mesh_arg",
                 LFRicConstants().VALID_MESH_TYPES,
@@ -752,7 +739,7 @@ class InterGridVectorArgMetadata(_FieldArgMetadataBase):
         object.__setattr__(
             self,
             "mesh_arg",
-            _normalise(
+            KernelMetadata.get_label(
                 self.mesh_arg,
                 "mesh_arg",
                 LFRicConstants().VALID_MESH_TYPES,
@@ -782,7 +769,7 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
         if len(arguments) != 5:
             raise ParseError(f"Operator metadata must have five arguments."
                              f" Found: '{node.debug_string()}'.")
-        value_name = cls._get_value
+        value_name = KernelMetadata.get_value
         return cls(value_name(arguments[1]), value_name(arguments[2]),
                    value_name(arguments[3]), value_name(arguments[4]))
 
@@ -796,7 +783,7 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "datatype",
-            _normalise(
+            KernelMetadata.get_label(
                 self.datatype,
                 "operator datatype descriptor",
                 const.VALID_OPERATOR_DATA_TYPES,
@@ -805,7 +792,7 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "access",
-            _normalise(
+            KernelMetadata.get_label(
                 self.access,
                 "operator access descriptor",
                 const.VALID_OPERATOR_ACCESS_TYPES,
@@ -815,7 +802,7 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
             object.__setattr__(
                 self,
                 name,
-                _normalise(
+                KernelMetadata.get_label(
                     getattr(self, name),
                     name,
                     const.VALID_FUNCTION_SPACE_NAMES,
@@ -916,7 +903,7 @@ class MetaFuncsArgMetadata:
         object.__setattr__(
             self,
             "function_space",
-            _normalise(
+            KernelMetadata.get_label(
                 self.function_space,
                 "meta_funcs function space",
                 const.VALID_FUNCTION_SPACE_NAMES,
@@ -960,7 +947,7 @@ class MetaRefElementArgMetadata:
         object.__setattr__(
             self,
             "reference_element",
-            _normalise(
+            KernelMetadata.get_label(
                 self.reference_element,
                 "reference-element property",
                 const.VALID_REF_ELEMENT_NAMES,
@@ -992,7 +979,7 @@ class MetaMeshArgMetadata:
         object.__setattr__(
             self,
             "mesh",
-            _normalise(
+            KernelMetadata.get_label(
                 self.mesh, "mesh property", const.VALID_MESH_NAMES
             ),
         )
@@ -1088,7 +1075,7 @@ class LFRicKernelMetadata(KernelMetadata):
             object.__setattr__(
                 self,
                 "operates_on",
-                _normalise(
+                KernelMetadata.get_label(
                     self.operates_on,
                     "operates_on",
                     const.VALID_ITERATION_SPACES,
@@ -1098,7 +1085,7 @@ class LFRicKernelMetadata(KernelMetadata):
             self,
             "shapes",
             tuple(
-                _normalise(
+                KernelMetadata.get_label(
                     value,
                     "evaluator shape",
                     const.VALID_EVALUATOR_SHAPES,
@@ -1110,7 +1097,7 @@ class LFRicKernelMetadata(KernelMetadata):
             self,
             "evaluator_targets",
             tuple(
-                _normalise(
+                KernelMetadata.get_label(
                     value,
                     "evaluator target",
                     const.VALID_FUNCTION_SPACE_NAMES,
@@ -1567,7 +1554,7 @@ class LFRicKernelMetadata(KernelMetadata):
         """
         # pylint: disable=too-many-branches,too-many-locals
         try:
-            datatype = cls._validate_and_get_structure(psyir)
+            datatype = cls.get_structure(psyir)
 
             components = datatype.components
             valid_components = {
@@ -1597,7 +1584,7 @@ class LFRicKernelMetadata(KernelMetadata):
                 :raises ParseError: if the array declaration or extent is
                     invalid.
                 """
-                return cls._validate_and_get_array_values(
+                return cls.get_array_values(
                         components[component_name])
 
             meta_args = tuple(
@@ -1629,7 +1616,7 @@ class LFRicKernelMetadata(KernelMetadata):
                     if isinstance(initial_value, ArrayConstructor)
                     else (initial_value,)
                 )
-                return tuple(cls._validate_and_get_value(value)
+                return tuple(cls.get_value(value)
                              for value in values)
 
             ref_element = ()
@@ -1647,7 +1634,7 @@ class LFRicKernelMetadata(KernelMetadata):
                             "meta_reference_element entries must use the "
                             "reference_element_data_type constructor.")
                     ref_element_values.append(MetaRefElementArgMetadata(
-                        cls._validate_and_get_value(node.arguments[0])))
+                        cls.get_value(node.arguments[0])))
                 ref_element = tuple(ref_element_values)
                 if (len({item.reference_element for item in ref_element}) !=
                         len(ref_element)):
@@ -1668,7 +1655,7 @@ class LFRicKernelMetadata(KernelMetadata):
                             "meta_mesh entries must use the mesh_data_type "
                             "constructor.")
                     mesh_values.append(MetaMeshArgMetadata(
-                        cls._validate_and_get_value(node.arguments[0])))
+                        cls.get_value(node.arguments[0])))
                 mesh = tuple(mesh_values)
                 if len({item.mesh for item in mesh}) != len(mesh):
                     raise ParseError("meta_mesh must not contain duplicates.")
@@ -1677,7 +1664,7 @@ class LFRicKernelMetadata(KernelMetadata):
             if datatype.procedure_components:
                 procedure = next(iter(datatype.procedure_components.values()))
                 procedure_name = (
-                    cls._validate_and_get_value(procedure.initial_value)
+                    cls.get_value(procedure.initial_value)
                     if procedure.initial_value else procedure.name
                 )
 

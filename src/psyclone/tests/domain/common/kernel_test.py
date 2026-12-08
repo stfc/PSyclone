@@ -90,8 +90,27 @@ def test_metadata_array_noninteger_extent():
         r"Metadata component 'meta_args' must have a literal "
         r"extent\."
     )) as err:
-        KernelMetadata._validate_and_get_array_values(component)
+        KernelMetadata.get_array_values(component)
     assert isinstance(err.value.__cause__, ValueError)
+
+
+@pytest.mark.parametrize("valid_values", [None, ("gh_read", "gh_write")])
+def test_metadata_get_label(valid_values):
+    """Labels are normalised through the common static helper."""
+    assert KernelMetadata.get_label(
+        "GH_READ", "access", valid_values) == "gh_read"
+
+
+def test_metadata_get_label_invalid():
+    """Invalid label types and disallowed values retain clear diagnostics."""
+    with pytest.raises(TypeError, match=(
+        r"Expected access to be a string but found 'int'\."
+    )):
+        KernelMetadata.get_label(1, "access")
+    with pytest.raises(ValueError, match=(
+        r"Expected access to be one of \('gh_read',\) but found 'gh_write'\."
+    )):
+        KernelMetadata.get_label("GH_WRITE", "access", ("gh_read",))
 
 
 def test_find_symbols_invalid_input():

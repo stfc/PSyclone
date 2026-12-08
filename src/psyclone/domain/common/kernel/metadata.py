@@ -11,7 +11,7 @@ them."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Iterable, Optional, TYPE_CHECKING, Union
+from typing import Iterable, Optional, TYPE_CHECKING
 
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
@@ -139,7 +139,7 @@ class KernelMetadata(ABC):
         return container.symbol_table.lookup(self.name)
 
     @staticmethod
-    def _validate_and_get_value(node: Node) -> str:
+    def get_value(node: Node) -> str:
         """Return a lower-case symbol name or literal value represented by the
         given PSyIR metadata node.
 
@@ -160,8 +160,8 @@ class KernelMetadata(ABC):
         )
 
     @staticmethod
-    def _validate_and_get_array_values(
-            component: Union[DataSymbol, StructureType.ComponentType],
+    def get_array_values(
+            component: DataSymbol | StructureType.ComponentType,
     ) -> tuple[Node, ...]:
         """ Validate a rank-one metadata component and return its values. For
         example:
@@ -213,7 +213,7 @@ class KernelMetadata(ABC):
         return values
 
     @staticmethod
-    def _validate_and_get_structure(
+    def get_structure(
             symbol: DataTypeSymbol,
     ) -> StructureType:
         """Validate a kernel metadata symbol extends 'kernel_type' and
@@ -248,35 +248,36 @@ class KernelMetadata(ABC):
                 "Kernel metadata must extend 'kernel_type'.")
         return datatype
 
+    @staticmethod
+    def get_label(
+            value: str,
+            description: str,
+            valid_values: Iterable[str] | None = None,
+    ) -> str:
+        """Validate and lower-case one metadata name.
 
-def normalise(
-        value: str,
-        description: str,
-        valid_values: Optional[Iterable[str]] = None,
-) -> str:
-    """Validate and lower-case one metadata name.
+        :param value: the metadata string to normalise.
+        :param description: the name of the metadata property for diagnostics.
+        :param valid_values: optional collection of permitted lower-case
+            values.
 
-    :param value: the metadata string to normalise.
-    :param description: the name of the metadata property for diagnostics.
-    :param valid_values: optional collection of permitted lower-case values.
+        :returns: the validated lower-case string.
 
-    :returns: the validated lower-case string.
-
-    :raises TypeError: if value is not a string.
-    :raises ValueError: if the normalised value is not permitted.
-    """
-    if not isinstance(value, str):
-        raise TypeError(
-            f"Expected {description} to be a string but found "
-            f"'{type(value).__name__}'."
-        )
-    result = value.lower()
-    if valid_values and result not in valid_values:
-        raise ValueError(
-            f"Expected {description} to be one of {valid_values} but found "
-            f"'{result}'."
-        )
-    return result
+        :raises TypeError: if value is not a string.
+        :raises ValueError: if the normalised value is not permitted.
+        """
+        if not isinstance(value, str):
+            raise TypeError(
+                f"Expected {description} to be a string but found "
+                f"'{type(value).__name__}'."
+            )
+        result = value.lower()
+        if valid_values and result not in valid_values:
+            raise ValueError(
+                f"Expected {description} to be one of {valid_values} "
+                f"but found '{result}'."
+            )
+        return result
 
 
-__all__ = ["KernelMetadata", "normalise"]
+__all__ = ["KernelMetadata"]

@@ -43,8 +43,7 @@ import re
 from typing import ClassVar, Optional, TYPE_CHECKING
 
 from psyclone.configuration import Config
-from psyclone.domain.common.kernel.metadata import (
-    KernelMetadata, normalise)
+from psyclone.domain.common.kernel.metadata import KernelMetadata
 from psyclone.domain.gocean.gocean_constants import GOceanConstants
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import (
@@ -138,18 +137,6 @@ class GOceanArgumentMetadata(ABC):
 
     access: str
 
-    @staticmethod
-    def _get_value(node: Node) -> str:
-        """Extract a metadata name or literal from a PSyIR node.
-
-        :param node: a metadata reference or literal.
-        :returns: the normalised value.
-        :raises ParseError: if the node does not represent a value.
-        """
-        # Reuse the common metadata grammar for names and literals.
-        # pylint: disable=protected-access
-        return KernelMetadata._validate_and_get_value(node)
-
     @property
     def access_type(self) -> AccessType:
         """:returns: the generic access type for this argument."""
@@ -196,7 +183,7 @@ class GOceanArgumentMetadata(ABC):
                 f"but found {len(arguments)}"
                 f" in '{node.debug_string()}'."
             )
-        second = cls._get_value(arguments[1])
+        second = KernelMetadata.get_value(arguments[1])
         const = GOceanConstants()
         if len(arguments) == 2:
             metadata_type = GOceanGridPropertyArgMetadata
@@ -247,8 +234,8 @@ class GOceanFieldArgMetadata(GOceanArgumentMetadata):
         :returns: the field metadata.
         """
         arguments = tuple(node.arguments)
-        access = cls._get_value(arguments[0])
-        second = cls._get_value(arguments[1])
+        access = KernelMetadata.get_value(arguments[0])
+        second = KernelMetadata.get_value(arguments[1])
         const = GOceanConstants()
         third = arguments[2]
         # For fields the third argument can be a value or a Constructor (call):
@@ -264,13 +251,13 @@ class GOceanFieldArgMetadata(GOceanArgumentMetadata):
                     f"'{third.debug_string()}'."
                 )
             # If its a go_stencil, its arguments are the stencil rows
-            rows = tuple(cls._get_value(value)
+            rows = tuple(KernelMetadata.get_value(value)
                          for value in third.arguments)
             stencil = GOceanStencilMetadata(rows)
         else:
             # If it's a value, it must be one of  VALID_STENCIL_NAMES,
             # currently only GO_POINTWISE
-            value = cls._get_value(third)
+            value = KernelMetadata.get_value(third)
             if value not in const.VALID_STENCIL_NAMES:
                 raise ValueError(
                     f"Expected field access form to be one of "
@@ -289,10 +276,11 @@ class GOceanFieldArgMetadata(GOceanArgumentMetadata):
         const = GOceanConstants()
         object.__setattr__(
             self, "access",
-            normalise(self.access,  "field access", const.VALID_ACCESS_TYPES))
+            KernelMetadata.get_label(
+                self.access, "field access", const.VALID_ACCESS_TYPES))
         object.__setattr__(
             self, "grid_point_type",
-            normalise(
+            KernelMetadata.get_label(
                 self.grid_point_type, "field grid-point type",
                 const.VALID_FIELD_GRID_TYPES))
         if not isinstance(
@@ -335,12 +323,12 @@ class GOceanScalarArgMetadata(GOceanArgumentMetadata):
         :returns: the scalar metadata.
         """
         arguments = tuple(node.arguments)
-        access = cls._get_value(arguments[0])
-        second = cls._get_value(arguments[1])
+        access = KernelMetadata.get_value(arguments[0])
+        second = KernelMetadata.get_value(arguments[1])
         const = GOceanConstants()
         # If it's a scalar, the third argument must be go_pointwise, e.g.:
         #   go_arg(GO_READ, GO_R_SCALAR, GO_POINTWISE)
-        third = cls._get_value(arguments[2])
+        third = KernelMetadata.get_value(arguments[2])
         if third not in const.VALID_STENCIL_NAMES:
             raise ValueError(
                 f"Expected scalar access form to be one of "
@@ -357,10 +345,11 @@ class GOceanScalarArgMetadata(GOceanArgumentMetadata):
         const = GOceanConstants()
         object.__setattr__(
             self, "access",
-            normalise(self.access, "scalar access", const.VALID_ACCESS_TYPES))
+            KernelMetadata.get_label(
+                self.access, "scalar access", const.VALID_ACCESS_TYPES))
         object.__setattr__(
             self, "datatype",
-            normalise(
+            KernelMetadata.get_label(
                 self.datatype, "scalar datatype", const.VALID_SCALAR_TYPES))
 
     def fortran_string(self) -> str:
@@ -385,8 +374,8 @@ class GOceanGridPropertyArgMetadata(GOceanArgumentMetadata):
         :returns: the grid-property metadata.
         """
         arguments = tuple(node.arguments)
-        access = cls._get_value(arguments[0])
-        second = cls._get_value(arguments[1])
+        access = KernelMetadata.get_value(arguments[0])
+        second = KernelMetadata.get_value(arguments[1])
         return cls(access, second)
 
     def __post_init__(self) -> None:
@@ -397,10 +386,10 @@ class GOceanGridPropertyArgMetadata(GOceanArgumentMetadata):
         """
         object.__setattr__(
             self, "access",
-            normalise(
+            KernelMetadata.get_label(
                 self.access, "grid-property access",
                 ("go_read",)))
-        name = normalise(self.name, "grid-property name")
+        name = KernelMetadata.get_label(self.name, "grid-property name")
         properties = Config.get().api_conf("gocean").grid_properties
         if name not in properties:
             raise ValueError(
@@ -436,12 +425,12 @@ class GOceanKernelMetadata(KernelMetadata):
         const = GOceanConstants()
         object.__setattr__(
             self, "iterates_over",
-            normalise(
+            KernelMetadata.get_label(
                 self.iterates_over, "iterates_over",
                 const.VALID_ITERATES_OVER))
         object.__setattr__(
             self, "index_offset",
-            normalise(
+            KernelMetadata.get_label(
                 self.index_offset, "index_offset",
                 const.VALID_OFFSET_NAMES))
         object.__setattr__(self, "meta_args", tuple(self.meta_args))
@@ -454,8 +443,9 @@ class GOceanKernelMetadata(KernelMetadata):
             )
         object.__setattr__(
             self, "procedure_name",
-            normalise(self.procedure_name, "procedure name"))
-        object.__setattr__(self, "name", normalise(self.name, "kernel name"))
+            KernelMetadata.get_label(self.procedure_name, "procedure name"))
+        object.__setattr__(
+            self, "name", KernelMetadata.get_label(self.name, "kernel name"))
         SymbolTable.validate_name(self.procedure_name)
         SymbolTable.validate_name(self.name)
         has_field = any(
@@ -486,7 +476,7 @@ class GOceanKernelMetadata(KernelMetadata):
 
         # The GOcean metadata is provided as a DataType declaration
         try:
-            datatype = cls._validate_and_get_structure(psyir)
+            datatype = cls.get_structure(psyir)
 
             # It has 3 mandatory components
             components = datatype.components
@@ -503,9 +493,9 @@ class GOceanKernelMetadata(KernelMetadata):
             try:
                 # 'iterates_over' and 'index_offset' are components with
                 # assignments (initial_values)
-                iterates_over = cls._validate_and_get_value(
+                iterates_over = cls.get_value(
                     components["iterates_over"].initial_value)
-                index_offset = cls._validate_and_get_value(
+                index_offset = cls.get_value(
                     components["index_offset"].initial_value)
 
                 # The meta_args are provided as Array Constructors
@@ -514,7 +504,7 @@ class GOceanKernelMetadata(KernelMetadata):
                     raise ParseError("meta_args must be an array constructor.")
                 arguments = tuple(
                     GOceanArgumentMetadata.create_from_psyir(node)
-                    for node in cls._validate_and_get_array_values(meta_args)
+                    for node in cls.get_array_values(meta_args)
                 )
 
                 # The procedure_name is provided by the first procedure
@@ -527,7 +517,7 @@ class GOceanKernelMetadata(KernelMetadata):
                     )
                 procedure = next(iter(datatype.procedure_components.values()))
                 procedure_name = (
-                    cls._validate_and_get_value(procedure.initial_value)
+                    cls.get_value(procedure.initial_value)
                     if procedure.initial_value else procedure.name
                 )
 
