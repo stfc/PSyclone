@@ -44,8 +44,16 @@ on:
   push
 
 jobs:
+  config:
+    uses: ./.github/workflows/read-external-test-config.yml
+    with:
+      test-name: extraction
+
   run_if_on_mirror:
-    if: ${{ github.repository == 'stfc/PSyclone-mirror' }}
+    needs: config
+    if: >-
+      github.repository == 'stfc/PSyclone-mirror' &&
+      needs.config.outputs.enabled == 'true'
     runs-on: self-hosted
     env:
       # For now hard-core the CORE branch, till all the Fab

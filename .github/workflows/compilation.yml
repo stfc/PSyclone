@@ -63,9 +63,17 @@ env:
   NUM_PARALLEL: 16
 
 jobs:
+  config:
+    uses: ./.github/workflows/read-external-test-config.yml
+    with:
+      test-name: compilation
+
   run_if_on_mirror:
     # Only PSyclone-mirror has the necessary self-hosted runner.
-    if: ${{ github.repository == 'stfc/PSyclone-mirror' }}
+    needs: config
+    if: >-
+      github.repository == 'stfc/PSyclone-mirror' &&
+      needs.config.outputs.enabled == 'true'
     runs-on: self-hosted
     steps:
     - uses: actions/checkout@v7

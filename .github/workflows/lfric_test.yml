@@ -52,8 +52,16 @@ env:
   LFRIC_DIR: /archive/psyclone-tests/latest-run/lfric_apps
 
 jobs:
+  config:
+    uses: ./.github/workflows/read-external-test-config.yml
+    with:
+      test-name: lfric
+
   run_if_on_mirror:
-    if: ${{ github.repository == 'stfc/PSyclone-mirror' }}
+    needs: config
+    if: >-
+      github.repository == 'stfc/PSyclone-mirror' &&
+      needs.config.outputs.enabled == 'true'
     runs-on: self-hosted
 
     outputs:
