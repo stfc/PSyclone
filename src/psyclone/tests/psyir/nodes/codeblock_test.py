@@ -25,6 +25,13 @@ from psyclone.errors import GenerationError, InternalError
 from psyclone.utils import colored
 
 
+def test_codeblock_annotations():
+    '''The constructor accepts user-defined annotation tags.'''
+    node = CodeBlock([], CodeBlock.Structure.STATEMENT,
+                     annotations=["user_tag", "psy-data-start", 42])
+    assert node.annotations == ["user_tag", "psy-data-start", 42]
+
+
 def test_codeblock_create():
     """ Check the create method of the Code Block class."""
 

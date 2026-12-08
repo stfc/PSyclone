@@ -41,9 +41,8 @@ def test_range_init(parser):
     prog = parser(reader)
     erange2 = Range(ast=prog)
     assert erange2.ast is prog
-    with pytest.raises(InternalError) as err:
-        _ = Range(annotations=["was-where"])
-    assert "unrecognised annotation 'was-where'" in str(err.value)
+    annotated_range = Range(annotations=["user_tag"])
+    assert annotated_range.annotations == ["user_tag"]
 
 
 def test_range_create():

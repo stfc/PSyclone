@@ -21,9 +21,6 @@ class WhileLoop(Statement):
     the loop body.
 
     '''
-    # The valid annotations for this node:
-    # 'was_unconditional' to tag do loops with no condition in Fortran.
-    valid_annotations = ('was_unconditional',)
     # Textual description of the node.
     _children_valid_format = "DataNode, Schedule"
     _colour = "red"

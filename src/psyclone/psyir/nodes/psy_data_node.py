@@ -548,7 +548,7 @@ class PSyDataNode(Statement):
         def gen_type_bound_call(
             typename: str, methodname: str,
             argument_list: list[str] | None = None,
-            annotations: list[str] | None = None
+            annotations: list[object] | None = None
         ) -> CodeBlock:
             ''' Helper utility to generate type-bound calls. Since this is
             not directly supported in the PSyIR the call is inserted in a

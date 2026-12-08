@@ -374,18 +374,30 @@ def test_node_root():
     assert isinstance(ru_kern.root, Container)
 
 
-def test_node_annotations():
-    '''Test that an instance of the Node class raises an exception if an
-    annotation is invalid. Note, any annotation will be invalid here
-    as Node does not set a list of valid annotations (this is the job
-    of the subclass).
+@pytest.mark.parametrize("annotations", [
+    None, [], ["user_tag", "chunked"], [42, {"key": "value"}, object()]])
+def test_node_annotations(annotations):
+    '''Arbitrary annotations are stored and copied independently.'''
+    node = Node(annotations=annotations)
+    expected = annotations or []
+    assert node.annotations == expected
+    assert node.annotations is not annotations
 
-    '''
-    with pytest.raises(InternalError) as excinfo:
-        _ = Node(annotations=["invalid"])
-    assert (
-        "Node with unrecognised annotation 'invalid', valid annotations are: "
-        "()." in str(excinfo.value))
+    copied = node.copy()
+    assert copied.annotations == expected
+    copied.annotations.append("another_user_tag")
+    assert node.annotations == expected
+
+    node.annotations.append("script_tag")
+    assert node.annotations == expected + ["script_tag"]
+    assert Node().annotations == []
+
+
+def test_non_string_annotations_node_str():
+    '''Node descriptions render non-string annotation objects.'''
+    node = Statement(annotations=["user_tag", 42, {"key": "value"}])
+    assert node.node_str(colour=False) == (
+        "Statement[annotations='user_tag,42,{'key': 'value'}']")
 
 
 def test_node_args():

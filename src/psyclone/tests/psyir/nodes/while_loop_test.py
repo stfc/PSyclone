@@ -17,14 +17,10 @@ from psyclone.tests.utilities import check_links
 from psyclone.utils import colored
 
 
-def test_whileloop_invalid_annotation():
-    ''' Test that initialising WhileLoop with invalid annotations produces the
-    expected error.'''
-
-    with pytest.raises(InternalError) as err:
-        _ = WhileLoop(annotations=["invalid"])
-    assert ("WhileLoop with unrecognised annotation 'invalid', valid "
-            "annotations are:") in str(err.value)
+def test_while_loop_annotations():
+    '''The constructor accepts user-defined annotation tags.'''
+    node = WhileLoop(annotations=["user_tag"])
+    assert node.annotations == ["user_tag"]
 
 
 def test_whileloop_node_str():

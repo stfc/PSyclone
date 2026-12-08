@@ -33,21 +33,17 @@ class Loop(Statement):
     before the loop starts. See WhileLoop for while loops, including the
     Fortran do while and do loop with no condition.)
 
-    :param variable: optional reference to the loop iterator \
-        variable. Defaults to None.
-    :type variable: Optional[:py:class:`psyclone.psyir.symbols.DataSymbol`]
-    :param annotations: One or more labels that provide additional information\
-        about the node (primarily relating to the input code that it was \
-        created from).
-    :type annotations: Optional[List[str]]
-    :param kwargs: additional keyword arguments provided to the PSyIR node.
-    :type kwargs: unwrapped dict.
+    :param variable: optional reference to the loop iterator variable.
+        Defaults to None.
+    :param annotations: arbitrary objects providing additional information
+        about the node (primarily relating to the input code it was created
+        from).
+    :param kwargs: additional keyword arguments passed to the base class.
 
-    :raises InternalError: if the 'was_single_stmt' annotation is supplied \
-                           without the 'was_where' annotation.
+    :raises InternalError: if the 'was_single_stmt' annotation is supplied
+        without the 'was_where' annotation.
 
     '''
-    valid_annotations = ('was_where', 'was_single_stmt', 'chunked')
     # Textual description of the node.
     _children_valid_format = (
         "Reference, DataNode, DataNode, DataNode, Schedule")
@@ -58,12 +54,11 @@ class Loop(Statement):
     # its variable name
     _loop_type_inference_rules = {}
 
-    def __init__(self, variable=None, annotations=None, **kwargs):
-        # Although the base class checks on the annotations individually, we
-        # need to do further checks here
+    def __init__(self, variable: DataSymbol | None = None,
+                 annotations: list[object] | None = None, **kwargs) -> None:
         if annotations:
-            if 'was_single_stmt' in annotations and \
-               'was_where' not in annotations:
+            if ('was_single_stmt' in annotations and
+                    'was_where' not in annotations):
                 raise InternalError(
                     f"A Loop with the 'was_single_stmt' annotation "
                     f"must also have the 'was_where' annotation but"

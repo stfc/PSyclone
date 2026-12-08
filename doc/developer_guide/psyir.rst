@@ -398,14 +398,12 @@ also supports the concept of named arguments for `Call` nodes, see the
 Control-Flow Node annotation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-If the PSyIR is constructed from existing code (using e.g. the
-fparser2 frontend) then it is possible that information about that
-code may be lost.  This is because the PSyIR is only semantically
-equivalent to certain code constructs. In order that information is
-not lost (making it possible to e.g. recover the original code
-structure if desired) Nodes may have `annotations` associated with
-them. The annotations, the Node types to which they may be applied and
-their meanings are summarised in the table below:
+If the PSyIR is constructed from existing code (using e.g. the fparser2
+frontend) we store information about which Fortran constructs where used
+before cannonicalising them. This information is not sematically relevant
+but it is stored in `annotations` so that the Fortran backend can attempt
+to reconstruct code similar to the original. The fortran frontend and backends
+make use of these annotations:
 
 ===================  =================  ===================================
 Annotation           Node types         Origin
