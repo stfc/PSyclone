@@ -33,8 +33,8 @@ jobs:
 
           config = json.loads(
               Path(".github/workflows/external-tests.json").read_text(
-                encoding="utf-8"))
-            test_name = os.environ["TEST_NAME"]
+                  encoding="utf-8"))
+          test_name = os.environ["TEST_NAME"]
           try:
               value = config[test_name]
           except KeyError as error:
