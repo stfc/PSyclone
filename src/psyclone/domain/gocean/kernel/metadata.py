@@ -43,6 +43,7 @@ import re
 from typing import ClassVar, Optional, TYPE_CHECKING
 
 from psyclone.configuration import Config
+from psyclone.core.access_type import AccessType
 from psyclone.domain.common.kernel.metadata import KernelMetadata
 from psyclone.domain.gocean.gocean_constants import GOceanConstants
 from psyclone.parse.utils import ParseError
@@ -51,7 +52,6 @@ from psyclone.psyir.nodes import (
 from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
 
 if TYPE_CHECKING:
-    from psyclone.core import AccessType
     from psyclone.psyir.nodes import Container
 
 
