@@ -1172,8 +1172,9 @@ def test_backward_accesses_unsupported_lhs_in_loop(fortran_reader):
     # Check datatypes
     assert isinstance(assign.rhs.children[0].datatype, UnsupportedType)
     assert isinstance(assign.lhs.datatype, UnsupportedType)
-    assert len(reaches) == 1
-    assert reaches[0] is assign.lhs
+    assert len(reaches) == 2
+    assert reaches[0] is assign.rhs.children[0]
+    assert reaches[1] is assign.lhs
 
 
 def test_backward_accesses_unsupportedtype_pure_call_argument(fortran_reader):
