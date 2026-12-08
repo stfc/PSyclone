@@ -7,7 +7,7 @@
 """This module contains the DefinitionUseChain class"""
 
 import sys
-from typing import Iterable
+from collections.abc import Iterable
 
 from psyclone.core import Signature
 from psyclone.errors import InternalError

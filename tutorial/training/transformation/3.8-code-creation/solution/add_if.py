@@ -20,7 +20,7 @@ from psyclone.psyir.nodes import (BinaryOperation, FileContainer, IfBlock,
                                   Literal, Loop, Routine, Schedule)
 
 
-def trans(psyir: FileContainer, parse_string: Optional[bool] = False) -> None:
+def trans(psyir: FileContainer, parse_string: bool | None = False) -> None:
     '''
     Create two versions of a loop, depending in iteration count.
 

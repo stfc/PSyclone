@@ -9,7 +9,8 @@
 
 import codecs
 import logging
-from typing import TYPE_CHECKING, Iterable, Callable
+from typing import TYPE_CHECKING
+from collections.abc import Iterable, Callable
 
 from psyclone.psyir import nodes
 from psyclone.psyir.nodes.codeblock import TreeSitterCodeBlock, CodeBlock
@@ -47,7 +48,7 @@ def to_str(node: 'TSNode') -> str:
     return node.text.decode('utf8') if node.text else ""
 
 
-class FortranTreeSitterReader():
+class FortranTreeSitterReader:
     ''' Processes the TreeSitter parse_tree and converts it to PSyIR.
 
     Note: this class is in development, currently only generates

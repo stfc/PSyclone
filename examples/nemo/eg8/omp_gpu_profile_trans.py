@@ -8,7 +8,6 @@
 
 import pathlib
 import sys
-from typing import List, Union
 from psyclone.psyir.nodes import (
     Assignment, FileContainer, IfBlock, Node, OMPDirective,
     OMPTargetDirective, ProfileNode, Routine, Schedule)
@@ -22,7 +21,7 @@ if str(NEMO_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(NEMO_SCRIPTS_DIR))
 
 
-def add_omp_region_profiling_markers(children: Union[List[Node], Schedule]):
+def add_omp_region_profiling_markers(children: list[Node] | Schedule):
     """Insert profiling markers around all top-level OpenMP directives.
 
     :param children: a Schedule or sibling nodes in the PSyIR to which to

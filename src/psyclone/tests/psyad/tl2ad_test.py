@@ -102,7 +102,7 @@ def test_generate_adjoint_str_lfric_api():
 
     '''
     testkern = os.path.join(LFRIC_TEST_FILES_DIR, "tl_testkern_mod.F90")
-    with open(testkern, mode="r", encoding="utf-8") as kfile:
+    with open(testkern, encoding="utf-8") as kfile:
         tl_code = kfile.read()
     adj, test = generate_adjoint_str(tl_code,
                                      ["xi", "u", "res_dot_product", "curl_u"],

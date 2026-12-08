@@ -8,7 +8,6 @@
 ''' Utilities file to parallelise Nemo code. '''
 
 import os
-from typing import List, Union
 
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.psyir.nodes import (
@@ -458,7 +457,7 @@ def insert_explicit_loop_parallelism(
         minsync_trans.apply(schedule)
 
 
-def add_profiling(children: Union[List[Node], Schedule]):
+def add_profiling(children: list[Node] | Schedule):
     '''
     Walks down the PSyIR and inserts the largest possible profiling regions
     in place. Code inside functions or that contains directives is excluded.

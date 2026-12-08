@@ -10,7 +10,7 @@
 '''
 
 import keyword
-from typing import Iterable
+from collections.abc import Iterable
 
 import sympy
 from sympy.parsing.sympy_parser import parse_expr

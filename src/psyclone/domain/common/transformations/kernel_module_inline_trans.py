@@ -252,8 +252,8 @@ class KernelModuleInlineTrans(Transformation):
             # Allow for calls to interfaces.
             routine_names = container.resolve_routine(symbol.name)
             if not interfaces_permitted and (
-                    (isinstance(symbol, GenericInterfaceSymbol) or
-                     len(routine_names) > 1)):
+                    isinstance(symbol, GenericInterfaceSymbol) or
+                     len(routine_names) > 1):
                 raise TransformationError(
                     f"Cannot apply {self.name} to {kern_or_call} '{kname}' "
                     f"because it is an interface and the call-site lacks a "

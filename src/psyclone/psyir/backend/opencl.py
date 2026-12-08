@@ -108,7 +108,7 @@ class OpenCLWriter(CWriter):
                         f"'{self._visit(dim.lower)}' for dimension "
                         f"{symbol.shape.index(dim)}")
             prefix += "__global "
-        return prefix + super(OpenCLWriter, self).gen_declaration(symbol)
+        return prefix + super().gen_declaration(symbol)
 
     def gen_array_length_variables(self, symbol, symtab=None):
         '''

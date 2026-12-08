@@ -93,7 +93,7 @@ def test_run_include_flag(capsys):
 def test_run_missing_file(capsys):
     ''' Test that an IOError is handled correctly. '''
     with pytest.raises(SystemExit):
-        kernel_tools.run([str("/does_not_exist"), "-api", "lfric"])
+        kernel_tools.run(["/does_not_exist", "-api", "lfric"])
     _, result = capsys.readouterr()
     assert ("Error: Kernel stub generator: File '/does_not_exist' "
             "not found" in str(result))
@@ -115,7 +115,7 @@ def test_run_alg_gen_unsupported_api(capsys):
     which algorithm-generation is not supported. '''
     with pytest.raises(SystemExit):
         kernel_tools.run(["-api", "gocean", "-gen", "alg",
-                          str("/does_not_exist")])
+                          "/does_not_exist"])
     _, err = capsys.readouterr()
     assert ("Algorithm generation from kernel metadata is not yet implemented "
             "for API 'gocean'" in err)
@@ -129,7 +129,7 @@ def test_invalid_gen_arg(capsys, monkeypatch):
     # when performing this check.
     monkeypatch.setattr(kernel_tools, "GEN_MODES", {"wrong": "nothing"})
     with pytest.raises(SystemExit):
-        kernel_tools.run(["-gen", "wrong", str("/does_not_exist")])
+        kernel_tools.run(["-gen", "wrong", "/does_not_exist"])
     _, err = capsys.readouterr()
     assert "Expected -gen option to be one of" in err
 
@@ -162,7 +162,7 @@ def test_run_line_length(fortran_reader, monkeypatch, capsys, limit, mode):
     monkeypatch.setattr(algorithm.lfric_alg.LFRicAlg,
                         "create_from_kernel", long_psyir_gen)
     monkeypatch.setattr(gen_kernel_stub, "generate", long_gen)
-    args = ["-gen", mode, str("/does_not_exist"), "-api", "lfric"]
+    args = ["-gen", mode, "/does_not_exist", "-api", "lfric"]
     if limit:
         args.extend(["--limit", "output"])
     kernel_tools.run(args)
@@ -205,8 +205,8 @@ def test_file_output(fortran_reader, monkeypatch, mode):
     monkeypatch.setattr(gen_kernel_stub, "generate", fake_gen)
 
     kernel_tools.run(["-api", "lfric", "-gen", mode, "-o",
-                      f"output_file_{mode}", str("/does_not_exist")])
-    with open(f"output_file_{mode}", "r", encoding="utf-8") as infile:
+                      f"output_file_{mode}", "/does_not_exist"])
+    with open(f"output_file_{mode}", encoding="utf-8") as infile:
         content = infile.read()
         assert "the_answer = 42" in content
 

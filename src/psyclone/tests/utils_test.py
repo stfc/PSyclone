@@ -380,8 +380,9 @@ def test_stringify_annotation():
 
     # Basic type
     assert stringify_annotation(bool) == "bool"
-    # Compound type (depends of the Python version)
-    assert stringify_annotation(Union[bool, int]) in [
+    # Cover both modern and legacy union representations.
+    assert stringify_annotation(bool | int) == "bool | int"
+    assert stringify_annotation(Union[bool, int]) in [  # noqa: UP007
         "typing.Union[bool, int]", "bool | int"
     ]
     # Type elipses (Python 3.9 truncates them)

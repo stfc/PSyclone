@@ -15,7 +15,7 @@ from psyclone.psyir.nodes import (
 )
 
 
-class ReductionInferenceTool():
+class ReductionInferenceTool:
     '''
     Instances of this class are initialsied with a set of allowed
     reduction operators. When inferring reduction clauses, only

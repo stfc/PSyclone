@@ -25,7 +25,6 @@ from psy.dialects import psy_ir
 from xdsl.dialects.builtin import StringAttr, IntAttr
 from xdsl.dialects.builtin import ModuleOp
 from dataclasses import dataclass, field
-from typing import Optional, Dict
 from xdsl.ir import SSAValue
 
 INTRINSIC_TYPE_TO_STRING = {
@@ -42,10 +41,10 @@ class SSAValueCtx:
     Context that relates identifiers from the AST to SSA values
     used in the flat representation.
     """
-    dictionary: Dict[str, SSAValue] = field(default_factory=dict)
-    parent_scope: Optional[SSAValueCtx] = None
+    dictionary: dict[str, SSAValue] = field(default_factory=dict)
+    parent_scope: SSAValueCtx | None = None
 
-    def __getitem__(self, identifier: str) -> Optional[SSAValue]:
+    def __getitem__(self, identifier: str) -> SSAValue | None:
         """
         Check if the given identifier is in the current scope,
         or a parent scope
@@ -73,7 +72,7 @@ class xDSLWriter(LanguageWriter):
     def __init__(self, skip_nodes=False, indent_string="  ",
                  initial_indent_depth=0, check_global_constraints=True):
 
-        super(xDSLWriter, self).__init__(
+        super().__init__(
             ("[", "]"), ".",
             skip_nodes, indent_string,
             initial_indent_depth, check_global_constraints
@@ -191,9 +190,8 @@ class xDSLWriter(LanguageWriter):
                 var_defs.append(psy_ir.VarDef.get(tkn, False, sym.is_constant))
             except (AttributeError, KeyError) as err:
                 raise six.raise_from(NotImplementedError(
-                  "Could not generate the definition for the variable '{0}', "
-                  "type '{1}' is currently not supported."
-                  "".format(sym.name, sym.datatype)), err
+                  f"Could not generate the definition for the variable '{sym.name}', "
+                  f"type '{sym.datatype}' is currently not supported."), err
                 )
 
         return var_defs
@@ -452,8 +450,8 @@ class xDSLWriter(LanguageWriter):
     def arrayreference_node(self, node):
         if not node.children:
             raise VisitorError(
-                "Incomplete ArrayReference node (for symbol '{0}') found: "
-                "must have one or more children.".format(node.name)
+                f"Incomplete ArrayReference node (for symbol '{node.name}') found: "
+                "must have one or more children."
             )
 
         args = self.gen_indices(node.children, node.name)
@@ -530,8 +528,7 @@ class xDSLWriter(LanguageWriter):
         if len(node.children) != 2:
             raise VisitorError(
               "BinaryOperation malformed or incomplete. It "
-              "should have exactly 2 children, but found {0}."
-              "".format(len(node.children))
+              f"should have exactly 2 children, but found {len(node.children)}."
             )
 
         opmap = {
@@ -559,8 +556,7 @@ class xDSLWriter(LanguageWriter):
             opstring = opmap[node.operator]
         except KeyError as err:
             raise six.raise_from(VisitorError(
-                    "The xDSL backend does not support the '{0}' operator."
-                    "".format(node.operator)), err
+                    f"The xDSL backend does not support the '{node.operator}' operator."), err
             )
         return psy_ir.BinaryOperation.get(
           opstring, self._visit(node.children[0]),
@@ -571,8 +567,7 @@ class xDSLWriter(LanguageWriter):
         if len(node.children) != 1:
             raise VisitorError(
               "UnaryOperation malformed or incomplete. It "
-              "should have exactly 1 children, but found {0}."
-              "".format(len(node.children))
+              f"should have exactly 1 children, but found {len(node.children)}."
             )
 
         opmap = {
@@ -587,8 +582,7 @@ class xDSLWriter(LanguageWriter):
             opstring = opmap[node.operator]
         except KeyError as err:
             raise six.raise_from(VisitorError(
-                    "The xDSL backend does not support the '{0}' operator."
-                    "".format(node.operator)), err
+                    f"The xDSL backend does not support the '{node.operator}' operator."), err
             )
         return psy_ir.UnaryOperation.get(
           opstring, self._visit(node.children[0])

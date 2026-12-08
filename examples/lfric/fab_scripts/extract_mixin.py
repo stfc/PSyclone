@@ -14,7 +14,8 @@ scripts.
 import logging
 import shutil
 from pathlib import Path
-from typing import Optional, Iterable
+from typing import Optional
+from collections.abc import Iterable
 
 from fab.build_config import BuildConfig
 from fab.artefacts import ArtefactSet
@@ -61,9 +62,9 @@ class ExtractMixin:
             fll = FortLineLength()
             tree = remove_private(str(fpath))
             code = fll.process(str(tree))
-            with open(fpath, "wt", encoding="utf-8") as f:
+            with open(fpath, 'w', encoding="utf-8") as f:
                 f.write(code)
-            with open(no_private_fpath, "wt", encoding="utf-8") as f:
+            with open(no_private_fpath, 'w', encoding="utf-8") as f:
                 f.write(code)
 
         return no_private_fpath
@@ -98,7 +99,7 @@ class ExtractMixin:
 
     def psyclone_step(
             self,
-            ignore_dependencies: Optional[Iterable[str]] = None) -> None:
+            ignore_dependencies: Iterable[str] | None = None) -> None:
         '''
         This method overwrites the psyclone_step in the base class by first
         calling the remove_private_step method to remove private attributes

@@ -52,7 +52,7 @@ class StructureMember(StructureAccessorMixin, Member):
         return smem
 
     def __str__(self):
-        result = super(StructureMember, self).__str__()
+        result = super().__str__()
         if self._children:
             result += "\n" + str(self._children[0])
         return result

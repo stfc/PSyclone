@@ -29,8 +29,8 @@ def main():
         sys.exit(f"The second argument '{filename2}' must point to a file.")
 
     # Compare filename1 with filename2
-    with open(filename1, 'r', encoding="utf-8") as file1, \
-         open(filename2, 'r', encoding="utf-8") as file2:
+    with open(filename1, encoding="utf-8") as file1, \
+         open(filename2, encoding="utf-8") as file2:
         line_f1 = file1.readline()
         line_f2 = file2.readline()
         while line_f1 and line_f2:

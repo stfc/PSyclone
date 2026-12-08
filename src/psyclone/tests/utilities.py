@@ -120,7 +120,7 @@ def change_dir(new_dir):
         os.chdir(prev_dir)
 
 
-class Compile():
+class Compile:
     '''This class provides compile functionality to the testing framework.
     It stores the name of the compiler, compiler flags, and a temporary
     directory used for test compiles (defaults to the current working
@@ -252,7 +252,7 @@ class Compile():
                 if os.path.isfile(str(name)+"."+suffix):
                     name += "." + suffix
                     return name
-        raise IOError(f"Cannot find a Fortran file '{base_name}' with "
+        raise OSError(f"Cannot find a Fortran file '{base_name}' with "
                       f"suffix in {FORTRAN_SUFFIXES}")
 
     def compile_file(self, filename: str, link: bool = False) -> None:
@@ -391,7 +391,7 @@ class Compile():
                                                    str(self._tmpdir)],
                                                   fort_file)
                     self.compile_file(name)
-                except IOError:
+                except OSError:
                     # Not all modules need to be found, for example API
                     # infrastructure modules will be provided already built.
                     print(f"File '{fort_file}' not found for compilation.")

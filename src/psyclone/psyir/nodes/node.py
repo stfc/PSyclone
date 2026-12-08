@@ -269,7 +269,7 @@ class ChildrenList(list):
                                   "supported.")
 
 
-class Node():
+class Node:
     '''
     Base class for a PSyIR node.
 
@@ -1482,7 +1482,7 @@ class Node():
             child.lower_to_language_level()
         return self
 
-    def get_all_accessed_symbols(self) -> set["Symbol"]:
+    def get_all_accessed_symbols(self) -> set[Symbol]:
         '''
         :returns: a set of all the symbols accessed inside this Node.
         '''
@@ -1833,7 +1833,7 @@ class Node():
 
         return current_node is potential_ancestor
 
-    def get_last_descendant_node(self) -> "Node":
+    def get_last_descendant_node(self) -> Node:
         '''
         :returns: the last node in the subtree of this Node if this Node has
             children, else returns itself.

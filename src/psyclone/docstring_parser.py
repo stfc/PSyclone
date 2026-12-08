@@ -16,13 +16,14 @@ from dataclasses import dataclass
 import inspect
 import os
 import re
-from typing import Any, Callable, List
+from typing import Any
+from collections.abc import Callable
 
 from psyclone.errors import DocParseError
 
 
 @dataclass
-class ArgumentData():
+class ArgumentData:
     ''' Dataclass object to represent  a :param...: docstring element.
 
     :param str name: The name of the parameter.
@@ -73,7 +74,7 @@ class ArgumentData():
 
 
 @dataclass
-class RaisesData():
+class RaisesData:
     ''' Dataclass object to represent a :raises...: docstring element.
 
     :param str desc: The description of the raises docstring.
@@ -90,7 +91,7 @@ class RaisesData():
 
 
 @dataclass
-class ReturnsData():
+class ReturnsData:
     ''' Dataclass object to represent a :returns: docstring element.
 
     :param str desc: The description of the returns docstring.
@@ -110,7 +111,7 @@ class ReturnsData():
 
 
 @dataclass
-class DocstringData():
+class DocstringData:
     '''
     Dataclass object representing a full docstring.
 
@@ -158,7 +159,7 @@ class DocstringData():
                 f"'{docstring_element}'."
             )
 
-    def add_subarguments(self, cls_name: str, other_data: "DocstringData",
+    def add_subarguments(self, cls_name: str, other_data: DocstringData,
                          replace_args: bool = False):
         '''Add the other DocstringData's arguments as sub arguments to be
         referenced via cls_name.
@@ -183,7 +184,7 @@ class DocstringData():
                 continue
             self.sub_arguments[cls_name][arg] = other_data.arguments[arg]
 
-    def merge(self, other_data: "DocstringData", replace_desc: bool = False,
+    def merge(self, other_data: DocstringData, replace_desc: bool = False,
               replace_args: bool = False, replace_returns: bool = False):
         '''
         Merges the other_data DocstringData object into this one.
@@ -468,7 +469,7 @@ class DocstringData():
         return docstring_data
 
 
-def create_docstring_data(args: List[str], desc: str,
+def create_docstring_data(args: list[str], desc: str,
                           function: Callable[..., Any]) ->\
         ArgumentData | RaisesData | ReturnsData:
     '''

@@ -10,7 +10,6 @@ sub-classes.'''
 
 from abc import ABCMeta
 from enum import Enum
-from typing import Tuple
 
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.datanode import DataNode
@@ -432,7 +431,7 @@ class BinaryOperation(Operation):
         return ArrayType(base_type, shape=shape)
 
     @property
-    def operands(self) -> Tuple[DataNode, DataNode]:
+    def operands(self) -> tuple[DataNode, DataNode]:
         '''
         :returns: the operands of this BinaryOperation.
         '''

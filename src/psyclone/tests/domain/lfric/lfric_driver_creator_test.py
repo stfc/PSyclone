@@ -97,7 +97,7 @@ def test_lfric_driver_dm_test():
                            "region_name": ("field", "test")})
     code = psy.gen
     filename = "driver-field-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     # Check that DM infrastructure calls such as "set_dirty" are still in the
@@ -137,7 +137,7 @@ def test_lfric_driver_import_precision():
     _ = psy.gen
 
     filename = "driver-field-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
     assert ("use constants_mod, only : i_def, l_def, r_bl, r_def, "
             "r_double, r_ncdf, r_second, r_single, r_solver, "
@@ -178,7 +178,7 @@ def test_lfric_driver_field_arrays():
         assert f"ProvideVariable(\"chi_{idx}_data\", chi_{idx}_data)" in out
 
     filename = "driver-field-array.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     # Check that the driver reads the three individual fields
@@ -221,7 +221,7 @@ def test_lfric_driver_operator():
             "mm_w3_proxy_ncell_3d)" in out)
 
     filename = "driver-operator-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     # Check that the user defined variables that are added for
@@ -273,7 +273,7 @@ def test_lfric_driver_extract_some_kernels_only():
     assert "PreDeclareVariable(\"loop2_stop\", loop2_stop)" in code
 
     filename = "driver-field-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     # Make sure the driver does not have any information about other
@@ -322,7 +322,7 @@ def test_lfric_driver_field_array_write():
                 in code)
 
     filename = "driver-field-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     for i in range(1, 4):
@@ -367,7 +367,7 @@ def test_lfric_driver_field_array_inc():
     assert 'ProvideVariable("f1_data_post", f1_data)' in code
 
     filename = "driver-field-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     assert "ReadVariable('f1_data', f1_data)" in driver
@@ -420,7 +420,7 @@ def test_lfric_driver_external_symbols_name_clash():
     # Even though PSyclone cannot find the variable, it should still be
     # extracted:
     filename = "driver-import-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     assert ("call extract_psy_data%ReadVariable("
@@ -486,7 +486,7 @@ def test_lfric_driver_rename_externals():
     _ = psy.gen
 
     filename = "driver-field-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     # The invoking program also contains a variable `module_var_a`. So

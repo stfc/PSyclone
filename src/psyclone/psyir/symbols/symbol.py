@@ -386,7 +386,7 @@ class Symbol(CommentableMixin):
         '''
         return isinstance(self._interface, UnknownInterface)
 
-    def find_symbol_table(self, node: "Node") -> SymbolTable | None:
+    def find_symbol_table(self, node: Node) -> SymbolTable | None:
         '''
         Searches back up the PSyIR tree for the SymbolTable that contains
         this Symbol instance.
@@ -555,7 +555,7 @@ class Symbol(CommentableMixin):
             self.interface = ImportInterface(new_container,
                                              orig_name=orig_name)
 
-    def get_all_accessed_symbols(self) -> set["Symbol"]:
+    def get_all_accessed_symbols(self) -> set[Symbol]:
         '''
         :returns: a set of all the symbols accessed inside this Symbol.
         '''

@@ -13,7 +13,9 @@ import copy
 from difflib import SequenceMatcher
 import logging
 from pathlib import Path
-from typing import cast, Iterable, OrderedDict
+from typing import cast
+from collections import OrderedDict
+from collections.abc import Iterable
 import os
 import re
 
@@ -239,7 +241,7 @@ class ModuleManager:
             # Convert paths to strings
             directory = str(directory)
             if not os.access(directory, os.R_OK):
-                raise IOError(f"Directory '{directory}' does not exist or "
+                raise OSError(f"Directory '{directory}' does not exist or "
                               f"cannot be read.")
             self._remaining_search_paths[directory] = 1
             self._original_search_paths.append(directory)

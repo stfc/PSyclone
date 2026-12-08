@@ -21,7 +21,7 @@ from psyclone.errors import InternalError
 
 
 # pylint: disable=too-few-public-methods
-class MetadataToArgumentsRules():
+class MetadataToArgumentsRules:
     '''This class encapsulates rules to map LFRic kernel metadata to
     kernel arguments. It does this by calling class methods each, of
     which represent a particular kernel argument or set of

@@ -22,7 +22,7 @@ from psyclone.psyir.tools.read_write_info import ReadWriteInfo
 
 
 # pylint: disable=too-few-public-methods
-class CallTreeUtils():
+class CallTreeUtils:
     '''This class provides functions to analyse the sequence of
     calls.
     '''

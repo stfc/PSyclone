@@ -8,7 +8,7 @@
 '''This module provides the generic loop fusion class, which is the base
 class for all API-specific loop fusion transformations.
 '''
-from typing import Iterable
+from collections.abc import Iterable
 import warnings
 
 from psyclone.core import SymbolicMaths

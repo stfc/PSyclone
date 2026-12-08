@@ -102,7 +102,7 @@ class GOceanContainer(Container):
         return generic_container
 
 
-class GOceanKernelMetadata():
+class GOceanKernelMetadata:
     '''Contains GOcean kernel metadata. This class supports kernel
     metadata creation, modification, loading from a fortran string,
     writing to a fortran string, raising from existing language-level
@@ -519,7 +519,7 @@ class GOceanKernelMetadata():
                 f"'{value}'.") from err
         self._procedure_name = value
 
-    class GridArg():
+    class GridArg:
         '''Internal class to capture Kernel metadata argument information for
         a grid property.
 
@@ -631,7 +631,7 @@ class GOceanKernelMetadata():
             self._validate_name(value)
             self._name = value
 
-    class FieldArg():
+    class FieldArg:
         '''Internal class to capture Kernel metadata information for
         a field argument.
 
@@ -872,7 +872,7 @@ class GOceanKernelMetadata():
             if self._form.upper() != "GO_STENCIL":
                 self._form = "GO_STENCIL"
 
-    class ScalarArg():
+    class ScalarArg:
         '''Internal class to capture Kernel metadata information for
         a scalar argument.
 

@@ -7,7 +7,7 @@
 
 
 import logging
-from typing import Iterable
+from collections.abc import Iterable
 from psyclone.psyir.nodes import (
     OMPParallelDoDirective, OMPReductionClause, Loop)
 from psyclone.psyir.nodes.omp_directives import MAP_REDUCTION_OP_TO_OMP

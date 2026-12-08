@@ -21,7 +21,7 @@ BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          os.pardir, os.pardir, "test_files", "lfric")
 
 
-class DummyInvokeInfo():
+class DummyInvokeInfo:
     '''A dummy class that contains the minimum information required to
     allow LFRicPSy to be called.
 

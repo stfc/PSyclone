@@ -807,7 +807,7 @@ class GOOpenCLTrans(Transformation):
                 fdesc = os.open(
                     os.path.join(Config.get().kernel_output_dir, new_name),
                     os.O_CREAT | os.O_WRONLY | os.O_EXCL)
-            except (OSError, IOError):
+            except OSError:
                 # The os.O_CREATE and os.O_EXCL flags in combination mean
                 # that open() raises an error if the file exists
                 continue

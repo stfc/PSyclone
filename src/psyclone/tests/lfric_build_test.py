@@ -152,7 +152,7 @@ def test_lfric_build_infrastructure(tmpdir: Path, monkeypatch) -> None:
     exception). Test with a return status of both 0 (success) and 1 (fail).
 
     '''
-    class Build():
+    class Build:
         '''Mock object for use when monkeypatching Popen.'''
         RETURN_CODE = 1
 

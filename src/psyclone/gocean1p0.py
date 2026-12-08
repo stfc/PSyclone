@@ -831,7 +831,7 @@ class GOLoop(PSyLoop):
 
 
 # pylint: disable=too-few-public-methods
-class GOBuiltInCallFactory():
+class GOBuiltInCallFactory:
     ''' A GOcean-specific built-in call factory. No built-ins
         are supported in GOcean at the moment. '''
 
@@ -845,7 +845,7 @@ class GOBuiltInCallFactory():
 
 
 # pylint: disable=too-few-public-methods
-class GOKernCallFactory():
+class GOKernCallFactory:
     ''' A GOcean-specific kernel-call factory. A standard kernel call in
     GOcean consists of a doubly-nested loop (over i and j) and a call to
     the user-supplied kernel routine. '''
@@ -1572,7 +1572,7 @@ class GOKernelGridArgument(Argument):
         return None
 
 
-class GOStencil():
+class GOStencil:
     '''GOcean 1.0 stencil information for a kernel argument as obtained by
     parsing the kernel meta-data. The expected structure of the
     metadata and its meaning is provided in the description of the

@@ -29,7 +29,7 @@ class ContainerSymbol(Symbol):
 
     '''
     def __init__(self, name, **kwargs):
-        super(ContainerSymbol, self).__init__(name)
+        super().__init__(name)
 
         self._reference = None
         self._has_wildcard_import = False
@@ -73,7 +73,7 @@ class ContainerSymbol(Symbol):
                             f"FortranModuleInterface' but found "
                             f"'{type(kwargs['interface']).__name__}' for "
                             f"Container '{self.name}'.")
-        super(ContainerSymbol, self)._process_arguments(**kwargs)
+        super()._process_arguments(**kwargs)
 
     def copy(self):
         '''Create and return a copy of this object. Any references to the
@@ -86,7 +86,7 @@ class ContainerSymbol(Symbol):
 
         '''
         # Use the generic Symbol copy and add the wildcard import value
-        new_symbol = super(ContainerSymbol, self).copy()
+        new_symbol = super().copy()
         new_symbol.wildcard_import = self.wildcard_import
         new_symbol.is_intrinsic = self.is_intrinsic
         return new_symbol

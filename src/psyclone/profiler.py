@@ -15,7 +15,7 @@ from psyclone.psyir.nodes import (ACCDirective, Directive, OMPTargetDirective,
 from psyclone.psyir.transformations import ProfileTrans
 
 
-class Profiler():
+class Profiler:
     ''' This class wraps all profiling related settings.'''
 
     # Command line option to use for the various profiling options

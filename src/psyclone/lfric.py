@@ -117,7 +117,7 @@ def qr_basis_alloc_args(table: SymbolTable,
 # ---------- Classes -------------------------------------------------------- #
 
 
-class LFRicFuncDescriptor():
+class LFRicFuncDescriptor:
     ''' The LFRic API includes a function-space descriptor as
     well as an argument descriptor which is not supported by the base
     classes. This class captures the information specified in a
@@ -185,7 +185,7 @@ class LFRicFuncDescriptor():
         return res
 
 
-class RefElementMetaData():
+class RefElementMetaData:
     '''
     Class responsible for parsing reference-element metadata and storing
     the properties that a kernel requires.
@@ -271,7 +271,7 @@ class MeshProperty(Enum):
     NCELL_2D_NO_HALOS = 3
 
 
-class MeshPropertiesMetaData():
+class MeshPropertiesMetaData:
     '''
     Parses any mesh-property kernel metadata and stores the properties that
     a kernel requires.
@@ -1884,7 +1884,7 @@ class LFRicCMAOperators(LFRicCollection):
             symtab.append_argument(op)
 
 
-class LFRicInterGrid():
+class LFRicInterGrid:
     '''
     Holds information on quantities required by an inter-grid kernel.
 
@@ -3885,7 +3885,7 @@ class LFRicHaloExchangeEnd(LFRicHaloExchange):
         self._halo_exchange_name = "halo_exchange_finish"
 
 
-class HaloDepth():
+class HaloDepth:
     '''Determines how much of the halo a read to a field accesses (the
     halo depth).
 
@@ -4419,7 +4419,7 @@ class HaloReadAccess(HaloDepth):
                     self._var_depth.copy())
 
 
-class FSDescriptor():
+class FSDescriptor:
     ''' Provides information about a particular function space used by
     a meta-funcs entry in the kernel metadata. '''
 
@@ -4445,7 +4445,7 @@ class FSDescriptor():
         return self._descriptor.function_space_name
 
 
-class FSDescriptors():
+class FSDescriptors:
     ''' Contains a collection of FSDescriptor objects and methods
     that provide information across these objects. We have one
     FSDescriptor for each meta-funcs entry in the kernel

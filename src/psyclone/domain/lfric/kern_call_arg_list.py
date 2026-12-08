@@ -375,7 +375,7 @@ class KernCallArgList(ArgOrdering):
                         metadata_posn=arg.metadata_index)
 
     def field_vector(self,
-                     argvect: "LFRicKernelArgument",
+                     argvect: LFRicKernelArgument,
                      var_accesses: VariablesAccessMap | None = None
                      ) -> None:
         '''Add the field vector associated with the argument 'argvect' to the
@@ -422,7 +422,7 @@ class KernCallArgList(ArgOrdering):
                                     self._kern)
 
     def field(self,
-              arg: "LFRicKernelArgument",
+              arg: LFRicKernelArgument,
               var_accesses: VariablesAccessMap | None = None
               ) -> None:
         '''Add the field array associated with the argument 'arg' to the

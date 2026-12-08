@@ -8,7 +8,7 @@
 '''This module provides management of variable access information.'''
 
 
-from typing import List, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.core.signature import Signature
 from psyclone.core.access_sequence import AccessSequence
@@ -68,7 +68,7 @@ class VariablesAccessMap(dict):
         return list_of_vars
 
     @property
-    def all_data_accesses(self) -> List[Signature]:
+    def all_data_accesses(self) -> list[Signature]:
         '''
         :returns: all Signatures in this instance that have a data access (i.e.
                   the data associated with them is read or written).

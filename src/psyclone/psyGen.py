@@ -100,7 +100,7 @@ def args_filter(arg_list, arg_types=None, arg_accesses=None, arg_meshes=None):
     return arguments
 
 
-class PSyFactory():
+class PSyFactory:
     '''
     Creates a specific version of the PSy.
 
@@ -156,7 +156,7 @@ class PSyFactory():
         return PSyClass(invoke_info)
 
 
-class PSy():
+class PSy:
     '''
     Base class to help manage and generate PSy code for a single
     algorithm file. Takes the invocation information output from the
@@ -246,7 +246,7 @@ class PSy():
         return result
 
 
-class Invokes():
+class Invokes:
     '''Manage the invoke calls.
 
     :param alg_calls: a list of invoke metadata extracted by the \
@@ -311,7 +311,7 @@ class Invokes():
                            f"in {list(self.names)}")
 
 
-class Invoke():
+class Invoke:
     r'''Manage an individual invoke call.
 
     :param alg_invocation: metadata from the parsed code capturing \
@@ -1516,10 +1516,10 @@ class BuiltIn(Kern):
     def load(self, call, arguments, parent=None):
         ''' Set-up the state of this BuiltIn call '''
         name = call.ktype.name
-        super(BuiltIn, self).__init__(parent, call, name, arguments)
+        super().__init__(parent, call, name, arguments)
 
 
-class Arguments():
+class Arguments:
     '''
     Arguments abstract base class.
 
@@ -1605,7 +1605,7 @@ class Arguments():
             "Arguments.append must be implemented in sub-class")
 
 
-class DataAccess():
+class DataAccess:
     '''A helper class to simplify the determination of dependencies due to
     overlapping accesses to data associated with instances of the
     Argument class.
@@ -1755,7 +1755,7 @@ class DataAccess():
         return self._covered
 
 
-class Argument():
+class Argument:
     '''
     Argument base class. Captures information on an argument that is passed
     to a Kernel from an Invoke.
@@ -2277,7 +2277,7 @@ class KernelArgument(Argument):
         return self._arg.metadata_index
 
 
-class TransInfo():
+class TransInfo:
     '''
     This class provides information about, and access to, the available
     transformations in this implementation of PSyclone. New transformations
