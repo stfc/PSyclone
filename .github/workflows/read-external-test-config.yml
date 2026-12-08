@@ -1,0 +1,46 @@
+# Read the central switches for the expensive self-hosted workflows.
+name: Read external test configuration
+
+on:
+  workflow_call:
+    inputs:
+      test-name:
+        description: Name of the external test switch to read.
+        required: true
+        type: string
+    outputs:
+      enabled:
+        description: Whether the requested external test is enabled.
+        value: ${{ jobs.read-config.outputs.enabled }}
+
+jobs:
+  read-config:
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.read.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read test switch
+        id: read
+        env:
+          TEST_NAME: ${{ inputs.test-name }}
+        run: |
+          enabled=$(python -c '
+          import json
+          import os
+          from pathlib import Path
+
+          config = json.loads(
+              Path(".github/workflows/external-tests.json").read_text(
+                  encoding="utf-8"))
+          test_name = os.environ["TEST_NAME"]
+          try:
+              value = config[test_name]
+          except KeyError as error:
+              raise SystemExit(f"Unknown external test: {test_name}") from error
+          if not isinstance(value, bool):
+              raise SystemExit(f"External test switch must be boolean: {test_name}")
+          print(str(value).lower())
+          ')
+          echo "enabled=${enabled}" >> "${GITHUB_OUTPUT}"

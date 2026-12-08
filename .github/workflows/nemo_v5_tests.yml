@@ -52,8 +52,16 @@ env:
   NEMO_INPUTS: /archive/psyclone-tests/nemo-inputs
 
 jobs:
+  config:
+    uses: ./.github/workflows/read-external-test-config.yml
+    with:
+      test-name: nemo_v5
+
   run_if_on_mirror:
-    if: ${{ github.repository == 'stfc/PSyclone-mirror' }}
+    needs: config
+    if: >-
+      github.repository == 'stfc/PSyclone-mirror' &&
+      needs.config.outputs.enabled == 'true'
     runs-on: self-hosted
     
     outputs:
