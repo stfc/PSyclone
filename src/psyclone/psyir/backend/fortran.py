@@ -13,21 +13,53 @@ from psyclone.configuration import Config
 from psyclone.errors import InternalError
 from psyclone.psyir.backend.language_writer import LanguageWriter
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader, TYPE_MAP_FROM_FORTRAN)
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.frontend.fparser2 import (
+    TYPE_MAP_FROM_FORTRAN, Fparser2Reader
+)
 from psyclone.psyir.nodes import (
-    ArrayConstructor, BinaryOperation, Call, Container, CodeBlock,
-    ComplexLiteral, DataNode, IntrinsicCall, Literal, Member, Node,
-    OMPDependClause, OMPReductionClause, Operation, Range, Routine, Schedule,
-    UnaryOperation, UnknownDirective, IfBlock)
+    ArrayConstructor,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    ComplexLiteral,
+    Container,
+    DataNode,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Member,
+    Node,
+    OMPDependClause,
+    OMPReductionClause,
+    Operation,
+    Range,
+    Routine,
+    Schedule,
+    UnaryOperation,
+    UnknownDirective,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ContainerSymbol, DataSymbol, DataType,
-    DataTypeSymbol, GenericInterfaceSymbol, IntrinsicSymbol,
-    PreprocessorInterface, RoutineSymbol, ScalarType, StructureType, Symbol,
-    SymbolTable, UnresolvedInterface, UnresolvedType, UnsupportedFortranType,
-    UnsupportedType, TypedSymbol)
-
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    IntrinsicSymbol,
+    PreprocessorInterface,
+    RoutineSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    TypedSymbol,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 
 # Mapping from PSyIR types to Fortran data types. Simply reverse the
 # map from the frontend, removing the special case of "double
@@ -1164,7 +1196,7 @@ class FortranWriter(LanguageWriter):
                 raise VisitorError(
                     f"In the Fortran backend, a file container should not "
                     f"have any data symbols associated with it, "
-                    f"but found {str(symbol)}.")
+                    f"but found {symbol!s}.")
 
         program_nodes = len([child for child in node.children if
                              isinstance(child, Routine) and child.is_program])
@@ -1630,18 +1662,46 @@ class FortranWriter(LanguageWriter):
         stop = self._visit(node.stop_expr)
         step = self._visit(node.step_expr)
 
-        self._depth += 1
-        body = ""
-        for child in node.loop_body:
-            body += self._visit(child)
-        self._depth -= 1
-
         variable_name = node.variable.name
+        if node.is_concurrent is not False:
+            do_concurrent_decl = (f"{self._nindent}do concurrent ("
+                                  f"{variable_name} = {start}:{stop}:{step}")
+            if (isinstance(node.is_concurrent, int) and
+                    node.is_concurrent > 1):
+                counter = 1
+                while counter < node.is_concurrent:
+                    counter = counter + 1
+                    node = node.loop_body[0]
+                    start = self._visit(node.start_expr)
+                    stop = self._visit(node.stop_expr)
+                    step = self._visit(node.step_expr)
+                    variable_name = node.variable.name
+                    do_concurrent_decl += (
+                        f", {variable_name} = {start}:{stop}:{step}"
+                    )
 
-        return (
-            f"{self._nindent}do {variable_name} = {start}, {stop}, {step}\n"
-            f"{body}"
-            f"{self._nindent}enddo\n")
+            self._depth += 1
+            body = ""
+            for child in node.loop_body:
+                body += self._visit(child)
+            self._depth -= 1
+            do_concurrent_decl += ")\n"
+
+            return (
+                f"{do_concurrent_decl}"
+                f"{body}"
+                f"{self._nindent}enddo\n")
+        else:
+            self._depth += 1
+            body = ""
+            for child in node.loop_body:
+                body += self._visit(child)
+            self._depth -= 1
+            return (
+                f"{self._nindent}do {variable_name} = {start}, {stop}, "
+                f"{step}\n"
+                f"{body}"
+                f"{self._nindent}enddo\n")
 
     def unaryoperation_node(self, node):
         '''This method is called when a UnaryOperation instance is found in
@@ -1873,7 +1933,7 @@ class FortranWriter(LanguageWriter):
                 raise VisitorError(
                     f"Fortran expects all named arguments to occur after all "
                     f"positional arguments but this is not the case for "
-                    f"{str(node)}")
+                    f"{node!s}")
             if name:
                 found_named_arg = True
 

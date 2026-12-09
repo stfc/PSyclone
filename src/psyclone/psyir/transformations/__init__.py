@@ -110,6 +110,9 @@ from psyclone.psyir.transformations.datanode_to_temp_trans import (
 from psyclone.psyir.transformations.move_trans import (
     MoveTrans
 )
+from psyclone.psyir.transformations.do_concurrent_trans import (
+    DoConcurrentTrans
+)
 
 # Metatransformations
 from psyclone.psyir.transformations.metatransformations.\
