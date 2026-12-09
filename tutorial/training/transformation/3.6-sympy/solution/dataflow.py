@@ -15,11 +15,10 @@ in many cases. To use it:
 dot -Tjpeg out >out.jpg
 '''
 
-from psyclone.psyir.tools. definition_use_chains import DefinitionUseChain
-
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Reference, Statement
+from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
 
 code = """
 subroutine foo(a, b)
