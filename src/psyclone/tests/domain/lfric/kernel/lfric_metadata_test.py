@@ -601,6 +601,21 @@ def test_language_metadata_fortran_output():
         single_shape.fortran_string())
 
 
+@pytest.mark.parametrize("attribute, value", [
+    ("operates_on", None), ("meta_args", ()),
+])
+def test_fortran_output_missing_metadata(attribute, value):
+    """Serialisation rejects metadata missing required fields."""
+    metadata = _kernel_metadata(
+        [FieldArgMetadata("gh_real", "gh_write", "w0")])
+    # Bypass frozen-dataclass validation to exercise the defensive check.
+    object.__setattr__(metadata, attribute, value)
+    with pytest.raises(ValueError, match=(
+        r"^operates_on and meta_args are required\.$"
+    )):
+        metadata.fortran_string()
+
+
 def test_kernel_name_required():
     """A kernel name must be supplied at construction."""
     with pytest.raises(TypeError, match="missing 1 required positional "
