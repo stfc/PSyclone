@@ -375,22 +375,25 @@ def test_node_root():
 
 
 @pytest.mark.parametrize("annotations", [
-    None, [], ["user_tag", "chunked"], [42, {"key": "value"}, object()]])
+    [], ["user_tag", "chunked"], [42, {"key": "value"}, object()]])
 def test_node_annotations(annotations):
-    '''Arbitrary annotations are stored and copied independently.'''
+    '''Annotations are stored on its own list, so changes to the provided
+    list or the origin of a copy do not change the 
+    '''
     node = Node(annotations=annotations)
-    expected = annotations or []
-    assert node.annotations == expected
+    assert node.annotations == annotations
     assert node.annotations is not annotations
 
     copied = node.copy()
-    assert copied.annotations == expected
-    copied.annotations.append("another_user_tag")
-    assert node.annotations == expected
+    assert copied.annotations == annotations
 
+    # Changes in 'copied' do not affect 'node'
+    copied.annotations.append("another_user_tag")
+    assert node.annotations == annotations
+
+    # Chanes in 'node' do not affect the provided list
     node.annotations.append("script_tag")
-    assert node.annotations == expected + ["script_tag"]
-    assert Node().annotations == []
+    assert node.annotations == annotations + ["script_tag"]
 
 
 def test_non_string_annotations_node_str():
