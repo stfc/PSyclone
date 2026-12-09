@@ -983,10 +983,6 @@ class DefinitionUseChain:
         for i, ref in enumerate(self._references):
             if ref.symbol.is_automatic:
                 continue
-            # If the call is an ancestor of the Reference then we skip it
-            # for backwards accesses.
-            if ref.is_descendant_of(reference):
-                continue
             if isinstance(reference, IntrinsicCall):
                 # IntrinsicCall can only do stuff to arguments, these will
                 # be caught by Reference walk already.
