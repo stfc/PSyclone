@@ -95,16 +95,12 @@ from psyclone.psyir.nodes import (
     ArrayConstructor,
     BinaryOperation,
     Call,
-    Container,
-    FileContainer,
     Literal,
     Node,
     Reference,
-    Routine,
 )
 from psyclone.psyir.symbols import (
     DataTypeSymbol,
-    GenericInterfaceSymbol,
     ScalarType,
     SymbolTable,
 )
@@ -1802,97 +1798,3 @@ class LFRicKernelMetadata(KernelMetadata):
                 f"  PROCEDURE, NOPASS :: code => {self.procedure_name}\n"
             )
         return result + f"END TYPE {self.name}\n"
-
-    @classmethod
-    def find_symbol(
-            cls,
-            psyir: Node,
-            name: Optional[str] = None,
-    ) -> tuple[Container, DataTypeSymbol]:
-        """Find the module and metadata symbol using this API's naming rules.
-
-        :param psyir: the complete kernel PSyIR.
-        :param name: optional metadata type name.
-
-        :returns: the containing module and metadata symbol.
-        :raises ParseError: if discovery fails.
-        """
-        containers = [
-            node for node in psyir.walk(Container)
-            if not isinstance(node, FileContainer)
-        ]
-        if not containers:
-            raise ParseError(
-                "The file does not contain a module. Is it a Kernel file?"
-            )
-        if name is None:
-            if len(containers) != 1:
-                raise ParseError(
-                    "A metadata name is required for multiple modules."
-                )
-            module_name = containers[0].name
-            if len(module_name) < 5:
-                raise ParseError(
-                    f"Module name '{module_name}' is too short to have "
-                    f"'_mod' as an extension."
-                )
-            if not module_name.lower().endswith("_mod"):
-                raise ParseError(
-                    f"Module name '{module_name}' does not have '_mod' as "
-                    f"an extension."
-                )
-            name = module_name[:-4] + "_type"
-        matches = cls._find_symbols(psyir, name=name)
-        if not matches:
-            raise ParseError(f"Kernel type {name} does not exist.")
-        if len(matches) > 1:
-            raise ParseError(f"Kernel type {name} is not unique.")
-        return matches[0]
-
-    def resolve_procedures(
-            self,
-            container: Container,
-    ) -> tuple[str, tuple[Routine, ...]]:
-        """Resolve this kernel's procedure implementations from its module.
-
-        :param container: the module containing the kernel.
-
-        :returns: the resolved procedure name and tuple of implementations.
-        :raises ParseError: if the implementation cannot be resolved.
-        """
-        routines = tuple(container.walk(Routine))
-        if self.procedure_name:
-            implementations = tuple(
-                routine
-                for routine in routines
-                if routine.name.lower() == self.procedure_name.lower()
-            )
-            if not implementations:
-                raise ParseError(
-                    f"Kernel subroutine '{self.procedure_name}' not found."
-                )
-            return self.procedure_name.lower(), implementations
-        interfaces = [
-            symbol
-            for symbol in container.symbol_table.symbols
-            if isinstance(symbol, GenericInterfaceSymbol)
-        ]
-        if len(interfaces) != 1:
-            raise ParseError(
-                f"Kernel '{self.name}' requires exactly one generic "
-                f"interface when it has no type-bound procedure."
-            )
-        interface = interfaces[0]
-        names = {
-            info.symbol.name.lower()
-            for info in interface.routines
-            if info.from_container
-        }
-        implementations = tuple(
-            routine for routine in routines if routine.name.lower() in names
-        )
-        if len(implementations) != len(names):
-            raise ParseError(
-                f"Not all procedures for interface '{interface.name}' exist."
-            )
-        return interface.name.lower(), implementations

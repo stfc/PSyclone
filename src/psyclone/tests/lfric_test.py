@@ -989,7 +989,7 @@ def test_module_name_too_short():
     with pytest.raises(ParseError) as excinfo:
         generate(os.path.join(BASE_PATH, "testkern_short_name_mod.f90"),
                  api=TEST_API)
-    assert "too short to have '_mod' as an extension" in str(excinfo.value)
+    assert "does not have '_mod' as an extension" in str(excinfo.value)
 
 
 def test_module_name_convention():

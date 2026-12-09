@@ -11,8 +11,10 @@ PSyclone kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
+from psyclone.domain.common.kernel import KernelContainer
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.gocean.kernel import (
-    GOceanKernelMetadata, GOceanKernelContainer)
+    GOceanKernelMetadata)
 from psyclone.errors import PSycloneError
 from psyclone.gocean1p0 import GOSymbolTable, GOKernelSchedule
 from psyclone.parse.utils import ParseError
@@ -113,7 +115,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
                 f"parent ({type(node.parent).__name__}).")
 
         try:
-            container, metadata_symbol = GOceanKernelMetadata.find_symbol(
+            container, metadata_symbol = Kernel.find_symbol(
                 node, self._metadata_name)
         except ParseError as err:
             raise TransformationError(
@@ -159,7 +161,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         self.validate(node, options=options, **kwargs)
 
         # Find the metadata symbol based on the supplied name.
-        container, metadata_symbol = GOceanKernelMetadata.find_symbol(
+        container, metadata_symbol = Kernel.find_symbol(
             node, self._metadata_name)
 
         # Create metadata.
@@ -176,7 +178,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
 
         # Replace container
         children = container.pop_all_children()
-        gocean_container = GOceanKernelContainer.create(
+        gocean_container = KernelContainer.create(
             container.name, metadata, container.symbol_table.detach(),
             children)
         container.replace_with(gocean_container)

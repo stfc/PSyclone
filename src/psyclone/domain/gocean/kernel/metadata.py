@@ -40,7 +40,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 import re
-from typing import ClassVar, Optional, TYPE_CHECKING
+from typing import ClassVar
 
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
@@ -48,11 +48,8 @@ from psyclone.domain.common.kernel.metadata import KernelMetadata
 from psyclone.domain.gocean.gocean_constants import GOceanConstants
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import (
-    ArrayConstructor, Call, Node, Routine)
+    ArrayConstructor, Call, Node)
 from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
-
-if TYPE_CHECKING:
-    from psyclone.psyir.nodes import Container
 
 
 @dataclass(frozen=True)
@@ -575,52 +572,3 @@ class GOceanKernelMetadata(KernelMetadata):
             f"GOcean kernel {self.name}, index-offset = "
             f"{self.index_offset}, iterates-over = {self.iterates_over}"
         )
-
-    @classmethod
-    def find_symbol(
-            cls,
-            psyir: Node,
-            name: Optional[str] = None,
-    ) -> tuple[Container, DataTypeSymbol]:
-        """Find the module and metadata symbol using this API's naming rules.
-
-        :param psyir: the complete kernel PSyIR.
-        :param name: optional metadata type name.
-
-        :returns: the containing module and metadata symbol.
-
-        :raises ParseError: if discovery fails.
-        """
-        candidates = cls._find_symbols(psyir, name=name)
-        if not candidates:
-            description = f" '{name}'" if name else ""
-            raise ParseError(
-                f"GOcean kernel metadata{description} does not exist in "
-                f"PSyIR."
-            )
-        if len(candidates) != 1:
-            raise ParseError("GOcean kernel metadata is not unique in PSyIR.")
-        return candidates[0]
-
-    def resolve_procedures(
-            self,
-            container: Container,
-    ) -> tuple[str, tuple[Routine, ...]]:
-        """Resolve this kernel's procedure implementations from its module.
-
-        :param container: the module containing the kernel.
-
-        :returns: the resolved procedure name and tuple of implementations.
-
-        :raises ParseError: if the implementation cannot be resolved.
-        """
-        routines = [
-            routine
-            for routine in container.walk(Routine)
-            if routine.name.lower() == self.procedure_name
-        ]
-        if not routines:
-            raise ParseError(
-                f"Kernel subroutine '{self.procedure_name}' not found."
-            )
-        return self.procedure_name, tuple(routines)

@@ -4,17 +4,25 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
+from psyclone.domain.common.kernel import KernelContainer
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.domain.lfric.kernel import (
-    ColumnwiseOperatorArgMetadata, FieldArgMetadata,
-    FieldVectorArgMetadata, InterGridArgMetadata,
-    InterGridVectorArgMetadata, LFRicKernelMetadata,
-    LFRicArgumentMetadata, LFRicKernelContainer,
-    MetaFuncsArgMetadata, MetaMeshArgMetadata,
-    MetaRefElementArgMetadata, OperatorArgMetadata, ScalarArgMetadata,
-    ScalarArrayArgMetadata)
+    ColumnwiseOperatorArgMetadata,
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    InterGridArgMetadata,
+    InterGridVectorArgMetadata,
+    LFRicKernelMetadata,
+    LFRicArgumentMetadata,
+    MetaFuncsArgMetadata,
+    MetaMeshArgMetadata,
+    MetaRefElementArgMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+    ScalarArrayArgMetadata,
+)
 from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
 from psyclone.errors import InternalError
@@ -96,11 +104,11 @@ def test_lfric_kernel_container(fortran_reader):
     """
     metadata = _kernel_metadata(
         (FieldArgMetadata("gh_real", "gh_write", "w0"),))
-    container = LFRicKernelContainer("name", None)
+    container = KernelContainer("name", None)
     assert container.name == "name"
     assert container.metadata is None
 
-    container = LFRicKernelContainer.create(
+    container = KernelContainer.create(
         "name", metadata, SymbolTable(), [])
     assert container.name == "name"
     assert container.metadata == metadata
@@ -113,7 +121,7 @@ def test_lfric_kernel_container(fortran_reader):
     root = fortran_reader.psyir_from_source(source)
     RaisePSyIR2LFRicKernTrans().apply(
         root, {"metadata_name": "test_type"})
-    assert isinstance(root.children[0], LFRicKernelContainer)
+    assert isinstance(root.children[0], KernelContainer)
     root.children[0].lower_to_language_level()
     assert isinstance(root.children[0], Container)
     assert root.children[0].symbol_table.lookup("test_type")
@@ -940,7 +948,7 @@ def test_create_from_psyir_discovery_errors():
 
     root = reader.psyir_from_source("module abc\nend module abc")
     with pytest.raises(ParseError, match=(
-        r"Module name 'abc' is too short to have '_mod' as an "
+        r"Module name 'abc' does not have '_mod' as an "
         r"extension\."
     )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)

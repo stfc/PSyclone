@@ -12,9 +12,9 @@ import pytest
 from psyclone.domain.common.kernel import (
     Kernel, KernelContainer, KernelMetadata)
 from psyclone.domain.gocean.kernel import (
-    GOceanKernelContainer, GOceanKernelMetadata)
+    GOceanKernelMetadata)
 from psyclone.domain.lfric.kernel import (
-    LFRicKernelContainer, LFRicKernelMetadata)
+    LFRicKernelMetadata)
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import Container, FileContainer, Literal, Routine
 from psyclone.psyir.symbols import ArrayType, DataSymbol, ScalarType
@@ -40,12 +40,10 @@ end module demo_mod
 def _create_gocean_metadata(psyir):
     """Create GOcean metadata from the sole declaration in a PSyIR tree."""
     return GOceanKernelMetadata.create_from_psyir(
-        GOceanKernelMetadata.find_symbol(psyir)[1])
+        Kernel.find_symbol(psyir)[1])
 
 
-@pytest.mark.parametrize("container_type", [
-    KernelContainer, LFRicKernelContainer, GOceanKernelContainer])
-def test_kernel_container_lifecycle(container_type, fortran_reader):
+def test_kernel_container_lifecycle(fortran_reader):
     """Shared construction and lowering preserve tree and symbol ownership."""
     source = fortran_reader.psyir_from_source(GOCEAN_SOURCE)
     metadata = _create_gocean_metadata(source)
@@ -54,9 +52,9 @@ def test_kernel_container_lifecycle(container_type, fortran_reader):
     children = original.pop_all_children()
     # Use the source's table without its metadata declaration, as raising does.
     table._symbols.pop("demo_type")
-    container = container_type.create(
+    container = KernelContainer.create(
         original.name, metadata, table, children)
-    assert type(container) is container_type
+    assert type(container) is KernelContainer
     assert isinstance(container, KernelContainer)
     assert container.metadata is metadata
     assert container.symbol_table is table
@@ -114,12 +112,41 @@ def test_metadata_get_label_invalid():
         KernelMetadata.get_label("GH_WRITE", "access", ("gh_read",))
 
 
-def test_find_symbols_invalid_input():
+def test_find_symbol_invalid_input():
     """Metadata discovery requires a PSyIR node."""
     with pytest.raises(TypeError, match=(
         r"Expected PSyIR Node but found 'NoneType'\."
     )):
-        KernelMetadata._find_symbols(None)
+        Kernel.find_symbol(None)
+
+
+def test_find_symbol_naming_convention(fortran_reader):
+    """Implicit discovery selects the conventional name among candidates."""
+    source = GOCEAN_SOURCE.replace(
+        "end type demo_type",
+        "end type demo_type\n"
+        "type, extends(kernel_type) :: other_type\nend type other_type")
+    psyir = fortran_reader.psyir_from_source(source)
+    container, symbol = Kernel.find_symbol(psyir)
+    assert container.name == "demo_mod"
+    assert symbol.name == "demo_type"
+    assert Kernel.find_symbol(psyir, name="OTHER_TYPE")[1].name == "other_type"
+
+
+def test_gocean_explicit_metadata_name(fortran_reader):
+    """Nonconventional GOcean names work when supplied explicitly."""
+    source = GOCEAN_SOURCE.replace("demo_mod", "ocean").replace(
+        "demo_type", "ocean_kernel")
+    psyir = fortran_reader.psyir_from_source(source)
+    with pytest.raises(ParseError, match=(
+        r"Module name 'ocean' does not have '_mod' as an extension\."
+    )):
+        Kernel.create_from_psyir(GOceanKernelMetadata, psyir)
+    kernel = Kernel.create_from_psyir(
+        GOceanKernelMetadata, psyir, name="ocean_kernel")
+    assert kernel.metadata.name == "ocean_kernel"
+    assert kernel.procedure_name == "demo_code"
+    assert [routine.name for routine in kernel.procedures] == ["demo_code"]
 
 
 def test_kernel_from_psyir(fortran_reader):
@@ -175,22 +202,19 @@ def test_kernel_unsupported_metadata(metadata_type, fortran_reader):
         Kernel.create_from_psyir(metadata_type, psyir)
 
 
-def test_kernel_custom_metadata(fortran_reader):
+@pytest.mark.parametrize("bound", [True, False])
+def test_kernel_custom_metadata(fortran_reader, bound):
     """Kernel assembly supports another API through the metadata interface."""
     class CustomMetadata(KernelMetadata):
-        @classmethod
-        def find_symbol(cls, psyir, name=None):
-            return cls._find_symbols(psyir, name)[0]
-
         @classmethod
         def create_from_psyir(cls, psyir, name=None):
             metadata = cls()
             metadata.name = psyir.name
+            if bound:
+                metadata.procedure_name = (
+                    GOceanKernelMetadata.create_from_psyir(
+                        psyir).procedure_name)
             return metadata
-
-        def resolve_procedures(self, container):
-            routines = tuple(container.walk(Routine))
-            return routines[0].name, routines
 
         @property
         def algorithm_arg_count(self):
@@ -200,16 +224,24 @@ def test_kernel_custom_metadata(fortran_reader):
             return ""
 
     metadata = CustomMetadata()
-    assert not hasattr(metadata, "procedure_name")
+    assert not metadata.procedure_name
     assert Kernel(metadata, procedure_name="explicit_code").procedure_name == (
         "explicit_code")
 
-    psyir = fortran_reader.psyir_from_source(GOCEAN_SOURCE)
+    source = GOCEAN_SOURCE
+    if not bound:
+        source = source.replace(
+            "  contains\n    procedure, nopass :: code => demo_code\n", "")
+        source = source.replace(
+            "end type demo_type", "end type demo_type\n"
+            "interface generic_code\n"
+            "  module procedure demo_code\nend interface generic_code")
+    psyir = fortran_reader.psyir_from_source(source)
     kernel = Kernel.create_from_psyir(CustomMetadata, psyir, name="demo_type")
     assert isinstance(kernel.metadata, CustomMetadata)
     assert kernel.metadata.name == "demo_type"
     assert kernel.psyir is psyir
-    assert kernel.procedure_name == "demo_code"
+    assert kernel.procedure_name == ("demo_code" if bound else "generic_code")
     assert kernel.procedures == tuple(psyir.walk(Routine))
 
 

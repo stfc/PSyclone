@@ -11,13 +11,18 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
+from psyclone.domain.common.kernel import KernelContainer
 from psyclone.domain.common.kernel import Kernel
 from psyclone.configuration import Config
 from psyclone.domain.gocean.kernel import (
-    GOceanArgumentMetadata, GOceanKernelContainer, GOceanFieldArgMetadata,
-    GOceanGridPropertyArgMetadata, GOceanKernelMetadata,
-    GOceanPointwiseMetadata, GOceanScalarArgMetadata,
-    GOceanStencilMetadata)
+    GOceanArgumentMetadata,
+    GOceanFieldArgMetadata,
+    GOceanGridPropertyArgMetadata,
+    GOceanKernelMetadata,
+    GOceanPointwiseMetadata,
+    GOceanScalarArgMetadata,
+    GOceanStencilMetadata,
+)
 from psyclone.domain.gocean.transformations import RaisePSyIR2GOceanKernTrans
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
@@ -58,7 +63,7 @@ def _expression(source):
 def _create_metadata(psyir):
     """Create GOcean metadata from the sole declaration in a PSyIR tree."""
     return GOceanKernelMetadata.create_from_psyir(
-        GOceanKernelMetadata.find_symbol(psyir)[1])
+        Kernel.find_symbol(psyir, name="compute_cu")[1])
 
 
 def test_metadata_from_psyir(fortran_reader):
@@ -94,11 +99,11 @@ def test_gocean_container_create():
     metadata = _create_metadata(
         FortranReader().psyir_from_source(
             f"module metadata_mod\n{METADATA}\nend module metadata_mod\n"))
-    container = GOceanKernelContainer("name", None)
+    container = KernelContainer("name", None)
     assert container.name == "name"
     assert container.metadata is None
 
-    container = GOceanKernelContainer.create(
+    container = KernelContainer.create(
         "name", metadata, SymbolTable(), [])
     assert container.name == "name"
     assert container.metadata == metadata
@@ -120,7 +125,7 @@ def test_metadata_fortran_round_trip(fortran_reader):
 
     root = fortran_reader.psyir_from_source(MODULE)
     RaisePSyIR2GOceanKernTrans("compute_cu").apply(root)
-    assert isinstance(root.children[0], GOceanKernelContainer)
+    assert isinstance(root.children[0], KernelContainer)
     root.children[0].lower_to_language_level()
     assert isinstance(root.children[0], Container)
     assert root.children[0].symbol_table.lookup("compute_cu")
@@ -339,17 +344,17 @@ def test_find_symbol_discovery_errors(fortran_reader):
     no_metadata = fortran_reader.psyir_from_source(
         "module metadata_mod\ninteger :: value\nend module metadata_mod")
     with pytest.raises(ParseError, match=(
-        r"GOcean kernel metadata does not exist in PSyIR\."
+        r"Kernel type metadata_type does not exist\."
     )):
-        GOceanKernelMetadata.find_symbol(no_metadata)
+        Kernel.find_symbol(no_metadata)
 
     two_metadata = fortran_reader.psyir_from_source(
         "module metadata_mod\n" + METADATA + METADATA.replace(
             "compute_cu", "compute_cv") + "\nend module metadata_mod")
     with pytest.raises(ParseError, match=(
-        r"GOcean kernel metadata is not unique in PSyIR\."
+        r"Kernel type metadata_type does not exist\."
     )):
-        GOceanKernelMetadata.find_symbol(two_metadata)
+        Kernel.find_symbol(two_metadata)
 
 
 @pytest.mark.parametrize("expression, error, message", [
@@ -482,19 +487,18 @@ def test_kernel_discovery_errors():
     reader = FortranReader()
     root = reader.psyir_from_source("module empty\nend module empty")
     with pytest.raises(ParseError, match=(
-        r"GOcean kernel metadata does not exist in PSyIR\."
+        r"Module name 'empty' does not have '_mod' as an extension\."
     )):
         Kernel.create_from_psyir(GOceanKernelMetadata, root)
     root = reader.psyir_from_source(
         "module both\n" + METADATA + METADATA.replace(
             "compute_cu", "compute_cv") + "\nend module both")
     with pytest.raises(ParseError, match=(
-        r"GOcean kernel metadata is not unique in PSyIR\."
+        r"Module name 'both' does not have '_mod' as an extension\."
     )):
         Kernel.create_from_psyir(GOceanKernelMetadata, root)
     with pytest.raises(ParseError, match=(
-        r"GOcean kernel metadata 'absent' does not exist in "
-        r"PSyIR\."
+        r"Kernel type absent does not exist\."
     )):
         Kernel.create_from_psyir(GOceanKernelMetadata, root, "absent")
 

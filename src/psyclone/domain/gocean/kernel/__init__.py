@@ -19,11 +19,8 @@ from psyclone.domain.gocean.kernel.metadata import (
     GOceanScalarArgMetadata,
     GOceanStencilMetadata,
 )
-from psyclone.domain.gocean.kernel.gocean_kernel_container import (
-    GOceanKernelContainer)
 
 __all__ = [
-    "GOceanKernelContainer",
     "GOceanArgumentMetadata",
     "GOceanFieldArgMetadata",
     "GOceanGridPropertyArgMetadata",

@@ -12,13 +12,14 @@ to the corresponding PSy-layer routine.
 
 from typing import Any
 
+from psyclone.domain.common.kernel import KernelContainer
 from psyclone.domain.common.transformations import AlgInvoke2PSyCallTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.algorithm.psyir import (
     LFRicAlgorithmInvokeCall, LFRicBuiltinFunctor)
 from psyclone.domain.lfric.kernel import (
     FieldArgMetadata, FieldVectorArgMetadata, InterGridArgMetadata,
-    InterGridVectorArgMetadata, LFRicKernelContainer)
+    InterGridVectorArgMetadata, LFRicKernelMetadata)
 from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.errors import GenerationError
 from psyclone.psyir.transformations import TransformationError
@@ -85,37 +86,41 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         super().validate(node, **kwargs)
 
     @staticmethod
-    def _get_metadata(kernel):
+    def _get_metadata(kernel: Container) -> LFRicKernelMetadata:
         '''Utility method to extract the kernel metadata from an LFRic
         kernel.
 
         :param kernel: LFRic kernel PSyIR.
-        :type kernel: :py:class:`psyclone.psyir.nodes.Container`
 
         :returns: LFRic kernel metadata.
-        :rtype: :py:class:`psyclone.domain.lfric.kernel.LFRicKernelMetadata`
 
-        :raises TransformationError: if the supplied kernel argument \
+        :raises TransformationError: if the supplied kernel argument
             is not a PSyIR container.
-        :raises TransformationError: if the supplied kernel argument \
-            does not contain an LFRicKernelContainer as the root node \
+        :raises TransformationError: if the supplied kernel argument
+            does not contain a KernelContainer as the root node
             or first child of the root node.
+        :raises TransformationError: if the container does not hold LFRic
+            kernel metadata.
 
         '''
         if not isinstance(kernel, Container):
             raise TransformationError(
                 f"A PSyIR Container (an LFRic kernel module) was expected, "
                 f"but found '{type(kernel).__name__}'.")
-        if isinstance(kernel, LFRicKernelContainer):
+        if isinstance(kernel, KernelContainer):
             kernel_metadata = kernel.metadata
         elif kernel.children and isinstance(
-                kernel.children[0], LFRicKernelContainer):
+                kernel.children[0], KernelContainer):
             kernel_metadata = kernel.children[0].metadata
         else:
             raise TransformationError(
-                "LFRic kernel PSyIR should contain an "
-                "LFRicKernelContainer as the root or first child of the "
+                "LFRic kernel PSyIR should contain a "
+                "KernelContainer as the root or first child of the "
                 "root but this was not found.")
+        if not isinstance(kernel_metadata, LFRicKernelMetadata):
+            raise TransformationError(
+                f"Expected LFRicKernelMetadata but found "
+                f"'{type(kernel_metadata).__name__}'.")
         return kernel_metadata
 
     # pylint: disable=too-many-branches

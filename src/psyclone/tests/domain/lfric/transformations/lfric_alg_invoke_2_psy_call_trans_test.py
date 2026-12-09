@@ -13,11 +13,13 @@ from dataclasses import replace
 
 import pytest
 
+from psyclone.domain.common.kernel import KernelContainer
+from psyclone.domain.gocean.kernel import (
+    GOceanFieldArgMetadata, GOceanKernelMetadata)
 from psyclone.domain.lfric.algorithm import (
     LFRicAlgorithmInvokeCall, LFRicFunctor, LFRicBuiltinFunctorFactory)
 from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata, FieldArgMetadata, LFRicKernelContainer,
-    MetaFuncsArgMetadata)
+    LFRicKernelMetadata, FieldArgMetadata, MetaFuncsArgMetadata)
 from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.domain.lfric.transformations import (
     LFRicAlgTrans, LFRicAlgInvoke2PSyCallTrans)
@@ -85,11 +87,11 @@ def test_lfai2psycall_validate():
     assert ("A PSyIR Container (an LFRic kernel module) was expected, but "
             "found 'NoneType'." in str(err.value))
 
-    # no LFRicKernelContainer in PSyIR
+    # no KernelContainer in PSyIR
     psyir = Container.create("mymod", SymbolTable(), [])
     with pytest.raises(TransformationError) as err:
         trans.validate(call, kernels={id(kernel_functor): psyir})
-    assert ("LFRic kernel PSyIR should contain an LFRicKernelContainer as "
+    assert ("LFRic kernel PSyIR should contain a KernelContainer as "
             "the root or first child of the root but this was not found."
             in str(err.value))
 
@@ -100,7 +102,7 @@ def test_lfai2psycall_validate():
                    FieldArgMetadata("gh_real", "gh_read", "w3")],
         procedure_name="kernel_code",
         name="kernel_type")
-    psyir = LFRicKernelContainer.create(
+    psyir = KernelContainer.create(
         "kernel_mod", metadata, SymbolTable(), [])
     with pytest.raises(GenerationError) as err:
         trans.validate(call, kernels={id(kernel_functor): psyir})
@@ -114,7 +116,7 @@ def test_lfai2psycall_validate():
         meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
         procedure_name="kernel_code",
         name="kernel_type")
-    psyir = LFRicKernelContainer.create(
+    psyir = KernelContainer.create(
         "kernel_mod", metadata, SymbolTable(), [])
     routine = Routine.create("test", children=[call])
     # Parent validation must reject an invoke without its symbol.
@@ -137,23 +139,40 @@ def test_lfai2psycall_get_metadata():
     # Not LFRic Kernel
     with pytest.raises(TransformationError) as info:
         trans._get_metadata(Container.create("mymod", SymbolTable(), []))
-    assert ("LFRic kernel PSyIR should contain an LFRicKernelContainer as "
+    assert ("LFRic kernel PSyIR should contain a KernelContainer as "
             "the root or first child of the root but this was not found."
             in str(info.value))
 
-    # OK root is an LFRicKernelContainer
+    # OK root is a KernelContainer
     metadata = LFRicKernelMetadata(
         operates_on="cell_column",
         meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
         procedure_name="kernel_code",
         name="kernel_type")
-    psyir = LFRicKernelContainer.create(
+    psyir = KernelContainer.create(
         "kernel_mod", metadata, SymbolTable(), [])
-    trans._get_metadata(psyir)
+    assert trans._get_metadata(psyir) is metadata
 
-    # OK root.children[0] is an  LFRicKernelContainer
+    # OK root.children[0] is a KernelContainer
     psyir = FileContainer.create("file", SymbolTable(), [psyir])
-    trans._get_metadata(psyir)
+    assert trans._get_metadata(psyir) is metadata
+
+
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_get_metadata_rejects_other_dsl(wrapped):
+    """LFRic transformations reject GOcean metadata in a shared container."""
+    metadata = GOceanKernelMetadata(
+        "go_all_pts", "go_offset_sw",
+        (GOceanFieldArgMetadata("go_read", "go_ct"),),
+        "ocean_code", "ocean_type")
+    kernel = KernelContainer.create(
+        "ocean_mod", metadata, SymbolTable(), [])
+    if wrapped:
+        kernel = FileContainer.create("file", SymbolTable(), [kernel])
+    with pytest.raises(TransformationError, match=(
+        r"Expected LFRicKernelMetadata but found 'GOceanKernelMetadata'\."
+    )):
+        LFRicAlgInvoke2PSyCallTrans._get_metadata(kernel)
 
 
 # pylint: disable=too-many-statements
@@ -174,7 +193,7 @@ def test_lfai2psycall_get_arguments():
                    FieldArgMetadata("gh_real", "gh_read", "w3")],
         procedure_name="kernel_code",
         name="kernel_type")
-    psyir = LFRicKernelContainer.create(
+    psyir = KernelContainer.create(
         "kernel_mod", metadata, SymbolTable(), [])
     with pytest.raises(GenerationError) as err:
         trans.get_arguments(
@@ -188,7 +207,7 @@ def test_lfai2psycall_get_arguments():
     metadata = replace(
         metadata,
         meta_args=(FieldArgMetadata("gh_real", "gh_write", "w3"),))
-    psyir = LFRicKernelContainer.create(
+    psyir = KernelContainer.create(
         "kernel_mod", metadata, SymbolTable(), [])
     args = trans.get_arguments(
         call, kernels={id(kernel_functor): psyir})
@@ -209,7 +228,7 @@ def test_lfai2psycall_get_arguments():
                    FieldArgMetadata("gh_real", "gh_read", "w3")],
         procedure_name="kernel2_code",
         name="kernel2_type")
-    psyir2 = LFRicKernelContainer.create(
+    psyir2 = KernelContainer.create(
         "kernel2_mod", metadata2, SymbolTable(), [])
     args = trans.get_arguments(
         call, kernels={id(kernel_functor1): psyir,
@@ -235,7 +254,7 @@ def test_lfai2psycall_get_arguments():
                 "gh_real", "gh_read", "w3", stencil="xory1d")),
         meta_funcs=(MetaFuncsArgMetadata("w3", basis_function=True),),
         shapes=("gh_quadrature_xyoz", "gh_quadrature_face"))
-    psyir = LFRicKernelContainer.create(
+    psyir = KernelContainer.create(
         "kernel_mod", metadata, SymbolTable(), [])
     args = trans.get_arguments(
         call, kernels={id(kernel_functor): psyir})
@@ -303,7 +322,7 @@ def test_lfai2psycall_apply(fortran_reader):
         meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
         procedure_name="kernel_code",
         name="kernel_type")
-    kernel_psyir = LFRicKernelContainer.create(
+    kernel_psyir = KernelContainer.create(
         "kernel_mod", metadata, SymbolTable(), [])
     trans.apply(aic, kernels={id(aic.arguments[0]): kernel_psyir})
     assert psyir.walk(LFRicAlgorithmInvokeCall) == []
@@ -333,14 +352,14 @@ def test_lfai2psycall_builtin_apply(fortran_reader):
     trans = LFRicAlgInvoke2PSyCallTrans()
 
     setval_c_metadata = BUILTIN_MAP["setval_c"].metadata()
-    kernel_psyir1 = LFRicKernelContainer.create(
+    kernel_psyir1 = KernelContainer.create(
         "setval_c_mod", setval_c_metadata, SymbolTable(), [])
     kern_metadata = LFRicKernelMetadata(
         operates_on="cell_column",
         meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
         procedure_name="kern_code",
         name="kern")
-    kernel_psyir2 = LFRicKernelContainer.create(
+    kernel_psyir2 = KernelContainer.create(
         "kern_mod", kern_metadata, SymbolTable(), [])
 
     trans.apply(aic, kernels={
@@ -384,17 +403,17 @@ def test_lfai2psycall_multi_invokes(fortran_reader):
     trans = LFRicAlgInvoke2PSyCallTrans()
 
     setval_c_metadata = BUILTIN_MAP["setval_c"].metadata()
-    kernel_psyir1 = LFRicKernelContainer.create(
+    kernel_psyir1 = KernelContainer.create(
         "setval_c_mod", setval_c_metadata, SymbolTable(), [])
     kern_metadata = LFRicKernelMetadata(
         operates_on="cell_column",
         meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
         procedure_name="kern_code",
         name="kern")
-    kernel_psyir2 = LFRicKernelContainer.create(
+    kernel_psyir2 = KernelContainer.create(
         "kern_mod", kern_metadata, SymbolTable(), [])
     setval_x_metadata = BUILTIN_MAP["setval_x"].metadata()
-    kernel_psyir3 = LFRicKernelContainer.create(
+    kernel_psyir3 = KernelContainer.create(
         "setval_x_mod", setval_x_metadata, SymbolTable(), [])
 
     trans.apply(invokes[1], kernels={

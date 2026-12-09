@@ -13,8 +13,7 @@ classes.
 '''
 import pytest
 
-from psyclone.domain.lfric.kernel.lfric_kernel_container import (
-    LFRicKernelContainer)
+from psyclone.domain.common.kernel import KernelContainer
 from psyclone.domain.lfric.transformations.raise_psyir_2_lfric_kern_trans \
     import RaisePSyIR2LFRicKernTrans
 from psyclone.psyir.nodes import FileContainer, Container
@@ -231,7 +230,7 @@ def test_apply_ok(fortran_reader):
     kern_trans = RaisePSyIR2LFRicKernTrans()
     container = kernel_psyir.children[0]
     assert isinstance(container, Container)
-    assert not isinstance(container, LFRicKernelContainer)
+    assert not isinstance(container, KernelContainer)
     # The symbol should exist
     _ = container.symbol_table.lookup("testkern_type")
     kern_trans.apply(kernel_psyir, {"metadata_name": "testkern_type"})
@@ -239,8 +238,8 @@ def test_apply_ok(fortran_reader):
     # The symbol should be removed
     with pytest.raises(KeyError):
         _ = container.symbol_table.lookup("testkern_type")
-    # The container should now be an LFRicKernelContainer
-    assert isinstance(container, LFRicKernelContainer)
+    # The container should now be a KernelContainer
+    assert isinstance(container, KernelContainer)
     # and should contain the metadata
     metadata = container.metadata
     assert metadata.name == "testkern_type"
@@ -261,7 +260,7 @@ def test_apply_multi_ok(fortran_reader):
     kern_trans = RaisePSyIR2LFRicKernTrans()
     container = kernel_psyir.children[0]
     assert isinstance(container, Container)
-    assert not isinstance(container, LFRicKernelContainer)
+    assert not isinstance(container, KernelContainer)
     # The symbol should exist
     _ = container.symbol_table.lookup("testkern_type")
     kern_trans.apply(kernel_psyir, {"metadata_name": "testkern_type"})
@@ -269,8 +268,8 @@ def test_apply_multi_ok(fortran_reader):
     # The symbol should be removed
     with pytest.raises(KeyError):
         _ = container.symbol_table.lookup("testkern_type")
-    # The container should now be an LFRicKernelContainer
-    assert isinstance(container, LFRicKernelContainer)
+    # The container should now be a KernelContainer
+    assert isinstance(container, KernelContainer)
     # and should contain the metadata
     metadata = container.metadata
     assert metadata.name == "testkern_type"

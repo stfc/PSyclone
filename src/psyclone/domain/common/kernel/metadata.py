@@ -11,11 +11,10 @@ them."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Iterable, Optional, TYPE_CHECKING
+from typing import Iterable, TYPE_CHECKING
 
 from psyclone.parse.utils import ParseError
-from psyclone.psyir.nodes import (
-    Container, FileContainer, Literal, Node, Reference, Routine)
+from psyclone.psyir.nodes import Literal, Node, Reference
 from psyclone.psyir.symbols import (
     ArrayType, DataTypeSymbol, StructureType)
 
@@ -30,6 +29,7 @@ class KernelMetadata(ABC):
     # defined here so they are part of the common interface. These will
     # need to be declared again in concrete implementations.
     name: str
+    procedure_name: str | None = None
 
     @classmethod
     @abstractmethod
@@ -45,76 +45,6 @@ class KernelMetadata(ABC):
 
         :raises TypeError: if the supplied PSyIR has an unsupported type.
         :raises ParseError: if the metadata declaration is invalid.
-        """
-
-    @classmethod
-    @abstractmethod
-    def find_symbol(
-            cls,
-            psyir: Node,
-            name: Optional[str] = None,
-    ) -> tuple[Container, DataTypeSymbol]:
-        """ Find the containing module and metadata symbol for a kernel.
-        API-specific naming and discovery rules apply here.
-
-        :param psyir: the complete kernel PSyIR tree.
-        :param name: optional metadata type name; API naming rules apply if
-            omitted.
-
-        :returns: the containing module and selected metadata symbol.
-
-        :raises ParseError: if the required metadata declaration cannot be
-            identified.
-        """
-
-    @staticmethod
-    def _find_symbols(
-            psyir: Node,
-            name: Optional[str] = None,
-    ) -> list[tuple[Container, DataTypeSymbol]]:
-        """Utility method for the APIs find_symbol implementation that lists
-        all the possible candidates. Final decisions are API-specific.
-
-        :param psyir: the PSyIR tree to search.
-        :param name: optional metadata type name to match, ignoring case.
-
-        :returns: matching module and metadata-symbol pairs in traversal order.
-
-        :raises TypeError: if psyir is not a PSyIR node.
-        """
-        if not isinstance(psyir, Node):
-            raise TypeError(
-                f"Expected PSyIR Node but found '{type(psyir).__name__}'."
-            )
-        result = []
-        for container in psyir.walk(Container):
-            if isinstance(container, FileContainer):
-                continue
-            for symbol in container.symbol_table.symbols:
-                # pylint: disable=too-many-boolean-expressions
-                if (isinstance(symbol, DataTypeSymbol) and
-                        isinstance(symbol.datatype, StructureType) and
-                        symbol.datatype.extends and
-                        (symbol.datatype.extends.name.lower() ==
-                         "kernel_type") and
-                        (name is None or symbol.name.lower() == name.lower())):
-                    result.append((container, symbol))
-        return result
-
-    @abstractmethod
-    def resolve_procedures(
-            self,
-            container: Container,
-    ) -> tuple[str, tuple[Routine, ...]]:
-        """ Given a container, resolve which is the procedure name and
-        the implementation(s) that represent the kernel code associated with
-        this metadata.
-
-        :param container: the module containing the kernel implementation.
-
-        :returns: the resolved procedure name and implementing routines.
-
-        :raises ParseError: if the implementation cannot be resolved.
         """
 
     @property

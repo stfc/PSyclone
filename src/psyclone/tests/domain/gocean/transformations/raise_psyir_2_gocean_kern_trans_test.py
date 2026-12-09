@@ -13,8 +13,10 @@ classes.
 '''
 import pytest
 
+from psyclone.domain.common.kernel import KernelContainer
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.gocean.kernel import (
-    GOceanKernelContainer, GOceanKernelMetadata)
+    GOceanKernelMetadata)
 from psyclone.domain.gocean.transformations import RaisePSyIR2GOceanKernTrans
 from psyclone.psyir.nodes import FileContainer, Container
 from psyclone.psyir.symbols import SymbolTable
@@ -201,7 +203,7 @@ def test_apply_ok(fortran_reader):
     kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
     container = kernel_psyir.children[0]
     assert isinstance(container, Container)
-    assert not isinstance(container, GOceanKernelContainer)
+    assert not isinstance(container, KernelContainer)
     # The symbol should exist
     _ = container.symbol_table.lookup("compute_cu")
     kern_trans.apply(kernel_psyir)
@@ -209,11 +211,11 @@ def test_apply_ok(fortran_reader):
     # The symbol should be removed
     with pytest.raises(KeyError):
         _ = container.symbol_table.lookup("compute_cu")
-    # The container should now be a GOceanKernelContainer
-    assert isinstance(container, GOceanKernelContainer)
+    # The container should now be a KernelContainer
+    assert isinstance(container, KernelContainer)
     # and should contain the metadata
     source = f"module metadata_mod\n{METADATA}\nend module metadata_mod\n"
     psyir = fortran_reader.psyir_from_source(source)
     expected = GOceanKernelMetadata.create_from_psyir(
-        GOceanKernelMetadata.find_symbol(psyir)[1])
+        Kernel.find_symbol(psyir, name="compute_cu")[1])
     assert container.metadata == expected

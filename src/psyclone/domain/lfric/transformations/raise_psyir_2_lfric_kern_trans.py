@@ -11,8 +11,10 @@ LFRic kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
+from psyclone.domain.common.kernel import KernelContainer
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric.kernel import (
-    LFRicKernelContainer, LFRicKernelMetadata)
+    LFRicKernelMetadata)
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Container
@@ -115,7 +117,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
                 f"valid Fortran name, but found '{metadata_name}'.") from err
 
         try:
-            _, metadata_symbol = LFRicKernelMetadata.find_symbol(
+            _, metadata_symbol = Kernel.find_symbol(
                 node, metadata_name)
         except ParseError as err:
             raise TransformationError(
@@ -147,7 +149,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
         metadata_name = options["metadata_name"]
 
         # Find the metadata symbol based on the supplied name.
-        container, metadata_symbol = LFRicKernelMetadata.find_symbol(
+        container, metadata_symbol = Kernel.find_symbol(
             node, metadata_name)
 
         # Create the metadata.
@@ -165,7 +167,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
 
         # Replace container
         children = container.pop_all_children()
-        lfric_container = LFRicKernelContainer.create(
+        lfric_container = KernelContainer.create(
             container.name, metadata, container.symbol_table.detach(),
             children)
         container.replace_with(lfric_container)
