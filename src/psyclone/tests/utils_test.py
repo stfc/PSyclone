@@ -17,7 +17,6 @@ import builtins
 import pytest
 import runpy
 import sys
-from typing import Union
 
 
 from psyclone import utils
@@ -380,15 +379,10 @@ def test_stringify_annotation():
 
     # Basic type
     assert stringify_annotation(bool) == "bool"
-    # Cover both modern and legacy union representations.
+    # Union representations.
     assert stringify_annotation(bool | int) == "bool | int"
-    assert stringify_annotation(Union[bool, int]) in [  # noqa: UP007
-        "typing.Union[bool, int]", "bool | int"
-    ]
-    # Type elipses (Python 3.9 truncates them)
-    assert stringify_annotation(tuple[int, ...]) in [
-        "tuple[int, ...]", "tuple"
-    ]
+    # Type elipses
+    assert stringify_annotation(tuple[int, ...]) == "tuple[int, ...]"
     # Custom class
     assert stringify_annotation(Transformation) == "Transformation"
     # Fordward declaration of custom class
