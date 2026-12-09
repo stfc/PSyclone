@@ -76,18 +76,20 @@ class Loop(Statement):
         self.is_concurrent = False
 
     @property
-    def is_concurrent(self) -> bool:
+    def is_concurrent(self) -> bool | int:
         '''
-        :returns: if this loop has been flagged as concurrent.
+        :returns: if this loop has been flagged as concurrent and how
+            many time to collapse if collapse was provided.
         '''
         return self._is_concurrent
 
     @is_concurrent.setter
-    def is_concurrent(self, is_concurrent: bool) -> None:
+    def is_concurrent(self, is_concurrent: bool | int) -> None:
         '''
         Sets whether this loop is potentially concurrent.
 
-        :returns: if this loop should be flagged as concurrent.
+        :param is_concurrent: if this loop should be flagged as concurrent
+            or how many times to collapse nested loops including itself.
         '''
         self._is_concurrent = is_concurrent
 

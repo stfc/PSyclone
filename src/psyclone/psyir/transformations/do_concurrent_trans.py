@@ -25,9 +25,18 @@ class DoConcurrentTrans(ParallelLoopTrans):
     def _directive(self) -> None:
         return None
 
-    def apply(self, node: Loop, **kwargs: dict[str, Any]) -> None:
+    def apply(self, node: Loop, collapse: bool | int = True,
+              **kwargs: dict[str, Any]) -> None:
         '''
         TODO
         '''
         self.validate(node, **kwargs)
-        node.is_concurrent = True
+        collapsible_loops = 0
+        if collapse is not False:
+            collapsible_loops = self._get_collapsible_loops(
+                    node, collapse=collapse
+            )
+        if collapsible_loops > 0:
+            node.is_concurrent = collapsible_loops
+        else:
+            node.is_concurrent = True

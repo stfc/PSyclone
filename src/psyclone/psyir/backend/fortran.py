@@ -1668,48 +1668,9 @@ class FortranWriter(LanguageWriter):
         step = self._visit(node.step_expr)
 
         variable_name = node.variable.name
-        if node.is_concurrent:
-            dtools = DependencyTools()
-            # Count the number of perfectly nested loops that can be collapsed
-            num_collapsible_loops = 0
-            next_loop = node
-            previous_iteration_variables = []
-            while isinstance(next_loop, Loop):
-                previous_iteration_variables.append(next_loop.variable)
-                num_collapsible_loops += 1
-
-                # If it has more than one child, the next loop will not be
-                # perfectly nested, so stop searching. If there is no child,
-                # we have an empty loop and we also stop here.
-                if len(next_loop.loop_body.children) != 1:
-                    if (next_loop.loop_body.children and
-                            isinstance(next_loop.loop_body[0], Loop)):
-                        next_loop.loop_body[0].append_preceding_comment(
-                            "Loop cannot be collapsed because it has siblings")
-                    break
-
-                next_loop = next_loop.loop_body[0]
-                if not isinstance(next_loop, Loop):
-                    break
-
-                # If it is a loop dependent on a previous iteration variable
-                # (e.g. a triangular iteration space), it can not be collapsed
-                for bound in (next_loop.start_expr, next_loop.stop_expr,
-                              next_loop.step_expr):
-                    for ref in bound.walk(Reference):
-                        if ref.symbol in previous_iteration_variables:
-                            break
-                # Check that the next loop has no loop-carried dependencies
-                if not next_loop.independent_iterations(
-                        dep_tools=dtools):
-                    msgs = dtools.get_all_messages()
-                    # This warning message is not a problem
-                    if all(msg.code == DTCode.WARN_SCALAR_WRITTEN_ONCE
-                           for msg in msgs):
-                        continue
-            do_concurrent_decl = (f"{self._nindent}do concurrent ("
-                                  f"{variable_name} = {start}:{stop}:{step}")
-            if num_collapsible_loops > 1:
+        if node.is_concurrent is not False:
+            if (isinstance(node.is_concurrent, integer) and
+                    node.is_concurrent > 1):
                 counter = 1
                 while counter < num_collapsible_loops:
                     counter = counter + 1

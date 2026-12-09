@@ -347,6 +347,79 @@ class ParallelLoopTrans(LoopTrans, AsyncTransMixin, metaclass=abc.ABCMeta):
                         node.append_preceding_comment(f"PSyclone: {messages}")
                 raise TransformationError(messages)
 
+
+    def _get_collapsible_loops(self, node: Loop, collapse: int | bool,
+                               ignore_dep_analysis: bool, verbose: bool,
+                               signatures_to_ignore: list[Signature]
+                               ) -> int:
+        '''
+        Find the number of collapsible loops if required.
+        '''
+        dtools = DependencyTools()
+        # Count the number of perfectly nested loops that can be collapsed
+        num_collapsible_loops = 0
+        next_loop = node
+        previous_iteration_variables = []
+        while isinstance(next_loop, Loop):
+            previous_iteration_variables.append(next_loop.variable)
+            num_collapsible_loops += 1
+            if not isinstance(collapse, bool):
+                if num_collapsible_loops >= collapse:
+                    break
+
+            # If it has more than one child, the next loop will not be
+            # perfectly nested, so stop searching. If there is no child,
+            # we have an empty loop and we also stop here.
+            if len(next_loop.loop_body.children) != 1:
+                if (next_loop.loop_body.children and
+                        isinstance(next_loop.loop_body[0], Loop)):
+                    next_loop.loop_body[0].append_preceding_comment(
+                        "Loop cannot be collapsed because it has siblings")
+                break
+
+            next_loop = next_loop.loop_body[0]
+            if not isinstance(next_loop, Loop):
+                break
+
+            # If it is a loop dependent on a previous iteration variable
+            # (e.g. a triangular iteration space), it can not be collapsed
+            dependent_on_previous_variable = False
+            for bound in (next_loop.start_expr, next_loop.stop_expr,
+                          next_loop.step_expr):
+                for ref in bound.walk(Reference):
+                    if ref.symbol in previous_iteration_variables:
+                        dependent_on_previous_variable = ref.symbol
+                        break
+            if dependent_on_previous_variable:
+                if verbose:
+                    next_loop.append_preceding_comment(
+                        f"Loop cannot be collapsed because one of the "
+                        f"bounds depends on the previous iteration variab"
+                        f"le '{dependent_on_previous_variable.name}'")
+                break
+
+            # Check that the next loop has no loop-carried dependencies
+            if not ignore_dep_analysis:
+                if not next_loop.independent_iterations(
+                           dep_tools=dtools,
+                           signatures_to_ignore=signatures_to_ignore):
+                    msgs = dtools.get_all_messages()
+                    # This warning message is not a problem
+                    if all(msg.code == DTCode.WARN_SCALAR_WRITTEN_ONCE
+                           for msg in msgs):
+                        continue
+                    # Otherwise mention the cause to stop collapsing at
+                    # this level
+                    if verbose:
+                        next_loop.preceding_comment = (
+                            "\n".join([str(m) for m in msgs]) +
+                            " Consider using the \"ignore_dependencies"
+                            "_for\" transformation option if this is a"
+                            " false dependency.")
+                    break
+        return num_collapsible_loops
+
+
     def apply(self, node, options=None, verbose: bool = False,
               collapse: int | bool = False, force: bool = False,
               ignore_dependencies_for: None | list[str] = None,
@@ -485,67 +558,11 @@ class ParallelLoopTrans(LoopTrans, AsyncTransMixin, metaclass=abc.ABCMeta):
         # If 'collapse' is specified, check that it is an int and that the
         # loop nest has at least that number of loops in it
         if collapse:
-            # Count the number of perfectly nested loops that can be collapsed
-            num_collapsible_loops = 0
-            next_loop = node
-            previous_iteration_variables = []
-            while isinstance(next_loop, Loop):
-                previous_iteration_variables.append(next_loop.variable)
-                num_collapsible_loops += 1
-                if not isinstance(collapse, bool):
-                    if num_collapsible_loops >= collapse:
-                        break
-
-                # If it has more than one child, the next loop will not be
-                # perfectly nested, so stop searching. If there is no child,
-                # we have an empty loop and we also stop here.
-                if len(next_loop.loop_body.children) != 1:
-                    if (next_loop.loop_body.children and
-                            isinstance(next_loop.loop_body[0], Loop)):
-                        next_loop.loop_body[0].append_preceding_comment(
-                            "Loop cannot be collapsed because it has siblings")
-                    break
-
-                next_loop = next_loop.loop_body[0]
-                if not isinstance(next_loop, Loop):
-                    break
-
-                # If it is a loop dependent on a previous iteration variable
-                # (e.g. a triangular iteration space), it can not be collapsed
-                dependent_on_previous_variable = False
-                for bound in (next_loop.start_expr, next_loop.stop_expr,
-                              next_loop.step_expr):
-                    for ref in bound.walk(Reference):
-                        if ref.symbol in previous_iteration_variables:
-                            dependent_on_previous_variable = ref.symbol
-                            break
-                if dependent_on_previous_variable:
-                    if verbose:
-                        next_loop.append_preceding_comment(
-                            f"Loop cannot be collapsed because one of the "
-                            f"bounds depends on the previous iteration variab"
-                            f"le '{dependent_on_previous_variable.name}'")
-                    break
-
-                # Check that the next loop has no loop-carried dependencies
-                if not ignore_dep_analysis:
-                    if not next_loop.independent_iterations(
-                               dep_tools=dtools,
-                               signatures_to_ignore=list_of_signatures):
-                        msgs = dtools.get_all_messages()
-                        # This warning message is not a problem
-                        if all(msg.code == DTCode.WARN_SCALAR_WRITTEN_ONCE
-                               for msg in msgs):
-                            continue
-                        # Otherwise mention the cause to stop collapsing at
-                        # this level
-                        if verbose:
-                            next_loop.preceding_comment = (
-                                "\n".join([str(m) for m in msgs]) +
-                                " Consider using the \"ignore_dependencies"
-                                "_for\" transformation option if this is a"
-                                " false dependency.")
-                        break
+            num_collapsible_loops = self._get_collapsible_loops(
+                node, collapse=collapse,
+                ignore_dep_analysis=ignore_dep_analysis,
+                verbose=verbose, signatures_to_ignore=list_of_signatures
+            )
         else:
             num_collapsible_loops = None
 
