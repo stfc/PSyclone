@@ -103,7 +103,7 @@ class Directive(Statement, metaclass=abc.ABCMeta):
                 # supply the extent of an array that is being accessed. For now
                 # we only supply a Reference (which is sufficient in Fortran).
                 if sig not in access_dict:
-                    access_dict[sig] = Reference(node.symbol)
+                    access_dict[sig] = Reference(sym)
                 continue
 
             # We have a structure access and so we need the list of
@@ -116,22 +116,21 @@ class Directive(Statement, metaclass=abc.ABCMeta):
             _, index_lists = node.get_signature_and_indices()
 
             # First add the root access (`a` in the above example).
-            if Signature(node.symbol.name) not in access_dict:
-                access_dict[Signature(node.symbol.name)] = Reference(
-                    node.symbol)
+            if Signature(sym.name) not in access_dict:
+                access_dict[Signature(sym.name)] = Reference(sym)
 
             # Then work our way down the various members.
             for depth in range(1, len(sig)):
                 if sig[:depth+1] not in access_dict:
-                    if node.symbol.is_array:
+                    if sym.is_array:
                         base_cls = ArrayOfStructuresReference
                         # Copy the indices so as not to modify the original
                         # node.
-                        base_args = [node.symbol,
+                        base_args = [sym,
                                      [idx.copy() for idx in node.indices]]
                     else:
                         base_cls = StructureReference
-                        base_args = [node.symbol]
+                        base_args = [sym]
                     # Create the new lists of indices, one list for each
                     # member of the structure access apart from the last
                     # one where we assume the whole array (if it is an
