@@ -378,7 +378,7 @@ def test_node_root():
     [], ["user_tag", "chunked"], [42, {"key": "value"}, object()]])
 def test_node_annotations(annotations):
     '''Annotations are stored on its own list, so changes to the provided
-    list or the origin of a copy do not change the 
+    list or the annotations of a copied object, are independent.
     '''
     node = Node(annotations=annotations)
     assert node.annotations == annotations

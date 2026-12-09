@@ -26,6 +26,17 @@ class IfBlock(Statement):
     _text_name = "If"
     _colour = "red"
 
+    # The PSyIR frontend and backends recognise the following annotations:
+    # - 'was_elseif' originally written with the 'else if' syntax
+    # - 'was_single_stmt' originally written in a single line
+    # - 'was_case' originally written with the Fortran 'case' or C 'switch'
+    #   syntactic constructs
+    # - 'was_where' originally coming from a Fortran WHERE construct
+    # - 'was_type_is' originally written with the Fortran 'select type'
+    #   construct with a 'type is' clause
+    # - 'was_class_is' originally written with the Fortran 'select type'
+    #   construct with a 'class is' clause
+
     @staticmethod
     def _validate_child(position, child):
         '''

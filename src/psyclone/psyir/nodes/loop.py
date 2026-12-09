@@ -50,6 +50,10 @@ class Loop(Statement):
     _text_name = "Loop"
     _colour = "red"
 
+    # The PSyIR frontend and backends recognise the following annotations:
+    # - 'was_where' originally written with the 'where' Fortran construct
+    # - 'was_single_stmt' originally written in a single line
+
     # Set of rules that give a loop a certain loop_type by inspecting
     # its variable name
     _loop_type_inference_rules = {}

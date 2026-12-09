@@ -25,6 +25,9 @@ class WhileLoop(Statement):
     _children_valid_format = "DataNode, Schedule"
     _colour = "red"
 
+    # The PSyIR frontend and backends recognise the following annotations:
+    # - 'was_unconditional' originally written as a 'do' with no conditional
+
     @staticmethod
     def _validate_child(position, child):
         '''
