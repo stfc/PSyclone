@@ -281,7 +281,7 @@ def test_language_metadata_validation_and_queries():
     with pytest.raises(ValueError, match=(
         r"operates_on is required\."
     )):
-        LFRicKernelMetadata(meta_args=[field])
+        LFRicKernelMetadata(name="test_type", meta_args=[field])
 
 
 def test_language_metadata_kernel_categories():
@@ -594,13 +594,35 @@ def test_language_metadata_fortran_output():
         procedure_name=None)
     assert "INTEGER :: gh_shape = gh_evaluator" in (
         single_shape.fortran_string())
-    with pytest.raises(ValueError, match=(
-        r"operates_on, meta_args and name are required\."
-    )):
-        LFRicKernelMetadata(
-            operates_on="cell_column",
-            meta_args=[FieldArgMetadata("gh_real", "gh_write", "w0")],
-        ).fortran_string()
+
+
+def test_kernel_name_required():
+    """A kernel name must be supplied at construction."""
+    with pytest.raises(TypeError, match="missing 1 required positional "
+                       "argument: 'name'"):
+        LFRicKernelMetadata(operates_on="cell_column")
+
+
+@pytest.mark.parametrize("name", [None, 123, "", "1invalid"])
+def test_kernel_name_invalid(name):
+    """Reject missing, non-string and invalid Fortran names."""
+    if isinstance(name, str):
+        error = ValueError
+        message = f"Invalid Fortran name '{name}' found."
+    else:
+        error = TypeError
+        message = (f"A name should be a string, but found "
+                   f"'{type(name).__name__}'.")
+    with pytest.raises(error, match=message):
+        _kernel_metadata(
+            [FieldArgMetadata("gh_real", "gh_write", "w0")], name=name)
+
+
+def test_kernel_name_normalised():
+    """Store valid kernel names in lower case."""
+    metadata = _kernel_metadata(
+        [FieldArgMetadata("gh_real", "gh_write", "w0")], name="Test_Type")
+    assert metadata.name == "test_type"
 
 
 @pytest.mark.parametrize("expression, message", [
@@ -1147,15 +1169,14 @@ def test_intergrid_access_validation_scope(metadata_type, options):
     assert _kernel_metadata(arguments).is_intergrid
 
 
-@pytest.mark.parametrize("name", [None, "bad_type"])
-def test_domain_error_contains_argument(name):
+def test_domain_error_contains_argument():
     """Domain validation identifies the invalid argument in Fortran syntax."""
     with pytest.raises(ParseError, match=(
         r"Domain kernels may only contain scalar or field arguments, but "
         r"found: 'arg_type\(gh_operator, gh_real, gh_read, w0, w1\)'\."
     )):
         LFRicKernelMetadata(
-            operates_on="domain", name=name,
+            operates_on="domain", name="bad_type",
             meta_args=[OperatorArgMetadata("gh_real", "gh_read", "w0", "w1")])
 
 

@@ -30,7 +30,7 @@ class KernelMetadata(ABC):
     # Even if this is an abstract class, common attribute should be
     # defined here so common methods can use them. These need to
     # be declared again in concrete implementations.
-    name: Optional[str]
+    name: str
     procedure_name: Optional[str] = None
 
     @classmethod
@@ -154,9 +154,8 @@ class KernelMetadata(ABC):
         if isinstance(node, Literal):
             return node.value.lower()
         raise ParseError(
-            f"Expected a metadata name or literal but found "
-            f"'{type(node).__name__}'"
-            f" in '{node.debug_string() if node else None}'."
+            f"Expected a Metadata Name or Literal but found "
+            f"'{node.debug_string()}'."
         )
 
     @staticmethod
@@ -254,10 +253,10 @@ class KernelMetadata(ABC):
             description: str,
             valid_values: Iterable[str] | None = None,
     ) -> str:
-        """Validate and lower-case one metadata name.
+        """Validate and return a lower-case metadata name.
 
         :param value: the metadata string to normalise.
-        :param description: the name of the metadata property for diagnostics.
+        :param description: the name of the metadata property for nicer errors.
         :param valid_values: optional collection of permitted lower-case
             values.
 

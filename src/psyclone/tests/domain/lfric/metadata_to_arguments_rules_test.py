@@ -81,6 +81,7 @@ def test_mapping(monkeypatch):
     meta_args = [
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
     cls = MetadataToArgumentsRules
     # Check that _initialise is called and _metadata is updated and
@@ -112,6 +113,7 @@ def test_generate_cell_position(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_READ", "W1"),
         OperatorArgMetadata("GH_REAL", "GH_READ", "W1", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _cell_position():
@@ -128,6 +130,7 @@ def test_generate_mesh_height(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_INC", "W0"),
         FieldArgMetadata("GH_REAL", "GH_READ", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _mesh_height():
@@ -144,7 +147,8 @@ def test_generate_mesh_ncell2d_no_halos(monkeypatch):
     meta_args = [
         FieldArgMetadata("GH_REAL", "GH_WRITE", "W3"),
         FieldArgMetadata("GH_REAL", "GH_READ", "W3")]
-    metadata = LFRicKernelMetadata(operates_on="domain", meta_args=meta_args)
+    metadata = LFRicKernelMetadata(
+        name="test_type", operates_on="domain", meta_args=meta_args)
 
     def _mesh_ncell2d_no_halos():
         raise Exception("_mesh_ncell2d_no_halos")
@@ -162,6 +166,7 @@ def test_generate_mesh_ncell2d(monkeypatch):
         ColumnwiseOperatorArgMetadata("GH_REAL", "GH_READWRITE", "W0", "W1"),
         ColumnwiseOperatorArgMetadata("GH_REAL", "GH_READ", "W0", "W1")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _mesh_ncell2d():
@@ -178,6 +183,7 @@ def test_generate_cell_map(monkeypatch):
         InterGridArgMetadata("GH_REAL", "GH_READ", "W0", "GH_FINE"),
         InterGridArgMetadata("GH_REAL", "GH_INC", "W1", "GH_COARSE")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _cell_map():
@@ -194,6 +200,7 @@ def test_generate_scalar(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_INC", "W0"),
         ScalarArgMetadata("GH_REAL", "GH_READ")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _scalar(_):
@@ -209,6 +216,7 @@ def test_generate_field(monkeypatch):
     meta_args = [
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _field(_):
@@ -225,6 +233,7 @@ def test_generate_field_vector(monkeypatch):
     meta_args = [
         FieldVectorArgMetadata("GH_REAL", "GH_INC", "W0", "3")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _field_vector(_):
@@ -239,6 +248,7 @@ def test_generate_operator(monkeypatch):
     '''
     meta_args = [OperatorArgMetadata("GH_REAL", "GH_READWRITE", "W0", "W1")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _operator(_):
@@ -256,6 +266,7 @@ def test_generate_cma_operator(monkeypatch):
         ColumnwiseOperatorArgMetadata("GH_REAL", "GH_READWRITE", "W0", "W1"),
         ColumnwiseOperatorArgMetadata("GH_REAL", "GH_READ", "W0", "W1")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _cma_operator(_):
@@ -274,6 +285,7 @@ def test_generate_ref_element_properties(monkeypatch):
     meta_ref_element = [
         MetaRefElementArgMetadata("normals_to_horizontal_faces")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args,
         meta_ref_element=meta_ref_element)
 
@@ -293,6 +305,7 @@ def test_generate_mesh_properties(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     meta_mesh = [MetaMeshArgMetadata("adjacent_face")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args, meta_mesh=meta_mesh)
 
     def _mesh_properties(_):
@@ -308,6 +321,7 @@ def test_generate_fs_common(monkeypatch):
     meta_args = [
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _fs_common(_):
@@ -323,6 +337,7 @@ def test_generate_fs_compulsory_field(monkeypatch):
     meta_args = [
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _fs_compulsory_field(_):
@@ -340,6 +355,7 @@ def test_generate_fs_intergrid(monkeypatch):
         InterGridArgMetadata("GH_REAL", "GH_READ", "W0", "GH_FINE"),
         InterGridArgMetadata("GH_REAL", "GH_INC", "W1", "GH_COARSE")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _fs_intergrid(_):
@@ -357,6 +373,7 @@ def test_generate_basis(monkeypatch):
     meta_funcs = [
         MetaFuncsArgMetadata("W0", basis_function=True)]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args,
         meta_funcs=meta_funcs, shapes=["gh_quadrature_xyoz"])
 
@@ -376,6 +393,7 @@ def test_generate_diff_basis(monkeypatch):
     meta_funcs = [
         MetaFuncsArgMetadata("W0", diff_basis_function=True)]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args,
         meta_funcs=meta_funcs, shapes=["gh_quadrature_xyoz"])
 
@@ -397,6 +415,7 @@ def test_generate_quad_rule(monkeypatch):
         MetaFuncsArgMetadata("W0", basis_function=True)]
     shapes = ["gh_quadrature_xyoz"]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args,
         meta_funcs=meta_funcs, shapes=shapes)
 
@@ -414,6 +433,7 @@ def test_generate_field_bcs_kernel(monkeypatch):
     meta_args = [
         FieldArgMetadata("GH_REAL", "GH_INC", "ANY_SPACE_1")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args,
         procedure_name="enforce_bc_code")
 
@@ -431,6 +451,7 @@ def test_generate_operator_bcs_kernel(monkeypatch):
     meta_args = [
         OperatorArgMetadata("GH_REAL", "GH_READWRITE", "W0", "W1")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args,
         procedure_name="enforce_operator_bc_code")
 
@@ -450,6 +471,7 @@ def test_generate_stencil_cross2d_extent(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="cross2d"),
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _stencil_cross2d_extent(_):
@@ -468,6 +490,7 @@ def test_generate_stencil_cross2d_max_extent(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="cross2d"),
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _stencil_cross2d_max_extent(_):
@@ -486,6 +509,7 @@ def test_generate_stencil_extent(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="xory1d"),
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _stencil_extent(_):
@@ -503,6 +527,7 @@ def test_generate_stencil_xory1d_direction(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="xory1d"),
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _stencil_xory1d_direction(_):
@@ -521,6 +546,7 @@ def test_generate_stencil_cross2d(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="cross2d"),
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _stencil_cross2d(_):
@@ -538,6 +564,7 @@ def test_generate_stencil(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_READ", "W0", stencil="xory1d"),
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
 
     def _stencil(_):
@@ -554,6 +581,7 @@ def test_generate_banded_dofmap(monkeypatch):
         ColumnwiseOperatorArgMetadata("GH_REAL", "GH_READWRITE", "W0", "W1"),
         OperatorArgMetadata("GH_REAL", "GH_READ", "W0", "W1")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
     assert metadata.kernel_type == "cma-assembly"
 
@@ -572,6 +600,7 @@ def test_generate_indirection_dofmap(monkeypatch):
         FieldArgMetadata("GH_REAL", "GH_READ", "W1"),
         FieldArgMetadata("GH_REAL", "GH_INC", "W0")]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
     assert metadata.kernel_type == "cma-apply"
 

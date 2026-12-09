@@ -664,19 +664,20 @@ def test_cma_mdata_stencil_invalid(fortran_reader):
         "                 ANY_SPACE_1, stencil(cross)), &\n", 1)
     psyir = fortran_reader.psyir_from_source(code)
     name = "testkern_cma_type"
-    with pytest.raises(ParseError) as excinfo:
+    with pytest.raises(ParseError, match=(
+        r"In 'testkern_cma_type': Expected a Metadata Name or Literal "
+        r"but found 'stencil\(cross\)'\."
+    )):
         _ = create_lfric_metadata(psyir, name=name)
-    assert "Expected a metadata name or literal but found 'Call'" in str(
-        excinfo.value)
     code = CMA_MATRIX.replace(
         "                 ANY_SPACE_1, ANY_SPACE_2)  &\n",
         "                 ANY_SPACE_1, ANY_SPACE_2, stencil(cross)) &\n", 1)
     psyir = fortran_reader.psyir_from_source(code)
     name = "testkern_cma_type"
-    with pytest.raises(ParseError) as excinfo:
+    with pytest.raises(ParseError, match=(
+        "Operator metadata must have five arguments"
+    )):
         _ = create_lfric_metadata(psyir, name=name)
-
-    assert "Operator metadata must have five arguments" in str(excinfo.value)
 
 
 def test_cma_mdata_matrix_vector_error(fortran_reader):

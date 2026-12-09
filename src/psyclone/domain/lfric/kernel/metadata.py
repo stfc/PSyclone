@@ -77,7 +77,7 @@ dataclasses, built from language-level PSyIR:
             mesh: str
         , ...]
         procedure_name: Optional[str]
-        name: Optional[str]
+        name: str
 
 """
 
@@ -1002,6 +1002,7 @@ KernelArgumentMetadata = Union[
 class LFRicKernelMetadata(KernelMetadata):
     """LFRic metadata associated to an LFRic kernel."""
 
+    name: str
     operates_on: Optional[str] = None
     shapes: tuple[str, ...] = ()
     evaluator_targets: tuple[str, ...] = ()
@@ -1010,7 +1011,6 @@ class LFRicKernelMetadata(KernelMetadata):
     meta_ref_element: tuple[MetaRefElementArgMetadata, ...] = ()
     meta_mesh: tuple[MetaMeshArgMetadata, ...] = ()
     procedure_name: Optional[str] = None
-    name: Optional[str] = None
     _kernel_type: str = field(init=False, repr=False, compare=False)
 
     @property
@@ -1055,7 +1055,8 @@ class LFRicKernelMetadata(KernelMetadata):
     def __post_init__(self) -> None:
         """Validate and normalise the complete kernel metadata.
 
-        :raises TypeError: if a collection or its entries have wrong types.
+        :raises TypeError: if a collection, its entries or a name has the
+            wrong type.
         :raises ValueError: if a value or Fortran name is invalid.
         """
         const = LFRicConstants()
@@ -1119,9 +1120,8 @@ class LFRicKernelMetadata(KernelMetadata):
             SymbolTable.validate_name(self.procedure_name)
             object.__setattr__(
                 self, "procedure_name", self.procedure_name.lower())
-        if self.name is not None:
-            SymbolTable.validate_name(self.name)
-            object.__setattr__(self, "name", self.name.lower())
+        SymbolTable.validate_name(self.name)
+        object.__setattr__(self, "name", self.name.lower())
         if self.operates_on is None:
             raise ValueError("operates_on is required.")
 
@@ -1541,11 +1541,11 @@ class LFRicKernelMetadata(KernelMetadata):
 
     @classmethod
     def create_from_psyir(
-        cls, psyir: DataTypeSymbol
+        cls, symbol: DataTypeSymbol
     ) -> "LFRicKernelMetadata":
         """Create metadata object from a PSyIR derived type declaration.
 
-        :param psyir: PSyIR symbol containing the metadata declaration.
+        :param symbol: PSyIR symbol containing the metadata declaration.
 
         :returns: the LFRic kernel metadata object.
 
@@ -1554,8 +1554,9 @@ class LFRicKernelMetadata(KernelMetadata):
         """
         # pylint: disable=too-many-branches,too-many-locals
         try:
-            datatype = cls.get_structure(psyir)
+            datatype = cls.get_structure(symbol)
 
+            # Validate that it have the expected fields
             components = datatype.components
             valid_components = {
                 "meta_args",
@@ -1573,56 +1574,26 @@ class LFRicKernelMetadata(KernelMetadata):
                     f"{sorted(unexpected)}.")
             if "meta_args" not in components:
                 raise ParseError(
-                    f"No meta_args found in kernel metadata '{psyir.name}'."
+                    f"No meta_args found in kernel metadata '{symbol.name}'."
                 )
 
-            def array_values(component_name: str) -> tuple[Node, ...]:
-                """Return and validate values of an array component.
-
-                :param component_name: the metadata array component to read.
-                :returns: the component's validated initial values.
-                :raises ParseError: if the array declaration or extent is
-                    invalid.
-                """
-                return cls.get_array_values(
-                        components[component_name])
-
+            # Get the meta_args and meta_funcs
             meta_args = tuple(
                 LFRicArgumentMetadata.create_from_psyir(node)
-                for node in array_values("meta_args")
+                for node in cls.get_array_values(components["meta_args"])
             )
-
             meta_funcs = ()
             if "meta_funcs" in components:
                 meta_funcs = tuple(
                     MetaFuncsArgMetadata.create_from_psyir(node)
-                    for node in array_values("meta_funcs")
+                    for node in cls.get_array_values(components["meta_funcs"])
                 )
-
-            def names(component_name: str) -> tuple[str, ...]:
-                """Return scalar names from an optional component.
-
-                :param component_name: the optional metadata component to read.
-                :returns: the component's lower-case values, or an empty
-                    tuple if absent.
-                :raises ParseError: if the values or array declaration are
-                    invalid.
-                """
-                if component_name not in components:
-                    return ()
-                initial_value = components[component_name].initial_value
-                values = (
-                    array_values(component_name)
-                    if isinstance(initial_value, ArrayConstructor)
-                    else (initial_value,)
-                )
-                return tuple(cls.get_value(value)
-                             for value in values)
 
             ref_element = ()
             if "meta_reference_element" in components:
                 ref_element_values = []
-                for node in array_values("meta_reference_element"):
+                for node in cls.get_array_values(
+                        components["meta_reference_element"]):
                     if not isinstance(node, Call):
                         raise ParseError(
                             f"Expected a metadata constructor but found "
@@ -1644,7 +1615,7 @@ class LFRicKernelMetadata(KernelMetadata):
             mesh = ()
             if "meta_mesh" in components:
                 mesh_values = []
-                for node in array_values("meta_mesh"):
+                for node in cls.get_array_values(components["meta_mesh"]):
                     if not isinstance(node, Call):
                         raise ParseError(
                             f"Expected a metadata constructor but found "
@@ -1668,6 +1639,26 @@ class LFRicKernelMetadata(KernelMetadata):
                     if procedure.initial_value else procedure.name
                 )
 
+            def names(component_name: str) -> tuple[str, ...]:
+                """Return scalar names from an optional component.
+
+                :param component_name: the optional metadata component to read.
+                :returns: the component's lower-case values, or an empty
+                    tuple if absent.
+                :raises ParseError: if the values or array declaration are
+                    invalid.
+                """
+                if component_name not in components:
+                    return ()
+                initial_value = components[component_name].initial_value
+                values = (
+                    cls.get_array_values(components[component_name])
+                    if isinstance(initial_value, ArrayConstructor)
+                    else (initial_value,)
+                )
+                return tuple(cls.get_value(value)
+                             for value in values)
+
             return cls(
                 operates_on=(names("operates_on")[0]
                              if "operates_on" in components else None),
@@ -1678,11 +1669,11 @@ class LFRicKernelMetadata(KernelMetadata):
                 meta_ref_element=ref_element,
                 meta_mesh=mesh,
                 procedure_name=procedure_name,
-                name=psyir.name,
+                name=symbol.name,
             )
         except ParseError as err:
             raise ParseError(
-                f"Kernel '{psyir.name}': {err.args[0]}") from err
+                f"In '{symbol.name}': {err.args[0]}") from err
 
     @property
     def kernel_type(self) -> str:
@@ -1750,9 +1741,9 @@ class LFRicKernelMetadata(KernelMetadata):
 
         :raises ValueError: if required metadata is missing.
         """
-        if not self.operates_on or not self.meta_args or not self.name:
+        if not self.operates_on or not self.meta_args:
             raise ValueError(
-                "operates_on, meta_args and name are required."
+                "operates_on and meta_args are required."
             )
 
         def array_declaration(
