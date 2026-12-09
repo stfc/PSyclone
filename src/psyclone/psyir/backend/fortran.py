@@ -28,14 +28,12 @@ from psyclone.psyir.nodes import (
     IfBlock,
     IntrinsicCall,
     Literal,
-    Loop,
     Member,
     Node,
     OMPDependClause,
     OMPReductionClause,
     Operation,
     Range,
-    Reference,
     Routine,
     Schedule,
     UnaryOperation,
@@ -1660,19 +1658,18 @@ class FortranWriter(LanguageWriter):
         :rtype: str
 
         '''
-        from psyclone.psyir.tools import (
-                DependencyTools, DTCode
-        )
         start = self._visit(node.start_expr)
         stop = self._visit(node.stop_expr)
         step = self._visit(node.step_expr)
 
         variable_name = node.variable.name
         if node.is_concurrent is not False:
-            if (isinstance(node.is_concurrent, integer) and
+            do_concurrent_decl = (f"{self._nindent}do concurrent ("
+                                  f"{variable_name} = {start}:{stop}:{step}")
+            if (isinstance(node.is_concurrent, int) and
                     node.is_concurrent > 1):
                 counter = 1
-                while counter < num_collapsible_loops:
+                while counter < node.is_concurrent:
                     counter = counter + 1
                     node = node.loop_body[0]
                     start = self._visit(node.start_expr)
