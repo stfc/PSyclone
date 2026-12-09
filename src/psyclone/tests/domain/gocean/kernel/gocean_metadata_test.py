@@ -274,7 +274,7 @@ def test_kernel_metadata_requires_field():
 
 
 def test_kernel_metadata_common_properties():
-    """Test kernel information, counts, lowering and string output."""
+    """Test kernel information, counts and string output."""
     kernel = Kernel.create_from_psyir(
         GOceanKernelMetadata,
         FortranReader().psyir_from_source(MODULE), "compute_cu")
@@ -284,9 +284,6 @@ def test_kernel_metadata_common_properties():
     assert metadata.meta_args[2].name == "go_grid_area_t"
     assert metadata.meta_args[3].datatype == "go_r_scalar"
     assert metadata.algorithm_arg_count == 3
-    lowered = metadata.lower_to_psyir()
-    assert lowered.name == "compute_cu"
-    assert isinstance(lowered.datatype, StructureType)
     assert str(metadata) == (
         "GOcean kernel compute_cu, index-offset = go_offset_sw, "
         "iterates-over = go_all_pts")

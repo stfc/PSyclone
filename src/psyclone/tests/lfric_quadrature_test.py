@@ -737,7 +737,8 @@ def test_lfrickern_setup(monkeypatch, fortran_reader):
     dkm = create_lfric_metadata(psyir, name=name)
     # Finally, call the _setup() method
     with pytest.raises(InternalError) as excinfo:
-        kern._setup(Kernel(dkm), "my module", None, None)
+        kern._setup(Kernel(dkm, procedure_name=dkm.procedure_name),
+                    "my module", None, None)
     assert ("Evaluator shape(s) ['gh_wrong_shape'] is/are not "
             "recognised" in str(excinfo.value))
 

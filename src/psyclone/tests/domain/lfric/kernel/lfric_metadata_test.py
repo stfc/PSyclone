@@ -22,7 +22,7 @@ from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import (
-    DataTypeSymbol, ScalarType, StructureType, SymbolTable)
+    DataTypeSymbol, ScalarType, SymbolTable)
 
 
 def _expression(source):
@@ -450,8 +450,8 @@ def test_language_metadata_access_constraints():
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_readwrite", "w0")])
     with pytest.raises(ParseError, match=(
-        r"Field metadata specifies writing to the read-only function space "
-        r"'wchi'\."
+        r"arg_type\(gh_field, gh_real, gh_write, wchi\) specifies writing "
+        r"to the read-only function space 'wchi'\."
     )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_write", "wchi")])
@@ -569,7 +569,7 @@ def test_language_metadata_intergrid_constant_error(monkeypatch):
 
 
 def test_language_metadata_fortran_output():
-    """Test complete Fortran serialisation and lowering to PSyIR."""
+    """Test complete Fortran serialisation."""
     metadata = _kernel_metadata(
         [FieldArgMetadata("gh_real", "gh_write", "w0")],
         shapes=["gh_evaluator", "gh_quadrature_xyoz"],
@@ -583,9 +583,6 @@ def test_language_metadata_fortran_output():
     assert "meta_reference_element" in output
     assert "meta_mesh" in output
     assert "code => test_code" in output
-    symbol = metadata.lower_to_psyir()
-    assert symbol.name == "test_type"
-    assert isinstance(symbol.datatype, StructureType)
 
     single_shape = _kernel_metadata(
         [FieldArgMetadata("gh_real", "gh_write", "w0")],
@@ -1119,9 +1116,10 @@ def test_meta_funcs_create_from_psyir(operators, basis, diff_basis):
 ])
 def test_read_only_space_direct_construction(metadata_type, options, access):
     """Ordinary fields reject writes to read-only spaces at construction."""
+    form = r"gh_field\*2" if options else "gh_field"
     with pytest.raises(ParseError, match=(
-        r"Field metadata specifies writing to the read-only function space "
-        r"'wchi'\."
+        rf"arg_type\({form}, gh_real, {access}, wchi\) "
+        rf"specifies writing to the read-only function space 'wchi'\."
     )):
         metadata_type("GH_REAL", access.upper(), "WCHI", **options)
     argument = metadata_type("GH_REAL", "GH_READ", "WCHI", **options)

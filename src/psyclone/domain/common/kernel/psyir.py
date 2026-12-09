@@ -22,22 +22,20 @@ from psyclone.psyir.symbols import SymbolTable
 class Kernel:
     """The PSyIR of a kernel implementation together with its metadata.
 
-    The procedure name is supplied explicitly or taken from the metadata
-    during construction.
+    The resolved procedure name must be supplied during construction.
     """
 
     metadata: KernelMetadata
+    procedure_name: str
     psyir: Optional[Node] = None
     procedures: tuple[Routine, ...] = ()
-    procedure_name: str = ""
 
     def __post_init__(self) -> None:
         """Validate the common kernel-information container.
 
         :raises TypeError: if metadata or procedures have unsupported types.
         :raises TypeError: if the procedure name is not a string.
-        :raises ValueError: if neither an explicit nor metadata procedure name
-            is available.
+        :raises ValueError: if the procedure name is empty.
         """
         if not isinstance(self.metadata, KernelMetadata):
             raise TypeError(
@@ -50,19 +48,13 @@ class Kernel:
             raise TypeError(
                 "Kernel procedures must be a tuple of Routines.")
 
-        procedure_name = self.procedure_name
-        if not procedure_name:
-            procedure_name = self.metadata.procedure_name
-        if not procedure_name:
-            raise ValueError(
-                "Kernel procedure name must be provided explicitly or "
-                "by the metadata.")
-        if not isinstance(procedure_name, str):
+        if not isinstance(self.procedure_name, str):
             raise TypeError(
                 f"Kernel procedure name must be a string but found "
-                f"{type(procedure_name).__name__}."
+                f"{type(self.procedure_name).__name__}."
             )
-        object.__setattr__(self, "procedure_name", procedure_name)
+        if not self.procedure_name:
+            raise ValueError("Kernel procedure name must not be empty.")
 
     @classmethod
     def create_from_psyir(
@@ -99,7 +91,8 @@ class Kernel:
                 f"Invalid kernel metadata in '{symbol.name}': {err}") from err
         procedure_name, implementations = metadata.resolve_procedures(
             container)
-        return cls(metadata, psyir, implementations, procedure_name)
+        return cls(metadata, procedure_name=procedure_name, psyir=psyir,
+                   procedures=implementations)
 
 
 class KernelContainer(Container):
@@ -153,10 +146,14 @@ class KernelContainer(Container):
         :returns: the lowered version of this node.
 
         '''
-        # Create metadata symbol and add it to the container symbol
-        # table.
-        data_symbol = self.metadata.lower_to_psyir()
-        self.symbol_table.add(data_symbol)
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+        # Parse the metadatafortran_string declaration directly into this
+        # container so references resolve against its existing symbols.
+        reader = Fparser2Reader(free_form=True)
+        declaration = reader.generate_parse_tree_from_source(
+            self.metadata.fortran_string(), partial_code="specs")
+        reader.process_declarations(self, declaration.children, [])
 
         # Replace this kernel container with a generic container
         children = self.pop_all_children()

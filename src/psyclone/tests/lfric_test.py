@@ -1043,11 +1043,12 @@ def test_lfrickernmetadata_read_fs_error():
         "  end subroutine testkern_chi_write_code\n"
         "end module testkern_chi_write_mod\n")
     ast = get_kernel_psyir(code)
-    with pytest.raises(ParseError) as info:
+    with pytest.raises(ParseError, match=(
+        r"In 'testkern_chi_write_type': "
+        r"arg_type\(gh_field, gh_real, gh_write, wchi\) specifies writing "
+        r"to the read-only function space 'wchi'\."
+    )):
         _ = create_kernel_metadata(ast)
-    assert ("Kernel 'testkern_chi_write_type': Field metadata specifies "
-            "writing to the read-only function space 'wchi'."
-            in str(info.value))
 
 # LFRicKernelArgument tests
 

@@ -76,8 +76,9 @@ def test_kernel_container_lifecycle(container_type, fortran_reader):
     assert all(child.parent is lowered for child in children)
     assert container.parent is None
     assert not container.children
-    assert GOceanKernelMetadata.create_from_psyir(
-        table.lookup("demo_type")) == metadata
+    metadata_symbol = table.lookup("demo_type")
+    assert metadata_symbol.datatype.extends is table.lookup("kernel_type")
+    assert GOceanKernelMetadata.create_from_psyir(metadata_symbol) == metadata
 
 
 def test_metadata_array_noninteger_extent():
@@ -132,26 +133,36 @@ def test_kernel_from_psyir(fortran_reader):
     with pytest.raises(TypeError, match=(
         r"Kernel metadata must implement KernelMetadata but found 'object'\."
     )):
-        Kernel(object())
+        Kernel(object(), procedure_name="demo_code")
     with pytest.raises(TypeError, match=(
         r"Kernel procedures must be a tuple of Routines\."
     )):
-        Kernel(kernel.metadata, procedures=(object(),))
+        Kernel(kernel.metadata, procedure_name="demo_code",
+               procedures=(object(),))
 
 
 def test_kernel_procedure_name(fortran_reader):
-    """Construction stores either an explicit name or the metadata name."""
+    """Construction requires an explicit, non-empty procedure name."""
     metadata = _create_gocean_metadata(
         fortran_reader.psyir_from_source(GOCEAN_SOURCE))
-    kernel = Kernel(metadata)
+    kernel = Kernel(metadata, procedure_name="demo_code")
     assert kernel.procedure_name == "demo_code"
     assert Kernel(metadata, procedure_name="other_code").procedure_name == (
         "other_code")
-    assert Kernel(metadata, procedure_name=None).procedure_name == "demo_code"
     with pytest.raises(TypeError, match=(
-        r"Kernel procedure name must be a string but found int\."
+        "missing 1 required positional argument: 'procedure_name'"
     )):
-        Kernel(metadata, procedure_name=123)
+        Kernel(metadata)
+    for value in (None, 123):
+        with pytest.raises(TypeError, match=(
+            rf"Kernel procedure name must be a string but found "
+            rf"{type(value).__name__}\."
+        )):
+            Kernel(metadata, procedure_name=value)
+    with pytest.raises(ValueError, match=(
+        r"Kernel procedure name must not be empty\."
+    )):
+        Kernel(metadata, procedure_name="")
 
 
 @pytest.mark.parametrize("metadata_type", [None, object])
@@ -189,23 +200,9 @@ def test_kernel_custom_metadata(fortran_reader):
             return ""
 
     metadata = CustomMetadata()
-    with pytest.raises(ValueError, match=(
-        r"Kernel procedure name must be provided explicitly or by the "
-        r"metadata\."
-    )):
-        Kernel(metadata)
-    metadata.procedure_name = None
-    with pytest.raises(ValueError, match=(
-        r"Kernel procedure name must be provided explicitly or by the "
-        r"metadata\."
-    )):
-        Kernel(metadata)
+    assert not hasattr(metadata, "procedure_name")
     assert Kernel(metadata, procedure_name="explicit_code").procedure_name == (
         "explicit_code")
-    metadata.procedure_name = "original_code"
-    kernel = Kernel(metadata)
-    metadata.procedure_name = "changed_code"
-    assert kernel.procedure_name == "original_code"
 
     psyir = fortran_reader.psyir_from_source(GOCEAN_SOURCE)
     kernel = Kernel.create_from_psyir(CustomMetadata, psyir, name="demo_type")
@@ -225,8 +222,8 @@ def test_kernel_custom_metadata(fortran_reader):
     (LFRicKernelMetadata,
      "type(arg_type) :: meta_args(1) = "
      "(/ arg_type(gh_field, gh_real, gh_write, wchi) /)",
-     r"Field metadata specifies writing to the read-only function space "
-     r"'wchi'\. Found: '"),
+     r"arg_type\(gh_field, gh_real, gh_write, wchi\) specifies writing "
+     r"to the read-only function space 'wchi'\."),
 ])
 def test_metadata_error_kernel_name(
         fortran_reader, metadata_type, declaration, message):
@@ -237,7 +234,7 @@ def test_metadata_error_kernel_name(
         f"{declaration}\nend type\nend module")
     symbol = root.children[0].symbol_table.lookup("named_type")
     with pytest.raises(ParseError, match=(
-        rf"(?:In kernel|Kernel) 'named_type': {message}"
+        rf"(?:In(?: kernel)?|Kernel) 'named_type': {message}"
     )) as err:
         metadata_type.create_from_psyir(symbol)
     assert isinstance(err.value.__cause__, ParseError)

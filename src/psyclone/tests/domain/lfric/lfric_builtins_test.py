@@ -251,7 +251,8 @@ def test_lfricbuiltin_not_dofs():
                    FieldArgMetadata("gh_real", "gh_read", "w0")),
         name="x_plus_y", procedure_name="x_plus_y_code")
     object.__setattr__(metadata, "operates_on", "wrong")
-    bincall = BuiltInCall(Kernel(metadata), ["a", "b"])
+    kernel = Kernel(metadata, procedure_name=metadata.procedure_name)
+    bincall = BuiltInCall(kernel, ["a", "b"])
     with pytest.raises(InternalError) as err:
         factory.create(bincall)
     assert ("An LFRic built-in must iterate over one of ['dof', 'owned_dof'] "

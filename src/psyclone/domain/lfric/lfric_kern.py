@@ -154,13 +154,13 @@ class LFRicKern(CodedKern):
         which is created by the parser. The object includes the
         metadata describing the kernel code.
 
-        :param ktype: the kernel metadata object produced by the parser
-        :type ktype: \
-            :py:class:`psyclone.domain.lfric.kernel.LFRicKernelMetadata`
+        :param ktype: the kernel metadata object produced by the parser.
 
         :raises InternalError: for an invalid data type of a scalar argument.
-        :raises GenerationError: if an invalid argument type is found \
-                                 in the kernel.
+        :raises GenerationError: if an invalid argument type is found
+            in the kernel.
+        :raises TypeError: if the metadata procedure name is not a string.
+        :raises ValueError: if the metadata procedure name is empty.
 
         '''
         # pylint: disable=too-many-branches
@@ -225,7 +225,8 @@ class LFRicKern(CodedKern):
             args.append(Arg("variable", "halo_depth"))
 
         self._setup(
-            Kernel(ktype), "dummy_name", args, None, check=False)
+            Kernel(ktype, procedure_name=ktype.procedure_name),
+            "dummy_name", args, None, check=False)
 
     def _setup_basis(self, kmetadata: LFRicKernelMetadata) -> None:
         '''

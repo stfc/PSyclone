@@ -838,7 +838,8 @@ def test_kernelcall_repr():
         meta_args=(FieldArgMetadata("gh_real", "gh_write", "w0"),
                    FieldArgMetadata("gh_real", "gh_read", "w0")),
         name="dummy", procedure_name="dummy_code")
-    tmp = KernelCall("module_name", Kernel(metadata), ["a", "b"])
+    kernel = Kernel(metadata, procedure_name=metadata.procedure_name)
+    tmp = KernelCall("module_name", kernel, ["a", "b"])
     assert repr(tmp) == "KernelCall('dummy', ['a', 'b'])"
 
 
@@ -856,7 +857,8 @@ def test_builtincall_repr():
         meta_args=(FieldArgMetadata("gh_real", "gh_write", "w0"),
                    FieldArgMetadata("gh_real", "gh_read", "w0")),
         name="dummy", procedure_name="dummy_code")
-    tmp = BuiltInCall(Kernel(metadata), ["a", "b"])
+    kernel = Kernel(metadata, procedure_name=metadata.procedure_name)
+    tmp = BuiltInCall(kernel, ["a", "b"])
     assert repr(tmp) == "BuiltInCall('dummy', ['a', 'b'])"
 
 # Class Arg() tests

@@ -374,17 +374,16 @@ class Parser():
         returns a BuiltinCall instance with content specific to the
         particular API (as specified in self._api).
 
-        :param str kernel_name: the name of the builtin kernel being \
-        called
-        :param args: a list of 'Arg' instances containing the required \
-        information for the arguments being passed from the algorithm \
-        layer. The list order is the same as the argument order.
-        :type arg: list of :py:class:`psyclone.parse.algorithm.Arg`
-        :returns: a BuiltInCall instance with information specific to \
-        the API.
-        :rtype: :py:class:`psyclone.parse.algorithm.BuiltInCall`
-        :raises ParseError: if the builtin is specified in a use \
-        statement in the algorithm layer
+        :param kernel_name: the name of the builtin kernel being called.
+        :param args: the arguments passed from the algorithm layer, in
+            argument order.
+
+        :returns: a BuiltInCall instance with information specific to the API.
+
+        :raises ParseError: if the builtin is specified in a use statement
+            in the algorithm layer.
+        :raises TypeError: if the metadata procedure name is not a string.
+        :raises ValueError: if the metadata procedure name is empty.
 
         '''
         if kernel_name.lower() in self._arg_name_to_module_name:
@@ -395,7 +394,8 @@ class Parser():
                 f"file {self._alg_filename}")
 
         metadata = self._builtin_name_map[kernel_name.lower()].metadata()
-        return BuiltInCall(Kernel(metadata), args)
+        kernel = Kernel(metadata, procedure_name=metadata.procedure_name)
+        return BuiltInCall(kernel, args)
 
     def create_coded_kernel_call(
             self,

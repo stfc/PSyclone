@@ -14,7 +14,6 @@ from abc import ABC, abstractmethod
 from typing import Iterable, Optional, TYPE_CHECKING
 
 from psyclone.parse.utils import ParseError
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
     Container, FileContainer, Literal, Node, Reference, Routine)
 from psyclone.psyir.symbols import (
@@ -28,20 +27,19 @@ class KernelMetadata(ABC):
     """Common abstract interface to be implemented by each DSL."""
 
     # Even if this is an abstract class, common attribute should be
-    # defined here so common methods can use them. These need to
-    # be declared again in concrete implementations.
+    # defined here so they are part of the common interface. These will
+    # need to be declared again in concrete implementations.
     name: str
-    procedure_name: Optional[str] = None
 
     @classmethod
     @abstractmethod
     def create_from_psyir(
             cls,
-            psyir: DataTypeSymbol,
+            symbol: DataTypeSymbol,
     ) -> KernelMetadata:
         """ Given a Fortran derived type create the metadata that it encodes.
 
-        :param psyir: metadata type symbol containing its declaration.
+        :param symbol: metadata type symbol containing its declaration.
 
         :returns: the DSL-specific metadata parsed from the declaration.
 
@@ -56,8 +54,7 @@ class KernelMetadata(ABC):
             psyir: Node,
             name: Optional[str] = None,
     ) -> tuple[Container, DataTypeSymbol]:
-        """Find the containing module and metadata symbol for a kernel.
-
+        """ Find the containing module and metadata symbol for a kernel.
         API-specific naming and discovery rules apply here.
 
         :param psyir: the complete kernel PSyIR tree.
@@ -128,15 +125,6 @@ class KernelMetadata(ABC):
     @abstractmethod
     def fortran_string(self) -> str:
         """:returns: the metadata as a Fortran derived-type declaration."""
-
-    def lower_to_psyir(self) -> DataTypeSymbol:
-        """:returns: a language-level PSyIR symbol for this metadata."""
-        source = (f"module metadata_mod\n{self.fortran_string()}"
-                  f"end module metadata_mod\n")
-        container = next(
-            node for node in FortranReader().psyir_from_source(source).walk(
-                Container) if not isinstance(node, FileContainer))
-        return container.symbol_table.lookup(self.name)
 
     @staticmethod
     def get_value(node: Node) -> str:

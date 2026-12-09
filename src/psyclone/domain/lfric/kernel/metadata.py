@@ -452,9 +452,8 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         if (self.access != "gh_read" and self.function_space in
                 LFRicConstants().READ_ONLY_FUNCTION_SPACES):
             raise ParseError(
-                f"Field metadata specifies writing to the read-only function "
-                f"space '{self.function_space}'."
-                f" Found: '{self.fortran_string()}'.")
+                f"{self.fortran_string()} specifies writing to the read-only "
+                f"function space '{self.function_space}'.")
 
     def fortran_string(self) -> str:
         """
