@@ -9,7 +9,6 @@
 nodes.'''
 
 import abc
-from typing import Set
 
 from psyclone.core import Signature
 from psyclone.errors import GenerationError
@@ -96,7 +95,7 @@ class ACCRegionDirective(ACCDirective, RegionDirective, metaclass=abc.ABCMeta):
     @property
     def signatures(
         self
-    ) -> tuple[Set[Signature]] | tuple[Set[Signature], Set[Signature]]:
+    ) -> tuple[set[Signature]] | tuple[set[Signature], set[Signature]]:
         '''
         Returns a 1-tuple or a 2-tuple of sets depending on the working API.
         If a 1-tuple, the set includes both input and output signatures
@@ -945,7 +944,7 @@ class ACCUpdateDirective(ACCStandaloneDirective, ACCAsyncMixin):
         return f"acc update {condition}{self._direction}({sym_list})"
 
 
-def _sig_set_to_string(sig_set: Set[Signature]) -> str:
+def _sig_set_to_string(sig_set: set[Signature]) -> str:
     '''
     Converts the provided set of signatures into a lexically sorted
     string of comma-separated signatures which also includes, for signatures

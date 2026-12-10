@@ -7,7 +7,7 @@
 
 
 import logging
-from typing import Iterable
+from collections.abc import Iterable
 
 from psyclone.psyir.nodes import (
     Loop,

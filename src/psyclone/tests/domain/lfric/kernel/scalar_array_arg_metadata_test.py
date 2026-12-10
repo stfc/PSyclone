@@ -110,7 +110,7 @@ def test_array_ndims_setter_getter():
     array_arg = ScalarArrayArgMetadata("GH_REAL", "GH_READ", 1)
 
     with pytest.raises(TypeError) as info:
-        test_value = float(1.5)
+        test_value = 1.5
         array_arg.array_ndims = test_value
     assert ("The type of value must be an integer, but found "
             "input of type <class 'float'>." in str(info.value))

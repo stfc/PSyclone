@@ -101,7 +101,7 @@ def test_lfric_driver_simple_test():
     _ = psy.gen
 
     filename = "driver-field-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     driver = driver.lower()
@@ -190,7 +190,7 @@ def test_lfric_driver_external_symbols():
         assert line in code, line
 
     filename = "driver-import-test.F90"
-    with open(filename, "r", encoding='utf-8') as my_file:
+    with open(filename, encoding='utf-8') as my_file:
         driver = my_file.read()
 
     assert ("call extract_psy_data%ReadVariable('module_var_a_post@"

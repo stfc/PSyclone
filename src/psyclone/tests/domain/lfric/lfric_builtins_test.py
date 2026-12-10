@@ -508,7 +508,7 @@ def test_lfricbuiltin_not_dofs():
 
     '''
 
-    class KtypeDummy():
+    class KtypeDummy:
         '''A fake KernelType class which provides the required variables
         (including an invalid value of iterates_over) to
         allow the BuiltInCall class to be instantiated and passed to the
@@ -1948,7 +1948,7 @@ def test_int_to_real_x_precision(tmpdir, kind_name):
     # type and the field data precisions is extensive and complicated.
     # Modifying the test algorithm is easier and more effective.
     with open(os.path.join(BASE_PATH, "15.28.2_int_to_real_X_builtin.f90"),
-              "r", encoding='utf-8') as alg_file:
+              encoding='utf-8') as alg_file:
         alg_code = alg_file.read()
 
     # Modify the 'real'-valued field type and precision, and store the
@@ -1962,7 +1962,7 @@ def test_int_to_real_x_precision(tmpdir, kind_name):
     tmp_file.close()
 
     # Read and parse the modified algorithm
-    with open(tmp_fname, "r", encoding='utf-8') as alg_file:
+    with open(tmp_fname, encoding='utf-8') as alg_file:
         _, invoke_info = parse(alg_file, api=API)
     psy = PSyFactory(API).create(invoke_info)
     code = str(psy.gen)

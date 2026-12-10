@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2017-2026 Science and Technology
 #                         Facilities Council

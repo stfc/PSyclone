@@ -14,7 +14,7 @@ import hashlib
 import logging
 import os
 import pickle
-from typing import Iterable
+from collections.abc import Iterable
 
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
@@ -209,7 +209,7 @@ class FileInfo:
             # result in decoding errors. (Comments in a code may contain all
             # sorts of weird things.)
             with open(
-                self._filename, "r", encoding="utf-8", errors="ignore"
+                self._filename, encoding="utf-8", errors="ignore"
             ) as file_in:
                 self._source_code = file_in.read()
         except FileNotFoundError as err:

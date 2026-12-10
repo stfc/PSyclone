@@ -14,7 +14,6 @@ import pkgutil
 import runpy
 import sys
 import textwrap
-from typing import Union
 
 import pytest
 
@@ -381,11 +380,9 @@ def test_stringify_annotation():
 
     # Basic type
     assert stringify_annotation(bool) == "bool"
-    # Compound type (depends of the Python version)
-    assert stringify_annotation(Union[bool, int]) in [
-        "typing.Union[bool, int]", "bool | int"
-    ]
-    # Type elipses (Python 3.9 truncates them)
+    # Union representations.
+    assert stringify_annotation(bool | int) == "bool | int"
+    # Type elipses (Python 3.10 truncates them)
     assert stringify_annotation(tuple[int, ...]) in [
         "tuple[int, ...]", "tuple"
     ]

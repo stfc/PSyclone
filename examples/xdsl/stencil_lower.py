@@ -5,7 +5,7 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-from subprocess import PIPE, run
+from subprocess import run
 
 '''
   Example xDSL / MLIR lowering script - the DMP options are hard-wired
@@ -22,7 +22,7 @@ stencil_gen = run(
     'psy_output.mlir',
     '--output-module-files'
   ],
-  stdout=PIPE, stderr=PIPE
+  capture_output=True
 )
 
 if stencil_gen.returncode != 0:
@@ -48,7 +48,7 @@ dmp_gen = run(
     'generated/module_0.mlir',
     '-o', 'stencil.mlir'
   ],
-  stdout=PIPE, stderr=PIPE
+  capture_output=True
 )
 
 if dmp_gen.returncode != 0:
@@ -71,7 +71,7 @@ mlir_opt = run(
     reconcile-unrealized-casts,canonicalize,cse)""",
     'stencil.mlir'
   ],
-  stdout=PIPE, stderr=PIPE
+  capture_output=True
 )
 
 if mlir_opt.returncode != 0:
@@ -86,7 +86,7 @@ mlir_translate = run(
     '--mlir-to-llvmir',
     '-o', 'stencil.bc'
   ],
-  input=mlir_opt.stdout, stdout=PIPE, stderr=PIPE
+  input=mlir_opt.stdout, capture_output=True
 )
 
 if mlir_translate.returncode != 0:

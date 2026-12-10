@@ -12,7 +12,7 @@ from psyclone.psyir.nodes import Assignment, Node, Routine, Schedule
 from psyclone.psyir.symbols import SymbolTable
 
 
-class FortranReader():
+class FortranReader:
     ''' PSyIR Fortran frontend. This frontend translates Fortran from a string
     or a file into PSyIR.
 
