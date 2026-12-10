@@ -2044,3 +2044,26 @@ def test_code_transformation_no_script_keeps_sys_path(tmp_path):
     code_transformation_mode(str(inputfile), None, str(tmp_path / "out.f90"),
                              False, False, False)
     assert sys.path == original_path
+
+
+def test_lfric_repeated_structure_argument(tmp_path):
+    '''Deduplicate a field parsed as both data and procedure components.'''
+    source = tmp_path / "alg.f90"
+    source.write_text("""
+module alg_mod
+  use field_mod, only: field_type
+  type :: controller_type
+    type(field_type) :: wind, wind_np1, wind_n
+  end type
+contains
+  subroutine alg(self)
+    type(controller_type) :: self
+    call invoke(X_minus_Y(self%wind, self%wind_np1, self%wind_n), &
+                inc_a_times_X(0.5, self%wind))
+  end subroutine
+end module
+""")
+    alg, psy = generate(str(source), api="lfric")
+    assert "call invoke_0(self%wind, self%wind_np1, self%wind_n)" in alg
+    assert ("subroutine invoke_0(self_wind, self_wind_np1, self_wind_n)"
+            in str(psy))

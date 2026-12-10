@@ -239,3 +239,23 @@ def test_function_call_or_derived_type_constructor(fortran_reader):
     assert assignments[3].rhs.argument_names == []
     assert assignments[4].rhs.argument_names == [None, None]
     assert assignments[5].rhs.argument_names == ["name", "name2"]
+
+
+@pytest.mark.parametrize("component", [
+    "self%wind", "self%state%wind", "self(1)%wind",
+    "self%state(1)%wind"])
+def test_function_component_argument(fortran_reader, fortran_writer,
+                                     component):
+    '''Parse ambiguous procedure-component actual arguments as references.'''
+    psyir = fortran_reader.psyir_from_source(f"""
+subroutine alg()
+  use data_mod
+  call invoke(inc_a_times_X(0.5, {component}))
+end subroutine
+""")
+    functor = psyir.walk(Call)[1]
+    argument = functor.arguments[1]
+    assert isinstance(argument, (StructureReference,
+                                 ArrayOfStructuresReference))
+    assert not argument.walk(CodeBlock)
+    assert fortran_writer(argument) == component

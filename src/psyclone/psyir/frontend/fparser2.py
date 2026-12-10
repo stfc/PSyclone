@@ -1033,6 +1033,7 @@ class Fparser2Reader():
             Fortran2003.Data_Ref: self._structure_accessor_handler,
             Fortran2003.Pointer_Assignment_Stmt: self._assignment_handler,
             Fortran2003.Procedure_Designator: self._structure_accessor_handler,
+            Fortran2003.Proc_Component_Ref: self._structure_accessor_handler,
             Fortran2003.Deallocate_Stmt: self._deallocate_handler,
             Fortran2003.Function_Subprogram: self._subroutine_handler,
             Fortran2003.Name: self._name_handler,
@@ -4777,23 +4778,20 @@ class Fparser2Reader():
             raise NotImplementedError(
                 "Unexpected array constructor form encountered")
 
-    def _structure_accessor_handler(self, node, parent):
-        '''
-        Create the PSyIR for structure accessors found in fparser2 Data_Ref,
-        Procedure_Designator (representing an access to a derived type data and
-        methods respectively), and Data_Pointer_Object (representing an access
-        to a derived type pointer object).
+    def _structure_accessor_handler(
+            self, node: Fortran2003.Data_Ref |
+            Fortran2003.Procedure_Designator | Fortran2003.Proc_Component_Ref |
+            Fortran2003.Data_Pointer_Object,
+            parent: Node) -> StructureReference | ArrayOfStructuresReference:
+        '''Create PSyIR for a derived-type data or procedure reference.
 
-        :param node: node in fparser2 parse tree.
-        :type node: :py:class:`fparser.two.Fortran2003.Data_Ref` |
-                    :py:class:`fparser.two.Fortran2003.Process_Designator` |
-                    :py:class:`fparser.two.Fortran2003.Data_Pointer_Object`
-        :param parent: Parent node of the PSyIR node we are constructing.
-        :type parent: :py:class:`psyclone.psyir.nodes.Node`
+        fparser can also represent a data component passed as an actual
+        argument as a Proc_Component_Ref because the syntax is ambiguous.
 
-        :return: PSyIR representation of node
-        :rtype: :py:class:`psyclone.psyir.nodes.StructureReference` |
-                :py:class:`psyclone.psyir.nodes.ArrayOfStructuresReference`
+        :param node: node in the fparser2 parse tree.
+        :param parent: parent of the PSyIR node being constructed.
+
+        :returns: PSyIR representation of the structure access.
 
         :raises NotImplementedError: if the parse tree contains unsupported
             elements.
@@ -4816,6 +4814,7 @@ class Fparser2Reader():
         # needs to be handled as a data-ref (which actually makes this
         # implementation easier because its the same as procedure-designator)
         if isinstance(node, (Fortran2003.Procedure_Designator,
+                             Fortran2003.Proc_Component_Ref,
                              Fortran2003.Data_Pointer_Object)):
             # If it is a Procedure_Designator split it in its components.
             # Note that this won't fail for procedure-name and proc-component
