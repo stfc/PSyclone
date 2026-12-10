@@ -9,10 +9,11 @@
     in alg_gen.py '''
 
 import os
+
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.generator import generate, GenerationError
+from psyclone.generator import GenerationError, generate
 
 
 @pytest.fixture(scope="function", autouse=True)

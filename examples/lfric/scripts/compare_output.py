@@ -7,8 +7,8 @@
 
 ''' Script to compare LFRic output files. '''
 
-import sys
 import os
+import sys
 
 TOLERANCE_DIGITS = 8
 

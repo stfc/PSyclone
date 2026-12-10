@@ -11,8 +11,8 @@ the invokes. This then creates code that, at runtime, verifies that
 all read-only entities passed to the kernel have not been modified.
 '''
 
-from psyclone.psyir.transformations import ReadOnlyVerifyTrans
 from psyclone.psyGen import InvokeSchedule
+from psyclone.psyir.transformations import ReadOnlyVerifyTrans
 
 
 def trans(psyir):

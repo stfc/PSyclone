@@ -9,10 +9,10 @@
 
 import codecs
 import logging
-from typing import TYPE_CHECKING, Iterable, Callable
+from typing import TYPE_CHECKING, Callable, Iterable
 
 from psyclone.psyir import nodes
-from psyclone.psyir.nodes.codeblock import TreeSitterCodeBlock, CodeBlock
+from psyclone.psyir.nodes.codeblock import CodeBlock, TreeSitterCodeBlock
 
 if TYPE_CHECKING:
     # Purposely inside typechecking because at runtime we want to lazily

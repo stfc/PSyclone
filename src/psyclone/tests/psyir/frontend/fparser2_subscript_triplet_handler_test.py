@@ -10,13 +10,23 @@
     for the LBOUND and UBOUND array-query operations. '''
 
 import pytest
-from fparser.two.Fortran2003 import Execution_Part
 from fparser.common.readfortran import FortranStringReader
+from fparser.two.Fortran2003 import Execution_Part
+
 from psyclone.errors import InternalError
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader, \
-    _copy_full_base_reference
-from psyclone.psyir.nodes import Schedule, Assignment, Member, ArrayMember, \
-    StructureMember, Reference, ArrayReference
+from psyclone.psyir.frontend.fparser2 import (
+    Fparser2Reader,
+    _copy_full_base_reference,
+)
+from psyclone.psyir.nodes import (
+    ArrayMember,
+    ArrayReference,
+    Assignment,
+    Member,
+    Reference,
+    Schedule,
+    StructureMember,
+)
 
 
 @pytest.mark.usefixtures("f2008_parser")

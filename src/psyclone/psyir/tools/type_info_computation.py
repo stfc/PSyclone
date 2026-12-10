@@ -11,7 +11,10 @@ promotion of precisions or datatypes for Fortran operations.'''
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Reference
 from psyclone.psyir.symbols.datatypes import (
-    ScalarType, UnresolvedType, DataType, ArrayType
+    ArrayType,
+    DataType,
+    ScalarType,
+    UnresolvedType,
 )
 
 

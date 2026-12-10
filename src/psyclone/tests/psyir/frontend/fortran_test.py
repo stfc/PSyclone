@@ -10,17 +10,30 @@
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
-from psyclone.psyir.frontend.fortran_treesitter_reader import \
-    FortranTreeSitterReader
-from psyclone.psyir.nodes import (
-    Routine, FileContainer, UnaryOperation, BinaryOperation, Literal,
-    Assignment, CodeBlock, IntrinsicCall, Loop, Reference)
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.fortran_treesitter_reader import (
+    FortranTreeSitterReader,
+)
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    FileContainer,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import (
-    SymbolTable, DataSymbol, ScalarType, UnresolvedType)
-
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+)
 
 # The 'contiguous' keyword is just valid with Fortran 2008
 ONLY_2008_CODE = '''

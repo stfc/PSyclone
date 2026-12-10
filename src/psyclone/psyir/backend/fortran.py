@@ -13,21 +13,56 @@ from psyclone.configuration import Config
 from psyclone.errors import InternalError
 from psyclone.psyir.backend.language_writer import LanguageWriter
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader, TYPE_MAP_FROM_FORTRAN)
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.frontend.fparser2 import (
+    TYPE_MAP_FROM_FORTRAN,
+    Fparser2Reader,
+)
 from psyclone.psyir.nodes import (
-    ArrayConstructor, BinaryOperation, Call, Container, CodeBlock,
-    ComplexLiteral, DataNode, IntrinsicCall, Literal, Member, Node,
-    OMPDependClause, OMPReductionClause, Operation, Range, Routine, Schedule,
-    UnaryOperation, UnknownDirective, IfBlock, SelectType, TypeGuard)
+    ArrayConstructor,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    ComplexLiteral,
+    Container,
+    DataNode,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Member,
+    Node,
+    OMPDependClause,
+    OMPReductionClause,
+    Operation,
+    Range,
+    Routine,
+    Schedule,
+    SelectType,
+    TypeGuard,
+    UnaryOperation,
+    UnknownDirective,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ContainerSymbol, DataSymbol, DataType,
-    DataTypeSymbol, GenericInterfaceSymbol, IntrinsicSymbol,
-    PreprocessorInterface, RoutineSymbol, ScalarType, StructureType, Symbol,
-    SymbolTable, UnresolvedInterface, UnresolvedType, UnsupportedFortranType,
-    UnsupportedType, TypedSymbol)
-
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    IntrinsicSymbol,
+    PreprocessorInterface,
+    RoutineSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    TypedSymbol,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 
 # Mapping from PSyIR types to Fortran data types. Simply reverse the
 # map from the frontend, removing the special case of "double

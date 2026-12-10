@@ -9,27 +9,51 @@
 '''
 
 import os
-from typing import Any
 import warnings
+from typing import Any
 
 from psyclone.configuration import Config
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.errors import GenerationError
 from psyclone.gocean1p0 import GOInvokeSchedule, GOLoop
 from psyclone.psyGen import (
-    Transformation, args_filter, InvokeSchedule, HaloExchange)
+    HaloExchange,
+    InvokeSchedule,
+    Transformation,
+    args_filter,
+)
 from psyclone.psyir.backend.opencl import OpenCLWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Routine, Call, Reference, Literal, Assignment, IfBlock, ArrayReference,
-    Schedule, BinaryOperation, StructureReference, FileContainer, CodeBlock,
-    IntrinsicCall, Container, DataNode)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Container,
+    DataNode,
+    FileContainer,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, RoutineSymbol, ContainerSymbol,
-    UnsupportedFortranType, ArgumentInterface, ImportInterface,
-    ScalarType)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    UnsupportedFortranType,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

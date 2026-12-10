@@ -8,6 +8,7 @@
 ''' Module containing tests for the IncreaseRankLoopArraysTrans class. '''
 
 import pytest
+
 from psyclone.psyir.nodes import Loop, Routine
 from psyclone.psyir.symbols import Symbol
 from psyclone.psyir.transformations import IncreaseRankLoopArraysTrans

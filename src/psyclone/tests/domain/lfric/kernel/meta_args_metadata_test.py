@@ -9,12 +9,14 @@
 
 '''
 import pytest
-
 from fparser.two import Fortran2003
 
 from psyclone.domain.lfric.kernel import (
-    FieldArgMetadata, FieldVectorArgMetadata, MetaArgsMetadata,
-    ScalarArgMetadata)
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    MetaArgsMetadata,
+    ScalarArgMetadata,
+)
 from psyclone.parse.utils import ParseError
 
 

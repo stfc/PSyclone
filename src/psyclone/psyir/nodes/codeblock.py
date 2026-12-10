@@ -8,6 +8,7 @@
 ''' This module contains the CodeBlock node implementation.'''
 
 from __future__ import annotations
+
 import abc
 import re
 from enum import Enum
@@ -16,12 +17,15 @@ from typing import Any, Iterable
 from psyclone.configuration import Config
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.nodes.datanode import DataNode
-from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.reference import Reference
+from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.symbols import (
-    SymbolTable, SymbolError, UnresolvedInterface)
+    SymbolError,
+    SymbolTable,
+    UnresolvedInterface,
+)
 
 
 class CodeBlock(Statement, DataNode):
@@ -35,23 +39,16 @@ class CodeBlock(Statement, DataNode):
         Fortran code constituting the code block.
     :param structure: argument indicating whether this code block is a
         statement or an expression.
-    :type structure: :py:class:`psyclone.psyir.nodes.CodeBlock.Structure`
     :param parent: the parent node of this code block in the PSyIR.
-    :type parent: :py:class:`psyclone.psyir.nodes.Node`
     :param annotations: tags that provide additional information about
         the node. The node should still be functionally correct when
         ignoring these tags.
-    :type annotations: list[str | NoneType]
 
     '''
     #: Textual description of the node.
     _children_valid_format = "[Reference]*"
     _text_name = "CodeBlock"
     _colour = "red"
-    #: The annotations that are supported by this node.
-    #: psy-data-start - this node has replaced a PSyDataNode during the
-    #: lowering of the PSyIR to language level.
-    valid_annotations = ("psy-data-start", )
 
     class Structure(Enum):
         '''
@@ -70,8 +67,8 @@ class CodeBlock(Statement, DataNode):
         parse_tree: Any | list[Any],
         structure: CodeBlock.Structure,
         parent: Node | None = None,
-        annotations: list[str] | None = None
-    ):
+        annotations: list[object] | None = None
+    ) -> None:
         super().__init__(parent=parent, annotations=annotations)
         # Store a list of the parser objects holding the code associated
         # with this block. We make a copy of the list container because
@@ -313,7 +310,7 @@ class Fparser2CodeBlock(CodeBlock):
         TODO #2863 - these limitations (blanket use of READWRITE and the
         ignoring of Fortran intrinsics) need to be re-visited.
 
-        :returns: the symbol names used inside the CodeBock.
+        :returns: the symbol names used inside the CodeBlock.
         '''
         # Purposely inlined to lazily load this module only when needed
         # pylint: disable=import-outside-toplevel
@@ -347,7 +344,8 @@ class Fparser2CodeBlock(CodeBlock):
                     check = node.parent
                 else:
                     check = node
-                if isinstance(check.parent, Fortran2003.Data_Ref):
+                if isinstance(check.parent, (Fortran2003.Data_Ref,
+                                             Fortran2003.Proc_Component_Ref)):
                     # The first child is the base reference, the others are
                     # accessor names, which are not symbols
                     if check.parent.children[0] is not check:
@@ -524,8 +522,9 @@ class TreeSitterCodeBlock(CodeBlock):
 
         # Purposely inlined to lazily load this module only when needed
         # pylint: disable=import-outside-toplevel
-        from psyclone.psyir.frontend.fortran_treesitter_reader import \
-            FortranTreeSitterReader
+        from psyclone.psyir.frontend.fortran_treesitter_reader import (
+            FortranTreeSitterReader,
+        )
         reader = FortranTreeSitterReader()
         tree = reader.generate_parse_tree_from_source(source_code)
 

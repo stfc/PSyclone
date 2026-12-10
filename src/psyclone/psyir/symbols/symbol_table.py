@@ -10,19 +10,27 @@
 # pylint: disable=too-many-lines
 
 from __future__ import annotations
-from collections import OrderedDict
-from collections.abc import Iterable
-import inspect
+
 import copy
+import inspect
 import logging
 import re
-from typing import Any, TYPE_CHECKING
+from collections import OrderedDict
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any
 
 from psyclone.configuration import Config
 from psyclone.errors import InternalError
 from psyclone.psyir.symbols import (
-    DataSymbol, ContainerSymbol, DataTypeSymbol,
-    ImportInterface, RoutineSymbol, Symbol, SymbolError, UnresolvedInterface)
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    Symbol,
+    SymbolError,
+    UnresolvedInterface,
+)
 from psyclone.psyir.symbols.intrinsic_symbol import IntrinsicSymbol
 from psyclone.psyir.symbols.typed_symbol import TypedSymbol
 

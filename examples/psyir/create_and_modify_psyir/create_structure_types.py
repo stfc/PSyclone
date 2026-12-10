@@ -14,14 +14,31 @@ Once you have psyclone installed, this script may be run by doing:
 >>> python create_structure_types.py
 
 '''
-from psyclone.psyir.nodes import Literal, KernelSchedule, Container, \
-    StructureReference, ArrayOfStructuresReference, Assignment, \
-    IntrinsicCall, Range, Reference
-from psyclone.psyir.symbols import DataSymbol, SymbolTable, StructureType, \
-    ContainerSymbol, ArgumentInterface, ScalarType, ArrayType, \
-    ImportInterface, UnresolvedType, Symbol, DataTypeSymbol
 from psyclone.psyir.backend.fortran import FortranWriter
-
+from psyclone.psyir.nodes import (
+    ArrayOfStructuresReference,
+    Assignment,
+    Container,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Range,
+    Reference,
+    StructureReference,
+)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+)
 
 # Symbol table for container (container itself created after kernel)
 CONTAINER_SYMBOL_TABLE = SymbolTable()

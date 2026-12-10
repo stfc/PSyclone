@@ -9,9 +9,20 @@
 functions.'''
 
 from enum import Enum
-from sympy import (Complexes, ConditionSet, core, EmptySet, expand,
-                   FiniteSet, ImageSet, simplify, simplify_logic, solvers,
-                   Union)
+
+from sympy import (
+    Complexes,
+    ConditionSet,
+    EmptySet,
+    FiniteSet,
+    ImageSet,
+    Union,
+    core,
+    expand,
+    simplify,
+    simplify_logic,
+    solvers,
+)
 from sympy.logic.boolalg import Boolean
 
 
@@ -378,7 +389,7 @@ class SymbolicMaths:
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.backend.sympy_writer import SymPyWriter
         from psyclone.psyir.frontend.sympy_reader import SymPyReader
-        from psyclone.psyir.nodes import Reference, Literal
+        from psyclone.psyir.nodes import Literal, Reference
 
         # variables and literals do not require expansion
         if isinstance(expr, (Reference, Literal)):

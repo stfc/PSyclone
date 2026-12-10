@@ -8,8 +8,9 @@
 ''' This module contains pytest tests for the ArrayMember class. '''
 
 import pytest
-from psyclone.psyir import symbols, nodes
+
 from psyclone.errors import GenerationError
+from psyclone.psyir import nodes, symbols
 
 
 def test_am_constructor():

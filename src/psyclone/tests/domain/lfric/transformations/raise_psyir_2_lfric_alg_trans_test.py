@@ -11,12 +11,14 @@ Algorithm PSyIR.
 '''
 import pytest
 
-from psyclone.psyir.transformations import TransformationError
-from psyclone.psyir.nodes import CodeBlock, Literal, Reference
-
-from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicAlgTrans
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicAlgorithmInvokeCall, LFRicKernelFunctor, LFRicBuiltinFunctor)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctor,
+    LFRicKernelFunctor,
+)
+from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicAlgTrans
+from psyclone.psyir.nodes import CodeBlock, Literal, Reference
+from psyclone.psyir.transformations import TransformationError
 
 
 def check_invoke(call, kern_info, description=None):

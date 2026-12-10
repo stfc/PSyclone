@@ -8,10 +8,12 @@
 ''' This module tests the LFRicProxies class using pytest. '''
 
 import os
+
 import pytest
+
 from psyclone.domain.lfric import LFRicConstants, LFRicKern
-from psyclone.lfric import LFRicProxies
 from psyclone.errors import InternalError
+from psyclone.lfric import LFRicProxies
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir import symbols

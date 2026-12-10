@@ -7,10 +7,11 @@
 
 ''' PSyclone compiler wrapper implementation. '''
 
-import sys
 import os
 import subprocess
+import sys
 from pathlib import Path
+
 from psyclone.generator import main
 
 FORTRAN_EXTENSIONS = ('.f90', '.f', '.F90', '.F')

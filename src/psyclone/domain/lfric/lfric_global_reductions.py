@@ -13,10 +13,19 @@ from psyclone.errors import GenerationError
 from psyclone.lfric import LFRicKernelArgument
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import (
-    Assignment, Call, Node, Reference, StructureReference)
+    Assignment,
+    Call,
+    Node,
+    Reference,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    ContainerSymbol, DataSymbol, DataTypeSymbol, ImportInterface,
-    UnresolvedType)
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    UnresolvedType,
+)
 
 
 class _LFRicGlobalReduction(GlobalReduction):

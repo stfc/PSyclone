@@ -15,7 +15,6 @@ import os
 from psyclone.psyir.transformations import ACCKernelsTrans
 from psyclone.transformations import ACCEnterDataTrans
 
-
 # Location of the Fortran files associated with these tests
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          "../../test_files")

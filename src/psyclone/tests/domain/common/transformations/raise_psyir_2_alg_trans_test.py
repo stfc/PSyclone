@@ -11,16 +11,23 @@ Algorithm PSyIR.
 '''
 import pytest
 
-from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.transformations import TransformationError
-from psyclone.psyir.nodes import Call, CodeBlock, Reference, \
-    Literal, BinaryOperation
-from psyclone.psyir.symbols import RoutineSymbol, DataTypeSymbol, Symbol, \
-    StructureType
-
-from psyclone.domain.common.algorithm import \
-    AlgorithmInvokeCall, KernelFunctor
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
 from psyclone.domain.common.transformations import RaisePSyIR2AlgTrans
+from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.nodes import (
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Literal,
+    Reference,
+)
+from psyclone.psyir.symbols import (
+    DataTypeSymbol,
+    RoutineSymbol,
+    StructureType,
+    Symbol,
+)
+from psyclone.psyir.transformations import TransformationError
 
 
 def check_reference(klr, name, arg_name):

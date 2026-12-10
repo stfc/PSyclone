@@ -8,6 +8,7 @@
 forward_accesses routine.'''
 
 import pytest
+
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import (
     ArrayReference,
@@ -16,20 +17,16 @@ from psyclone.psyir.nodes import (
     CodeBlock,
     IfBlock,
     Loop,
-    Reference,
-    Routine,
     Node,
     OMPParallelDirective,
+    Reference,
+    Routine,
     TypeGuard,
     WhileLoop,
 )
-from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.psyir.symbols import (
-    DataSymbol,
-    ScalarType,
-    UnsupportedType
-)
+from psyclone.psyir.symbols import DataSymbol, ScalarType, UnsupportedType
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
+from psyclone.psyir.transformations import OMPParallelTrans
 
 
 def test_definition_use_chain_init_and_properties(fortran_reader):

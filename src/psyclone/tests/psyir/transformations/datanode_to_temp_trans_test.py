@@ -11,14 +11,11 @@ import pytest
 
 from psyclone.configuration import Config
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import (
-    Assignment, Loop, Reference, Routine
-)
-from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType
-)
+from psyclone.psyir.nodes import Assignment, Loop, Reference, Routine
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations import (
-    DataNodeToTempTrans, TransformationError
+    DataNodeToTempTrans,
+    TransformationError,
 )
 from psyclone.tests.utilities import Compile
 

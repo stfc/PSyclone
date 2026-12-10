@@ -8,16 +8,32 @@
 ''' Performs py.test tests of the ArrayMixin PSyIR nodes trait. '''
 
 import pytest
+
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import (
-    ArrayOfStructuresReference, ArrayReference, BinaryOperation, Range,
-    Literal, Routine, StructureReference, Assignment, Reference, IntrinsicCall,
-    Schedule)
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Range,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, DataTypeSymbol, UnresolvedType, ScalarType,
-    StructureType, Symbol, SymbolTable)
-
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+)
 
 _ONE = Literal("1", ScalarType.integer_type())
 _TWO = Literal("2", ScalarType.integer_type())

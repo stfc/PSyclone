@@ -11,14 +11,14 @@ It adds standalone OpenMP loop directives for each outer loop, and then
 encloses them all in an OpenMP parallel directive.
 '''
 
+# pylint: disable=unused-import
+from copy_kernels_and_fuse_loops import trans as fuse_trans  # noqa: F401
+
 from psyclone.gocean1p0 import GOLoop
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
 from psyclone.psyir.transformations import OMPParallelTrans
 from psyclone.transformations import OMPLoopTrans
-
-# pylint: disable=unused-import
-from copy_kernels_and_fuse_loops import trans as fuse_trans   # noqa: F401
 
 
 def trans(psyir: FileContainer) -> None:

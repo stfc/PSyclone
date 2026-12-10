@@ -9,13 +9,9 @@
 
 from psyclone.errors import GenerationError
 from psyclone.psyGen import Kern
-from psyclone.psyir.transformations.fold_conditional_return_expressions_trans \
-        import FoldConditionalReturnExpressionsTrans
-from psyclone.psyir.transformations.parallel_loop_trans import\
-    ParallelLoopTrans
 from psyclone.psyir.nodes import (
-    CodeBlock,
     Call,
+    CodeBlock,
     DynamicOMPTaskDirective,
     IntrinsicCall,
     Loop,
@@ -23,9 +19,17 @@ from psyclone.psyir.nodes import (
     SelectType
 )
 from psyclone.psyir.transformations.inline_trans import InlineTrans
-from psyclone.psyir.transformations.transformation_error import \
-        TransformationError
+from psyclone.psyir.transformations.parallel_loop_trans import (
+    ParallelLoopTrans,
+)
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
+
+from .fold_conditional_return_expressions_trans import (
+    FoldConditionalReturnExpressionsTrans,
+)
 
 
 @transformation_documentation_wrapper
@@ -87,8 +91,9 @@ class OMPTaskTrans(ParallelLoopTrans):
 
         kerns = node_copy.walk(Kern)
         # pylint: disable=import-outside-toplevel
-        from psyclone.domain.common.transformations import \
-            KernelModuleInlineTrans
+        from psyclone.domain.common.transformations import (
+            KernelModuleInlineTrans,
+        )
         kintrans = KernelModuleInlineTrans()
         cond_trans = FoldConditionalReturnExpressionsTrans()
         intrans = InlineTrans()
@@ -156,7 +161,8 @@ class OMPTaskTrans(ParallelLoopTrans):
         kerns = node.walk(Kern)
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.common.transformations import (
-            KernelModuleInlineTrans)
+            KernelModuleInlineTrans,
+        )
         kintrans = KernelModuleInlineTrans()
         cond_trans = FoldConditionalReturnExpressionsTrans()
         intrans = InlineTrans()
