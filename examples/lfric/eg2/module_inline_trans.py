@@ -9,7 +9,7 @@
     transformation for the LFRic domain. '''
 
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
-from psyclone.psyGen import Kern, InvokeSchedule
+from psyclone.psyGen import InvokeSchedule, Kern
 
 
 def trans(psyir):

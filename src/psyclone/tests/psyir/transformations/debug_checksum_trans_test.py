@@ -12,7 +12,7 @@ import pytest
 from psyclone.psyir.nodes import Routine
 from psyclone.psyir.transformations import (
     DebugChecksumTrans,
-    TransformationError
+    TransformationError,
 )
 from psyclone.tests.utilities import Compile
 

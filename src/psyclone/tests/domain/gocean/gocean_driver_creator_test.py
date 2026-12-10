@@ -14,14 +14,20 @@ from pathlib import Path
 import pytest
 
 from psyclone.domain.gocean import GOceanDriverCreator
-from psyclone.domain.gocean.transformations import (GOceanExtractTrans,
-                                                    GOConstLoopBoundsTrans)
+from psyclone.domain.gocean.transformations import (
+    GOceanExtractTrans,
+    GOConstLoopBoundsTrans,
+)
 from psyclone.parse import ModuleManager
-from psyclone.psyir.nodes import Routine, Loop
+from psyclone.psyir.nodes import Loop, Routine
 from psyclone.psyir.symbols import ContainerSymbol, SymbolTable
 from psyclone.psyir.transformations import PSyDataTrans
 from psyclone.tests.utilities import (
-    Compile, get_base_path, get_infrastructure_path, get_invoke)
+    Compile,
+    get_base_path,
+    get_infrastructure_path,
+    get_invoke,
+)
 
 # API names
 GOCEAN_API = "gocean"

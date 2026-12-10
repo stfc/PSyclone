@@ -18,8 +18,8 @@ Fortran.
 '''
 
 from psyclone.psyGen import TransInfo
-from psyclone.transformations import TransformationError
 from psyclone.psyir.nodes import Loop
+from psyclone.transformations import TransformationError
 
 # Set up some loop_type inference rules in order to reference useful domain
 # loop constructs by name

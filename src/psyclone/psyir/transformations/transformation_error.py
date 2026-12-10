@@ -8,7 +8,7 @@
 '''This module provides the TransformationError class.
 '''
 
-from psyclone.errors import PSycloneError, LazyString
+from psyclone.errors import LazyString, PSycloneError
 
 
 class TransformationError(PSycloneError):

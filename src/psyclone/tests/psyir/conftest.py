@@ -10,8 +10,8 @@
 
 import pytest
 
-from psyclone.parse import ModuleManager
 import psyclone.psyir.frontend.fparser2 as fp2
+from psyclone.parse import ModuleManager
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 

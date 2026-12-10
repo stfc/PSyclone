@@ -9,14 +9,13 @@
 This module provides the implementation of OMPTaskloopTrans
 
 '''
+from psyclone.psyir.nodes import OMPTaskloopDirective
 from psyclone.psyir.transformations.parallel_loop_trans import (
-    ParallelLoopTrans)
-
+    ParallelLoopTrans,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
-
-from psyclone.psyir.nodes import (
-    OMPTaskloopDirective)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

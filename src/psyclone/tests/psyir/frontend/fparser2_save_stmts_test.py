@@ -10,10 +10,15 @@
 import pytest
 
 from psyclone.errors import GenerationError
-from psyclone.psyir.nodes import Routine, Literal
-from psyclone.psyir.symbols import (StaticInterface, DefaultModuleInterface,
-                                    AutomaticInterface, UnsupportedFortranType,
-                                    UnknownInterface, ScalarType)
+from psyclone.psyir.nodes import Literal, Routine
+from psyclone.psyir.symbols import (
+    AutomaticInterface,
+    DefaultModuleInterface,
+    ScalarType,
+    StaticInterface,
+    UnknownInterface,
+    UnsupportedFortranType,
+)
 
 
 def test_save_statement_module(fortran_reader):

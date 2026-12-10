@@ -11,11 +11,11 @@
 '''
 
 import pytest
-from psyclone.psyGen import TransInfo
-from psyclone.psyir.transformations import (
-    ACCKernelsTrans, ACCLoopTrans)
-from psyclone.psyir.nodes import Loop
+
 from psyclone.errors import GenerationError
+from psyclone.psyGen import TransInfo
+from psyclone.psyir.nodes import Loop
+from psyclone.psyir.transformations import ACCKernelsTrans, ACCLoopTrans
 
 
 def test_missing_enclosing_region(fortran_reader):

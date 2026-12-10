@@ -12,15 +12,20 @@ assignment node with its adjoint form.
 from typing import Any
 
 from psyclone.core import SymbolicMaths
-from psyclone.psyir.nodes import BinaryOperation, Assignment, Reference, \
-    Literal, UnaryOperation, IntrinsicCall
+from psyclone.psyad.transformations import TangentLinearError
+from psyclone.psyad.transformations.adjoint_trans import AdjointTransformation
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    UnaryOperation,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.symbols import ScalarType
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
-
-from psyclone.psyad.transformations import TangentLinearError
-from psyclone.psyad.transformations.adjoint_trans import AdjointTransformation
 
 # pylint: disable=too-many-locals
 # pylint: disable=too-many-branches

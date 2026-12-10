@@ -10,8 +10,8 @@
 import pytest
 
 from psyclone.core import AccessType
-from psyclone.errors import GenerationError, InternalError
 from psyclone.domain.common.psylayer import GlobalReduction
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import Literal
 from psyclone.psyir.symbols import ScalarType
 from psyclone.tests.utilities import get_invoke

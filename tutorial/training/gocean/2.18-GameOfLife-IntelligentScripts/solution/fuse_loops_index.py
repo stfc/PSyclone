@@ -15,8 +15,8 @@ from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
 from psyclone.gocean1p0 import GOKern, GOLoop
 from psyclone.psyGen import InvokeSchedule
-from psyclone.psyir.transformations import TransformationError
 from psyclone.psyir.nodes import FileContainer
+from psyclone.psyir.transformations import TransformationError
 
 
 def apply_all(node_list, transform) -> None:

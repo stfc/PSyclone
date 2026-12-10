@@ -9,10 +9,16 @@
 
 import abc
 
-from psyclone.core import VariablesAccessMap, AccessType
+from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.psyir.nodes import (
-        Directive, IfBlock, Loop, Node, Reference, Schedule, Statement,
-        WhileLoop,
+    Directive,
+    IfBlock,
+    Loop,
+    Node,
+    Reference,
+    Schedule,
+    Statement,
+    WhileLoop,
 )
 
 

@@ -10,7 +10,6 @@
 from psyclone.errors import LazyString
 from psyclone.psyir.transformations import TransformationError
 
-
 # TransformationError class
 
 def test_transformationerror():

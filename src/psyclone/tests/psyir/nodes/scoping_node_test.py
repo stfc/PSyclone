@@ -8,14 +8,31 @@
 ''' Performs py.test tests on the ScopingNode PSyIR node. '''
 
 import pytest
+
 from psyclone.core import Signature
 from psyclone.psyir.nodes import (
-    Schedule, Assignment, Reference, Container, Loop, Literal,
-    Routine, ArrayReference)
+    ArrayReference,
+    Assignment,
+    Container,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, ArgumentInterface, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    ImportInterface, ScalarType, StructureType,
-    Symbol, SymbolTable, UnsupportedFortranType)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnsupportedFortranType,
+)
 from psyclone.tests.utilities import Compile
 
 

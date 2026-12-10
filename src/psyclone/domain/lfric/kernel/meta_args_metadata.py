@@ -10,24 +10,32 @@ the values for the LFRic kernel meta_args metadata.
 
 '''
 from __future__ import annotations
+
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
 
-from psyclone.domain.lfric.kernel.columnwise_operator_arg_metadata import \
-    ColumnwiseOperatorArgMetadata
-from psyclone.domain.lfric.kernel.common_meta_arg_metadata import \
-    CommonMetaArgMetadata
-from psyclone.domain.lfric.kernel.common_declaration_metadata import \
-    CommonDeclarationMetadata
+from psyclone.domain.lfric.kernel.columnwise_operator_arg_metadata import (
+    ColumnwiseOperatorArgMetadata,
+)
+from psyclone.domain.lfric.kernel.common_declaration_metadata import (
+    CommonDeclarationMetadata,
+)
+from psyclone.domain.lfric.kernel.common_meta_arg_metadata import (
+    CommonMetaArgMetadata,
+)
 from psyclone.domain.lfric.kernel.field_arg_metadata import FieldArgMetadata
-from psyclone.domain.lfric.kernel.field_vector_arg_metadata import \
-    FieldVectorArgMetadata
-from psyclone.domain.lfric.kernel.inter_grid_arg_metadata import \
-    InterGridArgMetadata
-from psyclone.domain.lfric.kernel.inter_grid_vector_arg_metadata import \
-    InterGridVectorArgMetadata
-from psyclone.domain.lfric.kernel.operator_arg_metadata import \
-    OperatorArgMetadata
+from psyclone.domain.lfric.kernel.field_vector_arg_metadata import (
+    FieldVectorArgMetadata,
+)
+from psyclone.domain.lfric.kernel.inter_grid_arg_metadata import (
+    InterGridArgMetadata,
+)
+from psyclone.domain.lfric.kernel.inter_grid_vector_arg_metadata import (
+    InterGridVectorArgMetadata,
+)
+from psyclone.domain.lfric.kernel.operator_arg_metadata import (
+    OperatorArgMetadata,
+)
 from psyclone.domain.lfric.kernel.scalar_arg_metadata import ScalarArgMetadata
 from psyclone.parse.utils import ParseError
 

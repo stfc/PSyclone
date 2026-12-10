@@ -15,8 +15,14 @@ from psyclone.configuration import Config
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Literal, Reference
-from psyclone.psyir.symbols import (ArrayType, ContainerSymbol, DataSymbol,
-                                    ImportInterface, ScalarType, SymbolTable)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+)
 
 
 class LFRicTypes:

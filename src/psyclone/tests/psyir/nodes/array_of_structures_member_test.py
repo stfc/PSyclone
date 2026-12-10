@@ -9,8 +9,9 @@
     class. '''
 
 import pytest
-from psyclone.psyir import symbols, nodes
+
 from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir import nodes, symbols
 from psyclone.tests.utilities import check_links
 
 

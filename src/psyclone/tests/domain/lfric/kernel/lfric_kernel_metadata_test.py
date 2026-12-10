@@ -9,20 +9,32 @@
 
 '''
 import pytest
-
 from fparser.two import Fortran2003
 
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.kernel import (
-    ColumnwiseOperatorArgMetadata, EvaluatorTargetsMetadata, FieldArgMetadata,
-    FieldVectorArgMetadata, InterGridArgMetadata, InterGridVectorArgMetadata,
-    LFRicKernelMetadata, MetaMeshArgMetadata, MetaFuncsArgMetadata,
-    OperatesOnMetadata, OperatorArgMetadata, MetaRefElementArgMetadata,
-    ScalarArgMetadata, ShapesMetadata)
+    ColumnwiseOperatorArgMetadata,
+    EvaluatorTargetsMetadata,
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    InterGridArgMetadata,
+    InterGridVectorArgMetadata,
+    LFRicKernelMetadata,
+    MetaFuncsArgMetadata,
+    MetaMeshArgMetadata,
+    MetaRefElementArgMetadata,
+    OperatesOnMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+    ShapesMetadata,
+)
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
-from psyclone.psyir.symbols import DataTypeSymbol, ScalarType, \
-    UnsupportedFortranType
+from psyclone.psyir.symbols import (
+    DataTypeSymbol,
+    ScalarType,
+    UnsupportedFortranType,
+)
 
 # pylint: disable=too-many-statements
 

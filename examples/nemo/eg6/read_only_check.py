@@ -12,8 +12,8 @@ to a small Fortran program. You can use
 
 '''
 
-from psyclone.psyir.transformations import ReadOnlyVerifyTrans
 from psyclone.psyir.nodes import Loop, Routine
+from psyclone.psyir.transformations import ReadOnlyVerifyTrans
 
 
 def trans(psyir):

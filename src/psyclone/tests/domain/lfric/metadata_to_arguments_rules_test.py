@@ -13,10 +13,17 @@ import pytest
 
 from psyclone.domain.lfric import MetadataToArgumentsRules
 from psyclone.domain.lfric.kernel import (
-    ColumnwiseOperatorArgMetadata, FieldArgMetadata, FieldVectorArgMetadata,
-    InterGridArgMetadata, LFRicKernelMetadata, MetaMeshArgMetadata,
-    MetaFuncsArgMetadata, OperatorArgMetadata, MetaRefElementArgMetadata,
-    ScalarArgMetadata)
+    ColumnwiseOperatorArgMetadata,
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    InterGridArgMetadata,
+    LFRicKernelMetadata,
+    MetaFuncsArgMetadata,
+    MetaMeshArgMetadata,
+    MetaRefElementArgMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+)
 from psyclone.errors import InternalError
 
 

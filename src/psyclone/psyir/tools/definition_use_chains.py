@@ -7,7 +7,7 @@
 """This module contains the DefinitionUseChain class"""
 
 import sys
-from typing import Iterable
+from collections.abc import Iterable
 
 from psyclone.core import Signature
 from psyclone.errors import InternalError
@@ -19,6 +19,7 @@ from psyclone.psyir.nodes import (
     IntrinsicCall,
     Loop,
     Node,
+    PSyDataNode,
     Reference,
     RegionDirective,
     Return,
@@ -26,9 +27,8 @@ from psyclone.psyir.nodes import (
     Schedule,
     Statement,
     WhileLoop,
-    PSyDataNode,
 )
-from psyclone.psyir.symbols import UnsupportedType, UnresolvedType
+from psyclone.psyir.symbols import UnresolvedType, UnsupportedType
 
 
 class DefinitionUseChain:

@@ -9,12 +9,28 @@
 
 import pytest
 from fparser.two import Fortran2003
-from psyclone.psyir.nodes import (ProfileNode, Literal, Assignment, CodeBlock,
-                                  Reference, Return, KernelSchedule, Loop)
-from psyclone.psyir.symbols import SymbolTable, DataSymbol, ScalarType, \
-    ContainerSymbol, DataTypeSymbol, UnsupportedFortranType, ImportInterface
-from psyclone.profiler import Profiler
+
 from psyclone.errors import InternalError
+from psyclone.profiler import Profiler
+from psyclone.psyir.nodes import (
+    Assignment,
+    CodeBlock,
+    KernelSchedule,
+    Literal,
+    Loop,
+    ProfileNode,
+    Reference,
+    Return,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+    UnsupportedFortranType,
+)
 from psyclone.tests.utilities import get_invoke
 
 
