@@ -8,6 +8,7 @@
 
 '''Module containing tests for the ModuleInfo class.'''
 
+from pathlib import Path
 import os
 import pytest
 
@@ -39,7 +40,7 @@ def test_module_info():
     - Obtaining the PSyIR.
     '''
     mod_info = ModuleInfo("a_mod", FileInfo("file_for_a"))
-    assert mod_info.filename == "file_for_a"
+    assert mod_info.filepath == Path("file_for_a")
     assert mod_info.name == "a_mod"
 
     with pytest.raises(ModuleInfoError) as einfo:
@@ -60,7 +61,7 @@ def test_module_info():
     assert isinstance(mod_info, ModuleInfo)
     # Check that we've only read one file.
     assert len(mod_man._visited_files) == 1
-    assert "d1/a_mod.f90" in mod_man._visited_files
+    assert Path("d1/a_mod.f90") in mod_man._visited_files
     source_code = mod_info.get_source_code()
     assert source_code.startswith("module a_mod")
     assert "end module a_mod" in source_code
@@ -170,8 +171,8 @@ def test_mod_info_get_used_module_names():
     mod_man.add_search_path("d1")
     mod_man.add_search_path("d2")
 
-    assert mod_man.get_module_info("a_mod").get_used_module_names() == list()
-    assert mod_man.get_module_info("b_mod").get_used_module_names() == list()
+    assert mod_man.get_module_info("a_mod").get_used_module_names() == []
+    assert mod_man.get_module_info("b_mod").get_used_module_names() == []
 
     mod_c_info: ModuleInfo = mod_man.get_module_info("c_mod")
     assert mod_c_info.name == "c_mod"
@@ -330,7 +331,7 @@ def test_module_info_extract_import_information_error():
 
     # Make sure the internal attributes are set to not None to avoid
     # trying to parse them again later
-    assert mod_info._used_module_names == list()
+    assert mod_info._used_module_names == []
     assert mod_info._map_module_name_to_used_symbols == {}
 
 

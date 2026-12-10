@@ -11,11 +11,12 @@ PSyclone-conformant Algorithm code.
 '''
 from __future__ import annotations
 from collections import OrderedDict
+from typing import cast
 
 from fparser.two.utils import walk
 # pylint: disable=no-name-in-module
 from fparser.two.Fortran2003 import (
-    Main_Program, Module,
+    Main_Program, Module, Program,
     Subroutine_Subprogram, Function_Subprogram, Use_Stmt, Call_Stmt,
     Actual_Arg_Spec, Data_Ref, Part_Ref, Char_Literal_Constant,
     Section_Subscript_List, Name, Real_Literal_Constant,
@@ -40,34 +41,32 @@ from psyclone.psyir.symbols.symbol_table import SymbolTable
 # Section 1: parse the algorithm file
 
 
-def parse(alg_filename, api="", invoke_name="invoke", kernel_paths=None,
-          line_length=False):
+def parse(alg_filename: str, api: str = "", invoke_name: str = "invoke",
+          kernel_paths: list[str] | None = None,
+          line_length: bool = False) -> tuple[Program, AlgFileInfo]:
     '''Takes a PSyclone conformant algorithm file as input and outputs a
     parse tree of the code contained therein and an object containing
     information about the 'invoke' calls in the algorithm file and any
     associated kernels within the invoke calls.
 
-    :param str alg_filename: the file containing the algorithm \
+    :param alg_filename: the file containing the algorithm
         specification.
-    :param str api: the PSyclone API to use when parsing the \
+    :param api: the PSyclone API to use when parsing the
         code. Defaults to empty string.
-    :param str invoke_name: the expected name of the invocation calls \
+    :param invoke_name: the expected name of the invocation calls
         in the algorithm code. Defaults to "invoke".
-    :param kernel_paths: the paths to search for kernel source files \
-        (if different from the location of the algorithm source). \
+    :param kernel_paths: the paths to search for kernel source files
+        (if different from the location of the algorithm source).
         Defaults to None.
-    :type kernel_paths: list of str or NoneType
-    :param bool line_length: a logical flag specifying whether we care \
-        about line lengths being longer than 132 characters. If so, \
-        the input (algorithm and kernel) code is checked to make sure \
-        that it conforms and an error raised if not. The default is \
+    :param line_length: a logical flag specifying whether we care
+        about line lengths being longer than 132 characters. If so,
+        the input (algorithm and kernel) code is checked to make sure
+        that it conforms and an error raised if not. The default is
         False.
 
-    :returns: 2-tuple consisting of the fparser2 parse tree of the \
-        Algorithm file and an object holding details of the invokes \
+    :returns: 2-tuple consisting of the fparser2 parse tree of the
+        Algorithm file and an object holding details of the invokes
         found.
-    :rtype: (:py:class:`fparser.two.Fortran2003.Program`, \
-             :py:class:`psyclone.parse.FileInfo`)
 
     '''
     if kernel_paths is None:
@@ -84,23 +83,23 @@ class Parser():
     file and extraction of relevant information for any 'invoke' calls
     contained within the code.
 
-    :param str api: the PSyclone API to use when parsing the code.
-    :param str invoke_name: the expected name of the invocation calls in the \
+    :param api: the PSyclone API to use when parsing the code.
+    :param invoke_name: the expected name of the invocation calls in the
         algorithm code.
-    :param kernel_paths: the paths to search for kernel source files \
-        (if different from the location of the algorithm source). \
+    :param kernel_paths: the paths to search for kernel source files
+        (if different from the location of the algorithm source).
         Defaults to None.
-    :type kernel_paths: list of str or NoneType
-    :param bool line_length: a logical flag specifying whether we care \
-        about line lengths being longer than 132 characters. If so, \
-        the input (algorithm and kernel) code is checked to make sure \
-        that it conforms and an error raised if not. The default is \
+    :param line_length: a logical flag specifying whether we care
+        about line lengths being longer than 132 characters. If so,
+        the input (algorithm and kernel) code is checked to make sure
+        that it conforms and an error raised if not. The default is
         False.
 
     '''
 
-    def __init__(self, api="", invoke_name="invoke", kernel_paths=None,
-                 line_length=False):
+    def __init__(self, api: str = "", invoke_name: str = "invoke",
+                 kernel_paths: list[str] | None = None,
+                 line_length: bool = False):
 
         self._invoke_name = invoke_name
         if kernel_paths is None:
@@ -113,12 +112,12 @@ class Parser():
         self._api = api
         Config.get().api = api
 
-        self._arg_name_to_module_name = {}
+        self._arg_name_to_module_name: dict[str, str] = {}
         # Dict holding a 2-tuple consisting of type and precision
         # information for each variable declared in the algorithm
         # file, indexed by variable name.
-        self._arg_type_defns = {}
-        self._unique_invoke_labels = []
+        self._arg_type_defns: dict[str, tuple[str, str | None]] = {}
+        self._unique_invoke_labels: list[str] = []
 
         # Use the get_builtin_defs helper function to access
         # information about the builtins supported by this API. The
@@ -127,22 +126,20 @@ class Parser():
         self._builtin_name_map, \
             self._builtin_defs_file = get_builtin_defs(self._api)
 
-        self._alg_filename = None
+        self._alg_filename: str = ""
 
-    def parse(self, alg_filename):
+    def parse(self, alg_filename: str) -> tuple[Program, AlgFileInfo]:
         '''Takes a PSyclone conformant algorithm file as input and outputs a
         parse tree of the code contained therein and an object
         containing information about the 'invoke' calls in the
         algorithm file and any associated kernels within the invoke
         calls.
 
-        :param str alg_filename: The file containing the algorithm code.
+        :param alg_filename: The file containing the algorithm code.
 
         :returns: 2-tuple consisting of the fparser2 parse tree of the
             algorithm code and an object holding details of the
             algorithm code and the invokes found within it.
-        :rtype: Tuple[:py:class:`fparser.two.Fortran2003.Program`,
-                      :py:class:`psyclone.parse.FileInfo`]
 
         '''
         self._alg_filename = alg_filename
@@ -153,7 +150,7 @@ class Parser():
 
         return alg_parse_tree, self.invoke_info(alg_parse_tree)
 
-    def invoke_info(self, alg_parse_tree):
+    def invoke_info(self, alg_parse_tree: Program) -> AlgFileInfo:
         '''Takes an fparser2 representation of a PSyclone-conformant algorithm
         code as input and returns an object containing information
         about the 'invoke' calls in the algorithm file and any
@@ -161,19 +158,17 @@ class Parser():
         type and precision of every variable declaration within the
         parse tree.
 
-        :param alg_parse_tree: the fparser2 representation of the \
+        :param alg_parse_tree: the fparser2 representation of the
             algorithm code.
-        :type: :py:class:`fparser.two.Fortran2003.Program`
 
-        :returns: an object holding details of the algorithm \
+        :returns: an object holding details of the algorithm
             code and the invokes found within it.
-        :rtype: :py:class:`psyclone.parse.FileInfo`
 
-        :raises ParseError: if a program, module, subroutine or \
+        :raises ParseError: if a program, module, subroutine or
             function is not found in the fparser2 tree.
-        :raises InternalError: if the fparser2 tree representing the \
+        :raises InternalError: if the fparser2 tree representing the
             type declaration statements is not in the expected form.
-        :raises NotImplementedError: if the algorithm code contains \
+        :raises NotImplementedError: if the algorithm code contains
             two different datatypes with the same name.
 
         '''
@@ -269,20 +264,18 @@ class Parser():
 
         return AlgFileInfo(container_name, invoke_calls)
 
-    def create_invoke_call(self, statement):
+    def create_invoke_call(self, statement: Call_Stmt) -> InvokeCall:
         '''Takes the part of a parse tree containing an invoke call and
         returns an InvokeCall object which captures the required
         information about the invoke.
 
         :param statement: Parse tree of the invoke call.
-        :type statement: :py:class:`fparser.two.Fortran2003.Call_Stmt`
-        :returns: An InvokeCall object which contains relevant \
-        information about the invoke call.
-        :rtype: :py:class:`psyclone.parse.algorithm.InvokeCall`
-        :raises ParseError: if more than one invoke argument contains \
-        'name=xxx'.
-        :raises ParseError: if an unknown or unsupported invoke \
-        argument is found.
+        :returns: An InvokeCall object which contains relevant
+            information about the invoke call.
+        :raises ParseError: if more than one invoke argument contains
+            'name=xxx'.
+        :raises ParseError: if an unknown or unsupported invoke
+            argument is found.
 
         '''
         # Extract argument list.
@@ -318,7 +311,10 @@ class Parser():
 
         return InvokeCall(kernel_calls, name=invoke_label)
 
-    def create_kernel_call(self, argument):
+    def create_kernel_call(
+            self,
+            argument: Part_Ref | Structure_Constructor
+    ) -> KernelCall | BuiltInCall:
         '''Takes the parse tree of an invoke argument containing a
         reference to a kernel or a builtin and returns the kernel or
         builtin object respectively which contains the required
@@ -326,17 +322,14 @@ class Parser():
 
         :param argument: Parse tree of an invoke argument. This
             should contain a kernel name and associated arguments.
-        :type argument: :py:class:`fparser.two.Fortran2003.Part_Ref` |
-            :py:class:`fparser.two.Fortran2003.Structure_Constructor`
 
         :returns: A builtin or coded kernel call object which contains
             relevant information about the Kernel.
-        :rtype: :py:class:`psyclone.parse.algorithm.KernelCall` |
-            :py:class:`psyclone.parse.algorithm.BuiltInCall`
 
         '''
-        kernel_name, args = get_kernel(argument, self._alg_filename,
-                                       self._arg_type_defns)
+        kernel_name, args = get_kernel(
+            argument, self._alg_filename, self._arg_type_defns)
+        kernel_call: KernelCall | BuiltInCall
         if kernel_name.lower() in self._builtin_name_map:
             # This is a builtin kernel
             kernel_call = self.create_builtin_kernel_call(
@@ -348,23 +341,22 @@ class Parser():
 
         return kernel_call
 
-    def create_builtin_kernel_call(self, kernel_name, args):
+    def create_builtin_kernel_call(self, kernel_name: str,
+                                   args: list[Arg]) -> BuiltInCall:
         '''Takes the builtin kernel name and a list of Arg objects which
         capture information about the builtin call arguments and
         returns a BuiltinCall instance with content specific to the
         particular API (as specified in self._api).
 
-        :param str kernel_name: the name of the builtin kernel being \
-        called
-        :param args: a list of 'Arg' instances containing the required \
-        information for the arguments being passed from the algorithm \
-        layer. The list order is the same as the argument order.
-        :type arg: list of :py:class:`psyclone.parse.algorithm.Arg`
-        :returns: a BuiltInCall instance with information specific to \
-        the API.
-        :rtype: :py:class:`psyclone.parse.algorithm.BuiltInCall`
-        :raises ParseError: if the builtin is specified in a use \
-        statement in the algorithm layer
+        :param kernel_name: the name of the builtin kernel being
+            called
+        :param args: a list of 'Arg' instances containing the required
+            information for the arguments being passed from the algorithm
+            layer. The list order is the same as the argument order.
+        :returns: a BuiltInCall instance with information specific to
+            the API.
+        :raises ParseError: if the builtin is specified in a use
+            statement in the algorithm layer
 
         '''
         if kernel_name.lower() in self._arg_name_to_module_name:
@@ -375,26 +367,26 @@ class Parser():
                 f"file {self._alg_filename}")
 
         return BuiltInCall(BuiltInKernelTypeFactory(api=self._api).create(
-            self._builtin_name_map.keys(), self._builtin_defs_file,
+            list(self._builtin_name_map.keys()),
+            cast(str, self._builtin_defs_file),
             name=kernel_name.lower()), args)
 
-    def create_coded_kernel_call(self, kernel_name, args):
+    def create_coded_kernel_call(self, kernel_name: str,
+                                 args: list[Arg]) -> KernelCall:
         '''Takes a coded kernel name and a list of Arg objects which
         capture information about the coded call arguments and
         returns a KernelCall instance with content specific to the
         particular API (as specified in self._api).
 
-        :param str kernel_name: the name of the coded kernel being \
-        called
-        :param args: a list of 'Arg' instances containing the required \
-        information for the arguments being passed from the algorithm \
-        layer. The list order is the same as the argument order.
-        :type arg: list of :py:class:`psyclone.parse.algorithm.Arg`
-        :returns: a KernelCall instance with information specific to \
-        the API.
-        :rtype: :py:class:`psyclone.parse.algorithm.KernelCall`
-        :raises ParseError: if the kernel is not specified in a use \
-        statement in the algorithm layer
+        :param kernel_name: the name of the coded kernel being
+            called
+        :param args: a list of 'Arg' instances containing the required
+            information for the arguments being passed from the algorithm
+            layer. The list order is the same as the argument order.
+        :returns: a KernelCall instance with information specific to
+            the API.
+        :raises ParseError: if the kernel is not specified in a use
+            statement in the algorithm layer
 
         '''
         try:
@@ -415,15 +407,14 @@ class Parser():
                           KernelTypeFactory(api=self._api).create(
                               modast, name=kernel_name), args)
 
-    def update_arg_to_module_map(self, statement):
+    def update_arg_to_module_map(self, statement: Use_Stmt) -> None:
         '''Takes a use statement and adds its contents to the internal
         arg_name_to_module_name map. This map associates names
         specified in the 'only' list with the corresponding use name.
 
         :param statement: A use statement
-        :type statement: :py:class:`fparser.two.Fortran2003.Use_Stmt`
-        :raises InternalError: if the statement being passed is not an \
-        fparser use statement.
+        :raises InternalError: if the statement being passed is not an
+            fparser use statement.
 
         '''
         # make sure statement is a use
@@ -444,19 +435,17 @@ class Parser():
         for item in only_list:
             self._arg_name_to_module_name[str(item).lower()] = use_name
 
-    def check_invoke_label(self, argument):
+    def check_invoke_label(self, argument: Actual_Arg_Spec) -> str:
         '''Takes the parse tree of an invoke argument containing an invoke
         label. Raises an exception if this label has already been used
         by another invoke in the same algorithm code. If all is well
         it returns the label as a string.
 
-        :param argument: Parse tree of an invoke argument. This \
-        should contain a "name=xxx" argument.
-        :type argument: :py:class:`fparser.two.Actual_Arg_Spec`
+        :param argument: Parse tree of an invoke argument. This
+            should contain a "name=xxx" argument.
         :returns: the label as a string.
-        :rtype: str
-        :raises ParseError: if this label has already been used by \
-        another invoke in this algorithm code.
+        :raises ParseError: if this label has already been used by
+            another invoke in this algorithm code.
 
         '''
         invoke_label = get_invoke_label(argument, self._alg_filename)
@@ -473,21 +462,23 @@ class Parser():
 # Section 2: Support functions
 
 
-def get_builtin_defs(api):
+def get_builtin_defs(api: str) -> tuple[dict, str | None]:
     '''
     Get the names of the supported built-in operations and the file
     containing the associated meta-data for the supplied API
 
-    :param str api: the specified PSyclone API.
-    :returns: a 2-tuple containing a dictionary of the supported \
-              built-ins and the filename where these built-ins are specified.
-    :rtype: (dict, str)
+    :param api: the specified PSyclone API.
+
+    :returns: a 2-tuple containing a dictionary of the supported
+        built-ins and the filename where these built-ins are specified.
 
     '''
 
     # Check that the supplied API is valid
     check_api(api)
 
+    builtins: dict
+    fname: str | None
     # pylint: disable=import-outside-toplevel
     if api in LFRIC_API_NAMES:
         from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP \
@@ -501,26 +492,25 @@ def get_builtin_defs(api):
     return builtins, fname
 
 
-def get_invoke_label(parse_tree, alg_filename, identifier="name"):
+def get_invoke_label(parse_tree: Actual_Arg_Spec, alg_filename: str,
+                     identifier: str = "name") -> str:
     '''Takes an invoke argument contained in the parse_tree argument and
     returns the label specified within it.
 
-    :param parse_tree: Parse tree of an invoke argument. This should \
-                       contain a "name=xxx" argument.
-    :type parse_tree: :py:class:`fparser.two.Actual_Arg_Spec`
-    :param str alg_filename: The file containing the algorithm code.
-    :param str identifier: An optional name used to specify a named argument. \
-                           Defaults to 'name'.
+    :param parse_tree: Parse tree of an invoke argument. This should
+        contain a "name=xxx" argument.
+    :param alg_filename: The file containing the algorithm code.
+    :param identifier: An optional name used to specify a named argument.
+        Defaults to 'name'.
 
     :returns: the label as a lower-cased string.
-    :rtype: str
 
-    :except InternalError: if the form of the argument is not what was \
-                           expected.
-    :except InternalError: if the number of items contained in the \
-                           argument is not what was expected.
-    :except ParseError: if the name used for the named argument does \
-                        not match what was expected.
+    :except InternalError: if the form of the argument is not what was
+        expected.
+    :except InternalError: if the number of items contained in the
+        argument is not what was expected.
+    :except ParseError: if the name used for the named argument does
+        not match what was expected.
     :except ParseError: if the label is not specified as a string.
     :except ParseError: if the label is not a valid Fortran name.
 
@@ -626,14 +616,15 @@ def get_kernel(parse_tree: Part_Ref | Structure_Constructor,
         raise ParseError(
             f"Kernel '{kernel_name}' is invoked without arguments in Algorithm"
             f" file '{alg_filename}'. This is not valid.")
-    elif isinstance(parse_tree.items[1],
-                    (Section_Subscript_List, Component_Spec_List)):
+    if isinstance(parse_tree.items[1],
+                  (Section_Subscript_List, Component_Spec_List)):
         argument_list = parse_tree.items[1].items
     else:
         # Expecting a single entry rather than a list
         argument_list = [parse_tree.items[1]]
 
     arguments = []
+    datatype: tuple[str, str | None] | None
     for argument in argument_list:
         if isinstance(argument, (Real_Literal_Constant, Int_Literal_Constant)):
             # A simple constant e.g. 1.0, or 1_i_def
@@ -765,19 +756,16 @@ def get_kernel(parse_tree: Part_Ref | Structure_Constructor,
     return kernel_name, arguments
 
 
-def create_var_name(arg_parse_tree):
+def create_var_name(
+        arg_parse_tree: Name | Data_Ref | Part_Ref | Proc_Component_Ref
+) -> str:
     '''Creates a valid variable name from an argument that optionally
     includes brackets and potentially dereferences using '%'.
 
-    :param arg_parse_tree: the input argument. Contains braces and \
+    :param arg_parse_tree: the input argument. Contains braces and
         potentially dereferencing. e.g. a%b(c).
-    :type arg_parse_tree: :py:class:`fparser.two.Fortran2003.Name` or \
-        :py:class:`fparser.two.Fortran2003.Data_Ref` or \
-        :py:class:`fparser.two.Fortran2003.Part_Ref` or \
-        :py:class:`fparser.two.Fortran2003.Proc_Component_Ref`
 
     :returns: a valid variable name.
-    :rtype: str
 
     :raises InternalError: if unrecognised fparser content is found.
 
@@ -815,31 +803,28 @@ class AlgFileInfo():
     '''Captures information about the algorithm file and the invoke calls
     found within the contents of the file.
 
-    :param str name: the name of the algorithm program unit (program,
-                     module, subroutine or function)
+    :param name: the name of the algorithm program unit (program,
+        module, subroutine or function)
     :param calls: information about the invoke calls in the algorithm code.
-    :type calls: list[:py:class:`psyclone.parse.algorithm.InvokeCall`]
 
     '''
 
-    def __init__(self, name, calls):
+    def __init__(self, name: str, calls: list[InvokeCall]):
         self._name = name
         self._calls = calls
 
     @property
-    def name(self):
+    def name(self) -> str:
         '''
         :returns: the name of the algorithm program unit
-        :rtype: str
 
         '''
         return self._name
 
     @property
-    def calls(self):
+    def calls(self) -> list[InvokeCall]:
         '''
         :returns: information about invoke calls
-        :rtype: list of :py:class:`psyclone.parse.algorithm.InvokeCall`
 
         '''
         return self._calls
@@ -848,20 +833,19 @@ class AlgFileInfo():
 class InvokeCall():
     '''Keeps information about an individual invoke call.
 
-    :param kcalls: Information about the kernels specified in the \
-    invoke.
-    :type kcalls: list of \
-    :py:class:`psyclone.parse.algorithm.KernelCall` or \
-    :py:class:`psyclone.parse.algorithm.BuiltInCall`
-    :param str name: An optional name to call the transformed invoke \
-    call. This defaults to None.
-    :param str invoke_name: the name that is used to indicate an invoke \
-    call. This defaults to 'invoke'.
+    :param kcalls: Information about the kernels specified in the
+        invoke.
+    :param name: An optional name to call the transformed invoke
+        call. This defaults to None.
+    :param invoke_name: the name that is used to indicate an invoke
+        call. This defaults to 'invoke'.
 
     '''
 
-    def __init__(self, kcalls, name=None, invoke_name="invoke"):
+    def __init__(self, kcalls: list[KernelCall | BuiltInCall],
+                 name: str | None = None, invoke_name: str = "invoke"):
         self._kcalls = kcalls
+        self._name: str | None
         if name:
             # Prefix the name with invoke_name + '_" unless it already
             # starts with that ...
@@ -873,21 +857,17 @@ class InvokeCall():
             self._name = None
 
     @property
-    def name(self):
+    def name(self) -> str | None:
         '''
-        :returns: the name of this invoke call
-        :rtype: str
+        :returns: the name of this invoke call, if it has one.
 
         '''
         return self._name
 
     @property
-    def kcalls(self):
+    def kcalls(self) -> list[KernelCall | BuiltInCall]:
         '''
         :returns: the list of kernel calls in this invoke call
-        :rtype: list of \
-        :py:class:`psyclone.parse.algorithm.KernelCall` or \
-        :py:class:`psyclone.parse.algorithm.BuiltInCall`
 
         '''
         return self._kcalls
@@ -897,18 +877,15 @@ class ParsedCall():
     '''Base class for information about a user-supplied or built-in
     kernel.
 
-    :param ktype: information about a kernel or builtin. Provides \
-        access to the PSyclone description metadata and the code if it \
+    :param ktype: information about a kernel or builtin. Provides
+        access to the PSyclone description metadata and the code if it
         exists.
-    :type ktype: API-specific specialisation of \
-        :py:class:`psyclone.parse.kernel.KernelType`
-    :param args: a list of Arg instances which capture the relevant \
-        information about the arguments associated with the call to the \
+    :param args: a list of Arg instances which capture the relevant
+        information about the arguments associated with the call to the
         kernel or builtin.
-    :type args: list of :py:class:`psyclone.parse.algorithm.Arg`
 
     '''
-    def __init__(self, ktype, args):
+    def __init__(self, ktype: KernelType, args: list[Arg]):
         self._ktype = ktype
         self._args = args
         if len(self._args) < self._ktype.nargs:
@@ -922,37 +899,33 @@ class ParsedCall():
                 f"with an insufficient number of arguments as specified by "
                 f"the metadata. Expected at least '{self._ktype.nargs}' but "
                 f"found '{len(self._args)}'.")
-        self._module_name = None
+        self._module_name: str | None = None
 
     @property
-    def ktype(self):
+    def ktype(self) -> KernelType:
         '''
-        :returns: information about a kernel or builtin. Provides \
-            access to the PSyclone description metadata and the code if it \
+        :returns: information about a kernel or builtin. Provides
+            access to the PSyclone description metadata and the code if it
             exists.
-        :rtype: API-specific specialisation of \
-            :py:class:`psyclone.parse.kernel.KernelType`
 
         '''
         return self._ktype
 
     @property
-    def args(self):
+    def args(self) -> list[Arg]:
         '''
-        :returns: a list of Arg instances which capture the relevant \
-        information about the arguments associated with the call to the \
-        kernel or builtin
-        :rtype: list of :py:class:`psyclone.parse.algorithm.Arg`
+        :returns: a list of Arg instances which capture the relevant
+            information about the arguments associated with the call to the
+            kernel or builtin
 
         '''
         return self._args
 
     @property
-    def module_name(self):
+    def module_name(self) -> str | None:
         '''This name is assumed to be set by the subclasses.
 
         :returns: the name of the module containing the kernel code.
-        :rtype: str
 
         '''
         return self._module_name
@@ -993,25 +966,22 @@ class BuiltInCall(ParsedCall):
     name method (the name of the builtin) and a type for
     distinguishing this class.
 
-    :param ktype: information about this builtin. Provides \
-    access to the PSyclone description metadata.
-    :type ktype: API-specific specialisation of \
-    :py:class:`psyclone.parse.kernel.KernelType`
-    :param args: a list of Arg instances which capture the relevant \
-    information about the arguments associated with the call to the \
-    kernel or builtin
-    :type args: list of :py:class:`psyclone.parse.algorithm.Arg`
+    :param ktype: information about this builtin. Provides
+        access to the PSyclone description metadata.
+        :py:class:`psyclone.parse.kernel.KernelType`
+    :param args: a list of Arg instances which capture the relevant
+        information about the arguments associated with the call to the
+        kernel or builtin
 
     '''
-    def __init__(self, ktype, args):
+    def __init__(self, ktype: KernelType, args: list[Arg]):
         ParsedCall.__init__(self, ktype, args)
         self._func_name = ktype.name
 
     @property
-    def func_name(self):
+    def func_name(self) -> str:
         '''
         :returns: the name of this builtin.
-        :rtype: str
 
         '''
         return self._func_name
@@ -1033,26 +1003,25 @@ class Arg():
     '''Description of an argument as obtained from parsing kernel or
     builtin arguments within invokes in a PSyclone algorithm code.
 
-    :param str form: describes whether the argument is a literal \
-    value, standard variable or indexed variable. Supported options \
-    are specified in the local form_options list.
-    :param str text: the original Fortran text of the argument.
-    :param varname: the extracted variable name from the text if the \
-    form is not literal otherwise it is set to None. This is optional \
-    and defaults to None.
-    :value varname: str or NoneType
-    :param datatype: a tuple containing information about the datatype \
-        and precision of the argument, or None if no information is \
+    :param form: describes whether the argument is a literal
+        value, standard variable or indexed variable. Supported options
+        are specified in the local form_options list.
+    :param text: the original Fortran text of the argument.
+    :param varname: the extracted variable name from the text if the
+        form is not literal otherwise it is set to None. This is optional
+        and defaults to None.
+    :param datatype: a tuple containing information about the datatype
+        and precision of the argument, or None if no information is
         available. Defaults to None.
-    :type datatype: (str, str or NoneType) or NoneType
 
-    :raises InternalError: if the form argument is not one one of the \
-    supported types as specified in the local form_options list.
+    :raises InternalError: if the form argument is not one one of the
+        supported types as specified in the local form_options list.
 
     '''
     form_options = ["literal", "variable", "indexed_variable", "collection"]
 
-    def __init__(self, form, text, varname=None, datatype=None):
+    def __init__(self, form: str, text: str, varname: str | None = None,
+                 datatype: tuple[str, str | None] | None = None):
         self._form = form
         self._text = text
         self._varname = varname
@@ -1070,49 +1039,45 @@ class Arg():
                 f"varname='{self._varname}')")
 
     @property
-    def form(self):
+    def form(self) -> str:
         '''
-        :returns: a string indicating what type of variable this \
-        is. Supported options are specified in the local form_options \
-        list.
-        :rtype: str
+        :returns: a string indicating what type of variable this
+            is. Supported options are specified in the local form_options
+            list.
 
         '''
         return self._form
 
     @property
-    def text(self):
+    def text(self) -> str:
         '''
         :returns: the original Fortran text of the argument.
-        :rtype: str
 
         '''
         return self._text
 
     @property
-    def varname(self):
+    def varname(self) -> str | None:
         '''
-        :returns: the extracted variable name from the text if the \
-        form is not literal and None otherwise
-        :rtype: str or NoneType
+        :returns: the extracted variable name from the text if the
+            form is not literal and None otherwise
 
         '''
         return self._varname
 
     @varname.setter
-    def varname(self, value):
+    def varname(self, value: str | None):
         '''Allows the setting or re-setting of the variable name value.
 
-        :param str value: the new variable name
+        :param value: the new variable name
 
         '''
         self._varname = value
 
-    def is_literal(self):
+    def is_literal(self) -> bool:
         ''' Indicates whether this argument is a literal or not.
 
         :returns: True if this argument is a literal and False otherwise.
-        :rtype: bool
 
         '''
         return self._form == "literal"

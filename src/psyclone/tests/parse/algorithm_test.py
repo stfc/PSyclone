@@ -108,7 +108,7 @@ def test_parser_parse():
 
     '''
     parser = Parser(api="lfric")
-    assert parser._alg_filename is None
+    assert parser._alg_filename == ""
     res1, res2 = parser.parse(os.path.join(
         LFRIC_BASE_PATH, "1_single_invoke.f90"))
     assert "1_single_invoke.f90" in parser._alg_filename
@@ -368,7 +368,7 @@ def test_parser_createinvokecall_error():
         _ = tmp.create_invoke_call(statement)
     assert (
         "Expecting argument to be of the form 'name=xxx' or a Kernel call "
-        "but found '0.0' in file 'None'.") in str(excinfo.value)
+        "but found '0.0' in file ''.") in str(excinfo.value)
 
 # create_coded_kernel_call tests
 
