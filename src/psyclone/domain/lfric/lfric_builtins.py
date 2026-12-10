@@ -44,7 +44,7 @@ from typing import Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from psyclone.domain.lfric import LFRicLoop
-    from psyclone.domain.lfric.kernel.metadata import KernelArgumentMetadata
+    from psyclone.domain.lfric.kernel.metadata import LFRicArgumentMetadata
     from psyclone.parse.algorithm import BuiltInCall
     from psyclone.psyir.nodes import Schedule
 
@@ -187,7 +187,7 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
     @classmethod
     def _builtin_metadata(
             cls,
-            meta_args: list[KernelArgumentMetadata],
+            meta_args: list[LFRicArgumentMetadata],
             operates_on: str = 'dof',
     ) -> LFRicKernelMetadata:
         '''Utility to take 'meta_args' metadata and return LFRic kernel

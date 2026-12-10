@@ -52,7 +52,7 @@ from psyclone.psyir.symbols import (
 if TYPE_CHECKING:
     from psyclone.core import VariablesAccessMap
     from psyclone.domain.lfric import LFRicInvoke
-    from psyclone.domain.lfric.kernel.metadata import KernelArgumentMetadata
+    from psyclone.domain.lfric.kernel.metadata import LFRicArgumentMetadata
     from psyclone.parse.algorithm import ParsedCall
 
 
@@ -4649,7 +4649,7 @@ class LFRicKernelArgument(KernelArgument):
     # pylint: disable=too-many-public-methods, too-many-instance-attributes
     def __init__(self,
                  kernel_args: LFRicKernelArguments,
-                 arg_meta_data: KernelArgumentMetadata,
+                 arg_meta_data: LFRicArgumentMetadata,
                  arg_info: Arg,
                  call: LFRicKern,
                  metadata_index: int,

@@ -14,7 +14,7 @@ dataclasses, built from language-level PSyIR:
         operates_on: Optional[str]
         shapes: tuple[str, ...]
         evaluator_targets: tuple[str, ...]
-        meta_args: tuple[Union[
+        meta_args: tuple[LFRicArgumentMetadata, ...], each entry is one of:
             ScalarArgMetadata:
                 datatype: str
                 access: str
@@ -64,7 +64,6 @@ dataclasses, built from language-level PSyIR:
                 access: str
                 function_space_to: str
                 function_space_from: str
-        ], ...]
         meta_funcs: tuple[MetaFuncsArgMetadata:
             function_space: str
             basis_function: bool
@@ -156,7 +155,7 @@ class LFRicArgumentMetadata(ABC):
     @classmethod
     def create_from_psyir(
         cls, node: Node,
-    ) -> KernelArgumentMetadata:
+    ) -> LFRicArgumentMetadata:
         """Convert one PSyIR arg_type constructor into argument metadata.
 
         :param node: the ``arg_type`` constructor to convert.
@@ -1014,13 +1013,6 @@ class MetaMeshArgMetadata:
         return f"mesh_data_type({self.mesh})"
 
 
-KernelArgumentMetadata = Union[
-    ScalarArgMetadata, ScalarArrayArgMetadata, FieldArgMetadata,
-    FieldVectorArgMetadata, InterGridArgMetadata, InterGridVectorArgMetadata,
-    OperatorArgMetadata, ColumnwiseOperatorArgMetadata,
-]
-
-
 @dataclass(frozen=True)
 class LFRicKernelMetadata(KernelMetadata):
     """LFRic metadata associated to an LFRic kernel."""
@@ -1029,7 +1021,7 @@ class LFRicKernelMetadata(KernelMetadata):
     operates_on: Optional[str] = None
     shapes: tuple[str, ...] = ()
     evaluator_targets: tuple[str, ...] = ()
-    meta_args: tuple[KernelArgumentMetadata, ...] = ()
+    meta_args: tuple[LFRicArgumentMetadata, ...] = ()
     meta_funcs: tuple[MetaFuncsArgMetadata, ...] = ()
     meta_ref_element: tuple[MetaRefElementArgMetadata, ...] = ()
     meta_mesh: tuple[MetaMeshArgMetadata, ...] = ()
@@ -1130,7 +1122,7 @@ class LFRicKernelMetadata(KernelMetadata):
             ),
         )
         for meta_arg in self.meta_args:
-            if not isinstance(meta_arg, KernelArgumentMetadata):
+            if not isinstance(meta_arg, LFRicArgumentMetadata):
                 raise TypeError(
                     f"All meta_args entries must be KernelArgumentMetadata"
                     f"but found {type(meta_arg).__name__}")
@@ -1420,7 +1412,7 @@ class LFRicKernelMetadata(KernelMetadata):
                 argument.validate_access(self.operates_on)
 
     @staticmethod
-    def _argument_spaces(argument: KernelArgumentMetadata) -> tuple[str, ...]:
+    def _argument_spaces(argument: LFRicArgumentMetadata) -> tuple[str, ...]:
         """Return the function spaces used by a given argument.
 
         :param argument: the argument metadata whose function spaces are
@@ -1707,7 +1699,7 @@ class LFRicKernelMetadata(KernelMetadata):
 
     def meta_args_get(
         self, types: Union[type, list[type]]
-    ) -> list[KernelArgumentMetadata]:
+    ) -> list[LFRicArgumentMetadata]:
         """Return meta_args entries whose concrete types match.
 
         :param types: the concrete type or types to match.
@@ -1721,7 +1713,7 @@ class LFRicKernelMetadata(KernelMetadata):
 
     def field_meta_args_on_fs(
         self, types: Union[type, list[type]], function_space: str
-    ) -> list[KernelArgumentMetadata]:
+    ) -> list[LFRicArgumentMetadata]:
         """Return field arguments of the requested types on a space.
 
         :param types: the concrete field type or types to match.
@@ -1739,7 +1731,7 @@ class LFRicKernelMetadata(KernelMetadata):
 
     def operator_meta_args_on_fs(
         self, types: Union[type, list[type]], function_space: str
-    ) -> list[KernelArgumentMetadata]:
+    ) -> list[LFRicArgumentMetadata]:
         """Return operators connected to the supplied function space.
 
         :param types: the concrete operator type or types to match.

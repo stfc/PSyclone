@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from psyclone.domain.gocean.kernel.metadata import (
         GOceanArgumentMetadata, GOceanPointwiseMetadata,
         GOceanStencilMetadata)
-    from psyclone.domain.lfric.kernel.metadata import KernelArgumentMetadata
+    from psyclone.domain.lfric.kernel.metadata import LFRicArgumentMetadata
     from psyclone.parse.algorithm import Arg, InvokeCall, ParsedCall
 
 
@@ -1092,7 +1092,7 @@ class Kern(Statement):
     def arg_metadata(
             self,
     ) -> Optional[Sequence[
-            Union[KernelArgumentMetadata, GOceanArgumentMetadata]]]:
+            Union[LFRicArgumentMetadata, GOceanArgumentMetadata]]]:
         """:returns: the typed metadata for this kernel's arguments."""
         return self._arg_metadata
 
@@ -1100,7 +1100,7 @@ class Kern(Statement):
     def arg_metadata(
             self,
             obj: Sequence[
-                Union[KernelArgumentMetadata, GOceanArgumentMetadata]],
+                Union[LFRicArgumentMetadata, GOceanArgumentMetadata]],
     ) -> None:
         """:param obj: the typed metadata records for the kernel arguments.
         """
@@ -2301,7 +2301,7 @@ class KernelArgument(Argument):
     """
     def __init__(
             self,
-            arg: Union[KernelArgumentMetadata, GOceanArgumentMetadata],
+            arg: Union[LFRicArgumentMetadata, GOceanArgumentMetadata],
             arg_info: Arg,
             call: Kern,
             metadata_index: Optional[int] = None,

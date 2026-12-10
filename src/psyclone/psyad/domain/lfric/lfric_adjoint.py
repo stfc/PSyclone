@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from psyclone.domain.lfric.kernel import LFRicKernelMetadata
-    from psyclone.domain.lfric.kernel.metadata import KernelArgumentMetadata
+    from psyclone.domain.lfric.kernel.metadata import LFRicArgumentMetadata
     from psyclone.psyir.symbols import DataSymbol
 
 
@@ -180,8 +180,8 @@ def _update_access_metadata(
         var_name: str,
         arg_symbols: list[DataSymbol],
         metadata: LFRicKernelMetadata,
-        meta_args: tuple[KernelArgumentMetadata, ...] | None = None,
-) -> tuple[str | None, tuple[KernelArgumentMetadata, ...]]:
+        meta_args: tuple[LFRicArgumentMetadata, ...] | None = None,
+) -> tuple[str | None, tuple[LFRicArgumentMetadata, ...]]:
     '''If the access metadata for the variable var_name is incorrect then
     update it.
 
