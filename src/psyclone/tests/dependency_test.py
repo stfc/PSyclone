@@ -9,6 +9,7 @@
 ''' Module containing py.test tests for dependency analysis.'''
 
 import os
+
 import pytest
 
 from psyclone.core import AccessType, Signature, VariablesAccessMap
