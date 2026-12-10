@@ -11,13 +11,18 @@ from enum import Enum
 from typing import Any, Union
 
 from psyclone.core import AccessType, Signature, VariablesAccessMap
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.statement import Statement
-from psyclone.psyir.symbols import (DataTypeSymbol, DataType, ScalarType,
-                                    Symbol, SymbolTable)
+from psyclone.psyir.symbols import (
+    DataType,
+    DataTypeSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+)
 
 
 class TypeGuard(Statement):

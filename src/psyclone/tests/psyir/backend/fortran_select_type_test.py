@@ -8,11 +8,12 @@
 ''' Contains the tests for the fortran backend that correspond to
 select type and type guard nodes.'''
 
-import pytest
 import re
 
-from psyclone.psyir.frontend.fortran import FortranReader
+import pytest
+
 from psyclone.psyir.backend.visitor import VisitorError
+from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import TypeGuard
 from psyclone.tests.utilities import Compile
 

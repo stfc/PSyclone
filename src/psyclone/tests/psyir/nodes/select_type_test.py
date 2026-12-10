@@ -11,7 +11,7 @@ import pytest
 
 from psyclone.core import AccessType
 from psyclone.errors import GenerationError
-from psyclone.psyir.nodes import SelectType, Reference
+from psyclone.psyir.nodes import Reference, SelectType
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 

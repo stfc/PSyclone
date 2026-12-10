@@ -12,8 +12,12 @@ import pytest
 from psyclone.core import AccessType, Signature
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import Reference, Schedule, TypeGuard
-from psyclone.psyir.symbols import (DataTypeSymbol, SymbolTable,
-                                    UnresolvedType, UnresolvedInterface)
+from psyclone.psyir.symbols import (
+    DataTypeSymbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 
 
 def test_typeguard_init():

@@ -7,12 +7,12 @@
 
 ''' This module contains the SelectType node implementation.'''
 
-from psyclone.core import VariablesAccessMap, AccessType
+from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes.node import Node
-from psyclone.psyir.nodes.type_guard import TypeGuard
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.statement import Statement
+from psyclone.psyir.nodes.type_guard import TypeGuard
 
 
 class SelectType(Statement):

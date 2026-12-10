@@ -16,7 +16,7 @@ from psyclone.psyir.nodes import (
     IntrinsicCall,
     Loop,
     Node,
-    SelectType
+    SelectType,
 )
 from psyclone.psyir.transformations.inline_trans import InlineTrans
 from psyclone.psyir.transformations.parallel_loop_trans import (
