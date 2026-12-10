@@ -10,7 +10,6 @@
     call a stub) when presented with Kernel Metadata.
 '''
 
-from __future__ import print_function
 
 import os
 
@@ -53,7 +52,7 @@ def generate(filename, api=""):
         Config.get().api = api
 
     if not os.path.isfile(filename):
-        raise IOError(f"Kernel stub generator: File '{filename}' not found.")
+        raise OSError(f"Kernel stub generator: File '{filename}' not found.")
 
     # Drop cache
     fparser.one.parsefortran.FortranParser.cache.clear()

@@ -12,8 +12,6 @@ It makes use of the FileInfo class which is then used for caching.
 
 '''
 
-from typing import Dict, List
-
 from fparser.two import Fortran2003
 from fparser.two.Fortran2003 import Program
 from fparser.two.utils import walk
@@ -78,11 +76,11 @@ class ModuleInfo:
         # of all modules USEd by this module.
         # We use an (ordered) list to preserve the order of the
         # used modules
-        self._used_module_names: List[str] = None
+        self._used_module_names: list[str] = None
 
         # This is a dictionary containing the sets of symbols imported from
         # each module, indexed by the module names: dict[str, set[str]].
-        self._map_module_name_to_used_symbols: Dict[str, set[str]] = None
+        self._map_module_name_to_used_symbols: dict[str, set[str]] = None
 
     # ------------------------------------------------------------------------
     @property
@@ -175,7 +173,7 @@ class ModuleInfo:
             self._map_module_name_to_used_symbols[mod_name] = all_symbols
 
     # ------------------------------------------------------------------------
-    def get_used_module_names(self) -> List[str]:
+    def get_used_module_names(self) -> list[str]:
         '''This function returns a set of all modules `used` in this
         module. Fortran `intrinsic` modules will be ignored. The information
         is based on the fparser parse tree of the module (since fparser can

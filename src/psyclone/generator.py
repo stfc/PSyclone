@@ -22,7 +22,7 @@ import pathlib
 import shutil
 import sys
 import traceback
-from typing import Callable, Iterable
+from collections.abc import Callable, Iterable
 
 from fparser.api import get_reader
 from fparser.two import Fortran2003
@@ -273,10 +273,10 @@ def generate(filename: str,
     Config.get().kernel_output_dir = kern_out_path
 
     if not os.path.isfile(filename):
-        raise IOError(f"File '{filename}' not found")
+        raise OSError(f"File '{filename}' not found")
     for kernel_path in kernel_paths:
         if not os.access(kernel_path, os.R_OK):
-            raise IOError(
+            raise OSError(
                 f"Kernel search path '{kernel_path}' not found")
 
     # TODO #2011: investigate if kernel search path and module manager
@@ -322,7 +322,7 @@ def generate(filename: str,
         else:
             try:
                 psyir = reader.psyir_from_file(filename)
-            except (InternalError, ValueError, IOError) as err:
+            except (OSError, InternalError, ValueError) as err:
                 print(f"Failed to create PSyIR from file '{filename}'",
                       file=sys.stderr)
                 logger.error(err, exc_info=True)
@@ -391,7 +391,7 @@ def generate(filename: str,
                 try:
                     # Create language-level PSyIR from the kernel file
                     kernel_psyir = reader.psyir_from_file(filepath)
-                except (InternalError, ValueError, IOError) as info:
+                except (OSError, InternalError, ValueError) as info:
                     print(f"Failed to create PSyIR from kernel file "
                           f"'{filepath}'", file=sys.stderr)
                     logger.error(info, exc_info=True)
@@ -810,8 +810,7 @@ def main(arguments: list[str]) -> None:
             with open(args.filename, encoding="utf8") as alg_file:
                 alg = alg_file.read()
             psy = ""
-        except (OSError, IOError, ParseError, GenerationError,
-                RuntimeError):
+        except (OSError, ParseError, GenerationError, RuntimeError):
             _, exc_value, _ = sys.exc_info()
             print(exc_value, file=sys.stderr)
             sys.exit(1)
@@ -957,7 +956,7 @@ def code_transformation_mode(input_file: str,
         # If line_length "all" is provided, check the input source
         fll = FortLineLength()
         if line_length == "all":
-            with open(input_file, "r", encoding='utf8') as myfile:
+            with open(input_file, encoding='utf8') as myfile:
                 code_str = myfile.read()
                 if fll.long_lines(code_str):
                     print(f"'{filename}' does not conform to the specified "
@@ -976,7 +975,7 @@ def code_transformation_mode(input_file: str,
         )
         try:
             psyir = reader.psyir_from_file(input_file)
-        except (InternalError, ValueError, IOError) as err:
+        except (OSError, InternalError, ValueError) as err:
             form = "free form" if free_form else "fixed form"
             print(f"Failed to create PSyIR from file '{input_file}' due "
                   f"to:\n{str(err)}. File was treated as {form}.",

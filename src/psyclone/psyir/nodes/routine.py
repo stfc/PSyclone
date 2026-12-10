@@ -186,7 +186,7 @@ class Routine(Schedule, CommentableMixin):
         return self.coloured_name(colour) + "[name:'" + self.name + "']"
 
     def check_outer_scope_accesses(self,
-                                   call: "CodedKern" | "Call",
+                                   call: CodedKern | Call,
                                    kern_or_call: str,
                                    permit_unresolved: bool = True,
                                    ignore_non_data_accesses: bool = False):

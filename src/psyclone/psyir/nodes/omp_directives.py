@@ -12,7 +12,6 @@ nodes.'''
 import abc
 import itertools
 import logging
-from typing import List
 
 import sympy
 
@@ -2360,7 +2359,7 @@ class OMPAtomicDirective(OMPRegionDirective, AtomicDirectiveMixin):
                           AtomicDirectiveType`
     '''
 
-    def __init__(self, ast=None, children: List[Node] = None,
+    def __init__(self, ast=None, children: list[Node] = None,
                  parent: Node = None,
                  directive_type: AtomicDirectiveType = None):
         # The default atomic directive in OpenMP is UPDATE

@@ -102,7 +102,7 @@ def find_references(
                 continue
             path = os.path.join(directory, filename)
             try:
-                with open(path, "r", encoding="utf-8") as handle:
+                with open(path, encoding="utf-8") as handle:
                     lines = handle.readlines()
             except (OSError, UnicodeDecodeError):
                 print(

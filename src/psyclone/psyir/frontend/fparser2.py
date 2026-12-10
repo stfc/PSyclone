@@ -13,8 +13,8 @@ import os
 import re
 import sys
 from collections import OrderedDict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable
 
 from fparser.common.readfortran import (
     FortranFileReader,
@@ -892,7 +892,7 @@ def _get_arg_names(node_list):
     return arg_nodes, arg_names
 
 
-class Fparser2Reader():
+class Fparser2Reader:
     '''
     Class to encapsulate the functionality for processing the fparser2 AST and
     convert the nodes to PSyIR.

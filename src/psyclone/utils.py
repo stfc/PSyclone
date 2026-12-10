@@ -10,7 +10,7 @@
 import ast
 import sys
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Any, Type
+from typing import TYPE_CHECKING, Any
 
 from psyclone.docstring_parser import DocstringData, ReturnsData
 from psyclone.errors import InternalError
@@ -88,7 +88,7 @@ def stringify_annotation(annotation) -> str:
 
 def transformation_documentation_wrapper(*args,
                                          inherit:
-                                         list[Type["Transformation"]] |
+                                         list[type["Transformation"]] |
                                          bool = True,
                                          add_subtransformations: bool = True,
                                          **kwargs):

@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 DEFAULT_SENTINEL = object()
 
 
-class SymbolTable():
+class SymbolTable:
     # pylint: disable=too-many-public-methods
     '''Encapsulates the symbol table and provides methods to add new
     symbols and look up existing symbols. Nested scopes are supported
@@ -238,7 +238,7 @@ class SymbolTable():
         new_st._default_visibility = self.default_visibility
         return new_st
 
-    def deep_copy(self, attached_to: "ScopingNode" = None) -> SymbolTable:
+    def deep_copy(self, attached_to: ScopingNode = None) -> SymbolTable:
         '''Create a copy of the symbol table with new instances of the
         top-level data structures and also new instances of the symbols
         contained in these data structures. Modifying a symbol attribute

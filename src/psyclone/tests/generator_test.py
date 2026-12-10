@@ -1044,7 +1044,7 @@ def trans(psyir):
     main([str(inputfile), "-s", str(recipefile), "-o", str(outputfile)])
 
     # We can also check that the output syntax has not been normalised
-    with open(outputfile, "r", encoding='utf-8') as my_file:
+    with open(outputfile, encoding='utf-8') as my_file:
         new_code = my_file.read()
     assert new_code == code
 
@@ -1154,7 +1154,7 @@ def trans(psyir):
     outputfile = tmp_path / "output.f90"
     main([str(inputfile), "-s", str(recipefile), "-o", str(outputfile)])
     # We will get the normalise syntax and the recipe code change
-    with open(outputfile, "r", encoding='utf-8') as my_file:
+    with open(outputfile, encoding='utf-8') as my_file:
         new_code = my_file.read()
     assert "module newname\n" in new_code
 
@@ -1691,7 +1691,7 @@ def test_utf_char(tmp_path):
     # We only check the algorithm layer since we generate the PSy
     # layer from scratch in this API (and thus it contains no
     # non-ASCII characters).
-    with open(algfile, "r", encoding="utf8") as afile:
+    with open(algfile, encoding="utf8") as afile:
         alg = afile.read().lower()
         assert "max reachable coeff" in alg
         assert "call invoke_0_kernel_utf" in alg

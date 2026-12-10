@@ -25,10 +25,9 @@ def test_create():
     with pytest.raises(TypeError) as excinfo:
         _ = intrinsic2code_basetrans.Intrinsic2CodeBaseTrans()
     msg = str(excinfo.value)
-    # Python >= 3.9 spots that 'method' should be singular. Prior to this it
-    # was plural. Python >= 3.12 tweaks the error message yet again to mention
-    # the lack of an implementation and to quote the method name.
-    # We split the check to accommodate for this.
+    # Python >= 3.12 tweaks the error message to mention the lack of an
+    # implementation and to quote the method name. We split the check to
+    # accommodate for this.
     assert ("Can't instantiate abstract class Intrinsic2CodeBaseTrans "
             "with" in msg)
     assert ("abstract method" in msg)

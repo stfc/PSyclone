@@ -168,7 +168,7 @@ def get_kernel_ast(module_name, alg_filename, kernel_paths, line_length):
 
 
 # pylint: disable=too-few-public-methods
-class KernelTypeFactory():
+class KernelTypeFactory:
     '''Factory to create the required API-specific information about
     coded-kernel metadata and a reference to its code.
 
@@ -406,7 +406,7 @@ def get_char_value(metadata: expr.NamedArg,
     return result
 
 
-class Descriptor():
+class Descriptor:
     '''
     A description of how a kernel argument is accessed, constructed from
     the kernel metadata.
@@ -500,7 +500,7 @@ class Descriptor():
                 f"{self.metadata_index})")
 
 
-class KernelProcedure():
+class KernelProcedure:
     '''
     Captures the parse tree and name of a kernel subroutine.
 
@@ -763,7 +763,7 @@ def getkerneldescriptors(name, ast, var_name='meta_args', var_type=None):
     return inits
 
 
-class KernelType():
+class KernelType:
     '''Base class for describing Kernel Metadata.
 
     This contains the name of the elemental procedure and metadata associated
