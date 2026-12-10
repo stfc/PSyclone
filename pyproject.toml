@@ -110,10 +110,8 @@ extend-exclude = ["external"]
 # E / W: pycodestyle Errors and Warnings
 # F: Pyflakes (unused imports/variables, undefined names)
 # I: Import sorting
-# UP: Modern Python syntax
+# UP: Upgrade syntax to use Modern Python conventions
 select = ["E", "W", "F", "I", "UP"]
-# Allow multiple leading '#' characters used for Doxygen markup.
-ignore = ["E266"]
 
 [tool.ruff.lint.per-file-ignores]
 "conf.py" = ["E501", "F821", "W293"]
