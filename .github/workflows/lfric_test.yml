@@ -57,14 +57,14 @@ jobs:
     runs-on: self-hosted
 
     outputs:
-      lfric_dist_mem: ${{ steps.lfric_dist_mem.outputs.time }}
-      lfric_omp_offload: ${{ steps.lfric_omp_offload.outputs.time }}
-      lfric_omp_offload_build: ${{ steps.lfric_omp_offload.outputs.build_time }}
-      lfric_acc_offload: ${{ steps.lfric_acc_offload.outputs.time }}
-      lfric_all_trans: ${{ steps.lfric_all_trans.outputs.time }}
-      lfric_colour_tiling: ${{ steps.lfric_colour_tiling.outputs.time }}
-      lfric_atm: ${{ steps.lfric_atm.outputs.time }}
-      lfric_atm_build: ${{ steps.lfric_atm.outputs.build_time }}
+      gungho_model_minimum_gfortran: ${{ steps.gungho_model_minimum_gfortran.outputs.time }}
+      gungho_model_gpu_nvfortran_openmp: ${{ steps.gungho_model_gpu_nvfortran_openmp.outputs.time }}
+      gungho_model_gpu_nvfortran_openmp_build: ${{ steps.gungho_model_gpu_nvfortran_openmp.outputs.build_time }}
+      gungho_model_gpu_nvfortran_openacc: ${{ steps.gungho_model_gpu_nvfortran_openacc.outputs.time }}
+      gungho_model_all_gfortran_openmp: ${{ steps.gungho_model_all_gfortran_openmp.outputs.time }}
+      gungho_model_tiling_gfortran_openmp: ${{ steps.gungho_model_tiling_gfortran_openmp.outputs.time }}
+      lfric_atm_cpu_gfortran_openmp: ${{ steps.lfric_atm_cpu_gfortran_openmp.outputs.time }}
+      lfric_atm_cpu_gfortran_openmp_build: ${{ steps.lfric_atm_cpu_gfortran_openmp.outputs.build_time }}
 
     steps:
     - uses: actions/checkout@v7
@@ -109,9 +109,9 @@ jobs:
           s|ref:.*|ref: ${LFRIC_CORE_HASH}|
         }" dependencies.yaml
 
-    # PSyclone, compile and run MetOffice LFRic with 6 MPI ranks.
-    - name: LFRic passthrough (with DistributedMemory)
-      id: lfric_dist_mem
+    # PSyclone, compile and run MetOffice gungho_model with 12 MPI ranks.
+    - name: "[gungho_model][minimum][gfortran][-]"
+      id: gungho_model_minimum_gfortran
       run: |
         # Set up environment
         source ${SPACK_SETUP}
@@ -123,14 +123,9 @@ jobs:
         # export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone_no_annexed.cfg
         export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone.cfg
         cd ${LFRIC_DIR}
-        # Ensure no transformations are applied by supplying an empty
-        # transformation script.
-        export OPT_DIR=${LFRIC_DIR}/applications/gungho_model/optimisation/psyclone-test/psykal
-        mkdir -p ${OPT_DIR}
-        cp ${PSYCLONE_LFRIC_DIR}/does_nothing.py ${OPT_DIR}/global.py
         # Clean previous version and compile again
-        rm -rf working-gh-passthrough
-        ./build/local_build.py -j ${NUM_PARALLEL} -p psyclone-test -w working-gh-passthrough gungho_model
+        rm -rf working-gh-minimum
+        ./build/local_build.py -j ${NUM_PARALLEL} -p minimum -w working-gh-minimum gungho_model
         # Run
         cd applications/gungho_model/example
         rm -f timer.txt gungho_model-checksums.txt  # In case there were from a previous run
@@ -144,8 +139,8 @@ jobs:
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
 
     # PSyclone, compile and run MetOffice gungho_model on GPU
-    - name: LFRic GungHo with OpenMP offload
-      id: lfric_omp_offload
+    - name: "[gungho_model][gpu][nvfortran][openmp]"
+      id: gungho_model_gpu_nvfortran_openmp
       run: |
         # Set up environment
         source ${SPACK_SETUP}
@@ -195,8 +190,8 @@ jobs:
         echo "build_time=${BUILD_ELAPSED}" >> "${GITHUB_OUTPUT}"
 
     # PSyclone, compile and run MetOffice gungho_model on GPU
-    - name: LFRic GungHo with OpenACC offload
-      id: lfric_acc_offload
+    - name: "[gungho_model][gpu][nvfortran][openacc]"
+      id: gungho_model_gpu_nvfortran_openacc
       run: |
         # Set up environment
         source ${SPACK_SETUP}
@@ -229,9 +224,9 @@ jobs:
         export VAR_TIME=$((${SECONDS}-${START_TIME}))
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
 
-    # PSyclone, compile and run MetOffice LFRic with all optimisations and 6 mpi ranks each with 2 OpenMP threads
-    - name: LFRic with all transformations
-      id: lfric_all_trans
+    # PSyclone, compile and run MetOffice gungho_model with all optimisations and 6 MPI ranks each with 4 OpenMP threads
+    - name: "[gungho_model][all][gfortran][openmp]"
+      id: gungho_model_all_gfortran_openmp
       run: |
         # Set up environment
         source ${SPACK_SETUP}
@@ -245,7 +240,7 @@ jobs:
         mkdir -p ${OPT_DIR}
         cp ${PSYCLONE_LFRIC_DIR}/everything_everywhere_all_at_once.py ${OPT_DIR}/global.py
         # Clean previous version and compile again
-        rm -rf working-gh_alltrans
+        rm -rf working-gh-alltrans
         ./build/local_build.py -j ${NUM_PARALLEL} -p psyclone-test -w working-gh-alltrans gungho_model
         # Run
         cd applications/gungho_model/example
@@ -257,9 +252,9 @@ jobs:
         export VAR_TIME=$((${SECONDS}-${START_TIME}))
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
 
-    # PSyclone, compile and run MetOffice LFRic with all optimisations and 6 mpi ranks each with 2 OpenMP threads
-    - name: LFRic with colour-tiling and OpenMP
-      id: lfric_colour_tiling
+    # PSyclone, compile and run MetOffice gungho_model with tiling optimisations and 6 MPI ranks each with 4 OpenMP threads
+    - name: "[gungho_model][tiling][gfortran][openmp]"
+      id: gungho_model_tiling_gfortran_openmp
       run: |
         # Set up environment
         source ${SPACK_SETUP}
@@ -286,8 +281,8 @@ jobs:
         export VAR_TIME=$((${SECONDS}-${START_TIME}))
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
 
-    - name: LFRic Atm PSyclone transmutation
-      id: lfric_atm
+    - name: "[lfric_atm][cpu][gfortran][openmp]"
+      id: lfric_atm_cpu_gfortran_openmp
       run: |
         # Set up environment
         source ${SPACK_SETUP}
@@ -314,8 +309,8 @@ jobs:
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
         echo "build_time=${BUILD_ELAPSED}" >> "${GITHUB_OUTPUT}"
 
-    - name: LFRic Atm nvfortran
-      id: lfric_atm_nvfortran
+    - name: "[lfric_atm][cpu][nvfortran][openmp]"
+      id: lfric_atm_cpu_nvfortran_openmp
       run: |
         # Set up environment
         source ${SPACK_SETUP}
@@ -327,9 +322,9 @@ jobs:
         # Currently we just compile the 'cpu' with the nvidia compiler, this won't
         # create offloading directives and fails at runtime because lfric_atm needs XIOS
         # enabled, but we want to make sure we keep the nvfortran build working.
-        rm -rf working-atm-gpu
+        rm -rf working-atm-cpu
         export BUILD_START="${SECONDS}"
-        ./build/local_build.py -p cpu -j 16 -w working-atm-gpu lfric_atm
+        ./build/local_build.py -p cpu -j 16 -w working-atm-cpu lfric_atm
         export BUILD_ELAPSED=$((${SECONDS}-${BUILD_START}))
 
 
@@ -356,51 +351,51 @@ jobs:
             --password ${{ secrets.MONGODB_PASSWORD }} \
             --eval 'db.GitHub_CI.insertMany([
               {
-                ci_test: "LFRic Passthrough with DM",
+                ci_test: "[gungho_model][minimum][gfortran][-]",
                 compiler:"'"${GNU_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_dist_mem}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.gungho_model_minimum_gfortran}}"',
                 '"${COMMON_FIELDS}"'
               },
               {
-                ci_test: "LFRic OpenMP offloading",
+                ci_test: "[gungho_model][gpu][nvfortran][openmp]",
                 compiler:"'"${NVHPC_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_omp_offload}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.gungho_model_gpu_nvfortran_openmp}}"',
                 '"${COMMON_FIELDS}"'
               },
               {
-                ci_test: "LFRic OpenMP offloading build time",
+                ci_test: "[gungho_model][gpu][nvfortran][openmp] (build)",
                 compiler:"'"${NVHPC_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_omp_offload_build}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.gungho_model_gpu_nvfortran_openmp_build}}"',
                 '"${COMMON_FIELDS}"'
               },
               {
-                ci_test: "LFRic OpenACC",
+                ci_test: "[gungho_model][gpu][nvfortran][openacc]",
                 compiler:"'"${NVHPC_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_acc_offload}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.gungho_model_gpu_nvfortran_openacc}}"',
                 '"${COMMON_FIELDS}"'
               },
               {
-                ci_test: "LFRic all transformations",
+                ci_test: "[gungho_model][all][gfortran][openmp]",
                 compiler:"'"${GNU_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_all_trans}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.gungho_model_all_gfortran_openmp}}"',
                 '"${COMMON_FIELDS}"'
               },
               {
-                ci_test: "LFRic colour-tiling",
+                ci_test: "[gungho_model][tiling][gfortran][openmp]",
                 compiler:"'"${GNU_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_colour_tiling}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.gungho_model_tiling_gfortran_openmp}}"',
                 '"${COMMON_FIELDS}"'
               },
               {
-                ci_test: "LFRic_atm",
+                ci_test: "[lfric_atm][cpu][gfortran][openmp]",
                 compiler:"'"${GNU_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_cpu_gfortran_openmp}}"',
                 '"${COMMON_FIELDS}"'
               },
               {
-                ci_test: "LFRic_atm build time",
+                ci_test: "[lfric_atm][cpu][gfortran][openmp] (build)",
                 compiler:"'"${GNU_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_build}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_cpu_gfortran_openmp_build}}"',
                 '"${COMMON_FIELDS}"'
               }
               ])'
