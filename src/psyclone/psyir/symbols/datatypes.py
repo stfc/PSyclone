@@ -30,6 +30,61 @@ if TYPE_CHECKING:
 class DataType(metaclass=abc.ABCMeta):
     '''Abstract base class from which all types are derived.'''
 
+
+    class IntrinsicExternalProperty(Enum):
+        '''
+        Describes whether the DataType is marked as External or Intrinsic.
+        '''
+        NONE = 1
+        EXTERNAL = 2
+        INTRINSIC = 3
+
+    def __init__(self, intrinsic_external_property:
+                 IntrinsicExternalProperty = IntrinsicExternalProperty.NONE):
+        super().__init__()
+        self.intrinsic_external_property = intrinsic_external_property
+
+
+    @property
+    def intrinsic_external_property(self) -> IntrinsicExternalProperty:
+        '''
+        :returns: whether this DataType is Intrinsic, External or neither.
+        '''
+        return self._intrinsic_external_property
+
+    @intrinsic_external_property.setter
+    def intrinsic_external_property(
+        self, prop: IntrinsicExternalProperty
+    ) -> None:
+        '''
+        :param prop: whether this DataType is Intrinsic, External or neither.
+
+        :raises TypeError: If prop is not an IntrinsicExternalProperty
+        '''
+        if not isinstance(prop, DataType.IntrinsicExternalProperty):
+            raise TypeError(
+                f"intrinsic_external_property of {type(self).__name__} must "
+                f"be an IntrinsicExternalProperty but found '"
+                f"{type(prop).__name__}'."
+            )
+        self._intrinsic_external_property = prop
+
+    @property
+    def is_external(self) -> bool:
+        '''
+        :returns: whether this datatype is external.
+        '''
+        return (self.intrinsic_external_property
+                == DataType.IntrinsicExternalProperty.EXTERNAL)
+
+    @property
+    def is_intrinsic(self) -> bool:
+        '''
+        :returns: whether this datatype is intrinsic.
+        '''
+        return (self.intrinsic_external_property
+                == DataType.IntrinsicExternalProperty.INTRINSIC)
+
     @abc.abstractmethod
     def __str__(self):
         '''
@@ -118,7 +173,8 @@ class UnsupportedType(DataType, metaclass=abc.ABCMeta):
     :raises TypeError: if the supplied declaration_txt is not a str.
 
     '''
-    def __init__(self, declaration_txt):
+    def __init__(self, declaration_txt, **kwargs):
+        super().__init__(**kwargs)
         if not isinstance(declaration_txt, str):
             raise TypeError(
                 f"UnsupportedType constructor expects the original variable "
@@ -155,8 +211,8 @@ class UnsupportedFortranType(UnsupportedType):
         :py:class:`psyclone.psyir.symbols.DataTypeSymbol`]
 
     '''
-    def __init__(self, declaration_txt, partial_datatype=None):
-        super().__init__(declaration_txt)
+    def __init__(self, declaration_txt, partial_datatype=None, **kwargs):
+        super().__init__(declaration_txt, **kwargs)
         # This will hold the Fortran type specification (as opposed to
         # the whole declaration).
         self._type_text = ""
@@ -405,8 +461,10 @@ class ScalarType(DataType):
             intrinsic: ScalarType.Intrinsic,
             precision: int | ScalarType.Precision | "DataNode",
             length: int | ScalarType.CharLengthParam | "DataNode" | None =
-            None
+            None,
+            **kwargs: dict[str, Any]
     ):
+        super().__init__(**kwargs)
         if not isinstance(intrinsic, ScalarType.Intrinsic):
             raise TypeError(
                 f"ScalarType expected 'intrinsic' argument to be of type "
@@ -628,8 +686,12 @@ class ScalarType(DataType):
         else:
             precision = self.precision.copy()
         if self._length:
-            return ScalarType(self.intrinsic, precision, self._length.copy())
-        return ScalarType(self.intrinsic, precision)
+            return ScalarType(self.intrinsic, precision, self._length.copy(),
+                              intrinsic_external_property =
+                              self.intrinsic_external_property)
+        return ScalarType(self.intrinsic, precision,
+                          intrinsic_external_property =
+                          self.intrinsic_external_property)
 
     # Create common scalar datatypes
     @staticmethod
@@ -863,9 +925,9 @@ class ArrayType(DataType):
     def __init__(
         self,
         elemental_type: DataType | DataTypeSymbol,
-        shape
+        shape, **kwargs: dict[str, Any]
     ):
-
+        super().__init__(**kwargs)
         # This import must be placed here to avoid circular dependencies.
         # pylint: disable-next=import-outside-toplevel
         from psyclone.psyir.nodes import Literal, DataNode
