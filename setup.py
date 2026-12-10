@@ -13,6 +13,7 @@ This script is retained for the dynamic calculation of data_files.
 """
 
 import os
+
 from setuptools import setup
 
 BASE_PATH = os.path.dirname(os.path.abspath(__file__))

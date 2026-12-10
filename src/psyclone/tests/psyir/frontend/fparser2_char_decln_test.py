@@ -9,16 +9,13 @@
     fparser2 PSyIR frontend. '''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.common.sourceinfo import FortranFormat
 from fparser.two import Fortran2003
 
-from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader)
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import Reference, Routine
-from psyclone.psyir.symbols import (
-    ScalarType, Symbol, UnsupportedFortranType)
+from psyclone.psyir.symbols import ScalarType, Symbol, UnsupportedFortranType
 
 
 @pytest.mark.usefixtures("f2008_parser")

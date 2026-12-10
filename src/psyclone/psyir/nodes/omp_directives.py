@@ -11,44 +11,55 @@ nodes.'''
 
 import abc
 import itertools
-import sympy
 import logging
-
 from typing import List
 
+import sympy
+
 from psyclone.configuration import Config
-from psyclone.errors import (GenerationError,
-                             UnresolvedDependencyError)
+from psyclone.errors import GenerationError, UnresolvedDependencyError
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.nodes.array_reference import ArrayReference
 from psyclone.psyir.nodes.assignment import Assignment
 from psyclone.psyir.nodes.atomic_mixin import (
-        AtomicDirectiveMixin,
-        AtomicDirectiveType,
+    AtomicDirectiveMixin,
+    AtomicDirectiveType,
 )
 from psyclone.psyir.nodes.call import Call
-from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.data_sharing_attribute_mixin import (
-        DataSharingAttributeMixin,
+    DataSharingAttributeMixin,
 )
-from psyclone.psyir.nodes.directive import (
-    StandaloneDirective, RegionDirective)
+from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.directive import RegionDirective, StandaloneDirective
 from psyclone.psyir.nodes.intrinsic_call import IntrinsicCall
 from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.loop import Loop
 from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.omp_clauses import (
+    OMPDefaultClause,
+    OMPDependClause,
+    OMPFirstprivateClause,
+    OMPGrainsizeClause,
+    OMPNogroupClause,
+    OMPNowaitClause,
+    OMPNumTasksClause,
+    OMPPrivateClause,
+    OMPReductionClause,
+    OMPScheduleClause,
+)
 from psyclone.psyir.nodes.operation import BinaryOperation
-from psyclone.psyir.nodes.omp_clauses import OMPGrainsizeClause, \
-    OMPNowaitClause, OMPNogroupClause, OMPNumTasksClause, OMPPrivateClause, \
-    OMPDefaultClause, OMPReductionClause, OMPScheduleClause, \
-    OMPFirstprivateClause, OMPDependClause
 from psyclone.psyir.nodes.ranges import Range
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.structure_reference import StructureReference
 from psyclone.psyir.symbols import (
-    ContainerSymbol, DataSymbol, ImportInterface, ScalarType, RoutineSymbol)
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+)
 
 #: Mapping from PSyIR reduction operator to OMP reduction operator.
 MAP_REDUCTION_OP_TO_OMP = {

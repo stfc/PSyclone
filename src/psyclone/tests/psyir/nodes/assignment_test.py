@@ -8,14 +8,28 @@
 ''' Performs py.test tests on the Assignment PSyIR node. '''
 
 import pytest
-from psyclone.core import Signature, AccessType
-from psyclone.errors import InternalError, GenerationError
+
+from psyclone.core import AccessType, Signature
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import (
-    Assignment, Reference, Literal, ArrayReference, Range, StructureReference,
-    ArrayOfStructuresReference, IntrinsicCall)
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    IntrinsicCall,
+    Literal,
+    Range,
+    Reference,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, Symbol, ArrayType, StructureType, DataTypeSymbol)
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+)
 from psyclone.tests.utilities import check_links
 from psyclone.utils import colored
 

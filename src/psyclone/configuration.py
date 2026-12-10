@@ -12,18 +12,22 @@ Deals with reading the config file and storing default settings.
 '''
 
 from __future__ import annotations
+
 import abc
-from configparser import (ConfigParser, MissingSectionHeaderError,
-                          ParsingError, SectionProxy)
-from collections import namedtuple
 import logging
 import os
 import re
 import sys
+from collections import namedtuple
+from configparser import (
+    ConfigParser,
+    MissingSectionHeaderError,
+    ParsingError,
+    SectionProxy,
+)
 
 import psyclone
-from psyclone.errors import PSycloneError, InternalError
-
+from psyclone.errors import InternalError, PSycloneError
 
 # Name of the config file we search for
 _FILE_NAME = "psyclone.cfg"

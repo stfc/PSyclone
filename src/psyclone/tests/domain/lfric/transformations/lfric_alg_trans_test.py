@@ -9,11 +9,16 @@
 Algorithm PSyIR.
 
 '''
-from psyclone.psyir.nodes import Call
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicAlgorithmInvokeCall, LFRicKernelFunctor, LFRicBuiltinFunctor)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctor,
+    LFRicKernelFunctor,
+)
 from psyclone.domain.lfric.transformations import (
-    LFRicAlgTrans, RaisePSyIR2LFRicAlgTrans)
+    LFRicAlgTrans,
+    RaisePSyIR2LFRicAlgTrans,
+)
+from psyclone.psyir.nodes import Call
 
 
 def test_init():

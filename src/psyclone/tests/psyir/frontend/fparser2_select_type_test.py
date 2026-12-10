@@ -13,7 +13,11 @@ import pytest
 
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import (
-    CodeBlock, Reference, Routine, SelectType, TypeGuard
+    CodeBlock,
+    Reference,
+    Routine,
+    SelectType,
+    TypeGuard,
 )
 from psyclone.psyir.symbols import ImportInterface
 from psyclone.tests.utilities import Compile

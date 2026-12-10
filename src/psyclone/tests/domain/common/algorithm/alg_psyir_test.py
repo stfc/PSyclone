@@ -13,14 +13,18 @@ Algorithm PSyIR to processed PSyIR.
 '''
 import pytest
 
-from psyclone.domain.common.algorithm import (AlgorithmInvokeCall,
-                                              KernelFunctor)
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
 from psyclone.domain.common.transformations import AlgTrans
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import Reference, Node, Container
-from psyclone.psyir.symbols import RoutineSymbol, DataTypeSymbol, \
-    StructureType, Symbol, ScalarType
+from psyclone.psyir.nodes import Container, Node, Reference
+from psyclone.psyir.symbols import (
+    DataTypeSymbol,
+    RoutineSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+)
 from psyclone.utils import colored
 
 

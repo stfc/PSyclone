@@ -13,9 +13,9 @@ better than the intrinsic.
 
 '''
 from psyclone.psyir.nodes import IntrinsicCall, UnaryOperation
-from psyclone.psyir.transformations.intrinsics.array_reduction_base_trans \
-    import ArrayReductionBaseTrans
 from psyclone.utils import transformation_documentation_wrapper
+
+from .array_reduction_base_trans import ArrayReductionBaseTrans
 
 
 @transformation_documentation_wrapper

@@ -9,11 +9,16 @@
 metatransformation.'''
 
 import logging
+
 import pytest
+
 from psyclone.psyir.nodes import IntrinsicCall
 from psyclone.psyir.transformations import (
-    ArrayIntrinsic2LoopTrans, Maxval2LoopTrans, Minval2LoopTrans,
-    Product2LoopTrans, Sum2LoopTrans
+    ArrayIntrinsic2LoopTrans,
+    Maxval2LoopTrans,
+    Minval2LoopTrans,
+    Product2LoopTrans,
+    Sum2LoopTrans,
 )
 
 LOGGER_NAME = ("psyclone.psyir.transformations.metatransformations."

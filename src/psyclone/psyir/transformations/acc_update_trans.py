@@ -14,11 +14,22 @@ is returned to the device in time for the execution of compute regions.
 
 from psyclone.core import Signature
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import (Call, CodeBlock, IfBlock, Loop, Routine,
-                                  Schedule, ACCEnterDataDirective,
-                                  ACCKernelsDirective, ACCParallelDirective,
-                                  Node, IntrinsicCall, ACCUpdateDirective,
-                                  SelectType, TypeGuard)
+from psyclone.psyir.nodes import (
+    ACCEnterDataDirective,
+    ACCKernelsDirective,
+    ACCParallelDirective,
+    ACCUpdateDirective,
+    Call,
+    CodeBlock,
+    IfBlock,
+    IntrinsicCall,
+    Loop,
+    Node,
+    Routine,
+    Schedule,
+    SelectType,
+    TypeGuard,
+)
 from psyclone.psyir.tools.call_tree_utils import CallTreeUtils
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper

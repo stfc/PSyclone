@@ -15,7 +15,8 @@ from typing import Tuple
 from psyclone.core import Signature
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes.array_of_structures_reference import (
-    ArrayOfStructuresReference)
+    ArrayOfStructuresReference,
+)
 from psyclone.psyir.nodes.clause import Clause
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.schedule import Schedule

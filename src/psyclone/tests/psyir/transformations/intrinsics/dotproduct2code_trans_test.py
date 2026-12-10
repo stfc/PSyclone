@@ -20,9 +20,9 @@ import pytest
 from psyclone.psyir.nodes import IntrinsicCall
 from psyclone.psyir.transformations import TransformationError
 from psyclone.psyir.transformations.intrinsics.dotproduct2code_trans import (
-    DotProduct2CodeTrans)
+    DotProduct2CodeTrans,
+)
 from psyclone.tests.utilities import Compile
-
 
 # Utilities
 

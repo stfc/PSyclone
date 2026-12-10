@@ -8,14 +8,24 @@
 '''This module contains the tests for the Intrinsic2CodeTrans
 metatransformation.'''
 
-import pytest
 import logging
+
+import pytest
+
 from psyclone.psyir.nodes import IntrinsicCall
 from psyclone.psyir.transformations import (
-    Abs2CodeTrans, DotProduct2CodeTrans, Intrinsic2CodeTrans,
-    Matmul2CodeTrans, Max2CodeTrans, Maxval2LoopTrans, Min2CodeTrans,
-    Minval2LoopTrans, Product2LoopTrans, Sign2CodeTrans, Sum2LoopTrans)
-
+    Abs2CodeTrans,
+    DotProduct2CodeTrans,
+    Intrinsic2CodeTrans,
+    Matmul2CodeTrans,
+    Max2CodeTrans,
+    Maxval2LoopTrans,
+    Min2CodeTrans,
+    Minval2LoopTrans,
+    Product2LoopTrans,
+    Sign2CodeTrans,
+    Sum2LoopTrans,
+)
 
 LOGGER_NAME = ("psyclone.psyir.transformations.metatransformations."
                "intrinsic2code_trans")

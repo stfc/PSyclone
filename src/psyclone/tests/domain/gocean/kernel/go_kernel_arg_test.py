@@ -11,20 +11,31 @@
 import os
 
 import pytest
+
 from psyclone.configuration import Config
 from psyclone.domain.gocean import GOSymbolTable
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.gocean1p0 import GOKernelArgument, GOKernelArguments
 from psyclone.parse.algorithm import Arg, parse
 from psyclone.parse.kernel import Descriptor
 from psyclone.parse.utils import ParseError
-from psyclone.psyir.nodes import (Node, StructureReference, Member,
-                                  StructureMember, Reference, Literal)
-from psyclone.psyir.symbols import (SymbolTable, UnresolvedType, DataSymbol,
-                                    ScalarType,
-                                    ArgumentInterface, DataTypeSymbol)
+from psyclone.psyir.nodes import (
+    Literal,
+    Member,
+    Node,
+    Reference,
+    StructureMember,
+    StructureReference,
+)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    DataSymbol,
+    DataTypeSymbol,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+)
 from psyclone.tests.utilities import get_base_path, get_invoke
-
 
 API = "gocean"
 

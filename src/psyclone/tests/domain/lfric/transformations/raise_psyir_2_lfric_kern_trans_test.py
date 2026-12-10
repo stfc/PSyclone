@@ -13,13 +13,15 @@ classes.
 '''
 import pytest
 
+from psyclone.domain.gocean.transformations import (
+    raise_psyir_2_gocean_kern_trans as gocean_kern_trans,
+)
 from psyclone.domain.lfric.kernel.psyir import LFRicKernelContainer
-from psyclone.domain.lfric.transformations.raise_psyir_2_lfric_kern_trans \
-    import RaisePSyIR2LFRicKernTrans
-from psyclone.domain.gocean.transformations.raise_psyir_2_gocean_kern_trans \
-    import find_symbol
-from psyclone.psyir.nodes import FileContainer, Container, Routine
-from psyclone.psyir.symbols import SymbolTable, DataTypeSymbol
+from psyclone.domain.lfric.transformations import (
+    RaisePSyIR2LFRicKernTrans,
+)
+from psyclone.psyir.nodes import Container, FileContainer, Routine
+from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
 from psyclone.psyir.transformations import TransformationError
 
 METADATA = (
@@ -85,12 +87,12 @@ def test_find_symbol(fortran_reader):
                   f"  end subroutine\n"
                   f"end module\n")
     kernel_psyir = fortran_reader.psyir_from_source(my_program)
-    symbol, node = find_symbol(kernel_psyir, "testkern_type")
+    symbol, node = gocean_kern_trans.find_symbol(kernel_psyir, "testkern_type")
     assert isinstance(symbol, DataTypeSymbol)
     assert symbol.name == "testkern_type"
     assert isinstance(node, Routine)
     assert node.name == "dummy2"
-    symbol, node = find_symbol(kernel_psyir, "not_here")
+    symbol, node = gocean_kern_trans.find_symbol(kernel_psyir, "not_here")
     assert symbol is None
     assert node is None
 

@@ -9,22 +9,45 @@
     derived types. '''
 
 import pytest
-
+from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
-from fparser.common.readfortran import FortranStringReader
 
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes import (
-    KernelSchedule, CodeBlock, Assignment, ArrayOfStructuresReference,
-    StructureReference, Member, StructureMember, ArrayOfStructuresMember,
-    ArrayMember, Literal, Reference, Range, IntrinsicCall, Container)
-from psyclone.psyir.symbols import (
-    SymbolError, UnresolvedType, StructureType, DataTypeSymbol, ScalarType,
-    RoutineSymbol, Symbol, ArrayType, UnsupportedFortranType, DataSymbol,
-    ContainerSymbol, ImportInterface)
 from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader, _create_struct_reference)
+    Fparser2Reader,
+    _create_struct_reference,
+)
+from psyclone.psyir.nodes import (
+    ArrayMember,
+    ArrayOfStructuresMember,
+    ArrayOfStructuresReference,
+    Assignment,
+    CodeBlock,
+    Container,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Member,
+    Range,
+    Reference,
+    StructureMember,
+    StructureReference,
+)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolError,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 def test_create_struct_reference():

@@ -10,19 +10,20 @@ provides common functionality for the intrinsic transformations (such as MIN,
 ABS and SIGN).'''
 
 import pytest
-from psyclone.psyir.transformations import TransformationError
-from psyclone.psyir.transformations.intrinsics.intrinsic2code_basetrans \
-    import Intrinsic2CodeBaseTrans
+
+from psyclone.psyir.nodes import Assignment, IntrinsicCall, Literal, Reference
 from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.psyir.nodes import (
-    Reference, Assignment, Literal, IntrinsicCall)
+from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations.intrinsics import (
+    intrinsic2code_basetrans,
+)
 
 
 def test_create():
     # pylint: disable=abstract-class-instantiated
     '''Check that Intrinsic2CodeBaseTrans is abstract.'''
     with pytest.raises(TypeError) as excinfo:
-        _ = Intrinsic2CodeBaseTrans()
+        _ = intrinsic2code_basetrans.Intrinsic2CodeBaseTrans()
     msg = str(excinfo.value)
     # Python >= 3.9 spots that 'method' should be singular. Prior to this it
     # was plural. Python >= 3.12 tweaks the error message yet again to mention
@@ -34,7 +35,7 @@ def test_create():
     assert ("apply" in msg)
 
 
-class DummyTrans(Intrinsic2CodeBaseTrans):
+class DummyTrans(intrinsic2code_basetrans.Intrinsic2CodeBaseTrans):
     '''Dummy transformation class used to test Intrinsic2CodeBaseTrans
     methods.'''
     # pylint: disable=arguments-differ, no-method-argument

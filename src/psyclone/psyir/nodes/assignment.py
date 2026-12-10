@@ -7,13 +7,15 @@
 
 ''' This module contains the Assignment node implementation.'''
 
-from psyclone.core import VariablesAccessMap, AccessType, Signature
+from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.array_reference import ArrayReference
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.intrinsic_call import (
-    IntrinsicCall, REDUCTION_INTRINSICS)
+    REDUCTION_INTRINSICS,
+    IntrinsicCall,
+)
+from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.ranges import Range
 from psyclone.psyir.nodes.reference import Reference

@@ -11,9 +11,20 @@
 import pytest
 
 from psyclone.psyir.nodes import (
-    DataNode, Reference, BinaryOperation, Loop, Call, ArrayReference, Range)
+    ArrayReference,
+    BinaryOperation,
+    Call,
+    DataNode,
+    Loop,
+    Range,
+    Reference,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, UnresolvedType, RoutineSymbol, ScalarType)
+    DataSymbol,
+    RoutineSymbol,
+    ScalarType,
+    UnresolvedType,
+)
 
 
 def test_datanode_datatype():

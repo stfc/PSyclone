@@ -8,7 +8,8 @@
 ''' Performs py.test tests on CommentableMixin PSyIR nodes. '''
 
 import pytest
-from psyclone.psyir.nodes import Return, Routine, Container
+
+from psyclone.psyir.nodes import Container, Return, Routine
 
 
 def test_statement_comment_properties():
