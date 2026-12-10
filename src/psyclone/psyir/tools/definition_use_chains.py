@@ -166,19 +166,6 @@ class DefinitionUseChain:
             self._killed[sig] = []
             self._reaches[sig] = []
 
-    @staticmethod
-    def _check_matching_signature(sig: Signature,
-                                  ref_sigs: list[Signature]) -> bool:
-        """
-        :param sig: The signature to check for matches.
-        :param ref_sigs: A list of signatures that sig is compared against.
-
-        :returns: whether sig could match any of the signatures in the
-            ref_sigs list. This also matches when either sig or a member of
-            the ref_sigs list are structure accesses.
-        """
-        assert False
-
     @property
     def uses(self) -> dict[list[Node]]:
         """
