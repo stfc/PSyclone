@@ -21,12 +21,12 @@ class WhileLoop(Statement):
     the loop body.
 
     '''
-    # The valid annotations for this node:
-    # 'was_unconditional' to tag do loops with no condition in Fortran.
-    valid_annotations = ('was_unconditional',)
     # Textual description of the node.
     _children_valid_format = "DataNode, Schedule"
     _colour = "red"
+
+    # The PSyIR frontend and backends recognise the following annotations:
+    # - 'was_unconditional' originally written as a 'do' with no conditional
 
     @staticmethod
     def _validate_child(position, child):

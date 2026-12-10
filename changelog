@@ -1,3 +1,6 @@
+   41) #3722 for #3711. Allows node annotations to be any object type and
+   removes validation to enable extensions by external repositories.
+
    40) #3714 towards #3705. Update Ruff rules to enforce import order.
 
    39) #3694 Update integration tests to use LFRic v3.3.

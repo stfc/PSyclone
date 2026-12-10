@@ -40,23 +40,16 @@ class CodeBlock(Statement, DataNode):
         Fortran code constituting the code block.
     :param structure: argument indicating whether this code block is a
         statement or an expression.
-    :type structure: :py:class:`psyclone.psyir.nodes.CodeBlock.Structure`
     :param parent: the parent node of this code block in the PSyIR.
-    :type parent: :py:class:`psyclone.psyir.nodes.Node`
     :param annotations: tags that provide additional information about
         the node. The node should still be functionally correct when
         ignoring these tags.
-    :type annotations: list[str | NoneType]
 
     '''
     #: Textual description of the node.
     _children_valid_format = "[Reference]*"
     _text_name = "CodeBlock"
     _colour = "red"
-    #: The annotations that are supported by this node.
-    #: psy-data-start - this node has replaced a PSyDataNode during the
-    #: lowering of the PSyIR to language level.
-    valid_annotations = ("psy-data-start", )
 
     class Structure(Enum):
         '''
@@ -75,8 +68,8 @@ class CodeBlock(Statement, DataNode):
         parse_tree: Any | list[Any],
         structure: CodeBlock.Structure,
         parent: Node | None = None,
-        annotations: list[str] | None = None
-    ):
+        annotations: list[object] | None = None
+    ) -> None:
         super().__init__(parent=parent, annotations=annotations)
         # Store a list of the parser objects holding the code associated
         # with this block. We make a copy of the list container because
