@@ -290,107 +290,6 @@ class LFRicOMPParallelLoopTrans(OMPParallelLoopTrans):
 
 
 @transformation_documentation_wrapper
-class GOceanOMPParallelLoopTrans(OMPParallelLoopTrans):
-
-    '''GOcean specific OpenMP Do loop transformation. Adds GOcean
-       specific validity checks (that supplied Loop is an inner or outer
-       loop). Actual transformation is done by
-       :py:class:`base class <OMPParallelLoopTrans>`.
-
-        :param str omp_directive: choose which OpenMP loop directive to use. \
-            Defaults to "do".
-        :param str omp_schedule: the OpenMP schedule to use. Must be one of \
-            'runtime', 'static', 'dynamic', 'guided' or 'auto'. Defaults to \
-            'static'.
-
-    '''
-    def __init__(self, omp_directive="do", omp_schedule="static"):
-        super().__init__(omp_directive=omp_directive,
-                         omp_schedule=omp_schedule)
-
-    def __str__(self):
-        return "Add an OpenMP Parallel Do directive to a GOcean loop"
-
-    def apply(self, node: Loop,
-              options: dict[str, Any] | None = None,
-              **kwargs: Any) -> None:
-        ''' Perform GOcean-specific loop validity checks then call
-        :py:meth:`OMPParallelLoopTrans.apply`.
-
-        :param node: a Loop node from an AST.
-        :param options: a dictionary with options for transformations
-            and validation.
-
-        :raises TransformationError: if the supplied node is not an inner or
-            outer loop.
-
-        '''
-        self.validate(node, options=options, **kwargs)
-
-        # Check we are either an inner or outer loop
-        if node.loop_type not in ["inner", "outer"]:
-            raise TransformationError(
-                "Error in "+self.name+" transformation.  The requested loop"
-                " is not of type inner or outer.")
-
-        super().apply(node, options=options, **kwargs)
-
-
-@transformation_documentation_wrapper
-class GOceanOMPLoopTrans(OMPLoopTrans):
-
-    ''' GOcean-specific orphan OpenMP loop transformation. Adds GOcean
-        specific validity checks (that the node is either an inner or outer
-        Loop).
-
-        :param omp_directive: choose which OpenMP loop directive to use.
-            Defaults to "do".
-        :param omp_schedule: the OpenMP schedule to use. Must be one of
-            'runtime', 'static', 'dynamic', 'guided' or 'auto'. Defaults to
-            'static'.
-
-        '''
-    def __init__(self, omp_directive="do", omp_schedule="static"):
-        super().__init__(omp_directive=omp_directive,
-                         omp_schedule=omp_schedule)
-
-    def __str__(self):
-        return "Add the selected OpenMP loop directive to a GOcean loop"
-
-    def validate(self, node: Loop,
-                 options: dict[str, Any] | None = None,
-                 **kwargs: Any) -> None:
-        '''
-        Checks that the supplied node is a valid target for parallelisation
-        using OMP directives.
-
-        :param node: the candidate loop for parallelising using OMP Do.
-        :param options: a dictionary with options for transformations.
-
-        :raises TransformationError: if the loop_type of the supplied Loop is
-                                     not "inner" or "outer".
-
-        '''
-        super().validate(node, options=options, **kwargs)
-
-        # Check we are either an inner or outer loop
-        if node.loop_type not in ["inner", "outer"]:
-            raise TransformationError("Error in "+self.name+" transformation."
-                                      " The requested loop is not of type "
-                                      "inner or outer.")
-
-    def apply(self, node: Loop, options: dict[str, Any] | None = None,
-              **kwargs: Any) -> None:
-        '''Apply this transformation to a GOcean loop.
-
-        :param node: the loop to transform.
-        :param options: a dictionary with options for transformations.
-
-        '''
-        super().apply(node, options=options, **kwargs)
-
-
-@transformation_documentation_wrapper
 class ColourTrans(LoopTrans):
     '''
     Apply a colouring transformation to a loop (in order to permit a
@@ -2082,6 +1981,14 @@ class KernelImportsToArguments(Transformation, CalleeTransformationMixin):
             if kern.name == node.name:
                 for arg in new_kernel_args:
                     kern.arguments.append(arg[0], arg[1])
+
+
+# Keep the historical top-level imports available while the implementations
+# live with the other GOcean transformations.
+from psyclone.domain.gocean.transformations import (
+    GOceanOMPLoopTrans,
+    GOceanOMPParallelLoopTrans,
+)
 
 
 # For Sphinx AutoAPI documentation generation
