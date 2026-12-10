@@ -10,7 +10,6 @@ associated with a field vector argument. Supports the creation, modification
 and Fortran output of a Field Vector argument.
 
 '''
-from typing import Optional, Tuple
 from fparser.two import Fortran2003
 from psyclone.domain.lfric.kernel.field_arg_metadata import FieldArgMetadata
 
@@ -50,10 +49,10 @@ class FieldVectorArgMetadata(FieldArgMetadata):
     @classmethod
     def _get_metadata(
             cls,
-            fparser2_tree: Fortran2003.Part_Ref) -> Tuple[str, str, str, str,
-                                                          Optional[str],
-                                                          Optional[str],
-                                                          Optional[str]]:
+            fparser2_tree: Fortran2003.Part_Ref) -> tuple[str, str, str, str,
+                                                          str | None,
+                                                          str | None,
+                                                          str | None]:
         '''Extract the required metadata from the fparser2 tree and return it
         as strings. Also check that the metadata is in the expected
         form (but do not check the metadata values as that is done

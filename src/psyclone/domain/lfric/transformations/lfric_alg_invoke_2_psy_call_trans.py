@@ -10,7 +10,7 @@ to the corresponding PSy-layer routine.
 
 '''
 
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.domain.common.transformations import AlgInvoke2PSyCallTrans
 from psyclone.domain.lfric import LFRicConstants
@@ -122,7 +122,7 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
     # pylint: disable=too-many-locals
     def get_arguments(
             self, node: LFRicAlgorithmInvokeCall,
-            kernels: Optional[dict[int, Container]] = None,
+            kernels: dict[int, Container] | None = None,
             check_args: bool = False,
             **kwargs: Any) -> list[Node]:
         '''By default this method creates the LFRic processed (lowered)
@@ -264,7 +264,7 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         return arguments
 
     def apply(self, node: LFRicAlgorithmInvokeCall,
-              kernels: Optional[dict[int, Container]] = None,
+              kernels: dict[int, Container] | None = None,
               **kwargs: Any) -> None:
         ''' Apply the transformation to the supplied LFRicAlgorithmInvokeCall
         node. That node is replaced by a Call to the corresponding PSy-layer

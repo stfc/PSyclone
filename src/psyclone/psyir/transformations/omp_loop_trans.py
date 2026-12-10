@@ -7,8 +7,6 @@
 
 ''' Transformation to insert OpenMP directives to parallelise PSyIR Loops. '''
 
-from typing import Union
-
 from psyclone.configuration import Config
 from psyclone.psyir.nodes import Directive, Schedule, Routine
 from psyclone.psyir.nodes.omp_directives import (
@@ -85,9 +83,9 @@ class OMPLoopTrans(ParallelLoopTrans):
     >>> omplooptrans1.apply(loop)
     >>> print(FortranWriter()(psyir))
     subroutine my_subroutine()
-      integer, dimension(10,10) :: a
       integer :: i
       integer :: j
+      integer, dimension(10,10) :: a
     <BLANKLINE>
       !$omp parallel do default(shared) private(i,j) schedule(dynamic)
       do i = 1, 10, 1
@@ -270,7 +268,7 @@ class OMPLoopTrans(ParallelLoopTrans):
         return node
 
     def apply(self, node, options=None,
-              reprod: Union[bool, None] = None,
+              reprod: bool | None = None,
               enable_reductions: bool = False,
               **kwargs):
         '''Apply the OMPLoopTrans transformation to the specified PSyIR Loop.

@@ -7,8 +7,6 @@
 
 '''This module contains the DebugChecksumTrans class.'''
 
-from typing import Union, List
-
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Assignment, Node, Reference, Routine
@@ -58,10 +56,10 @@ class DebugChecksumTrans(RegionTrans):
     >>> DebugChecksumTrans().apply(loop)
     >>> print(FortranWriter()(psyir))
     subroutine mysubroutine()
-      integer, dimension(10,10) :: a
+      integer :: PSYCLONE_INTERNAL_line_
       integer :: i
       integer :: j
-      integer :: PSYCLONE_INTERNAL_line_
+      integer, dimension(10,10) :: a
     <BLANKLINE>
       do i = 1, 10, 1
         do j = 1, 10, 1
@@ -80,7 +78,7 @@ PSYCLONE_INTERNAL_line_ + 1
 
     '''
 
-    def apply(self, node: Union[Node, List[Node]],
+    def apply(self, node: Node | list[Node],
               **kwargs) -> None:
         '''
         Applies the checksum transformation to the provided node(s).

@@ -8,7 +8,7 @@
 """Module providing a transformation that replace PsyIR Node representing a
 static, constant value with a Literal Node when possible. """
 
-from typing import Union, Any, Optional, Dict, List
+from typing import Any
 
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
@@ -72,23 +72,23 @@ class ReplaceReferenceByLiteralTrans(Transformation):
     >>> print(written_code)
     program test
       use mymod
-      integer, parameter :: x = 3
-      integer, parameter :: y = 12
-      integer, parameter :: z = 13
+      integer :: i
+      integer :: ic1
+      integer :: ic2
+      integer :: ic3
+      integer :: invariant
       integer, parameter :: u1 = 1
       integer, parameter :: u2 = 2
       integer, parameter :: u3 = 3
       integer, parameter :: u4 = 4
+      integer, parameter :: x = 3
+      integer, parameter :: y = 12
+      integer, parameter :: z = 13
+      real, dimension(10) :: a
       type(my_type) :: t1
       type(my_type) :: t2
       type(my_type) :: t3
       type(my_type) :: t4
-      integer :: i
-      integer :: invariant
-      integer :: ic1
-      integer :: ic2
-      integer :: ic3
-      real, dimension(10) :: a
     <BLANKLINE>
       invariant = 1
       do i = 1, 10, 1
@@ -108,13 +108,13 @@ class ReplaceReferenceByLiteralTrans(Transformation):
         super().__init__()
         # Dictionary with Literal values of the corresponding symbol
         # from symbol_table (based on symbol name as a string).
-        self._param_table: Dict[str, Literal] = {}
+        self._param_table: dict[str, Literal] = {}
 
     def _update_param_table(
         self,
-        param_table: Dict[str, Literal],
+        param_table: dict[str, Literal],
         symbol_table: SymbolTable,
-    ) -> Dict[str, Literal]:
+    ) -> dict[str, Literal]:
         """This methods takes a param_table as entry, updates this dictionary
         and then returns the same dictionary updated.
 
@@ -172,9 +172,9 @@ class ReplaceReferenceByLiteralTrans(Transformation):
 
     def _replace_bounds(
         self,
-        current_shape: List[Union[Literal, Reference]],
-        param_table: Dict[str, Literal],
-    ) -> List[Union[Literal, Reference]]:
+        current_shape: list[Literal | Reference],
+        param_table: dict[str, Literal],
+    ) -> list[Literal | Reference]:
         """From the param_table and the current_shape of an array,
         this method create a new_shape with the reference replaced by literal
         when they are found in the param_table.
@@ -207,7 +207,7 @@ class ReplaceReferenceByLiteralTrans(Transformation):
         return new_shape
 
     # ------------------------------------------------------------------------
-    def apply(self, node: Routine, options: Optional[Dict[str, Any]] = None,
+    def apply(self, node: Routine, options: dict[str, Any] | None = None,
               **kwargs):
         """Applies the transformation to a Routine node:
         * First update a dictionary (param_table) with the Literal of constant
@@ -251,7 +251,7 @@ class ReplaceReferenceByLiteralTrans(Transformation):
             sym: DataSymbol
             if sym.is_array:
                 if not isinstance(sym.datatype, UnsupportedFortranType):
-                    new_shape: List[Union[Literal, Reference]] = (
+                    new_shape: list[Literal | Reference] = (
                         self._replace_bounds(sym.shape, self._param_table)
                     )
                     sym.datatype = ArrayType(sym.datatype.elemental_type,

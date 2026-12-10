@@ -9,7 +9,7 @@
 '''
 
 import os
-from typing import Any, Optional
+from typing import Any
 import warnings
 
 from psyclone.configuration import Config
@@ -90,7 +90,7 @@ class GOOpenCLTrans(Transformation):
         return "GOOpenCLTrans"
 
     def validate(self, node: GOInvokeSchedule,
-                 options: Optional[dict[str, Any]] = None,
+                 options: dict[str, Any] | None = None,
                  **kwargs: Any) -> None:
         '''
         Checks that the supplied InvokeSchedule is valid and that an OpenCL
@@ -214,9 +214,9 @@ class GOOpenCLTrans(Transformation):
                     f"kernel before the GOOpenCLTrans.")
 
     def apply(self, node: GOInvokeSchedule,
-              options: Optional[dict[str, Any]] = None,
-              enable_profiling: Optional[bool] = None,
-              out_of_order: Optional[bool] = None,
+              options: dict[str, Any] | None = None,
+              enable_profiling: bool | None = None,
+              out_of_order: bool | None = None,
               end_barrier: bool = True, **kwargs: Any) -> None:
         '''
         Apply the OpenCL transformation to the supplied GOInvokeSchedule. This

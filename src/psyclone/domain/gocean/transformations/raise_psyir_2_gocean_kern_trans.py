@@ -9,14 +9,14 @@
 PSyclone kernel-layer-specific PSyIR which uses specialised classes.
 
 '''
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.domain.gocean.kernel import GOceanKernelMetadata, GOceanContainer
 from psyclone.errors import PSycloneError
 from psyclone.gocean1p0 import GOSymbolTable, GOKernelSchedule
 from psyclone.psyGen import Transformation
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Container, Routine, ScopingNode, FileContainer
+from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -89,7 +89,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         super().__init__()
 
         try:
-            FortranReader.validate_name(metadata_name)
+            SymbolTable.validate_name(metadata_name)
         except (TypeError, ValueError) as err:
             raise TransformationError(
                 f"Error in {self.name} transformation. The "
@@ -101,7 +101,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         self._metadata_name = metadata_name
 
     def validate(self, node: Container,
-                 options: Optional[dict[str, str]] = None,
+                 options: dict[str, str] | None = None,
                  **kwargs: Any) -> None:
         '''Validate the supplied PSyIR tree.
 
@@ -173,7 +173,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         # TODO #288: Validate kernel arguments against metadata.
 
     def apply(self, node: Container,
-              options: Optional[dict[str, str]] = None,
+              options: dict[str, str] | None = None,
               **kwargs: Any) -> None:
         '''Raise the supplied language-level GOcean kernel PSyIR to
         GOcean-specific kernel PSyIR. Specialises the kernel container

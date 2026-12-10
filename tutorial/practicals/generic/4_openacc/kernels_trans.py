@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
+
 '''A skeleton transformation script that acts as a starting point for
 adding OpenACC KERNELS directives to NEMO style code.  In order to use it you
 must first install PSyclone. See README.md in the top-level psyclone directory.

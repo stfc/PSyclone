@@ -7,7 +7,6 @@
 
 ''' Provides LFRic-specific PSyclone adjoint test-harness functionality. '''
 
-from typing import Optional
 from fparser import api as fpapi
 
 from psyclone.core import AccessType
@@ -495,8 +494,8 @@ def _lfric_log_write(sym_table, kernel, var1, var2):
 
 def generate_lfric_adjoint_harness(
     tl_psyir: Container,
-    coord_arg_idx: Optional[int] = None,
-    panel_id_arg_idx: Optional[int] = None,
+    coord_arg_idx: int | None = None,
+    panel_id_arg_idx: int | None = None,
     test_name: str = "adjoint_test"
 ) -> Container:
     '''

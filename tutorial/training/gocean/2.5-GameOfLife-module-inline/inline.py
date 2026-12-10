@@ -1,10 +1,12 @@
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2021-2026 Science and Technology
 #                         Facilities Council
 # SPDX-License-Identifier: BSD-3-Clause
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
+
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
 
 '''Python script intended to be passed to PSyclone via the -s option.
 It module inlines all kernels.
@@ -17,7 +19,7 @@ from psyclone.psyir.nodes import FileContainer
 
 def trans(psyir: FileContainer) -> None:
     '''
-    Take the supplied psyir object, and module inline all kernels
+    Take the supplied psyir object, and module inline all kernels.
 
     :param psyir: the PSyIR of the PSy-layer.
 
@@ -36,3 +38,4 @@ def trans(psyir: FileContainer) -> None:
         # TODO: Inline all kernels to help gfortran with inlining
         # by applying the inline transformation to each kernel:
         # inline.apply(...)
+        ...

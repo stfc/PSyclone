@@ -14,7 +14,7 @@ should be removed as we migrate to use PSyIR in LFRic.
 
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import Optional, Tuple, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone import psyGen
 from psyclone.core import AccessType, Signature, VariablesAccessMap
@@ -68,7 +68,7 @@ class KernCallArgList(ArgOrdering):
 
     def get_user_type(self, module_name: str,
                       user_type: str, name: str,
-                      tag: Optional[str] = None) -> Symbol:
+                      tag: str | None = None) -> Symbol:
         # pylint: disable=too-many-arguments
         '''Returns the symbol for a user-defined type. If required, the
         source ContainerSymbols will be created too.
@@ -156,7 +156,7 @@ class KernCallArgList(ArgOrdering):
                                  overwrite_datatype=overwrite_datatype))
         return sym
 
-    def cell_position(self, var_accesses: Optional[VariablesAccessMap] = None):
+    def cell_position(self, var_accesses: VariablesAccessMap | None = None):
         '''Adds a cell argument to the argument list and if supplied stores
         this access in var_accesses.
 
@@ -168,7 +168,7 @@ class KernCallArgList(ArgOrdering):
         self.psyir_append(ref)
         self.append(cell_ref_name)
 
-    def cell_map(self, var_accesses: Optional[VariablesAccessMap] = None):
+    def cell_map(self, var_accesses: VariablesAccessMap | None = None):
         '''Add cell-map and related cell counts (for inter-grid kernels)
         to the argument list. If supplied it also stores these accesses to the
         var_access object.
@@ -203,7 +203,7 @@ class KernCallArgList(ArgOrdering):
         self.append(sym.name, var_accesses)
 
     def mesh_height(self,
-                    var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                    var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add mesh height (nlayers) of the first field/operator argument to
         the argument list. If other field arguments have different numbers of
         layers then these are also added to the list. These accesses are
@@ -239,7 +239,7 @@ class KernCallArgList(ArgOrdering):
                 self._nlayers_positions.append(self.num_args)
 
     def field_ndata(self,
-                    var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                    var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add any distinct values of ndata (number of data values per dof)
         required by field arguments to the argument list. Also add these
         accesses to `var_accesses` if supplied.
@@ -264,7 +264,7 @@ class KernCallArgList(ArgOrdering):
                 # arguments c.f. nlayers
 
     def scalar(self, scalar_arg,
-               var_accesses: Optional[VariablesAccessMap] = None):
+               var_accesses: VariablesAccessMap | None = None):
         '''
         Add the necessary argument for a scalar quantity as well as an
         appropriate Symbol to the SymbolTable.
@@ -297,7 +297,7 @@ class KernCallArgList(ArgOrdering):
     #         root_name="ncell_3d", context="PSyVars", label="ncell3d")
     #     self.append(ncell3d_name)
 
-    def _mesh_ncell2d(self, var_accesses: Optional[VariablesAccessMap] = None):
+    def _mesh_ncell2d(self, var_accesses: VariablesAccessMap | None = None):
         '''Add the number of columns in the mesh to the argument list and if
         supplied stores this access in var_accesses.
 
@@ -309,7 +309,7 @@ class KernCallArgList(ArgOrdering):
         self.append(sym.name, var_accesses)
 
     def _mesh_ncell2d_no_halos(
-            self, var_accesses: Optional[VariablesAccessMap] = None):
+            self, var_accesses: VariablesAccessMap | None = None):
         '''Add the number of columns in the mesh (excluding those in the halo)
         to the argument list and store this access in var_accesses (if
         supplied).
@@ -322,7 +322,7 @@ class KernCallArgList(ArgOrdering):
         self.append(ncell_symbol.name, var_accesses)
 
     def cma_operator(self, arg,
-                     var_accesses: Optional[VariablesAccessMap] = None):
+                     var_accesses: VariablesAccessMap | None = None):
         '''Add the CMA operator and associated scalars to the argument
         list and optionally add them to the variable access
         information.
@@ -376,7 +376,7 @@ class KernCallArgList(ArgOrdering):
 
     def field_vector(self,
                      argvect: "LFRicKernelArgument",
-                     var_accesses: Optional[VariablesAccessMap] = None
+                     var_accesses: VariablesAccessMap | None = None
                      ) -> None:
         '''Add the field vector associated with the argument 'argvect' to the
         argument list. If supplied it also stores these accesses to the
@@ -423,7 +423,7 @@ class KernCallArgList(ArgOrdering):
 
     def field(self,
               arg: "LFRicKernelArgument",
-              var_accesses: Optional[VariablesAccessMap] = None
+              var_accesses: VariablesAccessMap | None = None
               ) -> None:
         '''Add the field array associated with the argument 'arg' to the
         argument list. If supplied it also stores this access in var_accesses.
@@ -461,7 +461,7 @@ class KernCallArgList(ArgOrdering):
     def stencil_unknown_extent(
             self,
             arg: LFRicKernelArgument,
-            var_accesses: Optional[VariablesAccessMap] = None) -> None:
+            var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add stencil information to the argument list associated with the
         argument 'arg' if the extent is unknown. If supplied it also stores
         this access in var_accesses.
@@ -490,7 +490,7 @@ class KernCallArgList(ArgOrdering):
                         var_access_name=var_sym.name)
 
     def stencil_2d_unknown_extent(
-            self, arg, var_accesses: Optional[VariablesAccessMap] = None):
+            self, arg, var_accesses: VariablesAccessMap | None = None):
         '''Add 2D stencil information to the argument list associated with the
         argument 'arg' if the extent is unknown. If supplied it also stores
         this access in var_accesses.
@@ -518,7 +518,7 @@ class KernCallArgList(ArgOrdering):
         self.append(name, var_accesses, var_access_name=var_sym.name)
 
     def stencil_2d_max_extent(
-            self, arg, var_accesses: Optional[VariablesAccessMap] = None):
+            self, arg, var_accesses: VariablesAccessMap | None = None):
         '''Add the maximum branch extent for a 2D stencil associated with the
         argument 'arg' to the argument list. If supplied it also stores this
         in var_accesses.
@@ -536,14 +536,14 @@ class KernCallArgList(ArgOrdering):
         from psyclone.domain.lfric.lfric_stencils import LFRicStencils
         # TODO #1915, this duplicates code in
         # LFRicStencils.max_branch_length_name
-        unique_tag = LFRicStencils.stencil_unique_str(arg, "length")
+        unique_tag = LFRicStencils.tag_name(arg, "length")
         root_name = arg.name + "_max_branch_length"
 
         sym = self.append_integer_reference(root_name, tag=unique_tag)
         self.append(sym.name, var_accesses)
 
     def stencil_unknown_direction(
-            self, arg, var_accesses: Optional[VariablesAccessMap] = None):
+            self, arg, var_accesses: VariablesAccessMap | None = None):
         '''Add stencil information to the argument list associated with the
         argument 'arg' if the direction is unknown (i.e. it's being supplied
         in a variable). If supplied it also stores this access in
@@ -563,7 +563,7 @@ class KernCallArgList(ArgOrdering):
 
     def stencil(self,
                 arg: LFRicKernelArgument,
-                var_accesses: Optional[VariablesAccessMap] = None) -> None:
+                var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add general stencil information associated with the argument 'arg'
         to the argument list. If supplied it also stores this access in
         var_accesses.
@@ -593,7 +593,7 @@ class KernCallArgList(ArgOrdering):
 
     def stencil_2d(
             self, arg: LFRicKernelArgument,
-            var_accesses: Optional[VariablesAccessMap] = None):
+            var_accesses: VariablesAccessMap | None = None):
         '''Add general 2D stencil information associated with the argument
         'arg' to the argument list. If supplied it also stores this access in
         var_accesses.
@@ -629,7 +629,7 @@ class KernCallArgList(ArgOrdering):
             name = f"{var_sym.name}(:,:,:,{cell_name})"
         self.append(name, var_accesses, var_access_name=var_sym.name)
 
-    def operator(self, arg, var_accesses: Optional[VariablesAccessMap] = None):
+    def operator(self, arg, var_accesses: VariablesAccessMap | None = None):
         '''Add the operator arguments to the argument list. If supplied it
         also stores this access in var_accesses.
 
@@ -665,7 +665,7 @@ class KernCallArgList(ArgOrdering):
                     mode=arg.access, metadata_posn=arg.metadata_index)
 
     def fs_common(self, function_space,
-                  var_accesses: Optional[VariablesAccessMap] = None):
+                  var_accesses: VariablesAccessMap | None = None):
         '''Add function-space related arguments common to LMA operators and
         fields. If supplied it also stores this access in var_accesses.
 
@@ -686,7 +686,7 @@ class KernCallArgList(ArgOrdering):
     def fs_compulsory_field(
             self,
             function_space: FunctionSpace,
-            var_accesses: Optional[VariablesAccessMap] = None
+            var_accesses: VariablesAccessMap | None = None
     ) -> None:
         '''
         Add compulsory arguments associated with this function space to this
@@ -722,7 +722,7 @@ class KernCallArgList(ArgOrdering):
                         var_accesses, var_access_name=sym.name)
 
     def fs_intergrid(self, function_space,
-                     var_accesses: Optional[VariablesAccessMap] = None):
+                     var_accesses: VariablesAccessMap | None = None):
         '''Add function-space related arguments for an intergrid kernel.
         If supplied it also stores this access in var_accesses.
 
@@ -754,7 +754,7 @@ class KernCallArgList(ArgOrdering):
                                      var_accesses=var_accesses)
 
     def basis(self, function_space,
-              var_accesses: Optional[VariablesAccessMap] = None):
+              var_accesses: VariablesAccessMap | None = None):
         '''Add basis function information for this function space to the
         argument list and optionally to the variable access information.
 
@@ -789,7 +789,7 @@ class KernCallArgList(ArgOrdering):
                 self.append(sym.name, var_accesses)
 
     def diff_basis(self, function_space,
-                   var_accesses: Optional[VariablesAccessMap] = None):
+                   var_accesses: VariablesAccessMap | None = None):
         '''Add differential basis information for the function space to the
         argument list. If supplied it also stores this access in
         var_accesses.
@@ -828,7 +828,7 @@ class KernCallArgList(ArgOrdering):
                 self.append(sym.name, var_accesses)
 
     def field_bcs_kernel(self, function_space,
-                         var_accesses: Optional[VariablesAccessMap] = None):
+                         var_accesses: VariablesAccessMap | None = None):
         '''Implement the boundary_dofs array fix for a field. If supplied it
         also stores this access in var_accesses.
 
@@ -861,7 +861,7 @@ class KernCallArgList(ArgOrdering):
         self.append(sym.name, var_accesses)
 
     def operator_bcs_kernel(self, function_space,
-                            var_accesses: Optional[VariablesAccessMap] = None):
+                            var_accesses: VariablesAccessMap | None = None):
         '''Supply necessary additional arguments for the kernel that
         applies boundary conditions to a LMA operator. If supplied it
         also stores this access in var_accesses.
@@ -880,7 +880,7 @@ class KernCallArgList(ArgOrdering):
         self.append(sym.name, var_accesses)
 
     def mesh_properties(self,
-                        var_accesses: Optional[VariablesAccessMap] = None):
+                        var_accesses: VariablesAccessMap | None = None):
         '''Provide the kernel arguments required for the mesh properties
         specified in the kernel metadata. If supplied it also stores this
         access in var_accesses.
@@ -897,7 +897,7 @@ class KernCallArgList(ArgOrdering):
                         kern_args(stub=False, var_accesses=var_accesses,
                                   kern_call_arg_list=self))
 
-    def quad_rule(self, var_accesses: Optional[VariablesAccessMap] = None):
+    def quad_rule(self, var_accesses: VariablesAccessMap | None = None):
         '''Add quadrature-related information to the kernel argument list.
         Adds the necessary arguments to the argument list, and optionally
         adds variable access information to the var_accesses object.
@@ -1013,8 +1013,8 @@ class KernCallArgList(ArgOrdering):
         return self._ndf_positions
 
     def cell_ref_name(
-            self, var_accesses: Optional[VariablesAccessMap] = None
-    ) -> Tuple[str, Reference]:
+            self, var_accesses: VariablesAccessMap | None = None
+    ) -> tuple[str, Reference]:
         ''' Utility routine which determines whether to return the cell
         reference or the colourmap/tilemap lookup array references. If supplied
         with a "var_accesses" it also stores the Variables Access information.

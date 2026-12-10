@@ -10,13 +10,14 @@
 from enum import Enum
 from typing import Any, Union
 
-from psyclone.core import VariablesAccessMap
+from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import InternalError, GenerationError
+from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.statement import Statement
-from psyclone.psyir.symbols import (DataTypeSymbol, DataType, Symbol,
-                                    SymbolTable)
+from psyclone.psyir.symbols import (DataTypeSymbol, DataType, ScalarType,
+                                    Symbol, SymbolTable)
 
 
 class TypeGuard(Statement):
@@ -70,6 +71,17 @@ class TypeGuard(Statement):
         equal = equal and self.comparison_type == other.comparison_type
         equal = equal and self.type_guard_type == other.type_guard_type
         return equal
+
+    def _refine_copy(self, other: "TypeGuard"):
+        ''' Refine the object attributes when a shallow copy is not the most
+        appropriate operation during a call to the copy() method.
+
+        :param other: object we are copying from.
+
+        '''
+        if self.comparison_type is not None:
+            self.comparison_type = other.comparison_type.copy()
+        super()._refine_copy(other)
 
     @property
     def comparison_type(self) -> Union[DataTypeSymbol, DataType, None]:
@@ -200,6 +212,14 @@ class TypeGuard(Statement):
 
         '''
         var_accesses = VariablesAccessMap()
+        # Find all the symbols in the comparison_type. They are CONSTANT
+        # accesses.
+        if self.comparison_type:
+            for symbol in self.comparison_type.get_all_accessed_symbols():
+                var_accesses.add_access(
+                    Signature(symbol.name), AccessType.CONSTANT, self
+                )
+
         for child in self.children:
             var_accesses.update(child.reference_accesses())
 
@@ -207,32 +227,50 @@ class TypeGuard(Statement):
 
     def replace_symbols_using(
         self,
-        table_or_symbol: Union[SymbolTable, Symbol]
+        mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
-        Replace the Symbol referred to by this object's `comparison_type` with
+        Replace Symbols referred to by this object's `comparison_type` with
         those in the supplied SymbolTable (or just the supplied Symbol
         instance) if they have matching names. If there is no match for a
         given Symbol then it is left unchanged.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
         if isinstance(self.comparison_type, DataTypeSymbol):
-            if isinstance(table_or_symbol, Symbol):
-                if (table_or_symbol.name.lower() ==
-                        self.comparison_type.name.lower()):
-                    self.comparison_type = table_or_symbol
+            if isinstance(mapping, dict):
+                new_sym = mapping.get(self.comparison_type, None)
+                if new_sym is not None:
+                    self.comparison_type = new_sym
             else:
                 try:
-                    new_sym = table_or_symbol.lookup(
+                    new_sym = mapping.lookup(
                             self.comparison_type.name)
                     self.comparison_type = new_sym
                 except KeyError:
                     pass
+        # If we have a ScalarType comparison_type that contains a precision
+        # that is a DataNode we need to make sure we update those symbols as
+        # well.
+        elif (isinstance(self.comparison_type, ScalarType) and
+              isinstance(self.comparison_type.precision, DataNode)):
+            self.comparison_type.precision.replace_symbols_using(
+                mapping
+            )
 
-        super().replace_symbols_using(table_or_symbol)
+        super().replace_symbols_using(mapping)
+
+    def get_all_accessed_symbols(self) -> set[Symbol]:
+        '''
+        :returns: a set of all the symbols accessed inside this TypeGuard.
+        '''
+        symbols = super().get_all_accessed_symbols()
+        if self.comparison_type:
+            symbols.update(self.comparison_type.get_all_accessed_symbols())
+        return symbols
 
 
 __all__ = ["TypeGuard"]

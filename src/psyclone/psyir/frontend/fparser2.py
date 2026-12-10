@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import re
 import os
 import sys
-from typing import Iterable, Optional, Tuple, Union
+from typing import Iterable
 
 from fparser.common.readfortran import (
     FortranStringReader, FortranFileReader, FortranReaderBase)
@@ -576,12 +576,13 @@ def default_real_type():
 
 
 def get_literal_precision(
-        fparser2_node: Union[Fortran2003.Real_Literal_Constant,
-                             Fortran2003.Signed_Real_Literal_Constant,
-                             Fortran2003.Logical_Literal_Constant,
-                             Fortran2003.Char_Literal_Constant,
-                             Fortran2003.Int_Literal_Constant,
-                             Fortran2003.Signed_Int_Literal_Constant],
+        fparser2_node:
+        (Fortran2003.Real_Literal_Constant
+         | Fortran2003.Signed_Real_Literal_Constant
+         | Fortran2003.Logical_Literal_Constant
+         | Fortran2003.Char_Literal_Constant
+         | Fortran2003.Int_Literal_Constant
+         | Fortran2003.Signed_Int_Literal_Constant),
         psyir_literal_parent: Node) -> ScalarType.Precision:
     '''Takes a Fortran2003 literal node as input and returns the appropriate
      PSyIR precision type for that node. Adds a UnresolvedType DataSymbol in
@@ -936,9 +937,9 @@ class Fparser2Reader():
             'class default' clauses, or -1 if no default clause is found.
 
         """
-        guard_type: list[Optional[str]] = field(default_factory=list)
-        guard_type_name: list[Optional[str]] = field(default_factory=list)
-        intrinsic_type_name: list[Optional[str]] = field(default_factory=list)
+        guard_type: list[str | None] = field(default_factory=list)
+        guard_type_name: list[str | None] = field(default_factory=list)
+        intrinsic_type_name: list[str | None] = field(default_factory=list)
         clause_type: list[str] = field(default_factory=list)
         stmts: list[list[StmtBase]] = field(default_factory=list)
         selector: str = ""
@@ -949,7 +950,7 @@ class Fparser2Reader():
         self,
         ignore_directives: bool = True,
         last_comments_as_codeblocks: bool = False,
-        resolve_modules: Union[bool, list[str]] = False,
+        resolve_modules: bool | list[str] = False,
         ignore_comments: bool = False,
         free_form: bool = False,
         conditional_openmp: bool = False,
@@ -1705,11 +1706,10 @@ class Fparser2Reader():
     def _process_type_spec(
             self,
             parent: Node,
-            type_spec: Union[Fortran2003.Intrinsic_Type_Spec,
-                             Fortran2003.Declaration_Type_Spec]
-    ) -> Tuple[
-            Union[ScalarType, DataTypeSymbol],
-            Union[ScalarType.Precision, DataSymbol, int, None]]:
+            type_spec: (Fortran2003.Intrinsic_Type_Spec
+                        | Fortran2003.Declaration_Type_Spec)
+    ) -> tuple[ScalarType | DataTypeSymbol,
+               ScalarType.Precision | DataSymbol | int | None]:
         '''
         Processes the fparser2 parse tree of a type specification in order to
         extract the type and precision that are specified.
@@ -1793,11 +1793,10 @@ class Fparser2Reader():
         self,
         scope: ScopingNode,
         symbol_table: SymbolTable,
-        decl: Union[
-                Fortran2003.Type_Declaration_Stmt,
-                Fortran2003.Data_Component_Def_Stmt,
-                Fortran2003.Procedure_Stmt],
-        visibility_map: Optional[dict[str, Symbol.Visibility]] = None,
+        decl: (Fortran2003.Type_Declaration_Stmt
+               | Fortran2003.Data_Component_Def_Stmt
+               | Fortran2003.Procedure_Stmt),
+        visibility_map: dict[str, Symbol.Visibility] | None = None,
         statics_list: Iterable[str] = (),
         preceding_comments: Iterable[str] = (),
     ):
@@ -2449,7 +2448,7 @@ class Fparser2Reader():
         node: Fortran2003.Type_Declaration_Stmt,
         scope: ScopingNode,
         symbol_table: SymbolTable,
-        visibility_map: Optional[dict[str, Symbol.Visibility]] = None
+        visibility_map: dict[str, Symbol.Visibility] | None = None
     ):
         '''Try to obtain partial datatype information from node by removing
         any unsupported properties in the declaration.
@@ -2943,30 +2942,27 @@ class Fparser2Reader():
                     f"declarations are not supported.") from err
 
     @staticmethod
-    def _process_data_statements(nodes, psyir_parent):
+    def _process_data_statements(nodes: list[Base],
+                                 psyir_parent: ScopingNode) -> None:
         '''Limited support for data statements: they will be converted
         to UnsupportedFortranTypes, and added to the symbol table
         using an internal PSyclone name. The complexity of data
         statements come from implicit loops, e.g.:
         DATA (es(ies),ies = 0, 5) / 0.966483e-02,... /
 
+        The UnsupportedFortranType that is created is given a fake
+        partial_datatype as a way of capturing the Symbols that the DATA
+        statement depends upon.
+
         :param nodes: fparser2 AST nodes containing declaration statements.
-        :type nodes: List[:py:class:`fparser.two.utils.Base`]
         :param psyir_parent: the PSyIR Node with a symbol table in which to
             add the data statements and update the interfaces of the symbols
             used in the data statement.
-        :type psyir_parent: :py:class:`psyclone.psyir.nodes.ScopingNode`
-        '''
 
+        '''
         # Traverse the tree, and find all Data_Stmt_Object_Lists, which
         # contain the variables defined in the data statement.
         for data_stmt in walk(nodes, Fortran2003.Data_Stmt):
-            # Add the data statement as a special symbol to the symbol
-            # table, so the backend can recreate the data statement
-            psyir_parent.symbol_table.new_symbol(
-                root_name="_PSYCLONE_INTERNAL_DATA_STMT",
-                symbol_type=DataSymbol,
-                datatype=UnsupportedFortranType(str(data_stmt)))
             # Each Data_Stmt_Object_List contains either a variable
             # (which is a Name or PartRef), or a (potentially nested)
             # implied do loop ... which at the end will have an array_element
@@ -2991,7 +2987,10 @@ class Fparser2Reader():
                         all_vars.add(str(name))
 
             # Variables in a data statement have an implied static attribute.
-            # Add this explicit:
+            # Add this explicitly and also construct the components of a fake
+            # StructureType that we will use to capture the dependencies of
+            # this statement.
+            fake_components = []
             for var_name in all_vars:
                 try:
                     sym = psyir_parent.symbol_table.lookup(var_name)
@@ -3000,6 +2999,28 @@ class Fparser2Reader():
                         psyir_parent, var_name, symbol_type=DataSymbol,
                         datatype=UnresolvedType())
                 sym.interface = StaticInterface()
+
+                # Make a ComponentType to capture a Reference to this Symbol.
+                fake_components.append(
+                    StructureType.ComponentType(f"fake_{sym.name}",
+                                                ScalarType.integer_type(),
+                                                Symbol.Visibility.PRIVATE,
+                                                initial_value=Reference(sym)))
+
+            # Combine the ComponentTypes into a StructureType.
+            fake_type = StructureType.create(fake_components)
+
+            # Finally, make the UnsupportedFortranType and supply the
+            # StructureType as its partial_datatype.
+            utype = UnsupportedFortranType(
+                str(data_stmt), partial_datatype=fake_type)
+
+            # Add the data statement as a special symbol to the symbol
+            # table, so the backend can recreate the data statement
+            psyir_parent.symbol_table.new_symbol(
+                root_name="_PSYCLONE_INTERNAL_DATA_STMT",
+                symbol_type=DataSymbol,
+                datatype=utype)
 
     @staticmethod
     def _process_common_blocks(nodes: list[Base], psyir_parent: ScopingNode):
@@ -3064,8 +3085,8 @@ class Fparser2Reader():
 
     def _process_precision(self,
                            type_spec: Fortran2003.Intrinsic_Type_Spec,
-                           psyir_parent: Node) -> Optional[
-                               Union[ScalarType.Precision, DataNode]]:
+                           psyir_parent: Node
+                           ) -> ScalarType.Precision | DataNode | None:
         '''Processes the fparser2 parse tree of the type specification of a
         variable declaration in order to extract precision
         information. Two formats for specifying precision are
@@ -3161,11 +3182,11 @@ class Fparser2Reader():
 
     def _process_char_length(
             self,
-            type_spec: Union[Fortran2003.Intrinsic_Type_Spec,
-                             Fortran2003.Int_Literal_Constant,
-                             Fortran2003.Char_Length],
-            psyir_parent: Node) -> Optional[
-                Union[ScalarType.CharLengthParameter, DataNode]]:
+            type_spec: (Fortran2003.Intrinsic_Type_Spec
+                        | Fortran2003.Int_Literal_Constant
+                        | Fortran2003.Char_Length),
+            psyir_parent: Node
+    ) -> ScalarType.CharLengthParameter | DataNode | None:
         '''
         Process any length attribute on a CHARACTER declaration.
 
@@ -5346,14 +5367,12 @@ class Fparser2Reader():
 
         return self._process_args(node, call)
 
-    def _process_args(self, node: Union[
-                          Fortran2003.Call_Stmt,
-                          Fortran2003.Intrinsic_Function_Reference,
-                          Fortran2003.Structure_Constructor
-                      ],
-                      call: Union[Call, IntrinsicCall],
-                      check_valid_argument_ordering: bool = False) -> Union[
-                              Call, IntrinsicCall]:
+    def _process_args(self, node: (Fortran2003.Call_Stmt
+                                   | Fortran2003.Intrinsic_Function_Reference
+                                   | Fortran2003.Structure_Constructor),
+                      call: Call | IntrinsicCall,
+                      check_valid_argument_ordering: bool = False
+                      ) -> Call | IntrinsicCall:
         '''Processes fparser2 call or intrinsic arguments contained in the
         node argument and adds them to the PSyIR Call or IntrinsicCall
         contained in the call argument, respectively.
@@ -5425,7 +5444,7 @@ class Fparser2Reader():
 
     def _get_lost_declaration_comments_and_directives(
         self, decl_list, attach_trailing_symbol: bool = True
-    ) -> list[Union[Fortran2003.Comment, Fortran2003.Directive]]:
+    ) -> list[Fortran2003.Comment | Fortran2003.Directive]:
         '''Finds comments from the variable declaration that the default
         declaration handler doesn't keep. Any comments that appear after
         the final declaration but before the first PSyIR node created are
@@ -5603,16 +5622,30 @@ class Fparser2Reader():
                     else:
                         base_type, _ = self._process_type_spec(routine, child)
 
+            # A subroutine-stmt has no suffix, so its stmt.children[3] is
+            # either bind(c) or None. In a function-stmt, stmt.children[3]
+            # is the suffix: a Language_Binding_Spec if the suffix is only
+            # BIND(C), otherwise a Suffix (handled below).
+            binding = stmt.children[3]
+            # BIND(C[, NAME=...]) is a Language_Binding_Spec
+            if isinstance(binding, Fortran2003.Language_Binding_Spec):
+                label = binding.children[0]
+                routine.bind_c = "" if label is None else str(label)
+
             if isinstance(node, Fortran2003.Function_Subprogram):
                 # Check whether this function-stmt has a suffix containing
-                # 'RESULT'
+                # 'RESULT', which occurs if stmt.children[3] is a Suffix.
                 suffix = stmt.children[3]
-                if suffix:
-                    # Although the suffix can, in principle, contain a proc-
-                    # language-binding-spec (e.g. BIND(C, "some_name")), this
-                    # is only valid in an interface block and we are dealing
-                    # with a function-subprogram here.
+                if isinstance(suffix, Fortran2003.Suffix):
+                    # A Suffix is always [Result_Name, Language_Binding_Spec],
+                    # regardless of the order of RESULT and BIND(C) in the
+                    # source.
+                    # The Language_Binding_Spec is None if there is no BIND(C).
                     return_name = suffix.children[0].string
+                    binding = suffix.children[1]
+                    if binding is not None:
+                        label = binding.children[0]
+                        routine.bind_c = "" if label is None else str(label)
                 else:
                     # Otherwise, the return value of the function is given by
                     # a symbol of the same name.
@@ -5919,7 +5952,7 @@ class Fparser2Reader():
 
     def _directive_handler(
         self, node: Fortran2003.Directive, parent: Node
-    ) -> Union[CodeBlock, UnknownDirective, Directive]:
+    ) -> CodeBlock | UnknownDirective | Directive:
         '''
         Process a directive and add it to the tree. The current behaviour
         places most directives into a CodeBlock.
@@ -5991,6 +6024,7 @@ class Fparser2Reader():
 
         :raises NotImplementedError: if the Select Type input has an
             assoc name.
+        :raises GenerationError: if an invalid Fortran input is provided.
         '''
 
         select_type = SelectType(parent=parent)
@@ -6008,6 +6042,15 @@ class Fparser2Reader():
             raise NotImplementedError(
                 "PSyclone doesn't yet support Select Type with "
                 "an assoc-name for the selector."
+            )
+        # Since we don't have a => b syntaxs then the name must be a
+        # name and not an access to another object. If the above
+        # condition is implemented in PSyclone then this must be updated.
+        if type(select_type_stmt.children[1]) is not Fortran2003.Name:
+            raise GenerationError(
+                f"Invalid Fortran input found as the Select Type has an "
+                f"input that can't be the only element of a Select Type "
+                f"clause: '{str(select_type_stmt.children[1])}'."
             )
         variable_name = select_type_stmt.children[1].string
         symbol = _find_or_create_unresolved_symbol(parent, variable_name)
@@ -6111,8 +6154,7 @@ class Fparser2Reader():
                                         interface=UnresolvedInterface())
                 symbol_table.add(symbol)
             if not isinstance(symbol, DataTypeSymbol):
-                symbol.specialise(DataTypeSymbol,
-                                  interface=UnresolvedInterface())
+                symbol.specialise(DataTypeSymbol)
                 symbol.datatype = UnresolvedType()
             # Use the DataTypeSymbol instead of the datatype so
             # the backend can find the name.

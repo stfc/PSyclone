@@ -17,7 +17,7 @@ from pathlib import Path
 import re
 import shutil
 import stat
-from typing import Optional
+import sys
 import pytest
 
 from psyclone import generator
@@ -1256,7 +1256,7 @@ def test_code_transformation_backend_validation(validate: bool,
     # the values passed in
     def dummy_fortran_writer(check_global_constraints: bool,
                              disable_copy: bool,
-                             indent_string: Optional[str] = None):
+                             indent_string: str | None = None):
         # pylint: disable=unused-argument
         """A dummy function used to test that the FortranWriter
         gets the backend-validation flag as intended.
@@ -2025,3 +2025,17 @@ def test_script_args_with_no_script(capsys):
 
     assert ("The '--script-kwargs' argument is only valid if a script is "
             "specified using the '--script' option" in err)
+
+
+def test_code_transformation_no_script_keeps_sys_path(tmp_path):
+    '''Test that code_transformation_mode() does not modify sys.path
+    if no script is specified.
+
+    '''
+    inputfile = tmp_path / "input.f90"
+    inputfile.write_text("program test\nend program test\n",
+                         encoding="utf-8")
+    original_path = list(sys.path)
+    code_transformation_mode(str(inputfile), None, str(tmp_path / "out.f90"),
+                             False, False, False)
+    assert sys.path == original_path

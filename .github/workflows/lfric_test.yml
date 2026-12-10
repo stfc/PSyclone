@@ -42,11 +42,14 @@ on:
   push
 
 env:
-  LFRIC_APPS_HASH: 2bdb089a0307f70de58e6c17f40d69ae3e290855
+  LFRIC_APPS_HASH: ee72b93c3e069220fdc1fbb3fcaf027d0ea6d9a3
+  LFRIC_CORE_HASH: d64f14e416aa95eeddec0e4b6123e2f2b69755f2
   PYTHON_VERSION: "3.15"
   GNU_TOOLCHAIN: gnu14_openmpi
   NVHPC_TOOLCHAIN: nvhpc26_3_openmpi
   NUM_PARALLEL: 16
+  SPACK_SETUP: /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
+  LFRIC_DIR: /archive/psyclone-tests/latest-run/lfric_apps
 
 jobs:
   run_if_on_mirror:
@@ -88,18 +91,30 @@ jobs:
         # pip install external/fparser
         pip install .[test]
         # Fetch the specified version of LFRic apps
-        cd /archive/psyclone-tests/latest-run
+        cd ${LFRIC_DIR}/..
         rm -rf lfric_apps
         git clone https://github.com/stfc/lfric_apps
         cd lfric_apps
         git checkout ${LFRIC_APPS_HASH}
+        # Remove invoke views
+        grep -rlIF --exclude-dir=.git -- 'view_transformed_schedule(psyir)' . | \
+          xargs -d '\n' -r sed -i 's/view_transformed_schedule(psyir)/pass/g'
+        # Disable XIOS output
+        sed -i 's/^use_xios_io=\.true\.,$/use_xios_io=.false.,/' applications/gungho_model/example/configuration.nml
+        # Replace the MetOffice repo with the stfc fork and update the ref hash
+        # 'n' advances the sed expression to the 'next' line
+        sed -i "\|^    source: git@github\.com:MetOffice/lfric_core\.git$| {
+          s|MetOffice|stfc|
+          n
+          s|ref:.*|ref: ${LFRIC_CORE_HASH}|
+        }" dependencies.yaml
 
     # PSyclone, compile and run MetOffice LFRic with 6 MPI ranks.
     - name: LFRic passthrough (with DistributedMemory)
       id: lfric_dist_mem
       run: |
         # Set up environment
-        source /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
+        source ${SPACK_SETUP}
         spack unload && spack load lfric-build-environment %${GNU_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
@@ -107,7 +122,6 @@ jobs:
         # their metadata
         # export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone_no_annexed.cfg
         export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone.cfg
-        export LFRIC_DIR=/archive/psyclone-tests/latest-run/lfric_apps
         cd ${LFRIC_DIR}
         # Ensure no transformations are applied by supplying an empty
         # transformation script.
@@ -134,28 +148,40 @@ jobs:
       id: lfric_omp_offload
       run: |
         # Set up environment
-        source /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
+        source ${SPACK_SETUP}
         spack unload && spack load lfric-build-environment %${NVHPC_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
         export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone.cfg
-        export LFRIC_DIR=/archive/psyclone-tests/latest-run/lfric_apps
         cd ${LFRIC_DIR}
         # PSyclone scripts must now be under 'optimisation/psykal' and be called 'global.py'
         export OPT_DIR=${LFRIC_DIR}/applications/gungho_model/optimisation/psyclone-test/psykal
         mkdir -p ${OPT_DIR}
         cp ${PSYCLONE_LFRIC_DIR}/gpu_offloading.py ${OPT_DIR}/global.py
-        # Clean previous version and compile again
+        # Clean previous logs and build artifacts, and compile again
+        rm -f output_omp_gpu.txt
         rm -rf working-gh-ompoffload
         export BUILD_START="${SECONDS}"
-        LFRIC_OFFLOAD_DIRECTIVES=omp_uniform ./build/local_build.py -j ${NUM_PARALLEL} -p psyclone-test \
-          -w working-gh-ompoffload gungho_model |& tee output.txt
-        # Piping to tee ignores the errcode of the first command, make sure we account for it
-        if [[ ${PIPESTATUS[0]} -ne 0 ]]; then
-            exit ${PIPESTATUS[0]}
+        # Attempt the build twice to workaround any signal 11 compiler failures on the first attempt
+        # Note the second attempt only compiles any leftovers from the first attempt, so we append any logs
+        for attempt in 1 2; do
+          # '!' Suppress errexit for the build command (as we always want to do the 'tee')
+          ! LFRIC_OFFLOAD_DIRECTIVES=omp_uniform ./build/local_build.py -j ${NUM_PARALLEL} -p psyclone-test \
+            -w working-gh-ompoffload gungho_model |& tee -a output_omp_gpu.txt
+          # Then we can explictly check what was the status of the first part of the pipeline
+          BUILD_STATUS=${PIPESTATUS[0]}
+          if [[ ${BUILD_STATUS} -eq 0 ]]; then
+            break
+          fi
+          if [[ ${attempt} -eq 1 ]]; then
+            echo "OpenMP offload build failed (exit ${BUILD_STATUS}); retrying once."
+          fi
+        done
+        if [[ ${BUILD_STATUS} -ne 0 ]]; then
+          exit "${BUILD_STATUS}"
         fi
         export BUILD_ELAPSED=$((${SECONDS}-${BUILD_START}))
-        ${PSYCLONE_LFRIC_DIR}/aggregate_gpu_stats.sh output.txt
+        ${PSYCLONE_LFRIC_DIR}/aggregate_gpu_stats.sh output_omp_gpu.txt
         cd applications/gungho_model/example
         rm -f timer.txt gungho_model-checksums.txt  # In case there were from a previous run
         export OMP_NUM_THREADS=12
@@ -173,12 +199,11 @@ jobs:
       id: lfric_acc_offload
       run: |
         # Set up environment
-        source /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
+        source ${SPACK_SETUP}
         spack unload && spack load lfric-build-environment %${NVHPC_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
         export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone.cfg
-        export LFRIC_DIR=/archive/psyclone-tests/latest-run/lfric_apps
         cd ${LFRIC_DIR}
         # PSyclone scripts must now be under 'optimisation/psykal' and be called 'global.py'
         export OPT_DIR=${LFRIC_DIR}/applications/gungho_model/optimisation/psyclone-test/psykal
@@ -186,8 +211,13 @@ jobs:
         cp ${PSYCLONE_LFRIC_DIR}/gpu_offloading.py ${OPT_DIR}/global.py
         # Clean previous version and compile again
         rm -rf working-gh-accoffload
+        # Attempt the build twice since signal 11 compiler failures can often be resolved by re-building
         LFRIC_OFFLOAD_DIRECTIVES=acc_uniform ./build/local_build.py -j ${NUM_PARALLEL} -p psyclone-test \
-          -w working-gh-accoffload gungho_model
+          -w working-gh-accoffload gungho_model || {
+            echo "OpenACC offload build failed (exit $?); retrying once."
+            LFRIC_OFFLOAD_DIRECTIVES=acc_uniform ./build/local_build.py -j ${NUM_PARALLEL} -p psyclone-test \
+              -w working-gh-accoffload gungho_model
+          }
         cd applications/gungho_model/example
         rm -f timer.txt gungho_model-checksums.txt  # In case there were from a previous run
         export OMP_NUM_THREADS=12
@@ -204,12 +234,11 @@ jobs:
       id: lfric_all_trans
       run: |
         # Set up environment
-        source /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
+        source ${SPACK_SETUP}
         spack unload && spack load lfric-build-environment %${GNU_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
         export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone.cfg
-        export LFRIC_DIR=/archive/psyclone-tests/latest-run/lfric_apps
         cd ${LFRIC_DIR}
         # PSyclone scripts must now be under 'optimisation/psykal' and be called 'global.py'
         export OPT_DIR=${LFRIC_DIR}/applications/gungho_model/optimisation/psyclone-test/psykal
@@ -233,12 +262,11 @@ jobs:
       id: lfric_colour_tiling
       run: |
         # Set up environment
-        source /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
+        source ${SPACK_SETUP}
         spack unload && spack load lfric-build-environment %${GNU_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
         export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone.cfg
-        export LFRIC_DIR=/archive/psyclone-tests/latest-run/lfric_apps
         cd ${LFRIC_DIR}
         # PSyclone scripts must now be under 'optimisation/psykal' and be called 'global.py'
         export OPT_DIR=${LFRIC_DIR}/applications/gungho_model/optimisation/psyclone-test/psykal
@@ -262,17 +290,16 @@ jobs:
       id: lfric_atm
       run: |
         # Set up environment
-        source /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
+        source ${SPACK_SETUP}
         spack unload && spack load lfric-build-environment %${GNU_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
-        export LFRIC_DIR=/archive/psyclone-tests/latest-run/lfric_apps
         cd ${LFRIC_DIR}
 
-        # Build the 'meto-ex1a' platform, that includes psyclone-transmutation
+        # Build the 'cpu' platform, that includes psyclone-transmutation
         rm -rf working-atm-transmuted
         export BUILD_START="${SECONDS}"
-        ./build/local_build.py -p meto-ex1a -j 16 -w working-atm-transmuted lfric_atm
+        ./build/local_build.py -p cpu -j 16 -w working-atm-transmuted lfric_atm
         export BUILD_ELAPSED=$((${SECONDS}-${BUILD_START}))
 
         # Run the app with 8 threads and no MPI
@@ -291,19 +318,18 @@ jobs:
       id: lfric_atm_nvfortran
       run: |
         # Set up environment
-        source /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
+        source ${SPACK_SETUP}
         spack unload && spack load lfric-build-environment %${NVHPC_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
-        export LFRIC_DIR=/archive/psyclone-tests/latest-run/lfric_apps
         cd ${LFRIC_DIR}
 
-        # Currently we just compile the 'meto-ex1a' with the nvidia compiler, this won't
+        # Currently we just compile the 'cpu' with the nvidia compiler, this won't
         # create offloading directives and fails at runtime because lfric_atm needs XIOS
         # enabled, but we want to make sure we keep the nvfortran build working.
         rm -rf working-atm-gpu
         export BUILD_START="${SECONDS}"
-        ./build/local_build.py -p meto-ex1a -j 16 -w working-atm-gpu lfric_atm
+        ./build/local_build.py -p cpu -j 16 -w working-atm-gpu lfric_atm
         export BUILD_ELAPSED=$((${SECONDS}-${BUILD_START}))
 
 

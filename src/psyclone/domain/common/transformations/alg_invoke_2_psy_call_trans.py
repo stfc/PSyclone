@@ -11,7 +11,7 @@ PSy-layer routine.
 
 '''
 import abc
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.core import SymbolicMaths
 from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
@@ -173,7 +173,7 @@ class AlgInvoke2PSyCallTrans(Transformation, abc.ABC):
                 pass
 
     def apply(self, node: AlgorithmInvokeCall,
-              kernels: Optional[dict[int, Container]] = None,
+              kernels: dict[int, Container] | None = None,
               check_args: bool = False,
               **kwargs: Any) -> None:
         ''' Apply the transformation to the supplied AlgorithmInvokeCall.

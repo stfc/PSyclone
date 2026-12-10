@@ -17,7 +17,7 @@ import os
 from enum import Enum
 from collections import OrderedDict, namedtuple
 from dataclasses import dataclass
-from typing import Any, List, Optional, Union
+from typing import Any
 
 from psyclone import psyGen
 from psyclone.configuration import Config
@@ -1130,8 +1130,6 @@ class LFRicFunctionSpaces(LFRicCollection):
         # Loop over all unique function spaces used by our kernel(s)
         for function_space in self._function_spaces:
 
-            short_name = function_space.short_mangled_name
-
             # We need ndf for a space if a kernel operates on cell-columns,
             # has a field or operator on that space and is not a
             # CMA kernel performing a matrix-matrix operation.
@@ -1152,7 +1150,7 @@ class LFRicFunctionSpaces(LFRicCollection):
             elif self._kernel and \
                     function_space.field_on_space(self._kernel.arguments):
                 self._var_list.append(
-                    (function_space.undf_tag, f"undf_{short_name}"))
+                    (function_space.undf_tag, function_space.undf_name))
 
     def stub_declarations(self):
         '''
@@ -1199,7 +1197,7 @@ class LFRicFunctionSpaces(LFRicCollection):
             # will need ndf and undf. If we don't then we only need undf
             # (for the upper bound of the loop over dofs) if we're not
             # doing DM.
-            mangled_name = function_space.mangled_name
+            mangled_name = function_space.tag_name
 
             # Find argument proxy name used to dereference the argument
             arg = self._invoke.arg_for_funcspace(function_space)
@@ -1221,7 +1219,7 @@ class LFRicFunctionSpaces(LFRicCollection):
             # from the field proxy and undf is not required.
             if not (self._dofs_only and Config.get().distributed_memory):
                 if self._invoke.field_on_space(function_space):
-                    sym = self.symtab.lookup_with_tag(f"undf:{mangled_name}")
+                    sym = self.symtab.lookup_with_tag(function_space.undf_tag)
                     self._invoke.schedule.addchild(
                         Assignment.create(
                             lhs=Reference(sym),
@@ -3177,13 +3175,14 @@ class LFRicBasisFunctions(LFRicCollection):
         for (fspace, arg) in self._eval_targets.values():
             # We need the list of nodes for each unique FS upon which we need
             # to evaluate basis/diff-basis functions
-            nodes_name = f"nodes_{fspace.mangled_name}"
+            nodes_name = f"nodes_{fspace.tag_name}"
             kind = api_config.default_kind["real"]
             LFRicTypes.add_precision_symbol(self.symtab, kind)
             try:
                 symbol = self.symtab.lookup_with_tag(nodes_name)
             except KeyError:
-                name = self.symtab.next_available_name(nodes_name)
+                var_name = self.symtab.create_valid_name(nodes_name)
+                name = self.symtab.next_available_name(var_name)
                 symbol = self.symtab.find_or_create_tag(
                     nodes_name,
                     root_name=name,
@@ -3211,7 +3210,7 @@ class LFRicBasisFunctions(LFRicCollection):
         init_cursor = cursor
         var_dim_list = []
         for basis_fn in self._basis_fns:
-            mangled_name = basis_fn["fspace"].mangled_name
+            mangled_name = basis_fn["fspace"].tag_name
             short_name = basis_fn["fspace"].short_name
             # Get the extent of the first dimension of the basis array.
             if basis_fn['type'] == "basis":
@@ -3307,7 +3306,7 @@ class LFRicBasisFunctions(LFRicCollection):
             if basis_fn['type'] == "basis":
                 if self._invoke:
                     sym = self.symtab.find_or_create_tag(
-                        f"dim:{basis_fn['fspace'].mangled_name}",
+                        f"dim:{basis_fn['fspace'].tag_name}",
                         root_name=f"dim_{basis_fn['fspace'].short_name}",
                         symbol_type=DataSymbol,
                         datatype=LFRicTypes("LFRicIntegerScalarDataType")())
@@ -3322,7 +3321,7 @@ class LFRicBasisFunctions(LFRicCollection):
             elif basis_fn['type'] == "diff-basis":
                 if self._invoke:
                     sym = self.symtab.lookup_with_tag(
-                        f"diff_dim:{basis_fn['fspace'].mangled_name}")
+                        f"diff_dim:{basis_fn['fspace'].tag_name}")
                     first_dim = sym.name
                 elif self._kernel:
                     first_dim = self.diff_basis_first_dim_value(
@@ -3614,7 +3613,7 @@ class LFRicBasisFunctions(LFRicCollection):
         first = True
         for basis_fn in self._basis_fns:
 
-            mangled_name = basis_fn['fspace'].mangled_name
+            mangled_name = basis_fn['fspace'].tag_name
 
             # Currently there are only two possible types of basis function
             # and we store the corresponding strings to use in basis_name,
@@ -3711,7 +3710,8 @@ class LFRicBasisFunctions(LFRicCollection):
                     rhs.addchild(Reference(self.symtab.lookup(basis_type)))
                     rhs.addchild(Reference(df_symbol))
                     rhs.addchild(ArrayReference.create(
-                            self.symtab.lookup(f"nodes_{space.mangled_name}"),
+                            self.symtab.lookup_with_tag(
+                                f"nodes_{space.tag_name}"),
                             [":", Reference(nodal_loop_symbol)]))
                     inner_loop.loop_body.addchild(
                         Assignment.create(
@@ -4097,7 +4097,7 @@ class LFRicHaloExchange(HaloExchange):
 
     def _compute_halo_read_info(self,
                                 ignore_hex_dep: bool = False
-                                ) -> List[HaloReadAccess]:
+                                ) -> list[HaloReadAccess]:
         '''Dynamically computes all halo read dependencies and returns the
         required halo information (i.e. halo depth and stencil type)
         in a list of HaloReadAccess objects. If the optional
@@ -4647,7 +4647,7 @@ class HaloDepth():
 
     def set_by_value(self,
                      max_depth: bool,
-                     var_depth: Optional[DataNode],
+                     var_depth: DataNode | None,
                      annexed_only: bool,
                      max_depth_m1: bool):
         # pylint: disable=too-many-arguments
@@ -5367,8 +5367,8 @@ class LFRicKernelArguments(Arguments):
                 # args don't have one and fields only have one (only
                 # operators have two).
                 if (fspace and
-                        fspace.mangled_name not in self._unique_fs_names):
-                    self._unique_fs_names.append(fspace.mangled_name)
+                        fspace.tag_name not in self._unique_fs_names):
+                    self._unique_fs_names.append(fspace.tag_name)
                     self._unique_fss.append(fspace)
 
     def get_arg_on_space_name(self, func_space_name):
@@ -5413,13 +5413,13 @@ class LFRicKernelArguments(Arguments):
         for arg in self._args:
             for function_space in arg.function_spaces:
                 if function_space:
-                    if func_space.mangled_name == function_space.mangled_name:
+                    if func_space.tag_name == function_space.tag_name:
                         return arg
 
         raise FieldNotFoundError(f"LFRicKernelArguments:get_arg_on_space: "
                                  f"there is no field or operator with function"
                                  f" space {func_space.orig_name} (mangled name"
-                                 f" = '{func_space.mangled_name}')")
+                                 f" = '{func_space.tag_name}')")
 
     def has_operator(self, op_type=None):
         ''' Returns true if at least one of the arguments is an operator
@@ -5621,9 +5621,9 @@ class LFRicKernelArgument(KernelArgument):
         else:
             self._mesh = None
         # The number of vertical layers (for a field/operator)
-        self._nlayers: Optional[str] = arg_meta_data.nlayers
+        self._nlayers: str | None = arg_meta_data.nlayers
         # The number of data values associated with each DoF of a field
-        self._ndata: Optional[str] = arg_meta_data.ndata
+        self._ndata: str | None = arg_meta_data.ndata
 
         # The list of function-space objects for this argument. Each
         # object can be queried for its original name and for the
@@ -5930,7 +5930,7 @@ class LFRicKernelArgument(KernelArgument):
                 self.intrinsic_type]
 
     def _init_field_properties(self,
-                               alg_datatype: Optional[str],
+                               alg_datatype: str | None,
                                check: bool = True) -> None:
         '''Set up the properties of this field using algorithm datatype
         information if it is available.
@@ -5993,7 +5993,7 @@ class LFRicKernelArgument(KernelArgument):
         self._module_name = const.DATA_TYPE_MAP[argtype]["module"]
 
     def _init_operator_properties(self,
-                                  alg_datatype: Optional[str],
+                                  alg_datatype: str | None,
                                   check: bool = True) -> None:
         '''Set up the properties of this operator using algorithm datatype
         information if it is available.
@@ -6153,7 +6153,7 @@ class LFRicKernelArgument(KernelArgument):
         return self._name
 
     @property
-    def nlayers(self) -> Optional[str]:
+    def nlayers(self) -> str | None:
         '''
         :returns: the number of vertical layers of this (field/operator)
             argument, as specified in the Kernel metadata. Default is None
@@ -6274,7 +6274,7 @@ class LFRicKernelArgument(KernelArgument):
         return self.proxy_name
 
     @property
-    def proxy_data_type(self) -> Union[str, None]:
+    def proxy_data_type(self) -> str | None:
         '''
         :returns: the type of this argument's proxy (if it exists) as
                   defined in LFRic infrastructure.
