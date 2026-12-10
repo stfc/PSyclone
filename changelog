@@ -1,3 +1,6 @@
+   43) #3650 for #3367. All PSyIR statements have next/previous_access methods
+   aggregating the dependencies of all their children references.
+ 
    42) #3723 towards #3714. Returns to default behaviour for more Ruff
    rules.
 
