@@ -28,6 +28,8 @@ ${ADJ_KERNEL_FILE}: ${TL_KERNEL_FILE}
 	$(PSYAD) $(API) $< -oad ${OUT_DIR}/$@ -a ${ACTIVE_VAR_LIST}
 
 transform:
+	# Generated writable stencils and scalar reductions require manual
+	# implementation before use with LFRic; keep them in adjoint_partial.
 	# All of these files need modifying after being processed by
 	# PSyAD (as they already have manual tweaks) so place them
 	# into the 'adjoint_partial' directory.

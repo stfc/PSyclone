@@ -47,10 +47,13 @@ class LFRicMeshes(LFRicCollection):
                    required inter-grid operations.
     :param unique_psy_vars: list of arguments to the PSy-layer routine.
 
+    :raises TypeError: if invoke is not an LFRicInvoke.
+    :raises GenerationError: if an invoke mixes inter-grid and other kernels.
+
     '''
     def __init__(self,
                  invoke: LFRicInvoke,
-                 unique_psy_vars: list[LFRicKernelArgument]):
+                 unique_psy_vars: list[LFRicKernelArgument]) -> None:
         # An LFRicInvoke manages collections so we have to import here to
         # avoid circular dependency.
         # pylint: disable-next=import-outside-toplevel
@@ -87,7 +90,7 @@ class LFRicMeshes(LFRicCollection):
         has_intergrid = False
         for call in self._invoke.schedule.coded_kernels():
 
-            if (call.reference_element.properties or call.mesh.properties or
+            if (call.reference_element or call.mesh or
                     call.iterates_over == "domain" or call.cma_operation):
                 _name_set.add("mesh")
 

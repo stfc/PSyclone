@@ -9,9 +9,23 @@
 layer.
 
 '''
-from psyclone.domain.gocean.kernel.psyir import GOceanContainer, \
-    GOceanKernelMetadata
+
+from psyclone.domain.gocean.kernel.metadata import (
+    GOceanArgumentMetadata,
+    GOceanFieldArgMetadata,
+    GOceanGridPropertyArgMetadata,
+    GOceanKernelMetadata,
+    GOceanPointwiseMetadata,
+    GOceanScalarArgMetadata,
+    GOceanStencilMetadata,
+)
 
 __all__ = [
+    "GOceanArgumentMetadata",
+    "GOceanFieldArgMetadata",
+    "GOceanGridPropertyArgMetadata",
     "GOceanKernelMetadata",
+    "GOceanPointwiseMetadata",
+    "GOceanScalarArgMetadata",
+    "GOceanStencilMetadata",
 ]

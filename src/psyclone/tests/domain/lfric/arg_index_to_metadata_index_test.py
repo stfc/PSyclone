@@ -31,7 +31,6 @@ def call_method(method_name, meta_arg, metadata):
     :rtype: :py:class:`psyclone.domain.lfric.ArgIndexToMetadataIndex`
 
     '''
-    metadata.validate()
     cls = ArgIndexToMetadataIndex
     cls._initialise(None)
     cls._metadata = metadata
@@ -60,6 +59,7 @@ def test_scalar():
         FieldArgMetadata("GH_REAL", "GH_INC", "W0"),
         meta_arg]
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=meta_args)
     cls = call_method("_scalar", meta_arg, metadata)
     assert len(cls._info) == 1
@@ -72,6 +72,7 @@ def test_field():
     '''Test the _field method.'''
     meta_arg = FieldArgMetadata("GH_REAL", "GH_INC", "W0")
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=[meta_arg])
     cls = call_method("_field", meta_arg, metadata)
     assert len(cls._info) == 1
@@ -84,6 +85,7 @@ def test_field_vector():
     '''Test the _field_vector method.'''
     meta_arg = FieldVectorArgMetadata("GH_REAL", "GH_INC", "W0", "3")
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=[meta_arg])
     cls = call_method("_field_vector", meta_arg, metadata)
     assert len(cls._info) == 3
@@ -98,6 +100,7 @@ def test_operator():
     '''Test the _operator method.'''
     meta_arg = OperatorArgMetadata("GH_REAL", "GH_WRITE", "W0", "W1")
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=[meta_arg])
     cls = call_method("_operator", meta_arg, metadata)
     assert len(cls._info) == 1
@@ -109,8 +112,10 @@ def test_operator():
 def test_cma_operator():
     '''Test the _cma_operator method.'''
     meta_arg = ColumnwiseOperatorArgMetadata("GH_REAL", "GH_WRITE", "W0", "W1")
+    read_arg = ColumnwiseOperatorArgMetadata("GH_REAL", "GH_READ", "W0", "W1")
     metadata = LFRicKernelMetadata(
-        operates_on="cell_column", meta_args=[meta_arg])
+        name="test_type",
+        operates_on="cell_column", meta_args=[meta_arg, read_arg])
     cls = call_method("_cma_operator", meta_arg, metadata)
     assert len(cls._info) == 1
     # pylint: disable=unsubscriptable-object
@@ -123,6 +128,7 @@ def test_add_arg():
     field_meta_arg = FieldArgMetadata("GH_REAL", "GH_WRITE", "W0")
     scalar_meta_arg = ScalarArgMetadata("GH_REAL", "GH_READ")
     metadata = LFRicKernelMetadata(
+        name="test_type",
         operates_on="cell_column", meta_args=[field_meta_arg, scalar_meta_arg])
     cls = ArgIndexToMetadataIndex
     cls._initialise(None)
