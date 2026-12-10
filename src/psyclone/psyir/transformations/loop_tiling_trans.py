@@ -12,8 +12,9 @@ from psyclone.psyir.nodes import Loop, Schedule
 from psyclone.psyir.transformations.chunk_loop_trans import ChunkLoopTrans
 from psyclone.psyir.transformations.loop_swap_trans import LoopSwapTrans
 from psyclone.psyir.transformations.loop_trans import LoopTrans
-from psyclone.psyir.transformations.transformation_error import \
-    TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

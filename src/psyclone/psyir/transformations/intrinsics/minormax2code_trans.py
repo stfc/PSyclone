@@ -14,16 +14,20 @@ functionality that can be specialised by MIN and MAX-specific
 transformations.
 
 '''
-from abc import ABC
 import warnings
+from abc import ABC
 
 from psyclone.psyir.nodes import (
-    BinaryOperation, Assignment, Reference, IfBlock, IntrinsicCall
+    Assignment,
+    BinaryOperation,
+    IfBlock,
+    IntrinsicCall,
+    Reference,
 )
 from psyclone.psyir.symbols import DataSymbol
-from psyclone.psyir.transformations.intrinsics.intrinsic2code_basetrans \
-    import Intrinsic2CodeBaseTrans
 from psyclone.utils import transformation_documentation_wrapper
+
+from .intrinsic2code_basetrans import Intrinsic2CodeBaseTrans
 
 
 @transformation_documentation_wrapper

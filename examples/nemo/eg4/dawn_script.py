@@ -7,16 +7,19 @@
 
 '''Example wrapper to run PSyclone generated SIR code in DAWN.'''
 
-import textwrap
 import os.path
+import textwrap
+from ctypes import CDLL, c_char_p
 from optparse import OptionParser
-from ctypes import c_char_p, CDLL
-from config import __dawn_install_dawnclib__
+
 from dawn import *
+
 # In theory the 'sir_printer' import should not be required as it will
 # be covered by the previous '*' import. However, for some reason, it
 # is still needed, otherwise an error is raised.
 from dawn import sir_printer
+
+from config import __dawn_install_dawnclib__
 
 DAWN = CDLL(__dawn_install_dawnclib__)
 

@@ -10,13 +10,18 @@
 for the GOcean1.0 API '''
 
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 from psyclone.psyGen import PSy
-from psyclone.tests.utilities import (change_dir, Compile, CompileError,
-                                      get_base_path, get_infrastructure_path)
+from psyclone.tests.utilities import (
+    Compile,
+    CompileError,
+    change_dir,
+    get_base_path,
+    get_infrastructure_path,
+)
 
 
 class GOceanBuild(Compile):

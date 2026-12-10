@@ -12,13 +12,21 @@ of an Invoke into a stand-alone application."
 from typing import Any
 
 from psyclone.domain.common.psylayer import GlobalReduction
-from psyclone.psyGen import BuiltIn, Kern, HaloExchange
-from psyclone.psyir.nodes import (CodeBlock, ExtractNode, Loop, Node, Schedule,
-                                  Directive, OMPParallelDirective,
-                                  ACCParallelDirective)
+from psyclone.psyGen import BuiltIn, HaloExchange, Kern
+from psyclone.psyir.nodes import (
+    ACCParallelDirective,
+    CodeBlock,
+    Directive,
+    ExtractNode,
+    Loop,
+    Node,
+    OMPParallelDirective,
+    Schedule,
+)
 from psyclone.psyir.transformations.psy_data_trans import PSyDataTrans
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

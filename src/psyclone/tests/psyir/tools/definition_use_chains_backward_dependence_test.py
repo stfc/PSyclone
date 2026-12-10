@@ -8,15 +8,16 @@
 backward_accesses routine.'''
 
 import pytest
+
 from psyclone.psyir.nodes import (
     Assignment,
     Call,
     CodeBlock,
+    IfBlock,
     Loop,
-    Routine,
     Reference,
+    Routine,
     WhileLoop,
-    IfBlock
 )
 from psyclone.psyir.symbols.datatypes import UnsupportedType
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain

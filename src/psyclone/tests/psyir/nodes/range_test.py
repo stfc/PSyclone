@@ -8,9 +8,10 @@
 ''' pytest tests for the Range class. '''
 
 import pytest
-from psyclone.psyir.symbols import ScalarType, DataSymbol
-from psyclone.psyir.nodes import Range, Literal, Reference
-from psyclone.errors import InternalError, GenerationError
+
+from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir.nodes import Literal, Range, Reference
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 
 @pytest.mark.parametrize("prop", ["start", "stop", "step"])

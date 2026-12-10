@@ -10,8 +10,8 @@ function via the -s option. It adds read-only verification code to
 the invokes.
 '''
 
-from psyclone.psyir.transformations import ReadOnlyVerifyTrans
 from psyclone.psyir.nodes import Routine
+from psyclone.psyir.transformations import ReadOnlyVerifyTrans
 
 
 def trans(psyir):

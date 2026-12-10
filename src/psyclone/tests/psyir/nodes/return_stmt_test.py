@@ -8,8 +8,9 @@
 ''' Performs py.test tests on the Return PSyIR node. '''
 
 import pytest
-from psyclone.psyir.nodes import Return
+
 from psyclone.errors import GenerationError
+from psyclone.psyir.nodes import Return
 from psyclone.utils import colored
 
 

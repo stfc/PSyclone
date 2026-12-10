@@ -9,7 +9,8 @@
 
 from psyclone.psyGen import CodedKern, Transformation
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

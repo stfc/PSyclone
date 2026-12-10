@@ -9,11 +9,12 @@
     GOcean 1.0 API '''
 
 import pytest
+
+from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
 from psyclone.errors import InternalError
 from psyclone.gocean1p0 import GOLoop
-from psyclone.psyir.transformations import TransformationError
 from psyclone.psyir.symbols import AutomaticInterface, DataTypeSymbol
-from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
+from psyclone.psyir.transformations import TransformationError
 from psyclone.tests.gocean_build import GOceanBuild
 from psyclone.tests.utilities import get_invoke
 

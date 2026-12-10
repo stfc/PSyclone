@@ -9,11 +9,21 @@
 
 import pytest
 
-from psyclone.psyir.symbols import (
-    AutomaticInterface, ContainerSymbol, GenericInterfaceSymbol,
-    ImportInterface, ScalarType, RoutineSymbol, SymbolTable, Symbol,
-    UnresolvedInterface, DataSymbol, DataTypeSymbol, UnresolvedType)
 from psyclone.psyir.nodes import Reference
+from psyclone.psyir.symbols import (
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 
 
 def test_gis_constructor():

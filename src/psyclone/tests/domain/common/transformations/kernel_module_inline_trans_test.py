@@ -7,29 +7,50 @@
 
 ''' Tests of the KernelModuleInlineTrans PSyIR transformation. '''
 
-import warnings
 import re
-import pytest
+import warnings
 
+import pytest
 from fparser.common.readfortran import FortranStringReader
+
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.parse import ModuleManager
 from psyclone.psyGen import CodedKern, Kern
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Container, Routine, CodeBlock, Call, IntrinsicCall, Fparser2CodeBlock,
-    Schedule)
+    Call,
+    CodeBlock,
+    Container,
+    Fparser2CodeBlock,
+    IntrinsicCall,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import (
-    ContainerSymbol, DataSymbol, GenericInterfaceSymbol, ImportInterface,
-    RoutineSymbol, ScalarType, StaticInterface, Symbol, SymbolError,
-    UnresolvedInterface)
+    ContainerSymbol,
+    DataSymbol,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    Symbol,
+    SymbolError,
+    UnresolvedInterface,
+)
 from psyclone.psyir.transformations import (
-    TransformationError, OMPDeclareTargetTrans)
-from psyclone.transformations import ACCRoutineTrans
+    OMPDeclareTargetTrans,
+    TransformationError,
+)
 from psyclone.tests.gocean_build import GOceanBuild
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import (Compile, count_lines, get_invoke,
-                                      make_external_module)
+from psyclone.tests.utilities import (
+    Compile,
+    count_lines,
+    get_invoke,
+    make_external_module,
+)
+from psyclone.transformations import ACCRoutineTrans
 
 TEST_LOGGER = ("psyclone.domain.common.transformations."
                "kernel_module_inline_trans")

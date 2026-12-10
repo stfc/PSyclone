@@ -8,11 +8,23 @@
 ''' Performs py.test tests on the Loop PSyIR node. '''
 
 import pytest
-from psyclone.errors import InternalError, GenerationError
+
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import (
-    Assignment, Loop, Literal, Schedule, Return, Reference, Routine)
+    Assignment,
+    Literal,
+    Loop,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, ArrayType, SymbolTable)
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+)
 from psyclone.psyir.tools import DependencyTools
 from psyclone.tests.utilities import check_links
 

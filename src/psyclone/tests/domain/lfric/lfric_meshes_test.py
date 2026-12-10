@@ -9,7 +9,7 @@
 
 import pytest
 
-from psyclone.domain.lfric import LFRicMeshes, LFRicKern, LFRicLoop
+from psyclone.domain.lfric import LFRicKern, LFRicLoop, LFRicMeshes
 from psyclone.errors import GenerationError
 from psyclone.psyir.symbols import DataSymbol, UnsupportedFortranType
 from psyclone.tests.utilities import get_invoke

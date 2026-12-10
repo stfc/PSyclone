@@ -56,7 +56,8 @@ class FortranReader():
         # pylint: disable=import-outside-toplevel
         if Config.get().frontend == 'treesitter':
             from psyclone.psyir.frontend.fortran_treesitter_reader import (
-                FortranTreeSitterReader)
+                FortranTreeSitterReader,
+            )
             factory = FortranTreeSitterReader
         else:
             from psyclone.psyir.frontend.fparser2 import Fparser2Reader

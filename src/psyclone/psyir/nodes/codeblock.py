@@ -8,6 +8,7 @@
 ''' This module contains the CodeBlock node implementation.'''
 
 from __future__ import annotations
+
 import abc
 import re
 from enum import Enum
@@ -16,12 +17,15 @@ from typing import Any, Iterable
 from psyclone.configuration import Config
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.nodes.datanode import DataNode
-from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.reference import Reference
+from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.symbols import (
-    SymbolTable, SymbolError, UnresolvedInterface)
+    SymbolError,
+    SymbolTable,
+    UnresolvedInterface,
+)
 
 
 class CodeBlock(Statement, DataNode):
@@ -518,8 +522,9 @@ class TreeSitterCodeBlock(CodeBlock):
 
         # Purposely inlined to lazily load this module only when needed
         # pylint: disable=import-outside-toplevel
-        from psyclone.psyir.frontend.fortran_treesitter_reader import \
-            FortranTreeSitterReader
+        from psyclone.psyir.frontend.fortran_treesitter_reader import (
+            FortranTreeSitterReader,
+        )
         reader = FortranTreeSitterReader()
         tree = reader.generate_parse_tree_from_source(source_code)
 

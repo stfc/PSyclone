@@ -11,18 +11,32 @@ transformation.
 '''
 import pytest
 
-from psyclone.errors import InternalError
 from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
-from psyclone.domain.common.transformations import AlgTrans
-from psyclone.domain.common.transformations import AlgInvoke2PSyCallTrans
+from psyclone.domain.common.transformations import (
+    AlgInvoke2PSyCallTrans,
+    AlgTrans,
+)
 from psyclone.domain.gocean.transformations import GOceanAlgInvoke2PSyCallTrans
+from psyclone.errors import InternalError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Call, Loop, Literal, Container, Reference, ArrayReference, BinaryOperation,
-    CodeBlock, UnaryOperation)
+    ArrayReference,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Container,
+    Literal,
+    Loop,
+    Reference,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import (
-    RoutineSymbol, DataSymbol, ScalarType, ArrayType,
-    DataTypeSymbol)
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    RoutineSymbol,
+    ScalarType,
+)
 from psyclone.psyir.transformations import TransformationError
 
 

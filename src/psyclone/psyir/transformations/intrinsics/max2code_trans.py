@@ -13,7 +13,8 @@ than the intrinsic.
 '''
 from psyclone.psyir.nodes import BinaryOperation, IntrinsicCall
 from psyclone.psyir.transformations.intrinsics.minormax2code_trans import (
-    MinOrMax2CodeTrans)
+    MinOrMax2CodeTrans,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
