@@ -122,7 +122,7 @@ end module testkern_domain_mod
     metadata = create_lfric_metadata(psyir, name="testkern_domain_type")
     assert metadata.iterates_over == "domain"
     assert metadata.meta_args[2].stencil == 'cross'
-    assert metadata.meta_args[2].form == "gh_field"
+    assert metadata.meta_args[2].label == "gh_field"
 
 
 def test_invalid_basis_domain_kernel(fortran_reader):

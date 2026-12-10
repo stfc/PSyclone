@@ -195,7 +195,7 @@ def test_arg_descriptor_op(fortran_reader):
     metadata = create_lfric_metadata(psyir, name=name)
     operator_descriptor = metadata.meta_args[3]
 
-    assert operator_descriptor.form == "gh_operator"
+    assert operator_descriptor.label == "gh_operator"
     assert operator_descriptor.datatype == "gh_real"
     assert operator_descriptor.function_space_to == "w2"
     assert operator_descriptor.function_space_from == "w2"

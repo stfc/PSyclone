@@ -325,12 +325,12 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
         data_types = set()
         for arg in self.arg_metadata:
             # Check valid argument types
-            if arg.form not in const.VALID_BUILTIN_ARG_TYPES:
+            if arg.label not in const.VALID_BUILTIN_ARG_TYPES:
                 raise ParseError(
                     f"In the LFRic API an argument to a built-in kernel "
                     f"must be one of {const.VALID_BUILTIN_ARG_TYPES} but "
                     f"kernel '{self.name}' has an argument of type "
-                    f"'{arg.form}'.")
+                    f"'{arg.label}'.")
             # Check valid data types
             if arg.datatype not in const.VALID_BUILTIN_DATA_TYPES:
                 raise ParseError(
@@ -341,7 +341,7 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
             # Check for write accesses
             if arg.access_type in write_access_modes:
                 write_count += 1
-            if arg.form in const.VALID_FIELD_NAMES:
+            if arg.label in const.VALID_FIELD_NAMES:
                 field_count += 1
                 spaces.add(arg.function_space)
                 data_types.add(arg.datatype)

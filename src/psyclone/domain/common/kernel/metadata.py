@@ -39,7 +39,7 @@ class KernelMetadata(ABC):
     ) -> KernelMetadata:
         """ Given a Fortran derived type create the metadata that it encodes.
 
-        :param symbol: metadata type symbol containing its declaration.
+        :param symbol: type symbol declaration describing the metadata.
 
         :returns: the DSL-specific metadata parsed from the declaration.
 

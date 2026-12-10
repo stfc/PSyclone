@@ -168,20 +168,20 @@ class LFRicArgumentMetadata(ABC):
                 f"each 'meta_arg' entry must have at most 7 arguments."
                 f" Found: '{node.debug_string()}'."
             )
-        form_node = arguments[0]
-        is_vector = isinstance(form_node, BinaryOperation)
+        label_node = arguments[0]
+        is_vector = isinstance(label_node, BinaryOperation)
         if is_vector:
-            if form_node.operator != BinaryOperation.Operator.MUL:
+            if label_node.operator != BinaryOperation.Operator.MUL:
                 raise ParseError(
                     f"Field vectors must use multiplication syntax."
                     f" Found: '{node.debug_string()}'.")
-            form = value_name(form_node.children[0])
+            label = value_name(label_node.children[0])
         else:
-            form = value_name(form_node)
-        if is_vector and form != "gh_field":
+            label = value_name(label_node)
+        if is_vector and label != "gh_field":
             raise ParseError(
                 f"Vector notation is only supported for gh_field metadata but "
-                f"found '{form}'"
+                f"found '{label}'"
                 f" in '{node.debug_string()}'.")
         named = {
             name.lower(): argument
@@ -194,7 +194,7 @@ class LFRicArgumentMetadata(ABC):
                 f"Unexpected named arg_type metadata argument(s): "
                 f"{sorted(unexpected_names)}."
                 f" Found: '{node.debug_string()}'.")
-        if form == "gh_field":
+        if label == "gh_field":
             if "mesh_arg" in named:
                 metadata_type = (InterGridVectorArgMetadata if is_vector
                                  else InterGridArgMetadata)
@@ -207,12 +207,12 @@ class LFRicArgumentMetadata(ABC):
                 "gh_scalar_array": ScalarArrayArgMetadata,
                 "gh_operator": OperatorArgMetadata,
                 "gh_columnwise_operator": ColumnwiseOperatorArgMetadata,
-            }.get(form)
+            }.get(label)
             if metadata_type is None:
                 const = LFRicConstants()
                 raise ParseError(
                     f"The first argument of arg_type must be one of "
-                    f"{const.VALID_ARG_TYPE_NAMES}, but found '{form}'"
+                    f"{const.VALID_ARG_TYPE_NAMES}, but found '{label}'"
                     f" in '{node.debug_string()}'.")
         if not issubclass(metadata_type, cls):
             raise ParseError(
@@ -276,7 +276,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
     stencil: Optional[str] = field(default=None, kw_only=True)
     nlayers: Optional[str] = field(default="", kw_only=True)
     ndata: Optional[str] = field(default="1", kw_only=True)
-    form: ClassVar[str] = "gh_field"
+    label: ClassVar[str] = "gh_field"
 
     @classmethod
     def _from_psyir(cls, node: Call) -> _FieldArgMetadataBase:
@@ -455,12 +455,12 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         """
         :returns: this descriptor as Fortran constructor syntax.
         """
-        form = self.form
+        label = self.label
         vector_length = getattr(self, "vector_length", None)
         if vector_length is not None:
-            form += f"*{vector_length}"
+            label += f"*{vector_length}"
         result = (
-            f"arg_type({form}, {self.datatype}, {self.access}, "
+            f"arg_type({label}, {self.datatype}, {self.access}, "
             f"{self.function_space}"
         )
         if self.stencil:
@@ -481,7 +481,7 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
 
     datatype: str
     access: str
-    form: ClassVar[str] = "gh_scalar"
+    label: ClassVar[str] = "gh_scalar"
 
     @classmethod
     def _from_psyir(cls, node: Call) -> ScalarArgMetadata:
@@ -532,7 +532,7 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
         """
         :returns: this descriptor as Fortran constructor syntax.
         """
-        return f"arg_type({self.form}, {self.datatype}, {self.access})"
+        return f"arg_type({self.label}, {self.datatype}, {self.access})"
 
 
 @dataclass(frozen=True)
@@ -542,7 +542,7 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
     datatype: str
     access: str
     array_ndims: int
-    form: ClassVar[str] = "gh_scalar_array"
+    label: ClassVar[str] = "gh_scalar_array"
 
     @classmethod
     def _from_psyir(cls, node: Call) -> ScalarArrayArgMetadata:
@@ -596,7 +596,7 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
         :returns: this descriptor as Fortran constructor syntax.
         """
         return (
-            f"arg_type({self.form}, {self.datatype}, {self.access}, "
+            f"arg_type({self.label}, {self.datatype}, {self.access}, "
             f"{self.array_ndims})"
         )
 
@@ -750,7 +750,7 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
     access: str
     function_space_to: str
     function_space_from: str
-    form: ClassVar[str] = "gh_operator"
+    label: ClassVar[str] = "gh_operator"
 
     @classmethod
     def _from_psyir(cls, node: Call) -> OperatorArgMetadata:
@@ -809,7 +809,7 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
         :returns: this descriptor as Fortran constructor syntax.
         """
         return (
-            f"arg_type({self.form}, {self.datatype}, {self.access}, "
+            f"arg_type({self.label}, {self.datatype}, {self.access}, "
             f"{self.function_space_to}, {self.function_space_from})"
         )
 
@@ -818,7 +818,7 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
 class ColumnwiseOperatorArgMetadata(OperatorArgMetadata):
     """Metadata for a columnwise operator argument."""
 
-    form: ClassVar[str] = "gh_columnwise_operator"
+    label: ClassVar[str] = "gh_columnwise_operator"
 
 
 @dataclass(frozen=True)

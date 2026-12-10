@@ -81,7 +81,7 @@ def test_stencil_metadata(fortran_reader):
     assert stencil_descriptor_1.stencil == 'cross'
 
     # Check other typed metadata properties for a field stencil argument.
-    assert stencil_descriptor_1.form == "gh_field"
+    assert stencil_descriptor_1.label == "gh_field"
     assert stencil_descriptor_1.datatype == "gh_real"
     assert stencil_descriptor_1.function_space == "w2"
     assert str(stencil_descriptor_1.access_type) == "READ"

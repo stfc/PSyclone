@@ -13,12 +13,11 @@ from dataclasses import FrozenInstanceError, replace
 from types import SimpleNamespace
 import pytest
 
-from psyclone.domain.common.kernel import Kernel
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
 from psyclone.domain.lfric import (FunctionSpace,
                                    LFRicConstants, LFRicKern,
-                                   LFRicKernelMetadata, LFRicLoop)
+                                   LFRicLoop)
 from psyclone.lfric import (
     LFRicACCEnterDataDirective, LFRicBoundaryConditions,
     LFRicKernelArgument, LFRicKernelArguments, LFRicProxies, HaloDepth,
@@ -36,7 +35,7 @@ from psyclone.psyir.symbols import (ArrayType, ScalarType, DataTypeSymbol,
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import get_invoke
+from psyclone.tests.utilities import create_lfric_metadata, get_invoke
 from psyclone.utils import colored
 
 
@@ -52,8 +51,7 @@ def get_kernel_psyir_from_file(filename):
 
 def create_kernel_metadata(psyir, name=None):
     """Create LFRic metadata from complete kernel PSyIR."""
-    return Kernel.create_from_psyir(
-        LFRicKernelMetadata, psyir, name=name).metadata
+    return create_lfric_metadata(psyir, name)
 
 
 # constants
@@ -980,8 +978,7 @@ def test_file_fortran_not_kernel():
     with pytest.raises(ParseError) as excinfo:
         generate(os.path.join(BASE_PATH, "1_single_invoke.f90"),
                  api=TEST_API)
-    assert 'file does not contain a module. Is it a Kernel file?' \
-        in str(excinfo.value)
+    assert 'Expected exactly one kernel module.' in str(excinfo.value)
 
 
 def test_module_name_too_short():
@@ -1005,8 +1002,8 @@ def test_kernel_datatype_not_found():
     with pytest.raises(ParseError) as excinfo:
         generate(os.path.join(BASE_PATH, "testkern_no_datatype_mod.f90"),
                  api=TEST_API)
-    assert ('Kernel type testkern_no_datatype_type does not exist' in
-            str(excinfo.value))
+    assert ("Kernel type 'testkern_no_datatype_type' or "
+            "'testkern_no_datatype' does not exist." in str(excinfo.value))
 
 
 def test_arg_descriptor_funcs_method_error():
@@ -1015,7 +1012,7 @@ def test_arg_descriptor_funcs_method_error():
     metadata = create_kernel_metadata(ast, name="testkern_qr_type")
     field_descriptor = metadata.meta_args[0]
     with pytest.raises(FrozenInstanceError):
-        field_descriptor.form = "gh_fire_starter"
+        field_descriptor.label = "gh_fire_starter"
 
 
 def test_lfrickernmetadata_read_fs_error():
@@ -1362,7 +1359,7 @@ def test_arg_ref_name_method_error2():
 
 def test_kernel_argument_invalid_metadata_datatype():
     """The argument consumer diagnoses an unsupported metadata data type."""
-    metadata = SimpleNamespace(form="gh_scalar", datatype="gh_triple")
+    metadata = SimpleNamespace(label="gh_scalar", datatype="gh_triple")
     with pytest.raises(InternalError,
                        match="Found unsupported data type 'gh_triple'") as err:
         LFRicKernelArgument(None, metadata, None, None, metadata_index=0)
@@ -2034,7 +2031,7 @@ def test_arg_descriptor_func_method_error():
     metadata = create_kernel_metadata(ast, name="testkern_qr_type")
     scalar_descriptor = metadata.meta_args[0]
     with pytest.raises(FrozenInstanceError):
-        scalar_descriptor.form = "gh_fire_starter"
+        scalar_descriptor.label = "gh_fire_starter"
 
 
 @pytest.mark.usefixtures("lfric_config")
@@ -2194,7 +2191,7 @@ def test_arg_descriptor_init_error():
     metadata = create_kernel_metadata(ast, name="testkern_qr_type")
     field_descriptor = metadata.meta_args[1]
     with pytest.raises(FrozenInstanceError):
-        field_descriptor.form = "gh_invalid"
+        field_descriptor.label = "gh_invalid"
 
 
 def test_func_descriptor_repr():
@@ -2802,7 +2799,7 @@ def test_multiple_updated_op_args():
     metadata = create_kernel_metadata(ast, name=name)
     count = 0
     for descriptor in metadata.meta_args:
-        if (descriptor.form in ["gh_field", "gh_operator"] and
+        if (descriptor.label in ["gh_field", "gh_operator"] and
                 descriptor.access_type != AccessType.READ):
             count += 1
     assert count == 2

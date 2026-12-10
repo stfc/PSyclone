@@ -127,7 +127,7 @@ def test_load_meta_wrong_type(monkeypatch, fortran_reader):
     kernel = LFRicKern()
     # Break the metadata
     monkeypatch.setattr(
-        type(metadata.meta_args[0]), "form", "gh_hedge")
+        type(metadata.meta_args[0]), "label", "gh_hedge")
     with pytest.raises(GenerationError) as excinfo:
         kernel.load_meta(metadata)
     const = LFRicConstants()

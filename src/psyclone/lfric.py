@@ -4661,12 +4661,12 @@ class LFRicKernelArgument(KernelArgument):
         self._vector_size = int(getattr(arg_meta_data, "vector_length", 1))
         # The number of dimensions (for a ScalarArray)
         self._array_ndims = getattr(arg_meta_data, "array_ndims", 1)
-        if arg_meta_data.form == "gh_scalar":
+        if arg_meta_data.label == "gh_scalar":
             self._array_ndims = 0
             self._vector_size = 0
-        elif arg_meta_data.form == "gh_scalar_array":
+        elif arg_meta_data.label == "gh_scalar_array":
             self._vector_size = 0
-        self._argument_type = arg_meta_data.form
+        self._argument_type = arg_meta_data.label
         self._metadata_datatype = arg_meta_data.datatype
         stencil_type = getattr(arg_meta_data, "stencil", None)
         self._metadata_stencil = (

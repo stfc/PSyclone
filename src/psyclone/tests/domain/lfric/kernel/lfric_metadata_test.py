@@ -79,7 +79,7 @@ end module testkern_field_mod
     kernel_metadata = FortranReader().psyir_from_source(mdata_code)
     ktype = Kernel.create_from_psyir(
         LFRicKernelMetadata,
-        kernel_metadata, name="testkern_field_type").metadata
+        kernel_metadata).metadata
 
     assert isinstance(ktype, LFRicKernelMetadata)
     assert ktype.name == "testkern_field_type"
@@ -95,7 +95,7 @@ end module testkern_field_mod
     # Metadata lookup remains case-insensitive.
     assert Kernel.create_from_psyir(
         LFRicKernelMetadata,
-        kernel_metadata, name="TeStKeRn_FiElD_TyPe").metadata == ktype
+        kernel_metadata).metadata == ktype
 
 
 def test_lfric_kernel_container(fortran_reader):
@@ -940,7 +940,7 @@ end module rich_mod
 '''
     kernel_metadata = FortranReader().psyir_from_source(mdata_code)
     ktype = Kernel.create_from_psyir(
-        LFRicKernelMetadata, kernel_metadata, name="rich_type").metadata
+        LFRicKernelMetadata, kernel_metadata).metadata
 
     assert ktype.eval_targets == ("w0",)
     assert len(ktype.meta_ref_element) == 1
@@ -955,9 +955,9 @@ def test_create_from_psyir_discovery_errors():
     )):
         Kernel.create_from_psyir(LFRicKernelMetadata, "not psyir")
     root = reader.psyir_from_source("subroutine code()\nend subroutine code")
+    root.name = "kernel.f90"
     with pytest.raises(ParseError, match=(
-        r"The file does not contain a module\. Is it a Kernel "
-        r"file\?"
+        r"Expected exactly one kernel module\."
     )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
 
@@ -975,7 +975,7 @@ def test_create_from_psyir_discovery_errors():
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
     root = reader.psyir_from_source("module kernel_mod\nend module kernel_mod")
     with pytest.raises(ParseError, match=(
-        r"Kernel type kernel_type does not exist\."
+        r"Kernel type 'kernel_type' or 'kernel' does not exist\."
     )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
 
@@ -991,13 +991,9 @@ end module two_mod
 '''
     root = reader.psyir_from_source(two_modules)
     with pytest.raises(ParseError, match=(
-        r"A metadata name is required for multiple modules\."
+        r"Expected exactly one kernel module\."
     )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
-    with pytest.raises(ParseError, match=(
-        r"Kernel type common_type is not unique\."
-    )):
-        Kernel.create_from_psyir(LFRicKernelMetadata, root, "common_type")
 
 
 def test_missing_bound_procedure(fortran_reader):

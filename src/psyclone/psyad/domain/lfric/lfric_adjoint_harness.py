@@ -374,16 +374,14 @@ def _validate_geom_arg(
     properties of the field that it is supposed to represent.
 
     :param kern: the kernel under consideration.
-    :type kern: :py:class:`psyclone.domain.lfric.LFRicKern`
-    :param in arg_idx: the 1-indexed position of the argument in the list \
-                       defined in the kernel metadata.
-    :param str name: the name of the argument that we are expecting.
-    :param List[str] valid_spaces: the function spaces that the argument is \
-                                   permitted to be on.
-    :param int vec_len: the expected vector length of the argument.
+    :param arg_idx: the 1-indexed position of the argument in the kernel
+        metadata.
+    :param name: the name of the argument that we are expecting.
+    :param valid_spaces: the permitted function spaces for the argument.
+    :param vec_len: the expected vector length of the argument.
 
-    :raises ValueError: if any of the properties of the specified kernel \
-                        argument are inconsistent with the supplied values.
+    :raises ValueError: if any property of the specified kernel argument
+        is inconsistent with the supplied values.
     '''
     num_metadata_args = len(kern.arg_metadata)
     if arg_idx < 1 or arg_idx > num_metadata_args:
@@ -395,11 +393,11 @@ def _validate_geom_arg(
             f"(inclusive) but got {arg_idx}.")
     # Check that the specified argument is of the correct type.
     descriptor = kern.arg_metadata[arg_idx-1]
-    if descriptor.form != 'gh_field':
+    if descriptor.label != 'gh_field':
         raise ValueError(
             f"The '{name}' argument is expected to be a field but argument "
             f"{arg_idx} to kernel '{kern.name}' is a "
-            f"'{descriptor.form}'")
+            f"'{descriptor.label}'")
     if descriptor.function_space not in valid_spaces:
         raise ValueError(
             f"The '{name}' field argument to kernel '{kern.name}' is expected "

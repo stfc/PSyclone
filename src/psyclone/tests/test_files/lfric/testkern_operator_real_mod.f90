@@ -18,7 +18,7 @@ module testkern_operator_real_mod
 
   implicit none
 
-  type, extends(kernel_type) :: testkern_operator_type
+  type, extends(kernel_type) :: testkern_operator_real_type
      type(arg_type), dimension(3) :: meta_args =               &
           (/ arg_type(gh_operator, gh_real, gh_write, w0, w0), &
              arg_type(gh_field*3,  gh_real, gh_read,  w0),     &
@@ -31,7 +31,7 @@ module testkern_operator_real_mod
      integer :: gh_shape = gh_quadrature_XYoZ
    contains
      procedure, nopass :: code => testkern_operator_code
-  end type testkern_operator_type
+  end type testkern_operator_real_type
 
 contains
 

@@ -35,12 +35,12 @@ METADATA = ("TYPE, EXTENDS(kernel_type) :: compute_cu\n"
             "END TYPE compute_cu\n")
 
 PROGRAM = (
-    f"module dummy\n"
+    f"module compute_cu_mod\n"
     f"{METADATA}"
     f"contains\n"
     f"  subroutine compute_cu_code()\n"
     f"  end subroutine compute_cu_code\n"
-    f"end module dummy\n")
+    f"end module compute_cu_mod\n")
 
 
 def test_kerntrans_init():
@@ -150,12 +150,12 @@ def test_validate_missing_routine(fortran_reader):
 
     '''
     code = (
-        f"module dummy\n"
+        f"module compute_cu_mod\n"
         f"{METADATA}"
         f"contains\n"
         f"  subroutine kern_code()\n"
         f"  end subroutine kern_code\n"
-        f"end module dummy\n")
+        f"end module compute_cu_mod\n")
     psyir = fortran_reader.psyir_from_source(code)
     kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
     with pytest.raises(TransformationError) as info:
@@ -214,8 +214,8 @@ def test_apply_ok(fortran_reader):
     # The container should now be a KernelContainer
     assert isinstance(container, KernelContainer)
     # and should contain the metadata
-    source = f"module metadata_mod\n{METADATA}\nend module metadata_mod\n"
+    source = f"module compute_cu_mod\n{METADATA}\nend module compute_cu_mod\n"
     psyir = fortran_reader.psyir_from_source(source)
     expected = GOceanKernelMetadata.create_from_psyir(
-        Kernel.find_symbol(psyir, name="compute_cu")[1])
+        Kernel.find_symbol(psyir)[1])
     assert container.metadata == expected

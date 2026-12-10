@@ -169,13 +169,13 @@ class LFRicKern(CodedKern):
         const = LFRicConstants()
         for idx, descriptor in enumerate(ktype.meta_args):
             pre = None
-            if descriptor.form == "gh_operator":
+            if descriptor.label == "gh_operator":
                 pre = "op_"
-            elif descriptor.form == "gh_columnwise_operator":
+            elif descriptor.label == "gh_columnwise_operator":
                 pre = "cma_op_"
-            elif descriptor.form == "gh_field":
+            elif descriptor.label == "gh_field":
                 pre = "field_"
-            elif (descriptor.form in
+            elif (descriptor.label in
                   (const.VALID_SCALAR_NAMES +
                    const.VALID_ARRAY_NAMES)):
                 if descriptor.datatype == "gh_real":
@@ -189,14 +189,14 @@ class LFRicKern(CodedKern):
                         f"Expected one of {const.VALID_SCALAR_DATA_TYPES} "
                         f"data types for a scalar argument but found "
                         f"'{descriptor.datatype}'.")
-                if (descriptor.form in
+                if (descriptor.label in
                         const.VALID_ARRAY_NAMES):
                     pre += "array_"
             else:
                 raise GenerationError(
                     f"LFRicKern.load_meta() expected one of "
                     f"{const.VALID_ARG_TYPE_NAMES} but found "
-                    f"'{descriptor.form}'")
+                    f"'{descriptor.label}'")
             args.append(Arg("variable", pre+str(idx+1)))
 
             stencil = getattr(descriptor, "stencil", None)

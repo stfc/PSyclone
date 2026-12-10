@@ -46,12 +46,12 @@ end type compute_cu
 """
 
 MODULE = f"""\
-module dummy
+module compute_cu_mod
   {METADATA}
 contains
   subroutine compute_cu_code()
   end subroutine compute_cu_code
-end module dummy
+end module compute_cu_mod
 """
 
 
@@ -63,14 +63,14 @@ def _expression(source):
 def _create_metadata(psyir):
     """Create GOcean metadata from the sole declaration in a PSyIR tree."""
     return GOceanKernelMetadata.create_from_psyir(
-        Kernel.find_symbol(psyir, name="compute_cu")[1])
+        Kernel.find_symbol(psyir)[1])
 
 
 def test_metadata_from_psyir(fortran_reader):
     """Metadata is extracted from a complete language-level PSyIR tree."""
     root = fortran_reader.psyir_from_source(MODULE)
     kernel = Kernel.create_from_psyir(
-        GOceanKernelMetadata, root, "compute_cu")
+        GOceanKernelMetadata, root)
     metadata = kernel.metadata
 
     assert metadata.name == "compute_cu"
@@ -89,7 +89,7 @@ def test_metadata_from_psyir(fortran_reader):
 
     # Metadata lookup remains case-insensitive.
     assert Kernel.create_from_psyir(
-        GOceanKernelMetadata, root, "CoMpUtE_Cu").metadata == metadata
+        GOceanKernelMetadata, root).metadata == metadata
 
 
 def test_gocean_container_create():
@@ -98,7 +98,7 @@ def test_gocean_container_create():
     """
     metadata = _create_metadata(
         FortranReader().psyir_from_source(
-            f"module metadata_mod\n{METADATA}\nend module metadata_mod\n"))
+            f"module compute_cu_mod\n{METADATA}\nend module compute_cu_mod\n"))
     container = KernelContainer("name", None)
     assert container.name == "name"
     assert container.metadata is None
@@ -112,13 +112,13 @@ def test_gocean_container_create():
 
 def test_metadata_fortran_round_trip(fortran_reader):
     """Generated metadata remains valid Fortran and preserves its values."""
-    source = f"module metadata_mod\n{METADATA}\nend module metadata_mod\n"
+    source = f"module compute_cu_mod\n{METADATA}\nend module compute_cu_mod\n"
     metadata = _create_metadata(
         fortran_reader.psyir_from_source(source))
     regenerated_source = (
-        "module metadata_mod\n"
+        "module compute_cu_mod\n"
         f"{metadata.fortran_string()}"
-        "end module metadata_mod\n")
+        "end module compute_cu_mod\n")
     regenerated = _create_metadata(
         fortran_reader.psyir_from_source(regenerated_source))
     assert regenerated == metadata
@@ -137,7 +137,7 @@ def test_kernel_path():
     mdata_code = MODULE
     kernel_metadata = FortranReader().psyir_from_source(mdata_code)
     ktype = Kernel.create_from_psyir(
-        GOceanKernelMetadata, kernel_metadata, name="compute_cu").metadata
+        GOceanKernelMetadata, kernel_metadata).metadata
 
     assert isinstance(ktype, GOceanKernelMetadata)
     assert ktype.name == "compute_cu"
@@ -147,11 +147,11 @@ def test_kernel_path():
 def test_stencil_metadata():
     """Test pointwise and explicit stencils, including invalid inputs."""
     pointwise = GOceanPointwiseMetadata()
-    assert pointwise.form == "go_pointwise"
+    assert pointwise.label == "go_pointwise"
     assert pointwise.fortran_string() == "go_pointwise"
 
     stencil = GOceanStencilMetadata(("012", "345", "678"))
-    assert stencil.form == "go_stencil"
+    assert stencil.label == "go_stencil"
     assert stencil.fortran_string() == "go_stencil(012, 345, 678)"
     for rows, error, message in (
             (("000",), ValueError, (
@@ -178,12 +178,12 @@ def test_argument_metadata_validation():
     """Test GOcean argument metadata construction and serialisation."""
     field = GOceanFieldArgMetadata("GO_READ", "GO_CU")
     assert isinstance(field.stencil, GOceanPointwiseMetadata)
-    assert field.form == "go_pointwise"
+    assert field.label == "go_pointwise"
     assert field.fortran_string() == (
         "go_arg(go_read, go_cu, go_pointwise)")
     stencil = GOceanStencilMetadata(("000", "011", "000"))
     field = GOceanFieldArgMetadata("go_write", "go_ct", stencil)
-    assert field.form == "go_stencil"
+    assert field.label == "go_stencil"
     assert field.fortran_string() == (
         "go_arg(go_write, go_ct, go_stencil(000, 011, 000))")
     with pytest.raises(TypeError, match=(
@@ -202,7 +202,7 @@ def test_argument_metadata_validation():
         GOceanFieldArgMetadata("go_read", "invalid")
 
     scalar = GOceanScalarArgMetadata("GO_READ", "GO_R_SCALAR")
-    assert scalar.form == "go_pointwise"
+    assert scalar.label == "go_pointwise"
     assert scalar.fortran_string() == (
         "go_arg(go_read, go_r_scalar, go_pointwise)")
     grid = GOceanGridPropertyArgMetadata("GO_READ", "GO_GRID_AREA_T")
@@ -282,7 +282,7 @@ def test_kernel_metadata_common_properties():
     """Test kernel information, counts and string output."""
     kernel = Kernel.create_from_psyir(
         GOceanKernelMetadata,
-        FortranReader().psyir_from_source(MODULE), "compute_cu")
+        FortranReader().psyir_from_source(MODULE))
     metadata = kernel.metadata
     assert kernel.procedures[0].name == "compute_cu_code"
     assert isinstance(metadata.meta_args[2], GOceanGridPropertyArgMetadata)
@@ -336,25 +336,22 @@ def test_kernel_missing_routine():
     with pytest.raises(ParseError, match=(
         r"Kernel subroutine 'compute_cu_code' not found\."
     )):
-        Kernel.create_from_psyir(GOceanKernelMetadata, root, "compute_cu")
+        Kernel.create_from_psyir(GOceanKernelMetadata, root)
 
 
 def test_find_symbol_discovery_errors(fortran_reader):
     """Test invalid metadata discovery from complete PSyIR."""
     no_metadata = fortran_reader.psyir_from_source(
-        "module metadata_mod\ninteger :: value\nend module metadata_mod")
+        "module compute_cu_mod\ninteger :: value\nend module compute_cu_mod")
     with pytest.raises(ParseError, match=(
-        r"Kernel type metadata_type does not exist\."
+        r"Kernel type 'compute_cu_type' or 'compute_cu' does not exist\."
     )):
         Kernel.find_symbol(no_metadata)
 
     two_metadata = fortran_reader.psyir_from_source(
-        "module metadata_mod\n" + METADATA + METADATA.replace(
-            "compute_cu", "compute_cv") + "\nend module metadata_mod")
-    with pytest.raises(ParseError, match=(
-        r"Kernel type metadata_type does not exist\."
-    )):
-        Kernel.find_symbol(two_metadata)
+        "module compute_cu_mod\n" + METADATA + METADATA.replace(
+            "compute_cu", "compute_cv") + "\nend module compute_cu_mod")
+    assert Kernel.find_symbol(two_metadata)[1].name == "compute_cu"
 
 
 @pytest.mark.parametrize("expression, error, message", [
@@ -497,10 +494,6 @@ def test_kernel_discovery_errors():
         r"Module name 'both' does not have '_mod' as an extension\."
     )):
         Kernel.create_from_psyir(GOceanKernelMetadata, root)
-    with pytest.raises(ParseError, match=(
-        r"Kernel type absent does not exist\."
-    )):
-        Kernel.create_from_psyir(GOceanKernelMetadata, root, "absent")
 
 
 @pytest.mark.parametrize("metadata_type, expression", [

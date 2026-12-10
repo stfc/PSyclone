@@ -130,21 +130,59 @@ def test_find_symbol_naming_convention(fortran_reader):
     container, symbol = Kernel.find_symbol(psyir)
     assert container.name == "demo_mod"
     assert symbol.name == "demo_type"
-    assert Kernel.find_symbol(psyir, name="OTHER_TYPE")[1].name == "other_type"
 
 
-def test_gocean_explicit_metadata_name(fortran_reader):
-    """Nonconventional GOcean names work when supplied explicitly."""
-    source = GOCEAN_SOURCE.replace("demo_mod", "ocean").replace(
-        "demo_type", "ocean_kernel")
+def test_find_symbol_prefers_type_suffix(fortran_reader):
+    """The suffixed metadata type takes precedence over the bare name."""
+    source = GOCEAN_SOURCE.replace(
+        "end type demo_type",
+        "end type demo_type\n"
+        "type, extends(kernel_type) :: demo\nend type demo")
     psyir = fortran_reader.psyir_from_source(source)
+    assert Kernel.find_symbol(psyir)[1].name == "demo_type"
+
+
+@pytest.mark.parametrize("declaration", [
+    "integer :: demo_type",
+    "type :: demo_type\nend type demo_type",
+    "type, extends(other_type) :: demo_type\nend type demo_type",
+])
+def test_find_symbol_invalid_metadata(fortran_reader, declaration):
+    """A matching name alone is insufficient to identify kernel metadata."""
+    psyir = fortran_reader.psyir_from_source(
+        f"module demo_mod\n{declaration}\nend module demo_mod")
     with pytest.raises(ParseError, match=(
-        r"Module name 'ocean' does not have '_mod' as an extension\."
+        r"Kernel type 'demo_type' or 'demo' does not exist\."
     )):
-        Kernel.create_from_psyir(GOceanKernelMetadata, psyir)
-    kernel = Kernel.create_from_psyir(
-        GOceanKernelMetadata, psyir, name="ocean_kernel")
-    assert kernel.metadata.name == "ocean_kernel"
+        Kernel.find_symbol(psyir)
+
+
+def test_find_symbol_module_root(fortran_reader):
+    """Discovery accepts a module root."""
+    module = fortran_reader.psyir_from_source(GOCEAN_SOURCE).children[0]
+    module.detach()
+    container, symbol = Kernel.find_symbol(module)
+    assert container is module
+    assert symbol.name == "demo_type"
+
+
+def test_find_symbol_with_standalone_routine(fortran_reader):
+    """Unnamed discovery allows other program units alongside the module."""
+    psyir = fortran_reader.psyir_from_source(
+        "subroutine helper()\nend subroutine helper\n" + GOCEAN_SOURCE)
+    container, symbol = Kernel.find_symbol(psyir)
+    assert container is psyir.children[1]
+    assert symbol.name == "demo_type"
+
+
+@pytest.mark.parametrize("metadata_name", ["demo_type", "demo"])
+def test_kernel_metadata_naming_conventions(fortran_reader, metadata_name):
+    """Both supported metadata names are inferred from the module name."""
+    source = GOCEAN_SOURCE.replace("demo_type", metadata_name)
+    psyir = fortran_reader.psyir_from_source(source)
+    psyir.children[0].name = "DeMo_MoD"
+    kernel = Kernel.create_from_psyir(GOceanKernelMetadata, psyir)
+    assert kernel.metadata.name == metadata_name
     assert kernel.procedure_name == "demo_code"
     assert [routine.name for routine in kernel.procedures] == ["demo_code"]
 
@@ -237,7 +275,7 @@ def test_kernel_custom_metadata(fortran_reader, bound):
             "interface generic_code\n"
             "  module procedure demo_code\nend interface generic_code")
     psyir = fortran_reader.psyir_from_source(source)
-    kernel = Kernel.create_from_psyir(CustomMetadata, psyir, name="demo_type")
+    kernel = Kernel.create_from_psyir(CustomMetadata, psyir)
     assert isinstance(kernel.metadata, CustomMetadata)
     assert kernel.metadata.name == "demo_type"
     assert kernel.psyir is psyir

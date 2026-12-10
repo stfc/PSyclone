@@ -185,7 +185,7 @@ def test_arg_descriptor_array(
     metadata = create_lfric_metadata(psyir, name="testkern_array_type")
     array_descriptor = metadata.meta_args[array_ind]
 
-    assert array_descriptor.form == "gh_scalar_array"
+    assert array_descriptor.label == "gh_scalar_array"
     assert array_descriptor.datatype == array_type
     assert array_descriptor.array_ndims == array_ndims
     assert array_descriptor.access == "gh_read"

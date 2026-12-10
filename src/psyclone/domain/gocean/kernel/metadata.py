@@ -25,7 +25,7 @@ dataclasses:
             GOceanScalarArgMetadata:
                 access: str
                 datatype: str
-                form: ClassVar[str] = "go_pointwise"
+                label: ClassVar[str] = "go_pointwise"
             GOceanGridPropertyArgMetadata:
                 access: str
                 name: str
@@ -56,11 +56,11 @@ from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
 class GOceanPointwiseMetadata:
     """Metadata for a pointwise GOcean field access."""
 
-    form: ClassVar[str] = "go_pointwise"
+    label: ClassVar[str] = "go_pointwise"
 
     def fortran_string(self) -> str:
         """:returns: this access form as Fortran metadata."""
-        return self.form
+        return self.label
 
 
 @dataclass(frozen=True)
@@ -95,7 +95,7 @@ class GOceanStencilMetadata:
     """
 
     rows: tuple[str, str, str]
-    form: ClassVar[str] = "go_stencil"
+    label: ClassVar[str] = "go_stencil"
 
     def __post_init__(self) -> None:
         """Validate the stencil rows.
@@ -126,7 +126,7 @@ class GOceanStencilMetadata:
 
     def fortran_string(self) -> str:
         """:returns: this stencil as Fortran metadata."""
-        return f"{self.form}({', '.join(self.rows)})"
+        return f"{self.label}({', '.join(self.rows)})"
 
 
 class GOceanArgumentMetadata(ABC):
@@ -288,11 +288,11 @@ class GOceanFieldArgMetadata(GOceanArgumentMetadata):
                 "GOceanStencilMetadata object.")
 
     @property
-    def form(self) -> str:
+    def label(self) -> str:
         """
-        :returns: the 'form' metadata field.
+        :returns: the metadata label.
         """
-        return self.stencil.form
+        return self.stencil.label
 
     def fortran_string(self) -> str:
         """
@@ -310,7 +310,7 @@ class GOceanScalarArgMetadata(GOceanArgumentMetadata):
 
     access: str
     datatype: str
-    form: ClassVar[str] = "go_pointwise"
+    label: ClassVar[str] = "go_pointwise"
 
     @classmethod
     def _from_psyir(cls, node: Call) -> GOceanScalarArgMetadata:
@@ -353,7 +353,7 @@ class GOceanScalarArgMetadata(GOceanArgumentMetadata):
         """
         :returns: this argument as a Fortran metadata string.
         """
-        return f"go_arg({self.access}, {self.datatype}, {self.form})"
+        return f"go_arg({self.access}, {self.datatype}, {self.label})"
 
 
 @dataclass(frozen=True)

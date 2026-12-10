@@ -82,11 +82,11 @@ def test_scalar_kernel_load_meta_err(fortran_reader):
             f"{const.VALID_SCALAR_DATA_TYPES}" in str(err.value))
 
 
-@pytest.mark.parametrize("form", ["gh_scalar", "gh_scalar_array"])
-def test_load_meta_invalid_scalar_record(form):
+@pytest.mark.parametrize("label", ["gh_scalar", "gh_scalar_array"])
+def test_load_meta_invalid_scalar_record(label):
     """Loading kernel metadata independently checks scalar data types."""
     metadata = SimpleNamespace(meta_args=(
-        SimpleNamespace(form=form, datatype="gh_triple"),))
+        SimpleNamespace(label=label, datatype="gh_triple"),))
     with pytest.raises(InternalError, match="scalar argument.*gh_triple"):
         LFRicKern().load_meta(metadata)
 

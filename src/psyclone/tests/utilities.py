@@ -25,6 +25,7 @@ from psyclone.configuration import Config
 from psyclone.line_length import FortLineLength
 from psyclone.parse import ModuleInfo, FileInfo, ModuleManager
 from psyclone.parse.algorithm import parse
+from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyGen import Invoke, PSyFactory, PSy
 from psyclone.errors import PSycloneError
@@ -625,7 +626,7 @@ def create_lfric_metadata(
     """Create and validate LFRic metadata from PSyIR.
 
     :param psyir: PSyIR containing an LFRic metadata declaration.
-    :param name: optional name of the metadata type to select.
+    :param name: optional name of the metadata declaration to validate.
 
     :returns: validated LFRic kernel metadata.
     :rtype: :py:class:`psyclone.domain.lfric.LFRicKernelMetadata`
@@ -634,8 +635,17 @@ def create_lfric_metadata(
     # test utilities does not initialise an API-specific domain package.
     from psyclone.domain.lfric import LFRicKernelMetadata
 
-    return Kernel.create_from_psyir(
-        LFRicKernelMetadata, psyir, name=name).metadata
+    if name is None:
+        return Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
+    # Metadata unit tests select a declaration directly; they need not obey
+    # the standalone kernel tools' module naming convention.
+    container = Kernel.find_container(psyir)
+    symbol = container.symbol_table.lookup(name, scope_limit=container)
+    try:
+        return LFRicKernelMetadata.create_from_psyir(symbol)
+    except (TypeError, ValueError) as err:
+        raise ParseError(
+            f"Invalid kernel metadata in '{symbol.name}': {err}") from err
 
 
 def check_links(parent: Node, children: list[Node]) -> None:

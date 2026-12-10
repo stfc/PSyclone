@@ -115,9 +115,10 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
                 f"parent ({type(node.parent).__name__}).")
 
         try:
-            container, metadata_symbol = Kernel.find_symbol(
-                node, self._metadata_name)
-        except ParseError as err:
+            container = Kernel.find_container(node)
+            metadata_symbol = container.symbol_table.lookup(
+                self._metadata_name, scope_limit=container)
+        except (KeyError, ParseError) as err:
             raise TransformationError(
                 f"Error in {self.name} transformation. The metadata name "
                 f"({self._metadata_name}) provided to the transformation "
@@ -160,9 +161,10 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         '''
         self.validate(node, options=options, **kwargs)
 
-        # Find the metadata symbol based on the supplied name.
-        container, metadata_symbol = Kernel.find_symbol(
-            node, self._metadata_name)
+        # Validation has checked the module and the requested declaration.
+        container = Kernel.find_container(node)
+        metadata_symbol = container.symbol_table.lookup(
+            self._metadata_name, scope_limit=container)
 
         # Create metadata.
         metadata = GOceanKernelMetadata.create_from_psyir(metadata_symbol)

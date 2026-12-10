@@ -401,8 +401,7 @@ class LFRicAlg:
         LFRicKern object.
 
         :param psyir: language-level PSyIR for the LFRic kernel.
-        :param str kernel_name: the name of the kernel contained in the
-            supplied parse tree for which an LFRicKern is to be created.
+        :param kernel_name: the name of the kernel metadata type to load.
 
         :returns: an LFRicKern object describing the LFRic kernel.
 
@@ -410,9 +409,11 @@ class LFRicAlg:
                             be found in the supplied parse tree.
         '''
         try:
-            ktype = Kernel.create_from_psyir(
-                LFRicKernelMetadata, psyir, name=kernel_name).metadata
-        except (ParseError, TypeError) as err:
+            container = Kernel.find_container(psyir)
+            symbol = container.symbol_table.lookup(
+                kernel_name, scope_limit=container)
+            ktype = LFRicKernelMetadata.create_from_psyir(symbol)
+        except (KeyError, ParseError, TypeError, ValueError) as err:
             raise ValueError(
                 f"Failed to find kernel '{kernel_name}' in supplied "
                 f"PSyIR: '{psyir}'. Is it a valid LFRic kernel? Original "

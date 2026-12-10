@@ -250,7 +250,7 @@ def test_arg_descriptor_field(fortran_reader):
     metadata = create_lfric_metadata(psyir, name="testkern_field_type")
     field_descriptor = metadata.meta_args[2]
 
-    assert field_descriptor.form == "gh_field"
+    assert field_descriptor.label == "gh_field"
     assert field_descriptor.datatype == "gh_real"
     assert field_descriptor.function_space == "w1"
     assert field_descriptor.access == "gh_inc"
@@ -349,7 +349,7 @@ def test_arg_descriptor_field_vector(fortran_reader):
     dkm = create_lfric_metadata(psyir, name=name)
     field_descriptor = dkm.meta_args[2]
 
-    assert field_descriptor.form == "gh_field"
+    assert field_descriptor.label == "gh_field"
     assert field_descriptor.datatype == "gh_real"
     assert field_descriptor.function_space == "w1"
     assert field_descriptor.access == "gh_inc"
@@ -476,7 +476,7 @@ def test_multiple_updated_field_args(fortran_reader):
     metadata = create_lfric_metadata(psyir, name=name)
     count = 0
     for descriptor in metadata.meta_args:
-        if (descriptor.form == "gh_field" and
+        if (descriptor.label == "gh_field" and
                 descriptor.access != "gh_read"):
             count += 1
     assert count == 3

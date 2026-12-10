@@ -117,9 +117,10 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
                 f"valid Fortran name, but found '{metadata_name}'.") from err
 
         try:
-            _, metadata_symbol = Kernel.find_symbol(
-                node, metadata_name)
-        except ParseError as err:
+            container = Kernel.find_container(node)
+            metadata_symbol = container.symbol_table.lookup(
+                metadata_name, scope_limit=container)
+        except (KeyError, ParseError) as err:
             raise TransformationError(
                 f"Error in {self.name} transformation. The metadata name "
                 f"'{metadata_name}' provided to the transformation "
@@ -145,12 +146,10 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
         '''
         self.validate(node, options=options, **kwargs)
 
-        # The name of the PSyIR symbol containing the metadata.
-        metadata_name = options["metadata_name"]
-
-        # Find the metadata symbol based on the supplied name.
-        container, metadata_symbol = Kernel.find_symbol(
-            node, metadata_name)
+        # Validation has checked the module and the requested declaration.
+        container = Kernel.find_container(node)
+        metadata_symbol = container.symbol_table.lookup(
+            options["metadata_name"], scope_limit=container)
 
         # Create the metadata.
         metadata = LFRicKernelMetadata.create_from_psyir(metadata_symbol)

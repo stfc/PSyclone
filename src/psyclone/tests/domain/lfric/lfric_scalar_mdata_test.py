@@ -208,7 +208,7 @@ def test_arg_descriptor_scalar(scalar_ind, scalar_type, fortran_reader):
     metadata = create_lfric_metadata(psyir, name="testkern_qr_type")
     scalar_descriptor = metadata.meta_args[scalar_ind]
 
-    assert scalar_descriptor.form == "gh_scalar"
+    assert scalar_descriptor.label == "gh_scalar"
     assert scalar_descriptor.datatype == scalar_type
     assert scalar_descriptor.access == "gh_read"
     assert scalar_descriptor.fortran_string() == (

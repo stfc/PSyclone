@@ -407,17 +407,13 @@ class Parser():
         returns a KernelCall instance with content specific to the
         particular API (as specified in self._api).
 
-        :param str kernel_name: the name of the coded kernel being \
-        called
-        :param args: a list of 'Arg' instances containing the required \
-        information for the arguments being passed from the algorithm \
-        layer. The list order is the same as the argument order.
-        :type arg: list of :py:class:`psyclone.parse.algorithm.Arg`
-        :returns: a KernelCall instance with information specific to \
-        the API.
-        :rtype: :py:class:`psyclone.parse.algorithm.KernelCall`
-        :raises ParseError: if the kernel is not specified in a use \
-        statement in the algorithm layer
+        :param kernel_name: the name of the coded kernel being called.
+        :param args: the arguments passed from the algorithm layer, in order.
+
+        :returns: a KernelCall instance with information specific to the API.
+
+        :raises ParseError: if the kernel is not specified in a use statement,
+            cannot be parsed, or its metadata declaration cannot be found.
 
         '''
         try:
@@ -442,8 +438,24 @@ class Parser():
             raise ParseError(
                 f"Failed to parse kernel code '{file_path}'. "
                 f"Is the Fortran correct?\nError:\n'{err}'.") from err
-        kernel = Kernel.create_from_psyir(
-            self._metadata_type, psyir, name=kernel_name)
+        # The algorithm's USE statement identifies the metadata explicitly.
+        # Module-name inference is only needed by standalone kernel tools.
+        container = Kernel.find_container(psyir)
+        try:
+            symbol = container.symbol_table.lookup(
+                kernel_name, scope_limit=container)
+        except KeyError as err:
+            raise ParseError(
+                f"Kernel type '{kernel_name}' does not exist in "
+                f"module '{container.name}'.") from err
+        try:
+            metadata = self._metadata_type.create_from_psyir(symbol)
+        except (TypeError, ValueError) as err:
+            raise ParseError(
+                f"Invalid kernel metadata in '{symbol.name}': {err}") from err
+        procedure_name, procedures = Kernel.resolve_procedures(
+            container, metadata)
+        kernel = Kernel(metadata, procedure_name, psyir, procedures)
         return KernelCall(module_name, kernel, args)
 
     def update_arg_to_module_map(self, statement):

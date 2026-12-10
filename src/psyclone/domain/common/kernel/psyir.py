@@ -21,9 +21,9 @@ from psyclone.psyir.symbols import (
 
 @dataclass(frozen=True)
 class Kernel:
-    """The PSyIR of a kernel implementation together with its metadata.
-
-    The resolved procedure name must be supplied during construction.
+    """
+    A PSyKAl Kernel, contains the PSyIR of the kernel implementation together
+    with its metadata object.
     """
 
     metadata: KernelMetadata
@@ -62,13 +62,12 @@ class Kernel:
             cls,
             metadata_type: type[KernelMetadata],
             psyir: Node,
-            name: Optional[str] = None,
     ) -> Kernel:
         """Assemble metadata and implementation from complete kernel PSyIR.
 
         :param metadata_type: the KernelMetadata subclass to construct.
-        :param psyir: the complete kernel PSyIR tree.
-        :param name: optional metadata type name.
+        :param psyir: the kernel module or a FileContainer containing
+            one module.
 
         :returns: the metadata, source PSyIR and resolved implementations.
 
@@ -81,7 +80,7 @@ class Kernel:
             raise TypeError(
                 "Expected a KernelMetadata subclass but found "
                 f"'{metadata_type}'.")
-        container, symbol = cls.find_symbol(psyir, name=name)
+        container, symbol = cls.find_symbol(psyir)
         try:
             metadata = metadata_type.create_from_psyir(symbol)
         except (TypeError, ValueError) as err:
@@ -93,58 +92,62 @@ class Kernel:
                    procedures=implementations)
 
     @staticmethod
-    def find_symbol(
-            psyir: Node,
-            name: str | None = None,
-    ) -> tuple[Container, DataTypeSymbol]:
-        """Find the module and metadata symbol using the naming convention.
+    def find_container(psyir: Node) -> Container:
+        """Return the sole kernel module without interpreting its name.
 
-        :param psyir: the complete kernel PSyIR.
-        :param name: metadata type name, or infer ``*_type`` from the single
-            ``*_mod`` module when omitted.
+        :param psyir: a module or a FileContainer containing one module.
 
-        :returns: the containing module and metadata symbol.
+        :returns: the kernel module.
+
         :raises TypeError: if psyir is not a PSyIR node.
-        :raises ParseError: if discovery fails.
+        :raises ParseError: if there is not exactly one module.
         """
         if not isinstance(psyir, Node):
             raise TypeError(
                 f"Expected PSyIR Node but found '{type(psyir).__name__}'.")
-        containers = [
-            node for node in psyir.walk(Container)
-            if not isinstance(node, FileContainer)
-        ]
-        if not containers:
+        nodes = psyir.children if isinstance(psyir, FileContainer) else [psyir]
+        containers = [node for node in nodes
+                      if isinstance(node, Container)
+                      and not isinstance(node, FileContainer)]
+        if len(containers) != 1:
+            raise ParseError("Expected exactly one kernel module.")
+        return containers[0]
+
+    @staticmethod
+    def find_symbol(
+            psyir: Node,
+    ) -> tuple[Container, DataTypeSymbol]:
+        """ Find kernel metadata using the PSyKAl naming convention.
+
+        For a module named ``example_mod``, look for ``example_type`` first,
+        then ``example``. The declaration must extend ``kernel_type``.
+
+        :param psyir: the kernel module or a FileContainer containing
+            one module.
+
+        :returns: the containing module and metadata symbol.
+
+        :raises TypeError: if psyir is not a PSyIR node.
+        :raises ParseError: if there is not exactly one module, its name does
+            not end in ``_mod``, or the metadata declaration is not found.
+        """
+        container = Kernel.find_container(psyir)
+        if not container.name.lower().endswith("_mod"):
             raise ParseError(
-                "The file does not contain a module. Is it a Kernel file?"
-            )
-        if name is None:
-            if len(containers) != 1:
-                raise ParseError(
-                    "A metadata name is required for multiple modules."
-                )
-            module_name = containers[0].name
-            if not module_name.lower().endswith("_mod"):
-                raise ParseError(
-                    f"Module name '{module_name}' does not have '_mod' as "
-                    f"an extension."
-                )
-            name = module_name[:-4] + "_type"
-        matches = [
-            (container, symbol)
-            for container in containers
-            for symbol in container.symbol_table.symbols
-            if symbol.name.lower() == name.lower()
-            and isinstance(symbol, DataTypeSymbol)
-            and isinstance(symbol.datatype, StructureType)
-            and symbol.datatype.extends
-            and symbol.datatype.extends.name.lower() == "kernel_type"
-        ]
-        if not matches:
-            raise ParseError(f"Kernel type {name} does not exist.")
-        if len(matches) > 1:
-            raise ParseError(f"Kernel type {name} is not unique.")
-        return matches[0]
+                f"Module name '{container.name}' does not have '_mod' as "
+                f"an extension.")
+        basename = container.name[:-4]
+        for name in (basename + "_type", basename):
+            symbol = container.symbol_table.lookup(
+                name, scope_limit=container, otherwise=None)
+            if (isinstance(symbol, DataTypeSymbol)
+                    and isinstance(symbol.datatype, StructureType)
+                    and symbol.datatype.extends
+                    and symbol.datatype.extends.name.lower() == "kernel_type"):
+                return container, symbol
+        raise ParseError(
+            f"Kernel metadata '{basename}_type' or '{basename}' does not exist"
+            f" or does not extend 'kernel_type'.")
 
     @staticmethod
     def resolve_procedures(
@@ -162,6 +165,8 @@ class Kernel:
         """
         procedure_name = metadata.procedure_name
         routines = tuple(container.walk(Routine))
+
+        # If the metadata define a procedure name, search for it.
         if procedure_name:
             implementations = tuple(
                 routine
@@ -173,6 +178,8 @@ class Kernel:
                     f"Kernel subroutine '{procedure_name}' not found."
                 )
             return procedure_name.lower(), implementations
+
+        # Otherwise, if the module has exactly one interface, use it
         interfaces = [
             symbol
             for symbol in container.symbol_table.symbols
@@ -183,6 +190,7 @@ class Kernel:
                 f"Kernel '{metadata.name}' requires exactly one generic "
                 f"interface when it has no type-bound procedure."
             )
+        # And return as implementations all the interface implementations
         interface = interfaces[0]
         names = {
             info.symbol.name.lower()

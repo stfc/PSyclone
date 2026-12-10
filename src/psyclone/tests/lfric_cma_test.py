@@ -70,7 +70,7 @@ def test_cma_mdata_assembly(fortran_reader):
     dkm = create_lfric_metadata(psyir, name=name)
     cma_op_desc = dkm.meta_args[1]
 
-    assert cma_op_desc.form == "gh_columnwise_operator"
+    assert cma_op_desc.label == "gh_columnwise_operator"
     assert cma_op_desc.datatype == "gh_real"
     assert cma_op_desc.access == "gh_write"
     assert cma_op_desc.function_space_to == "any_space_1"
@@ -196,7 +196,7 @@ def test_cma_mdata_assembly_diff_spaces(fortran_reader):
     name = "testkern_cma_type"
     dkm = create_lfric_metadata(psyir, name=name)
     lma_arg = dkm.meta_args[0]
-    assert lma_arg.form == "gh_operator"
+    assert lma_arg.label == "gh_operator"
     assert lma_arg.datatype == "gh_real"
     assert lma_arg.access == "gh_read"
     assert lma_arg.function_space_to == "any_space_3"
@@ -368,12 +368,12 @@ def test_cma_mdata_apply(fortran_reader):
     name = "testkern_cma_type"
     dkm = create_lfric_metadata(psyir, name=name)
     field_arg = dkm.meta_args[1]
-    assert field_arg.form == "gh_field"
+    assert field_arg.label == "gh_field"
     assert field_arg.datatype == "gh_real"
     assert field_arg.access == "gh_read"
     assert field_arg.function_space == "any_space_2"
     cma_arg = dkm.meta_args[2]
-    assert cma_arg.form == "gh_columnwise_operator"
+    assert cma_arg.label == "gh_columnwise_operator"
     assert cma_arg.datatype == "gh_real"
     assert cma_arg.access == "gh_read"
     assert cma_arg.function_space_to == "any_space_1"
@@ -568,7 +568,7 @@ def test_cma_mdata_matrix_prod(fortran_reader):
     name = "testkern_cma_type"
     dkm = create_lfric_metadata(psyir, name=name)
     cma_arg = dkm.meta_args[2]
-    assert cma_arg.form == "gh_columnwise_operator"
+    assert cma_arg.label == "gh_columnwise_operator"
     assert cma_arg.datatype == "gh_real"
     assert cma_arg.access == "gh_read"
     assert cma_arg.function_space_to == "any_space_1"

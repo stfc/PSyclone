@@ -57,7 +57,7 @@ end module testkern_field_mod
     kernel_metadata = FortranReader().psyir_from_source(mdata_code)
     ktype = Kernel.create_from_psyir(
         LFRicKernelMetadata,
-        kernel_metadata, name="testkern_field_type").metadata
+        kernel_metadata).metadata
     kern = LFRicKern()
     kern.load_meta(ktype)
     return kern
@@ -95,7 +95,7 @@ end module testkern_field_mod
     kernel_metadata = FortranReader().psyir_from_source(mdata_code)
     ktype = Kernel.create_from_psyir(
         LFRicKernelMetadata,
-        kernel_metadata, name="testkern_field_type").metadata
+        kernel_metadata).metadata
     kern = LFRicKern()
     kern.load_meta(ktype)
     return kern
@@ -135,7 +135,7 @@ end module testkern_field_mod
     kernel_metadata = FortranReader().psyir_from_source(mdata_code)
     ktype = Kernel.create_from_psyir(
         LFRicKernelMetadata,
-        kernel_metadata, name="testkern_field_type").metadata
+        kernel_metadata).metadata
     kern = LFRicKern()
     kern.load_meta(ktype)
     return kern

@@ -32,12 +32,12 @@ METADATA = (
 
 
 PROGRAM = (
-    f"module dummy\n"
+    f"module testkern_mod\n"
     f"{METADATA}"
     f"contains\n"
     f"  subroutine compute_cu_code()\n"
     f"  end subroutine compute_cu_code\n"
-    f"end module dummy\n")
+    f"end module testkern_mod\n")
 
 
 METADATA_MULTI = (
@@ -50,7 +50,7 @@ METADATA_MULTI = (
 
 
 PROGRAM_MULTI = (
-    f"module dummy\n"
+    f"module testkern_mod\n"
     f"{METADATA_MULTI}"
     f"public :: testkern_code\n"
     f"interface testkern_code\n"
@@ -63,7 +63,7 @@ PROGRAM_MULTI = (
     f"  end subroutine testkern_code_r_single\n"
     f"  subroutine testkern_code_r_double()\n"
     f"  end subroutine testkern_code_r_double\n"
-    f"end module dummy\n")
+    f"end module testkern_mod\n")
 
 
 def test_kerntrans_init():
