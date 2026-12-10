@@ -1985,11 +1985,10 @@ class KernelImportsToArguments(Transformation, CalleeTransformationMixin):
 
 # Keep the historical top-level imports available while the implementations
 # live with the other GOcean transformations.
-from psyclone.domain.gocean.transformations import (
+from psyclone.domain.gocean.transformations import (  # noqa: E402
     GOceanOMPLoopTrans,
     GOceanOMPParallelLoopTrans,
 )
-
 
 # For Sphinx AutoAPI documentation generation
 __all__ = [
