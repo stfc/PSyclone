@@ -11,16 +11,38 @@ import os
 
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.psyir.nodes import (
-    Assignment, Loop, Directive, Node, Reference, CodeBlock, Call,
-    Routine, Schedule, IntrinsicCall, StructureReference, IfBlock,
-    Operation, BinaryOperation)
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Directive,
+    IfBlock,
+    IntrinsicCall,
+    Loop,
+    Node,
+    Operation,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import ArrayType
 from psyclone.psyir.transformations import (
-    ArrayAssignment2LoopsTrans, HoistLoopBoundExprTrans, HoistLocalArraysTrans,
-    HoistTrans, InlineTrans, ProfileTrans, OMPMinimiseSyncTrans,
-    Reference2ArrayRangeTrans, ScalarisationTrans, IncreaseRankLoopArraysTrans,
-    MaximalRegionTrans, TransformationError, DataNodeToTempTrans,
-    ArrayIntrinsic2LoopTrans)
+    ArrayAssignment2LoopsTrans,
+    ArrayIntrinsic2LoopTrans,
+    DataNodeToTempTrans,
+    HoistLocalArraysTrans,
+    HoistLoopBoundExprTrans,
+    HoistTrans,
+    IncreaseRankLoopArraysTrans,
+    InlineTrans,
+    MaximalRegionTrans,
+    OMPMinimiseSyncTrans,
+    ProfileTrans,
+    Reference2ArrayRangeTrans,
+    ScalarisationTrans,
+    TransformationError,
+)
 
 # USE statements to chase to gather additional symbol information.
 NEMO_MODULES_TO_IMPORT = [

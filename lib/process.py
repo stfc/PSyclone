@@ -19,6 +19,7 @@ used to add a prefix to static functions defined in the template.
 '''
 import argparse
 import sys
+
 from jinja2 import Environment
 
 # Pylint does not like lower case names here, so disable it globally

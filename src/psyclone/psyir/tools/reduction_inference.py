@@ -9,9 +9,13 @@
 
 import logging
 
-from psyclone.core import (AccessSequence, Signature)
+from psyclone.core import AccessSequence, Signature
 from psyclone.psyir.nodes import (
-        Node, Reference, BinaryOperation, IntrinsicCall, Assignment
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Node,
+    Reference,
 )
 
 

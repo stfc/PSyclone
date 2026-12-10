@@ -16,14 +16,14 @@ import os
 import pickle
 from collections.abc import Iterable
 
+from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory
-from fparser.common.readfortran import FortranStringReader
 
 from psyclone.configuration import Config
-from psyclone.psyir.nodes import FileContainer
 from psyclone.errors import PSycloneError
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.psyir.nodes import FileContainer
 
 
 class FileInfoFParserError(PSycloneError):

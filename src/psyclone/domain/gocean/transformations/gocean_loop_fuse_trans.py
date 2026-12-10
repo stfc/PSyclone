@@ -10,8 +10,8 @@
 
 from collections.abc import Iterable
 
-from psyclone.psyir.transformations import LoopFuseTrans, TransformationError
 from psyclone.gocean1p0 import GOLoop
+from psyclone.psyir.transformations import LoopFuseTrans, TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
 

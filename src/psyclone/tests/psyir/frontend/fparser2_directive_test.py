@@ -12,8 +12,11 @@ import pytest
 
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    ACCRoutineDirective, CodeBlock, IfBlock, OMPDeclareTargetDirective,
-    UnknownDirective
+    ACCRoutineDirective,
+    CodeBlock,
+    IfBlock,
+    OMPDeclareTargetDirective,
+    UnknownDirective,
 )
 
 

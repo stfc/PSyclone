@@ -8,10 +8,12 @@
 ''' Module providing a PSyclone transformation script that converts the
 Schedule of each Invoke to use OpenCL. '''
 
-from psyclone.psyGen import InvokeSchedule
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import (
-    GOOpenCLTrans, GOMoveIterationBoundariesInsideKernelTrans)
+    GOMoveIterationBoundariesInsideKernelTrans,
+    GOOpenCLTrans,
+)
+from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
 from psyclone.transformations import KernelImportsToArguments
 

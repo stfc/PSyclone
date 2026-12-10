@@ -10,19 +10,29 @@
 from __future__ import annotations
 
 from psyclone.core import Signature
-from psyclone.psyir.nodes.reference import Reference
-from psyclone.psyir.nodes.member import Member
-from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.array_member import ArrayMember
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.nodes.array_of_structures_member import (
-    ArrayOfStructuresMember)
+    ArrayOfStructuresMember,
+)
+from psyclone.psyir.nodes.member import Member
+from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.structure_accessor_mixin import (
-    StructureAccessorMixin)
+    StructureAccessorMixin,
+)
 from psyclone.psyir.nodes.structure_member import StructureMember
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, DataType, DataTypeSymbol, UnresolvedType,
-    StructureType, Symbol, SymbolTable, UnsupportedType)
+    ArrayType,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedType,
+)
 
 
 class StructureReference(StructureAccessorMixin, Reference):

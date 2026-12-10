@@ -10,14 +10,14 @@ which module is contained in which file (including full location). '''
 
 
 import copy
-from difflib import SequenceMatcher
 import logging
-from pathlib import Path
-from typing import cast
-from collections import OrderedDict
-from collections.abc import Iterable
 import os
 import re
+from collections import OrderedDict
+from collections.abc import Iterable
+from difflib import SequenceMatcher
+from pathlib import Path
+from typing import cast
 
 from psyclone.errors import InternalError
 from psyclone.parse.file_info import FileInfo

@@ -13,7 +13,8 @@ in the generator.py script.
 '''
 
 from psyclone.domain.lfric.transformations import (
-    LFRicRedundantComputationTrans)
+    LFRicRedundantComputationTrans,
+)
 from psyclone.psyir.nodes import FileContainer
 from psyclone.psyir.transformations import MoveTrans
 from psyclone.transformations import LFRicAsyncHaloExchangeTrans

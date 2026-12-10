@@ -11,28 +11,51 @@
 
 
 from __future__ import annotations
-from dataclasses import dataclass
+
+import abc
 import inspect
 import os
 import sys
-from collections import OrderedDict
-import abc
-from typing import Any
 import warnings
+from collections import OrderedDict
+from dataclasses import dataclass
+from typing import Any
 
-
-from psyclone.configuration import Config, LFRIC_API_NAMES, GOCEAN_API_NAMES
+from psyclone.configuration import GOCEAN_API_NAMES, LFRIC_API_NAMES, Config
 from psyclone.core import AccessType
-from psyclone.errors import GenerationError, InternalError, FieldNotFoundError
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import BuiltInCall, KernelCall
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import (
-    ArrayReference, Call, Container, Literal, Loop, Node, OMPDoDirective,
-    Reference, Directive, Routine, Schedule, Statement, Assignment,
-    IntrinsicCall, BinaryOperation, FileContainer, OMPParallelDirective)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    Directive,
+    FileContainer,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    OMPDoDirective,
+    OMPParallelDirective,
+    Reference,
+    Routine,
+    Schedule,
+    Statement,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ContainerSymbol, DataSymbol, ScalarType,
-    Symbol, UnresolvedType, ImportInterface, RoutineSymbol)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    UnresolvedType,
+)
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 from psyclone.utils import stringify_annotation
 
@@ -1353,7 +1376,9 @@ class CodedKern(Kern):
             # uses CodedKern via CalleeTransformationMixin.
             # pylint: disable=import-outside-toplevel
             from psyclone.psyir.transformations import (
-                InlineTrans, TransformationError)
+                InlineTrans,
+                TransformationError,
+            )
 
             try:
                 # Argument matching often fails for LFRic kernels due to mixed

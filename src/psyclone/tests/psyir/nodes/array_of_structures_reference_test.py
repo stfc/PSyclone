@@ -10,8 +10,8 @@
 
 import pytest
 
+from psyclone.psyir import nodes, symbols
 from psyclone.tests.utilities import check_links
-from psyclone.psyir import symbols, nodes
 
 
 @pytest.fixture(name="component_symbol")

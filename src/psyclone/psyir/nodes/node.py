@@ -11,8 +11,10 @@ ChildrenList - a custom implementation of list.
 
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING
+
 import copy
+from typing import TYPE_CHECKING
+
 import graphviz
 
 from psyclone.core import VariablesAccessMap

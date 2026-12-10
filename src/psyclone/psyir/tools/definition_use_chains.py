@@ -19,6 +19,7 @@ from psyclone.psyir.nodes import (
     IntrinsicCall,
     Loop,
     Node,
+    PSyDataNode,
     Reference,
     RegionDirective,
     Return,
@@ -26,9 +27,8 @@ from psyclone.psyir.nodes import (
     Schedule,
     Statement,
     WhileLoop,
-    PSyDataNode,
 )
-from psyclone.psyir.symbols import UnsupportedType, UnresolvedType
+from psyclone.psyir.symbols import UnresolvedType, UnsupportedType
 
 
 class DefinitionUseChain:

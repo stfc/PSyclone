@@ -9,14 +9,19 @@
    LFRic kernel metadata to kernel arguments.
 
 '''
-from collections import OrderedDict
 import re
+from collections import OrderedDict
 
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.kernel import (
-    OperatorArgMetadata, ColumnwiseOperatorArgMetadata, FieldArgMetadata,
-    FieldVectorArgMetadata, InterGridArgMetadata, InterGridVectorArgMetadata,
-    ScalarArgMetadata)
+    ColumnwiseOperatorArgMetadata,
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    InterGridArgMetadata,
+    InterGridVectorArgMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+)
 from psyclone.errors import InternalError
 
 

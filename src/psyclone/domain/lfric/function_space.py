@@ -9,11 +9,13 @@
 '''
 
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
-from psyclone.errors import InternalError, FieldNotFoundError, GenerationError
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.psyir.symbols import SymbolTable
+
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument, LFRicKernelArguments
 

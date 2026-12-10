@@ -12,12 +12,30 @@ import pytest
 from psyclone.psyir.backend.c import CWriter
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import (
-    ArrayReference, Assignment, BinaryOperation, CodeBlock, IfBlock, Literal,
-    Node, Reference, Return, Schedule, UnaryOperation, Loop,
-    OMPTaskloopDirective, OMPMasterDirective, OMPParallelDirective,
-    IntrinsicCall, OMPBarrierDirective)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    OMPBarrierDirective,
+    OMPMasterDirective,
+    OMPParallelDirective,
+    OMPTaskloopDirective,
+    Reference,
+    Return,
+    Schedule,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ScalarType, DataSymbol)
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+)
 
 
 def test_cw_gen_declaration():

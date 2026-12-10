@@ -8,8 +8,8 @@
 '''A PSyIR backend to create Fortran-like strings without lowering the
 higher level nodes. This is useful for printing debug information. '''
 
-from psyclone.psyir.nodes import DataNode
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import DataNode
 
 
 class DebugWriter(FortranWriter):

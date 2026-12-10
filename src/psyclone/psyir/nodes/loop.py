@@ -7,15 +7,14 @@
 
 ''' This module contains the Loop node implementation.'''
 
-from psyclone.core import VariablesAccessMap
-from psyclone.psyir.nodes.datanode import DataNode
-from psyclone.psyir.nodes.statement import Statement
-from psyclone.psyir.nodes.routine import Routine
-from psyclone.psyir.nodes.reference import Reference
+from psyclone.core import AccessType, Signature, VariablesAccessMap
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import Schedule
+from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.reference import Reference
+from psyclone.psyir.nodes.routine import Routine
+from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.core import AccessType, Signature
-from psyclone.errors import InternalError, GenerationError
 
 
 class Loop(Statement):

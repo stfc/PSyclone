@@ -12,6 +12,7 @@
 only legal Fortran expressions. '''
 
 import pyparsing as pparse
+
 # Enable the packrat optimisation. This seems to be performance-critical.
 pparse.ParserElement.enablePackrat()
 

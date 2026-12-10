@@ -8,18 +8,12 @@
 '''This module contains the transformations for GOcean.
 '''
 
-from psyclone.domain.gocean.transformations.gocean_extract_trans \
-    import GOceanExtractTrans
-from psyclone.domain.gocean.transformations.gocean_opencl_trans \
-    import GOOpenCLTrans
-from psyclone.domain.gocean.transformations. \
-    gocean_move_iteration_boundaries_inside_kernel_trans import \
-    GOMoveIterationBoundariesInsideKernelTrans
-from psyclone.domain.gocean.transformations.gocean_loop_fuse_trans \
-    import GOceanLoopFuseTrans
-from psyclone.domain.gocean.transformations.gocean_const_loop_bounds_trans \
-    import GOConstLoopBoundsTrans
-from psyclone.domain.gocean.transformations.raise_psyir_2_gocean_kern_trans \
-    import RaisePSyIR2GOceanKernTrans
-from psyclone.domain.gocean.transformations.\
-    gocean_alg_invoke_2_psy_call_trans import GOceanAlgInvoke2PSyCallTrans
+from .gocean_alg_invoke_2_psy_call_trans import GOceanAlgInvoke2PSyCallTrans
+from .gocean_const_loop_bounds_trans import GOConstLoopBoundsTrans
+from .gocean_extract_trans import GOceanExtractTrans
+from .gocean_loop_fuse_trans import GOceanLoopFuseTrans
+from .gocean_move_iteration_boundaries_inside_kernel_trans import (
+    GOMoveIterationBoundariesInsideKernelTrans,
+)
+from .gocean_opencl_trans import GOOpenCLTrans
+from .raise_psyir_2_gocean_kern_trans import RaisePSyIR2GOceanKernTrans

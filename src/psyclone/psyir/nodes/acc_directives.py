@@ -13,19 +13,21 @@ import abc
 from psyclone.core import Signature
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes.acc_clauses import (
-    ACCAsyncQueueClause, ACCCopyClause, ACCCopyInClause,
-    ACCCopyOutClause)
+    ACCAsyncQueueClause,
+    ACCCopyClause,
+    ACCCopyInClause,
+    ACCCopyOutClause,
+)
 from psyclone.psyir.nodes.acc_mixins import ACCAsyncMixin
 from psyclone.psyir.nodes.atomic_mixin import AtomicDirectiveMixin
 from psyclone.psyir.nodes.clause import Clause
 from psyclone.psyir.nodes.codeblock import CodeBlock
 from psyclone.psyir.nodes.datanode import DataNode
-from psyclone.psyir.nodes.directive import (StandaloneDirective,
-                                            RegionDirective)
+from psyclone.psyir.nodes.directive import RegionDirective, StandaloneDirective
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.psy_data_node import PSyDataNode
-from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.reference import Reference
+from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.schedule import Schedule
 
 

@@ -8,23 +8,34 @@
 API-agnostic tests for OpenMP task transformation classes.
 '''
 import os
+
 import pytest
 
 from psyclone.errors import InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
-from psyclone.psyir.nodes import Loop, Node, OMPTaskwaitDirective, \
-    OMPTaskloopDirective, OMPParallelDirective, \
-    OMPDoDirective, OMPSingleDirective
-from psyclone.psyir.transformations import (
-    TransformationError,
-    OMPParallelTrans,
-    OMPTaskwaitTrans,
-    OMPTaskloopTrans,
-    MoveTrans,
+from psyclone.psyir.nodes import (
+    Loop,
+    Node,
+    OMPDoDirective,
+    OMPParallelDirective,
+    OMPSingleDirective,
+    OMPTaskloopDirective,
+    OMPTaskwaitDirective,
 )
-from psyclone.transformations import OMPLoopTrans, \
-    OMPSingleTrans, OMPMasterTrans
+from psyclone.psyir.transformations import (
+    MoveTrans,
+    OMPParallelTrans,
+    OMPTaskloopTrans,
+    OMPTaskwaitTrans,
+    TransformationError,
+)
+from psyclone.transformations import (
+    OMPLoopTrans,
+    OMPMasterTrans,
+    OMPSingleTrans,
+)
+
 GOCEAN_BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 os.pardir, os.pardir, "test_files",
                                 "gocean1p0")

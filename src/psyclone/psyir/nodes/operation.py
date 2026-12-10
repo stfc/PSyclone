@@ -308,7 +308,7 @@ class BinaryOperation(Operation):
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.symbols.datatypes import ScalarType
         from psyclone.psyir.tools.type_info_computation import (
-                compute_scalar_type
+            compute_scalar_type,
         )
 
         if self.operator not in self._numeric_ops:
@@ -346,8 +346,12 @@ class BinaryOperation(Operation):
         # Avoid a circular import because datatypes use operation nodes.
         # pylint: disable-next=import-outside-toplevel
         from psyclone.psyir.symbols.datatypes import (
-            ArrayType, ScalarType, UnresolvedType,
-            UnsupportedFortranType, UnsupportedType)
+            ArrayType,
+            ScalarType,
+            UnresolvedType,
+            UnsupportedFortranType,
+            UnsupportedType,
+        )
         # Get the types of the operands.
         optypes = []
         for child in self.children:

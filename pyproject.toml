@@ -107,7 +107,11 @@ target-version = "py310"
 extend-exclude = ["external"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "UP"]
+# E / W: pycodestyle Errors and Warnings
+# F: Pyflakes (unused imports/variables, undefined names)
+# I: Import sorting
+# UP: Modern Python syntax
+select = ["E", "W", "F", "I", "UP"]
 # Allow multiple leading '#' characters used for Doxygen markup.
 ignore = ["E266"]
 

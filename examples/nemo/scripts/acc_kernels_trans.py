@@ -29,17 +29,33 @@ Tested with the NVIDIA HPC SDK version 23.7.
 '''
 
 import logging
-from utils import (add_profiling, inline_calls,
-                   NOT_PERFORMANT, NEMO_MODULES_TO_IMPORT)
+
 from psyclone.errors import InternalError
 from psyclone.psyGen import TransInfo
 from psyclone.psyir.nodes import (
-    IfBlock, ArrayReference, Assignment, BinaryOperation, Loop, Routine,
-    Literal, ACCLoopDirective)
-from psyclone.psyir.transformations import (ACCKernelsTrans, ACCUpdateTrans,
-                                            TransformationError, ProfileTrans,
-                                            ACCLoopTrans)
+    ACCLoopDirective,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IfBlock,
+    Literal,
+    Loop,
+    Routine,
+)
+from psyclone.psyir.transformations import (
+    ACCKernelsTrans,
+    ACCLoopTrans,
+    ACCUpdateTrans,
+    ProfileTrans,
+    TransformationError,
+)
 from psyclone.transformations import ACCEnterDataTrans
+from utils import (
+    NEMO_MODULES_TO_IMPORT,
+    NOT_PERFORMANT,
+    add_profiling,
+    inline_calls,
+)
 
 # Set up some loop_type inference rules in order to reference useful domain
 # loop constructs by name

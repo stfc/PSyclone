@@ -14,7 +14,7 @@ import re
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory
-from fparser.two.utils import walk, get_child
+from fparser.two.utils import get_child, walk
 
 from psyclone.configuration import Config
 from psyclone.domain.gocean import GOceanConstants
@@ -23,7 +23,11 @@ from psyclone.parse.utils import ParseError
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import (
-    DataTypeSymbol, StructureType, UnsupportedFortranType, SymbolTable)
+    DataTypeSymbol,
+    StructureType,
+    SymbolTable,
+    UnsupportedFortranType,
+)
 
 
 class GOceanContainer(Container):

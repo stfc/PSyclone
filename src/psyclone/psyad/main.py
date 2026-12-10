@@ -15,7 +15,7 @@ import os
 import re
 import sys
 
-from psyclone.configuration import Config, LFRIC_API_NAMES
+from psyclone.configuration import LFRIC_API_NAMES, Config
 from psyclone.line_length import FortLineLength
 from psyclone.psyad.tl2ad import generate_adjoint_str
 from psyclone.psyad.transformations import TangentLinearError

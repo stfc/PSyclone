@@ -15,18 +15,38 @@ from collections.abc import Iterable
 import sympy
 from sympy.parsing.sympy_parser import parse_expr
 
-from psyclone.core import (Signature, AccessSequence,
-                           VariablesAccessMap, AccessType)
+from psyclone.core import (
+    AccessSequence,
+    AccessType,
+    Signature,
+    VariablesAccessMap,
+)
 from psyclone.errors import GenerationError
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.frontend.sympy_reader import SymPyReader
 from psyclone.psyir.nodes import (
-    ArrayOfStructuresReference, ArrayReference, BinaryOperation, Call,
-    DataNode, IntrinsicCall, Literal, Node,
-    Range, Reference, StructureReference, Schedule, UnaryOperation)
+    ArrayOfStructuresReference,
+    ArrayReference,
+    BinaryOperation,
+    Call,
+    DataNode,
+    IntrinsicCall,
+    Literal,
+    Node,
+    Range,
+    Reference,
+    Schedule,
+    StructureReference,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, RoutineSymbol, ScalarType, SymbolError, SymbolTable)
+    ArrayType,
+    RoutineSymbol,
+    ScalarType,
+    SymbolError,
+    SymbolTable,
+)
 
 
 class SymPyWriter(FortranWriter):

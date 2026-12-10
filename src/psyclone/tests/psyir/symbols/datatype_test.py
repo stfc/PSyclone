@@ -8,14 +8,29 @@
 ''' Perform py.test tests on the psyclone.psyir.symbols.datatype module. '''
 
 import pytest
+
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import (
-    BinaryOperation, Container, KernelSchedule,
-    Literal, Reference, Routine)
+    BinaryOperation,
+    Container,
+    KernelSchedule,
+    Literal,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, DataType, UnresolvedType, ScalarType, UnsupportedFortranType,
-    DataSymbol, StructureType, NoType, Symbol, DataTypeSymbol, SymbolTable)
-
+    ArrayType,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    NoType,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 # Abstract DataType class
 

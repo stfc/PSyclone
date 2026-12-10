@@ -8,9 +8,18 @@
 
 import pathlib
 import sys
+
 from psyclone.psyir.nodes import (
-    Assignment, FileContainer, IfBlock, Node, OMPDirective,
-    OMPTargetDirective, ProfileNode, Routine, Schedule)
+    Assignment,
+    FileContainer,
+    IfBlock,
+    Node,
+    OMPDirective,
+    OMPTargetDirective,
+    ProfileNode,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.transformations import OMPTargetTrans, ProfileTrans
 from psyclone.transformations import OMPLoopTrans, TransformationError
 
@@ -72,7 +81,7 @@ def trans(psyir: FileContainer, profiling: bool = False):
         instrumentation to the generated code.
     """
 
-    from utils import normalise_loops, insert_explicit_loop_parallelism
+    from utils import insert_explicit_loop_parallelism, normalise_loops
 
     omp_target_trans = OMPTargetTrans()
     omp_loop_trans = OMPLoopTrans(omp_schedule="none")

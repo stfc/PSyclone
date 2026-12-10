@@ -8,14 +8,17 @@
 ''' This module contains tests for the lfric_build.py file. '''
 
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import pytest
 
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import (Compile, CompileError,
-                                      get_infrastructure_path)
+from psyclone.tests.utilities import (
+    Compile,
+    CompileError,
+    get_infrastructure_path,
+)
 
 
 @pytest.fixture(name="enable_compilation")

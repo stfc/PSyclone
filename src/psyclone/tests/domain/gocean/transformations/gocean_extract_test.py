@@ -10,21 +10,29 @@ transformations.
 '''
 
 import re
-
 from pathlib import Path
 
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.gocean.transformations import GOceanExtractTrans
+from psyclone.domain.gocean.transformations import (
+    GOceanExtractTrans,
+    GOConstLoopBoundsTrans,
+)
 from psyclone.psyir.nodes import ExtractNode, Loop, OMPDirective
-from psyclone.psyir.transformations import (PSyDataTrans, TransformationError,
-                                            ACCLoopTrans, OMPParallelTrans)
-from psyclone.transformations import (ACCParallelTrans, ACCEnterDataTrans,
-                                      GOceanOMPLoopTrans,
-                                      GOceanOMPParallelLoopTrans)
-from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
+from psyclone.psyir.transformations import (
+    ACCLoopTrans,
+    OMPParallelTrans,
+    PSyDataTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import get_invoke
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    GOceanOMPLoopTrans,
+    GOceanOMPParallelLoopTrans,
+)
 
 # API names
 GOCEAN_API = "gocean"

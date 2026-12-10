@@ -14,10 +14,14 @@ import pytest
 from psyclone.domain.common import DriverCreator
 from psyclone.domain.lfric import LFRicDriverCreator
 from psyclone.domain.lfric.transformations import LFRicExtractTrans
-from psyclone.psyir.nodes import (Assignment, Literal, Routine,
-                                  StructureReference)
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.symbols import DataSymbol, ScalarType, RoutineSymbol
+from psyclone.psyir.nodes import (
+    Assignment,
+    Literal,
+    Routine,
+    StructureReference,
+)
+from psyclone.psyir.symbols import DataSymbol, RoutineSymbol, ScalarType
 from psyclone.tests.utilities import Compile, get_invoke
 
 

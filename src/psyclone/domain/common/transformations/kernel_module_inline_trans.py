@@ -11,17 +11,27 @@ TODO #2683 - rename this to {Privatise,Copy,Move}RoutineToLocalContainerTrans
 and move it to psyir/transformations/.
 
 '''
-from typing import Any
 import warnings
+from typing import Any
 
-from psyclone.psyGen import Transformation, CodedKern
-from psyclone.psyir.transformations import TransformationError
-from psyclone.psyir.symbols import (
-    ContainerSymbol, GenericInterfaceSymbol, RoutineSymbol, Symbol,
-    SymbolError)
+from psyclone.psyGen import CodedKern, Transformation
 from psyclone.psyir.nodes import (
-    Call, Container, FileContainer, IntrinsicCall, Reference, Routine,
-    ScopingNode)
+    Call,
+    Container,
+    FileContainer,
+    IntrinsicCall,
+    Reference,
+    Routine,
+    ScopingNode,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    GenericInterfaceSymbol,
+    RoutineSymbol,
+    Symbol,
+    SymbolError,
+)
+from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
 

@@ -13,17 +13,17 @@ scripts.
 
 import logging
 import shutil
-from pathlib import Path
 from collections.abc import Iterable
+from pathlib import Path
 
-from fab.build_config import BuildConfig
 from fab.artefacts import ArtefactSet
+from fab.build_config import BuildConfig
 from fab.steps import run_mp, step
 from fab.steps.grab.folder import grab_folder
-from fab.util import file_checksum, log_or_dot, TimerLogger
-from psyclone.line_length import FortLineLength
-
+from fab.util import TimerLogger, file_checksum, log_or_dot
 from make_public import remove_private
+
+from psyclone.line_length import FortLineLength
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)

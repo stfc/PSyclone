@@ -8,14 +8,13 @@
 '''This module provides generic utility functions.'''
 
 import ast
-from collections import OrderedDict
 import sys
-from typing import Any, TYPE_CHECKING
+from collections import OrderedDict
+from typing import TYPE_CHECKING, Any
 
+from psyclone.docstring_parser import DocstringData, ReturnsData
 from psyclone.errors import InternalError
-from psyclone.docstring_parser import (
-    DocstringData, ReturnsData
-)
+
 if TYPE_CHECKING:
     from psyclone.psyGen import Transformation
 

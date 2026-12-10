@@ -10,7 +10,8 @@
 from psyclone.core import Signature
 from psyclone.psyir.nodes.member import Member
 from psyclone.psyir.nodes.structure_accessor_mixin import (
-    StructureAccessorMixin)
+    StructureAccessorMixin,
+)
 
 
 class StructureMember(StructureAccessorMixin, Member):

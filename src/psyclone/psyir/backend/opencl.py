@@ -10,10 +10,10 @@ OpenCL code from PSyIR nodes.
 
 '''
 
-from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.backend.c import CWriter
+from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import Literal
-from psyclone.psyir.symbols import ScalarType, ArrayType
+from psyclone.psyir.symbols import ArrayType, ScalarType
 
 
 class OpenCLWriter(CWriter):

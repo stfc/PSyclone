@@ -8,20 +8,23 @@
 """ Performs py.test tests on the CodeBlock PSyIR node. """
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
+
 from psyclone.configuration import Config
-from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import Reference, Schedule
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
-from psyclone.psyir.frontend.fortran_treesitter_reader import \
-    FortranTreeSitterReader
-from psyclone.psyir.nodes.codeblock import (
-    CodeBlock, Fparser2CodeBlock, TreeSitterCodeBlock
-)
 from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.fortran_treesitter_reader import (
+    FortranTreeSitterReader,
+)
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.psyir.nodes import Reference, Schedule
+from psyclone.psyir.nodes.codeblock import (
+    CodeBlock,
+    Fparser2CodeBlock,
+    TreeSitterCodeBlock,
+)
 from psyclone.utils import colored
 
 

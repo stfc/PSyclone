@@ -11,14 +11,15 @@
 import abc
 
 from psyclone.core import Signature
+from psyclone.errors import InternalError
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
-from psyclone.psyir.nodes.member import Member
 from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.member import Member
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.ranges import Range
 from psyclone.psyir.nodes.structure_accessor_mixin import (
-    StructureAccessorMixin)
-from psyclone.errors import InternalError
+    StructureAccessorMixin,
+)
 
 
 class ArrayOfStructuresMixin(ArrayMixin,  StructureAccessorMixin,

@@ -7,33 +7,71 @@
 
 ''' Performs py.test tests on the fparser2 PSyIR front-end '''
 
-import pytest
-
 import fparser
+import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.common.sourceinfo import FortranFormat
 from fparser.two import Fortran2003
 from fparser.two.Fortran2003 import (
-    Dimension_Attr_Spec, Execution_Part, Name, Return_Stmt,
-    Specification_Part, Stmt_Function_Stmt, Subroutine_Subprogram,
-    Type_Declaration_Stmt)
+    Dimension_Attr_Spec,
+    Execution_Part,
+    Name,
+    Return_Stmt,
+    Specification_Part,
+    Stmt_Function_Stmt,
+    Subroutine_Subprogram,
+    Type_Declaration_Stmt,
+)
 from fparser.two.utils import walk
 
 from psyclone.configuration import Config
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader, default_precision, default_integer_type,
-    default_real_type, _first_type_match, _get_arg_names)
+    Fparser2Reader,
+    _first_type_match,
+    _get_arg_names,
+    default_integer_type,
+    default_precision,
+    default_real_type,
+)
 from psyclone.psyir.nodes import (
-    Schedule, CodeBlock, Assignment, Return, UnaryOperation, BinaryOperation,
-    IfBlock, Reference, ArrayReference, Literal, KernelSchedule,
-    RegionDirective, Routine, StandaloneDirective,
-    Call, IntrinsicCall, ArrayConstructor, Fparser2CodeBlock)
+    ArrayConstructor,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Fparser2CodeBlock,
+    IfBlock,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Reference,
+    RegionDirective,
+    Return,
+    Routine,
+    Schedule,
+    StandaloneDirective,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, ContainerSymbol, ArgumentInterface, ArrayType,
-    SymbolError, ScalarType, RoutineSymbol, UnsupportedFortranType,
-    UnresolvedType, Symbol, UnresolvedInterface, ImportInterface,
-    StaticInterface, UnknownInterface, StructureType, DataTypeSymbol)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    StructureType,
+    Symbol,
+    SymbolError,
+    UnknownInterface,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 # pylint: disable=too-many-statements
 

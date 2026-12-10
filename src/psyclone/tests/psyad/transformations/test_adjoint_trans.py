@@ -8,8 +8,8 @@
 
 import pytest
 
-from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyad.transformations.adjoint_trans import AdjointTransformation
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 
 def test_abstract():

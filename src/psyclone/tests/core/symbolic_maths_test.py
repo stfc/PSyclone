@@ -9,7 +9,7 @@
 ''' Module containing py.test tests for the symbolic maths class.'''
 
 import pytest
-from sympy import solvers, Symbol
+from sympy import Symbol, solvers
 
 from psyclone.core.symbolic_maths import SymbolicMaths
 from psyclone.psyir.backend.sympy_writer import SymPyWriter

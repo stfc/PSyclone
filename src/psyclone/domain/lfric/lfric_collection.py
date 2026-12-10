@@ -10,6 +10,7 @@
     related entities within an Invoke or Kernel stub.'''
 
 from __future__ import annotations
+
 import abc
 from typing import TYPE_CHECKING
 

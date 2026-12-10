@@ -8,6 +8,7 @@
 ''' Module containing tests for kernel transformations. '''
 
 import re
+
 import pytest
 
 from psyclone.configuration import Config
@@ -15,14 +16,21 @@ from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.generator import GenerationError
 from psyclone.psyGen import Kern
-from psyclone.psyir.nodes import (Call, Container, Routine, FileContainer,
-                                  IntrinsicCall)
+from psyclone.psyir.nodes import (
+    Call,
+    Container,
+    FileContainer,
+    IntrinsicCall,
+    Routine,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations import (
-    TransformationError, OMPDeclareTargetTrans)
-from psyclone.transformations import ACCRoutineTrans, LFRicKernelConstTrans
+    OMPDeclareTargetTrans,
+    TransformationError,
+)
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
+from psyclone.transformations import ACCRoutineTrans, LFRicKernelConstTrans
 
 
 def setup_module():

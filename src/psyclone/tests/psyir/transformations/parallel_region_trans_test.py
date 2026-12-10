@@ -11,12 +11,15 @@ Module containing tests for the parallel region transformation class.
 '''
 
 import logging
+
 import pytest
-from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
-from psyclone.psyir.nodes import (CodeBlock, Literal, Loop)
-from psyclone.psyir.transformations import OMPParallelTrans
+
+from psyclone.psyir.nodes import CodeBlock, Literal, Loop
 from psyclone.psyir.symbols import DataSymbol, ScalarType
+from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 
 
 def test_parallelregion_refuse_codeblock():

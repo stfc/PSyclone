@@ -10,13 +10,13 @@
 from __future__ import annotations
 
 import codecs
-from collections.abc import Callable, Iterable
 import logging
+from collections.abc import Callable, Iterable
 from os import PathLike
 from typing import TYPE_CHECKING
 
 from psyclone.psyir import nodes
-from psyclone.psyir.nodes.codeblock import TreeSitterCodeBlock, CodeBlock
+from psyclone.psyir.nodes.codeblock import CodeBlock, TreeSitterCodeBlock
 
 if TYPE_CHECKING:
     # Purposely inside typechecking because at runtime we want to lazily

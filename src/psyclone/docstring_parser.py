@@ -11,13 +11,13 @@ Marcin Kurczewski - https://github.com/rr-/docstring_parser.
 
 from __future__ import annotations
 
-from collections import OrderedDict
-from dataclasses import dataclass
 import inspect
 import os
 import re
-from typing import Any
+from collections import OrderedDict
 from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
 from psyclone.errors import DocParseError
 

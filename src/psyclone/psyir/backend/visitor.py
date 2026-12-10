@@ -15,8 +15,8 @@ import inspect
 
 from psyclone.configuration import Config
 from psyclone.errors import PSycloneError
-from psyclone.psyir.nodes import Node, Schedule, Container
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.nodes import Container, Node, Schedule
 
 
 class VisitorError(PSycloneError):

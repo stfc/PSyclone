@@ -12,21 +12,19 @@ PSyclone-conformant kernel code.
 
 import os
 
+import fparser
+from fparser import api as fpapi
+from fparser import one as fparser1
+from fparser.one import parsefortran
+from fparser.two import Fortran2003
+from fparser.two.parser import ParserFactory
+from fparser.two.utils import walk
 from pyparsing import ParseException
 
-import fparser
-from fparser.two.parser import ParserFactory
-from fparser.two import Fortran2003
-from fparser.two.utils import walk
-
-from fparser import one as fparser1
-from fparser import api as fpapi
-from fparser.one import parsefortran
-
 import psyclone.expression as expr
+from psyclone.configuration import GOCEAN_API_NAMES, LFRIC_API_NAMES, Config
 from psyclone.errors import InternalError
-from psyclone.configuration import Config, LFRIC_API_NAMES, GOCEAN_API_NAMES
-from psyclone.parse.utils import check_api, check_line_length, ParseError
+from psyclone.parse.utils import ParseError, check_api, check_line_length
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 
 

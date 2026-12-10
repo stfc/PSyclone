@@ -9,21 +9,34 @@
 PSyIR array-reduction intrinsic to PSyIR code.
 
 '''
-from abc import ABC, abstractmethod
 import warnings
+from abc import ABC, abstractmethod
 
-from psyclone.psyir.nodes import (
-    Assignment, Reference, ArrayReference, IfBlock, IntrinsicCall, Node,
-    UnaryOperation, BinaryOperation)
-from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, UnresolvedType, UnsupportedType)
 from psyclone.psyGen import Transformation
-from psyclone.psyir.transformations.reference2arrayrange_trans import \
-    Reference2ArrayRangeTrans
-from psyclone.psyir.transformations.transformation_error import \
-    TransformationError
-from psyclone.utils import transformation_documentation_wrapper
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IfBlock,
+    IntrinsicCall,
+    Node,
+    Reference,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataSymbol,
+    UnresolvedType,
+    UnsupportedType,
+)
 from psyclone.psyir.transformations import ArrayAssignment2LoopsTrans
+from psyclone.psyir.transformations.reference2arrayrange_trans import (
+    Reference2ArrayRangeTrans,
+)
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
+from psyclone.utils import transformation_documentation_wrapper
 
 
 @transformation_documentation_wrapper

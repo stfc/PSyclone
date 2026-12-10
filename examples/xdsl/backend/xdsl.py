@@ -8,24 +8,42 @@
 
 '''
 from __future__ import annotations
+
+from dataclasses import dataclass, field
+
 import six
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
-from psyclone.psyir.backend.language_writer import LanguageWriter
-from psyclone.errors import InternalError
-from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.nodes import (Routine, CodeBlock, BinaryOperation,
-                                  UnaryOperation, Schedule, DataNode,
-                                  Range, Literal, IntrinsicCall)
-from psyclone.psyir.symbols import (SymbolTable, ScalarType, RoutineSymbol,
-                                    DataSymbol, DataTypeSymbol,
-                                    ArgumentInterface, ArrayType, Symbol,
-                                    NoType, UnsupportedType)
 from psy.dialects import psy_ir
-from xdsl.dialects.builtin import StringAttr, IntAttr
-from xdsl.dialects.builtin import ModuleOp
-from dataclasses import dataclass, field
+from xdsl.dialects.builtin import IntAttr, ModuleOp, StringAttr
 from xdsl.ir import SSAValue
+
+from psyclone.errors import InternalError
+from psyclone.psyir.backend.language_writer import LanguageWriter
+from psyclone.psyir.backend.visitor import VisitorError
+from psyclone.psyir.nodes import (
+    BinaryOperation,
+    CodeBlock,
+    DataNode,
+    IntrinsicCall,
+    Literal,
+    Range,
+    Routine,
+    Schedule,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnsupportedType,
+)
 
 INTRINSIC_TYPE_TO_STRING = {
   ScalarType.Intrinsic.INTEGER: "integer",

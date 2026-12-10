@@ -12,7 +12,7 @@
 import os
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import LFRicPSy, LFRicInvokes
+from psyclone.domain.lfric import LFRicInvokes, LFRicPSy
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSy
 from psyclone.tests.lfric_build import LFRicBuild

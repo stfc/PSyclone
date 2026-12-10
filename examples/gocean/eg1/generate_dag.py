@@ -8,8 +8,9 @@
 ''' PSyclone script to generate DAG of the invoke_0 '''
 
 import os
-from psyclone.psyir.nodes import FileContainer
+
 from psyclone.psyGen import InvokeSchedule
+from psyclone.psyir.nodes import FileContainer
 
 
 def trans(psyir: FileContainer):

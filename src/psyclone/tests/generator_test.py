@@ -13,13 +13,13 @@ functions.
 '''
 
 import logging
-from pathlib import Path
 import re
 import shutil
 import stat
 import sys
-import pytest
+from pathlib import Path
 
+import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two.parser import ParserFactory
 
@@ -30,15 +30,20 @@ from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.errors import GenerationError
 from psyclone.generator import (
-    generate, main, check_psyir, add_builtins_use, code_transformation_mode)
+    add_builtins_use,
+    check_psyir,
+    code_transformation_mode,
+    generate,
+    main,
+)
 from psyclone.parse import ModuleManager
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.profiler import Profiler
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.version import __VERSION__
 from psyclone.tests.utilities import get_base_path
+from psyclone.version import __VERSION__
 
 NEMO_BASE_PATH = Path(get_base_path(""))
 LFRIC_BASE_PATH = Path(get_base_path("lfric"))

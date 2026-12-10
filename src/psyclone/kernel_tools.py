@@ -23,7 +23,7 @@ import sys
 import traceback
 
 from psyclone import gen_kernel_stub
-from psyclone.configuration import Config, ConfigurationError, LFRIC_API_NAMES
+from psyclone.configuration import LFRIC_API_NAMES, Config, ConfigurationError
 from psyclone.domain.lfric.algorithm import LFRicAlg
 from psyclone.errors import GenerationError, InternalError
 from psyclone.line_length import FortLineLength

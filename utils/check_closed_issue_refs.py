@@ -24,16 +24,16 @@ Exit codes: 0 = no stale references found, 1 = stale references found,
 2 = error."""
 
 import argparse
-import os
-import re
-import sys
 import collections
 import concurrent.futures
-import subprocess
-import urllib.request
-import urllib.error
-import json
 import fnmatch
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
 
 DEFAULT_REPOSITORY = "stfc/PSyclone"
 

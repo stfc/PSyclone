@@ -8,22 +8,29 @@
 ''' This module contains the Routine node implementation.'''
 
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
 
 from psyclone.errors import GenerationError
-from psyclone.psyir.nodes.codeblock import CodeBlock
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.nodes.codeblock import CodeBlock
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.scoping_node import ScopingNode
 from psyclone.psyir.symbols import (
-    DataSymbol, DefaultModuleInterface,
-    RoutineSymbol, SymbolError, TypedSymbol, UnresolvedInterface,
-    UnsupportedType)
+    DataSymbol,
+    DefaultModuleInterface,
+    RoutineSymbol,
+    SymbolError,
+    TypedSymbol,
+    UnresolvedInterface,
+    UnsupportedType,
+)
 from psyclone.psyir.symbols.symbol_table import SymbolTable
+
 if TYPE_CHECKING:
     from psyclone.psyGen import CodedKern
     from psyclone.psyir.nodes.call import Call

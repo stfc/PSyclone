@@ -8,8 +8,12 @@
 
 import logging
 from collections.abc import Iterable
+
 from psyclone.psyir.nodes import (
-    OMPParallelDoDirective, OMPReductionClause, Loop)
+    Loop,
+    OMPParallelDoDirective,
+    OMPReductionClause,
+)
 from psyclone.psyir.nodes.omp_directives import MAP_REDUCTION_OP_TO_OMP
 from psyclone.psyir.transformations.omp_loop_trans import OMPLoopTrans
 from psyclone.utils import transformation_documentation_wrapper
