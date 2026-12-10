@@ -12,14 +12,23 @@
 import pytest
 
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicAlgorithmInvokeCall, LFRicKernelFunctor,
-    LFRicBuiltinFunctor, LFRicBuiltinFunctorFactory)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctor,
+    LFRicBuiltinFunctorFactory,
+    LFRicKernelFunctor,
+)
 from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Routine
-from psyclone.psyir.symbols import (RoutineSymbol, DataTypeSymbol,
-                                    StructureType, SymbolTable, Symbol,
-                                    ArgumentInterface, UnresolvedInterface)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    DataTypeSymbol,
+    RoutineSymbol,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+)
 
 
 def test_lfrickernelfunctor():

@@ -9,17 +9,36 @@
     PSyIR backend. '''
 
 import pytest
+
 from psyclone.errors import InternalError
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import (
-    BinaryOperation, Container, IntrinsicCall, Literal, Reference, Routine,
-    Return)
+    BinaryOperation,
+    Container,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Return,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, DataTypeSymbol, ContainerSymbol,
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
     GenericInterfaceSymbol,
-    RoutineSymbol, ScalarType, Symbol, SymbolTable, UnresolvedType,
-    StructureType, ImportInterface, UnresolvedInterface, ArgumentInterface,
-    StaticInterface, PreprocessorInterface)
+    ImportInterface,
+    PreprocessorInterface,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 from psyclone.tests.utilities import Compile
 
 

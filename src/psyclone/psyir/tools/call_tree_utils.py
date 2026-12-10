@@ -15,9 +15,16 @@ from psyclone.parse import ModuleManager
 from psyclone.psyGen import BuiltIn, Kern
 from psyclone.psyir.nodes import Container, Reference
 from psyclone.psyir.symbols import (
-    ArgumentInterface, DataSymbol, DefaultModuleInterface,
-    GenericInterfaceSymbol, ImportInterface, IntrinsicSymbol, RoutineSymbol,
-    Symbol, SymbolError)
+    ArgumentInterface,
+    DataSymbol,
+    DefaultModuleInterface,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    IntrinsicSymbol,
+    RoutineSymbol,
+    Symbol,
+    SymbolError,
+)
 from psyclone.psyir.tools.read_write_info import ReadWriteInfo
 
 

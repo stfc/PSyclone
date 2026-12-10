@@ -12,10 +12,10 @@ Module containing tests for the LFRic constants class.
 
 import pytest
 
+from psyclone import generator
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicConstants, LFRicTypes
 from psyclone.errors import InternalError
-from psyclone import generator
 
 
 def test_config_loaded_before_constants_created(monkeypatch):

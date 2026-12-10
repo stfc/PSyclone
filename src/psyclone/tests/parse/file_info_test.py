@@ -10,10 +10,11 @@
 
 import logging
 import os
+
 import pytest
 
-from psyclone.psyir.nodes import Node
 from psyclone.parse import FileInfo, FileInfoFParserError
+from psyclone.psyir.nodes import Node
 
 SOURCE_DUMMY = """\
 program main

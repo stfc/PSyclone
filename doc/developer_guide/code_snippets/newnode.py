@@ -16,7 +16,7 @@ This should output a PSyIR tree containing the new node.
 
 '''
 
-from psyclone.psyir.nodes import Statement, DataNode
+from psyclone.psyir.nodes import DataNode, Statement
 
 
 class MyNode(Statement):
@@ -34,7 +34,7 @@ class MyNode(Statement):
 
 def example():
     ''' Example of MyNode usage'''
-    from psyclone.psyir.nodes import Schedule, Literal
+    from psyclone.psyir.nodes import Literal, Schedule
     from psyclone.psyir.symbols import ScalarType
     psyir_schedule = Schedule()
 

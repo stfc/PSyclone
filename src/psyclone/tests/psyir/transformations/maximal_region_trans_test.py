@@ -13,16 +13,16 @@ from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
     Assignment,
     IfBlock,
-    Routine,
     Loop,
-    OMPParallelDirective,
     Node,
+    OMPParallelDirective,
+    Routine,
 )
 from psyclone.psyir.transformations import (
     MaximalRegionTrans,
-    TransformationError,
-    OMPParallelTrans,
     OMPLoopTrans,
+    OMPParallelTrans,
+    TransformationError,
 )
 
 

@@ -8,13 +8,14 @@
 ''' Tests for the psyclone-kern driver. '''
 
 import os
+
 import pytest
 
 from psyclone import gen_kernel_stub, kernel_tools
 from psyclone.configuration import Config
 from psyclone.domain.lfric import algorithm
 from psyclone.psyir.nodes import Container, Routine
-from psyclone.psyir.symbols import SymbolTable, DataSymbol, ScalarType
+from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
 from psyclone.version import __VERSION__
 
 

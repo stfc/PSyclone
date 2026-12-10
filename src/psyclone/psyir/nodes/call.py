@@ -17,10 +17,10 @@ from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.errors import GenerationError, PSycloneError
 from psyclone.psyir.nodes.codeblock import CodeBlock
 from psyclone.psyir.nodes.container import Container
-from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.routine import Routine
+from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.symbols import (
     DataSymbol,
     DataType,
@@ -30,8 +30,8 @@ from psyclone.psyir.symbols import (
     Symbol,
     SymbolError,
     SymbolTable,
+    UnresolvedType,
     UnsupportedFortranType,
-    UnresolvedType
 )
 from psyclone.psyir.symbols.datatypes import ArrayType
 

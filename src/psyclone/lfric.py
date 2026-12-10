@@ -13,37 +13,74 @@
     Argument). '''
 
 from __future__ import annotations
+
 import os
-from enum import Enum
 from collections import OrderedDict, namedtuple
 from dataclasses import dataclass
+from enum import Enum
 from typing import Any
 
 from psyclone import psyGen
 from psyclone.configuration import Config
 from psyclone.core import AccessType, Signature, SymbolicMaths
-from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric import (
-    FunctionSpace, KernCallAccArgList, KernCallArgList, LFRicCollection,
-    LFRicArgDescriptor, LFRicConstants, LFRicKern, LFRicLoop, LFRicTypes)
+    FunctionSpace,
+    KernCallAccArgList,
+    KernCallArgList,
+    LFRicArgDescriptor,
+    LFRicCollection,
+    LFRicConstants,
+    LFRicKern,
+    LFRicLoop,
+    LFRicTypes,
+)
+from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.lfric_invoke_schedule import LFRicInvokeSchedule
-from psyclone.errors import GenerationError, InternalError, FieldNotFoundError
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import Arg, KernelCall
 from psyclone.parse.kernel import getkerneldescriptors
 from psyclone.parse.utils import ParseError
-from psyclone.psyGen import (Arguments, DataAccess, InvokeSchedule, Kern,
-                             KernelArgument, HaloExchange)
+from psyclone.psyGen import (
+    Arguments,
+    DataAccess,
+    HaloExchange,
+    InvokeSchedule,
+    Kern,
+    KernelArgument,
+)
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Reference, ACCEnterDataDirective, ArrayOfStructuresReference,
-    StructureReference, Literal, IfBlock, Call, BinaryOperation, IntrinsicCall,
-    Assignment, ArrayReference, Loop, Container, DataNode, Schedule, Node)
+    ACCEnterDataDirective,
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    DataNode,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    Reference,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, DataType, DataTypeSymbol,
-    ScalarType, UnresolvedType, ContainerSymbol, ImportInterface,
-    StructureType, SymbolTable, ArrayType, UnsupportedFortranType,
-    ArgumentInterface)
-
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    StructureType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 # pylint: disable=too-many-lines
 # --------------------------------------------------------------------------- #
@@ -3121,7 +3158,8 @@ class LFRicBoundaryConditions(LFRicCollection):
         # the kernel name.
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.lfric.metadata_to_arguments_rules import (
-            MetadataToArgumentsRules)
+            MetadataToArgumentsRules,
+        )
         for call in self.kernel_calls:
             if MetadataToArgumentsRules.bc_kern_regex.match(call.name):
                 bc_fs = None

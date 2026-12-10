@@ -9,19 +9,31 @@
 
 import os
 import re
+
 import pytest
 
 from psyclone.domain.lfric.transformations import LFRicExtractTrans
-from psyclone.errors import InternalError, GenerationError
-from psyclone.psyir.nodes import (
-    CodeBlock, PSyDataNode, Schedule, Return, Routine)
+from psyclone.errors import GenerationError, InternalError
 from psyclone.parse import ModuleManager
-from psyclone.psyir.nodes.statement import Statement
-from psyclone.psyir.transformations import PSyDataTrans, TransformationError
-from psyclone.psyir.symbols import (
-    ContainerSymbol, ImportInterface, SymbolTable, DataTypeSymbol,
-    UnresolvedType, DataSymbol, UnsupportedFortranType)
 from psyclone.psyGen import Kern
+from psyclone.psyir.nodes import (
+    CodeBlock,
+    PSyDataNode,
+    Return,
+    Routine,
+    Schedule,
+)
+from psyclone.psyir.nodes.statement import Statement
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
+from psyclone.psyir.transformations import PSyDataTrans, TransformationError
 from psyclone.tests.utilities import get_base_path, get_invoke
 
 

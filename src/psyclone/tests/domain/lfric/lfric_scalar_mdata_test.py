@@ -11,14 +11,20 @@ functionality (e.g. metadata, parsing, invoke calls).
 '''
 
 import os
-import pytest
+
 import fparser
+import pytest
 from fparser import api as fpapi
 
-from psyclone.domain.lfric import (LFRicArgDescriptor, LFRicConstants,
-                                   LFRicKern, LFRicKernMetadata,
-                                   LFRicScalarArgs, LFRicScalarArrayArgs)
-from psyclone.errors import InternalError, GenerationError
+from psyclone.domain.lfric import (
+    LFRicArgDescriptor,
+    LFRicConstants,
+    LFRicKern,
+    LFRicKernMetadata,
+    LFRicScalarArgs,
+    LFRicScalarArrayArgs,
+)
+from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory

@@ -11,12 +11,14 @@ iterators) to single-trip loops.
 
 '''
 
-from psyclone.psyir.transformations.arrayaccess2loop_trans import \
-    ArrayAccess2LoopTrans
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Assignment
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
+from psyclone.psyir.transformations.arrayaccess2loop_trans import (
+    ArrayAccess2LoopTrans,
+)
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

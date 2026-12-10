@@ -12,12 +12,11 @@ file.
 import tempfile
 
 import pytest
-
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
 
-from psyclone.parse.utils import check_line_length, parse_fp2, ParseError
 from psyclone.errors import InternalError
+from psyclone.parse.utils import ParseError, check_line_length, parse_fp2
 
 # function check_line_length() tests
 

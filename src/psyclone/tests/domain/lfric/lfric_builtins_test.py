@@ -10,25 +10,40 @@
     they iterate over DoFs. However this may change in the future.
  '''
 
-import re
 import os
+import re
+
 import pytest
 
 from psyclone.core import Signature
-from psyclone.domain.lfric import lfric_builtins, LFRicConstants
+from psyclone.domain.lfric import LFRicConstants, lfric_builtins
 from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata, FieldArgMetadata, ScalarArgMetadata)
+    FieldArgMetadata,
+    LFRicKernelMetadata,
+    ScalarArgMetadata,
+)
 from psyclone.domain.lfric.lfric_builtins import (
-    LFRicBuiltInCallFactory, LFRicBuiltIn)
-from psyclone.lfric import LFRicKernelArgument
+    LFRicBuiltIn,
+    LFRicBuiltInCallFactory,
+)
 from psyclone.errors import GenerationError, InternalError
+from psyclone.lfric import LFRicKernelArgument
 from psyclone.parse.algorithm import BuiltInCall, parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.nodes import (
-    ArrayReference, Loop, Reference, UnaryOperation, Literal, Routine)
+    ArrayReference,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, ScalarType, UnsupportedFortranType)
+    ArrayType,
+    ScalarType,
+    UnsupportedFortranType,
+)
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
 

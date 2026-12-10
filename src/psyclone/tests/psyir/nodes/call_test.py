@@ -8,16 +8,35 @@
 ''' Performs py.test tests on the Call PSyIR node. '''
 
 import os
+
 import pytest
+
 from psyclone.configuration import Config
 from psyclone.core import Signature
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import (
-    ArrayReference, BinaryOperation, Call, Literal,
-    Node, Reference, Routine, Schedule, CallMatchingArgumentsNotFound)
+    ArrayReference,
+    BinaryOperation,
+    Call,
+    CallMatchingArgumentsNotFound,
+    Literal,
+    Node,
+    Reference,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, ScalarType, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    NoType, RoutineSymbol, SymbolError, UnresolvedInterface, UnresolvedType)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    SymbolError,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 from psyclone.utils import colored
 
 

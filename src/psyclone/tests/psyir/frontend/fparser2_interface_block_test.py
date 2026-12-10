@@ -9,20 +9,28 @@
     PSyIR front-end. '''
 
 import itertools
-import pytest
 
+import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
 
 from psyclone.errors import InternalError
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import (
-    DataSymbol, DataTypeSymbol, GenericInterfaceSymbol, ScalarType,
-    NoType, RoutineSymbol, Symbol, SymbolTable, UnsupportedFortranType,
-    UnresolvedType)
+    DataSymbol,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 @pytest.mark.parametrize("mod_txt", ["", "module "])

@@ -10,8 +10,9 @@
     related entities within an Invoke or Kernel stub.'''
 
 from __future__ import annotations
+
 import abc
-from typing import List, TYPE_CHECKING, Union
+from typing import TYPE_CHECKING, List, Union
 
 from psyclone.errors import InternalError
 from psyclone.psyGen import Kern

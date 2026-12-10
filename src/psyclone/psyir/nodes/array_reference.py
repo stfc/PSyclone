@@ -9,14 +9,22 @@
 
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
+from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.intrinsic_call import IntrinsicCall
 from psyclone.psyir.nodes.literal import Literal
-from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.ranges import Range
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.symbols import (
-    DataSymbol, UnresolvedType, UnsupportedFortranType, UnsupportedType,
-    DataTypeSymbol, ArrayType, ScalarType, Symbol, DataType)
+    ArrayType,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    ScalarType,
+    Symbol,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 
 
 class ArrayReference(ArrayMixin, Reference):

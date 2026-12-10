@@ -8,14 +8,18 @@
 '''Tests for the GOLoop class.'''
 
 import pytest
-
 from fparser.two.parser import ParserFactory
 
 from psyclone.domain.gocean import GOceanConstants
 from psyclone.errors import GenerationError, InternalError
-from psyclone.gocean1p0 import GOKern, GOLoop, GOInvokeSchedule
-from psyclone.psyir.nodes import (Schedule, Reference, StructureReference,
-                                  Node, Literal)
+from psyclone.gocean1p0 import GOInvokeSchedule, GOKern, GOLoop
+from psyclone.psyir.nodes import (
+    Literal,
+    Node,
+    Reference,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.tools import DependencyTools
 from psyclone.psyir.tools.dependency_tools import DTCode
