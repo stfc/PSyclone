@@ -48,6 +48,7 @@ from psyclone.psyir.symbols import (
     UnresolvedType,
     UnsupportedFortranType,
 )
+from psyclone.tests.utilities import Compile
 
 
 def test_create_struct_reference():
@@ -844,3 +845,32 @@ def test_type_with_outside_reference(f2008_parser):
     y = fake_parent.symbol_table.lookup("y")
     after = fake_parent.symbol_table.lookup("after")
     assert after.is_modulevar
+
+
+@pytest.mark.parametrize("binding", [
+    "final :: destroy", "generic :: init => reset"])
+def test_unsupported_type_binding(fortran_reader, fortran_writer, tmp_path,
+                                  binding):
+    '''Preserve unsupported type bindings and emit compilable Fortran.'''
+    code = f"""
+module test_mod
+  type :: my_type
+  contains
+    procedure :: reset
+    {binding}
+  end type
+contains
+  subroutine reset(self)
+    class(my_type) :: self
+  end subroutine
+  subroutine destroy(self)
+    type(my_type) :: self
+  end subroutine
+end module
+"""
+    psyir = fortran_reader.psyir_from_source(code)
+    dtype = psyir.children[0].symbol_table.lookup("my_type").datatype
+    assert isinstance(dtype, UnsupportedFortranType)
+    output = fortran_writer(psyir)
+    assert binding in output.lower()
+    assert Compile(tmp_path).string_compiles(output)

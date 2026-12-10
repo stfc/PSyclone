@@ -45,13 +45,12 @@ class LFRicAlgorithmInvokeCall(AlgorithmInvokeCall):
         '''
         return f"{node.name}_psy"
 
-    def _def_routine_root_name(self):
+    def _def_routine_root_name(self) -> str:
         '''
         :returns: the proposed processed routine name for this invoke.
-        :rtype: str
 
         '''
-        if (len(self.arguments) == 1 and
+        if (not self._name and len(self.arguments) == 1 and
                 isinstance(self.arguments[0], LFRicBuiltinFunctor)):
             # By default the name of the kernel is added if there is
             # only one functor. However we don't add this in LFRic if

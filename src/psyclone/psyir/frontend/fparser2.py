@@ -2448,7 +2448,21 @@ class Fparser2Reader():
         :param parent: PSyIR scope containing the derived-type declaration.
         :param contains: fparser2 type-bound-procedure part.
         :param dtype: StructureType being populated.
+
+        :raises NotImplementedError: if the CONTAINS part includes an
+            unsupported binding.
         '''
+        # Preserve the complete declaration if any binding cannot yet be
+        # represented, rather than silently discarding it.
+        for child in contains.children:
+            if not isinstance(child, (Fortran2003.Contains_Stmt,
+                                      Fortran2003.Binding_Private_Stmt,
+                                      Fortran2003.Specific_Binding,
+                                      Fortran2003.Comment)):
+                raise NotImplementedError(
+                    f"Unsupported derived-type binding "
+                    f"'{type(child).__name__}'.")
+
         # Each Type_Bound_Procedure_Part has an optional Private Statement
         # and one of multiple Specific Binding statements
         private_stmts = walk(contains,

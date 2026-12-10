@@ -2067,3 +2067,28 @@ end module
     assert "call invoke_0(self%wind, self%wind_np1, self%wind_n)" in alg
     assert ("subroutine invoke_0(self_wind, self_wind_np1, self_wind_n)"
             in str(psy))
+
+
+@pytest.mark.parametrize("name_first", [True, False])
+@pytest.mark.parametrize("name", ["compute_elim_helmholtz_ru", "invoke_named"])
+def test_named_single_builtin(tmp_path, name_first, name):
+    '''A named single built-in has matching algorithm and PSy routine names.'''
+    args = ['X_times_Y(a, b, c)', f'name="{name}"']
+    if name_first:
+        args.reverse()
+    source = tmp_path / "alg.f90"
+    source.write_text(f"""
+module alg_mod
+  use field_mod, only: field_type
+contains
+  subroutine alg(a, b, c)
+    type(field_type) :: a, b, c
+    call invoke({', '.join(args)})
+  end subroutine
+end module
+""")
+    alg, psy = generate(str(source), api="lfric")
+    routine = name if name.startswith("invoke_") else f"invoke_{name}"
+    assert f"use alg_mod_psy, only : {routine}" in alg
+    assert f"call {routine}(a, b, c)" in alg
+    assert f"subroutine {routine}(a, b, c)" in str(psy)
