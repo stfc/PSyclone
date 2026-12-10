@@ -232,16 +232,20 @@ def test_loop_independent_iterations():
     assert "variable 'tmp' is only written once" in str(msgs[0])
 
 
-def test_invalid_loop_annotations():
-    ''' Check that the Loop constructor validates any supplied annotations. '''
+def test_loop_annotations():
+    '''Accept arbitrary tags while checking known source tag consistency.'''
+    test_loop = Loop(annotations=['user_tag', 'chunked', 42])
+    assert test_loop.annotations == ['user_tag', 'chunked', 42]
     # Check that we can have 'was_where' on its own
     test_loop = Loop(annotations=['was_where'])
     assert test_loop.annotations == ['was_where']
     # Check that 'was_single_stmt' on its own raises an error
-    with pytest.raises(InternalError) as err:
+    with pytest.raises(
+            InternalError,
+            match="A Loop with the 'was_single_stmt' annotation must also "
+                  "have the 'was_where' annotation but got: "
+                  r"\['was_single_stmt'\]"):
         Loop(annotations=['was_single_stmt'])
-    assert ("Loop with the 'was_single_stmt' annotation must also have the "
-            "'was_where'" in str(err.value))
     # Check that it's accepted in combination with 'was_where'
     test_loop = Loop(annotations=['was_single_stmt', 'was_where'])
     assert test_loop.annotations == ['was_single_stmt', 'was_where']
