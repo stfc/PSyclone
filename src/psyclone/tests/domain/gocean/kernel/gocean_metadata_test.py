@@ -344,7 +344,8 @@ def test_find_symbol_discovery_errors(fortran_reader):
     no_metadata = fortran_reader.psyir_from_source(
         "module compute_cu_mod\ninteger :: value\nend module compute_cu_mod")
     with pytest.raises(ParseError, match=(
-        r"Kernel type 'compute_cu_type' or 'compute_cu' does not exist\."
+        r"Kernel metadata 'compute_cu_type' or 'compute_cu' does not exist"
+        r" or does not extend 'kernel_type'\."
     )):
         Kernel.find_symbol(no_metadata)
 

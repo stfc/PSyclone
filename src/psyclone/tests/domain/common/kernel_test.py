@@ -152,7 +152,8 @@ def test_find_symbol_invalid_metadata(fortran_reader, declaration):
     psyir = fortran_reader.psyir_from_source(
         f"module demo_mod\n{declaration}\nend module demo_mod")
     with pytest.raises(ParseError, match=(
-        r"Kernel type 'demo_type' or 'demo' does not exist\."
+        r"Kernel metadata 'demo_type' or 'demo' does not exist"
+        r" or does not extend 'kernel_type'\."
     )):
         Kernel.find_symbol(psyir)
 

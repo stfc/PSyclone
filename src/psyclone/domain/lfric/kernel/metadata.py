@@ -84,6 +84,9 @@ dataclasses, built from language-level PSyIR:
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import ClassVar, Optional, TYPE_CHECKING, Union
 
@@ -110,6 +113,30 @@ from psyclone.psyir.symbols import (
 
 if TYPE_CHECKING:
     from psyclone.core import AccessType
+
+
+_DEFER_ADJOINT_ACCESS_VALIDATION: ContextVar[bool] = ContextVar(
+    "defer_adjoint_access_validation", default=False)
+
+
+@contextmanager
+def defer_adjoint_access_validation() -> Iterator[None]:
+    """Allow PSyAD to represent accesses that need manual implementation.
+
+    Only the restrictions on writable stencil fields and user-kernel scalar
+    writes are deferred. All other metadata validation remains active.
+    Use this scope when replacing already parsed metadata for an adjoint,
+    not when parsing input kernels. The resulting metadata can be emitted
+    for manual editing but may not be usable by LFRic code generation.
+
+    :returns: a context manager that restores validation on exit, including
+        exceptional exits. Nested scopes and concurrent contexts are isolated.
+    """
+    token = _DEFER_ADJOINT_ACCESS_VALIDATION.set(True)
+    try:
+        yield
+    finally:
+        _DEFER_ADJOINT_ACCESS_VALIDATION.reset(token)
 
 
 class LFRicArgumentMetadata(ABC):
@@ -398,7 +425,8 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
                     const.VALID_STENCIL_TYPES,
                 ),
             )
-        if self.stencil is not None and self.access != "gh_read":
+        if (self.stencil is not None and self.access != "gh_read"
+                and not _DEFER_ADJOINT_ACCESS_VALIDATION.get()):
             raise ParseError(
                 f"In the LFRic API a field with a stencil access must be "
                 f"read-only ('gh_read'), but found "
@@ -1422,7 +1450,8 @@ class LFRicKernelMetadata(KernelMetadata):
             if argument.access == "gh_read":
                 continue
             writes += 1
-            if (self.name not in BUILTIN_MAP and
+            if (not _DEFER_ADJOINT_ACCESS_VALIDATION.get() and
+                    self.name not in BUILTIN_MAP and
                     isinstance(argument,
                                (ScalarArgMetadata,
                                 ScalarArrayArgMetadata))):

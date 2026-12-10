@@ -20,6 +20,8 @@ from psyclone.domain.lfric import ArgIndexToMetadataIndex, LFRicConstants
 from psyclone.domain.lfric.kernel import (
     ScalarArgMetadata, FieldArgMetadata, OperatorArgMetadata,
     ColumnwiseOperatorArgMetadata, FieldVectorArgMetadata)
+from psyclone.domain.lfric.kernel.metadata import (
+    defer_adjoint_access_validation)
 from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
 from psyclone.domain.lfric.utils import (
     find_container)
@@ -33,7 +35,7 @@ from psyclone.psyir.symbols.symbol import (
 
 
 # pylint: disable=too-many-locals
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from psyclone.domain.lfric.kernel import LFRicKernelMetadata
@@ -53,7 +55,9 @@ def generate_lfric_adjoint(
     :param active_variables: names of the active variables.
 
     :returns: language-level PSyIR containing the adjoint of the
-        supplied tangent-linear kernel.
+        supplied tangent-linear kernel. Writable stencils and scalar
+        reductions are represented in its metadata but require manual
+        implementation before use with LFRic.
 
     :raises InternalError: if the PSyIR does not contain any kernel metadata.
     :raises InternalError: if the PSyIR does not contain any Routines.
@@ -162,7 +166,8 @@ def generate_lfric_adjoint(
         if access:
             # Add in any new access symbols.
             _check_or_add_access_symbol(ad_container, access)
-    metadata = replace(metadata, meta_args=meta_args)
+    with defer_adjoint_access_validation():
+        metadata = replace(metadata, meta_args=meta_args)
     # LFRic metadata is immutable, so publish the accumulated replacement.
     # pylint: disable=protected-access
     ad_container._metadata = metadata
@@ -175,24 +180,23 @@ def _update_access_metadata(
         var_name: str,
         arg_symbols: list[DataSymbol],
         metadata: LFRicKernelMetadata,
-        meta_args: Optional[tuple[KernelArgumentMetadata, ...]] = None,
-) -> tuple[Optional[str], tuple[KernelArgumentMetadata, ...]]:
+        meta_args: tuple[KernelArgumentMetadata, ...] | None = None,
+) -> tuple[str | None, tuple[KernelArgumentMetadata, ...]]:
     '''If the access metadata for the variable var_name is incorrect then
     update it.
 
-    :param str var_name: the name of the active variable whose
+    :param var_name: the name of the active variable whose
         metadata we are going to update if required.
     :param arg_symbols: a list containing all of the argument symbols
         that are passed into the associated kernel.
-    :type arg_symbols: List[:py:class:`psyclone.psyir.symbols.DataSymbol`]
     :param metadata: the LFRic metadata.
-    :type metadata:
-        :py:class:`psyclone.domain.lfric.kernel.LFRicKernelMetadata`
     :param meta_args: argument metadata containing any preceding updates, or
         ``None`` to use the arguments from ``metadata``.
 
     :returns: the access metadata (or None if the active variable is not
         passed by argument) and the argument metadata containing any update.
+        Writable stencils and scalar reductions are permitted in this
+        generated metadata, even though LFRic does not yet support them.
 
     :raises GenerationError: if the argument position does not match
         the metadata.
@@ -241,13 +245,7 @@ def _update_access_metadata(
     if var_access == ArgumentInterface.Access.READWRITE:
         # pylint: disable=unidiomatic-typecheck
         if type(meta_arg) is ScalarArgMetadata:
-            raise GenerationError(
-                f"PSyAD cannot generate valid LFRic metadata for active "
-                f"scalar argument '{found_symbol.name}' because its adjoint "
-                f"has intent inout and therefore requires a scalar "
-                f"reduction. LFRic only permits built-in kernels to "
-                f"write/update scalar arguments (issue #2333)."
-            )
+            access = "gh_reduction"
         elif type(meta_arg) in [
                 OperatorArgMetadata, ColumnwiseOperatorArgMetadata]:
             access = "gh_readwrite"
@@ -270,7 +268,8 @@ def _update_access_metadata(
         raise InternalError(
             f"Found unexpected access '{var_access}' for "
             f"'{found_symbol.name}'.")
-    replacement = replace(meta_arg, access=access)
+    with defer_adjoint_access_validation():
+        replacement = replace(meta_arg, access=access)
     arguments = (
         arguments[:meta_arg_index]
         + (replacement,)

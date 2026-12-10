@@ -11,6 +11,7 @@ psyad/domain/lfric/lfric_adjoint.py file.
 
 '''
 import logging
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -20,11 +21,39 @@ from psyclone.domain.lfric.kernel import (
     LFRicKernelMetadata, FieldArgMetadata, ScalarArgMetadata,
     OperatorArgMetadata)
 from psyclone.errors import InternalError, GenerationError
+from psyclone.parse.utils import ParseError
 from psyclone.psyad.domain.lfric import generate_lfric_adjoint
 from psyclone.psyad.domain.lfric.lfric_adjoint import (
     _update_access_metadata, _check_or_add_access_symbol)
+from psyclone.psyad.tl2ad import generate_adjoint_str
+from psyclone.psyir.nodes import Container, FileContainer
 from psyclone.psyir.symbols import (
     DataSymbol, ArgumentInterface, ScalarType)
+from psyclone.tests.utilities import get_examples_path
+
+
+@pytest.mark.parametrize("filename, active, expected, error", [
+    ("tangent_linear/poly1d_reconstruction_kernel_mod.F90",
+     "reconstruction tracer", "gh_readwrite", "must be read-only"),
+    ("tangent_linear_tweaked/poly1d_reconstruction_kernel_mod_tweaked.F90",
+     "reconstruction tracer", "gh_write", "must be read-only"),
+    ("tangent_linear/tracer_viscosity_kernel_mod.F90",
+     "theta_inc viscosity_mu", "gh_reduction", "must not write/update"),
+])
+def test_generate_adjoint_with_deferred_access(
+        fortran_reader, filename, active, expected, error):
+    """Adjoint output is emitted but strict parsing rejects its accesses."""
+    source = Path(get_examples_path(f"psyad/lfric/{filename}")).read_text()
+    adjoint, _ = generate_adjoint_str(source, active.split(), api="lfric")
+    assert expected in adjoint.lower()
+    psyir = fortran_reader.psyir_from_source(adjoint)
+    container = next(node for node in psyir.walk(Container)
+                     if not isinstance(node, FileContainer))
+    symbol = next(symbol for symbol in container.symbol_table.datatypesymbols
+                  if symbol.name.endswith("_type")
+                  and symbol.name.startswith("adj_"))
+    with pytest.raises(ParseError, match=error):
+        LFRicKernelMetadata.create_from_psyir(symbol)
 
 
 def test_generate_lfric_adjoint_no_container_error(fortran_reader):
@@ -388,18 +417,17 @@ def test_update_access_metadata_index_error():
 
 
 def test_update_access_metadata_scalar_reduction():
-    """An active scalar requiring a reduction is rejected explicitly."""
+    """An active scalar is emitted with reduction access metadata."""
     metadata, dummy, field_1, field_2, field_3, scalar, operator = \
         get_metadata_args()
     assert metadata.meta_args[3].access.lower() == "gh_read"
     arguments = [
         dummy, dummy, field_1, field_2, field_3, scalar, dummy, operator]
-    with pytest.raises(
-            GenerationError,
-            match=("cannot generate valid LFRic metadata for active scalar "
-                   "argument 'scalar'.*requires a scalar reduction.*"
-                   "issue #2333")):
-        _update_access_metadata("scalar", arguments, metadata)
+    access, updated_args = _update_access_metadata(
+        "scalar", arguments, metadata)
+    assert access == "gh_reduction"
+    assert updated_args[3].access == "gh_reduction"
+    assert metadata.meta_args[3].access == "gh_read"
 
 
 def test_update_access_metadata_operator_readwrite():

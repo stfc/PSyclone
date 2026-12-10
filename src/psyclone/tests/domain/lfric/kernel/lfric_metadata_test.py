@@ -1,5 +1,6 @@
 """Tests for LFRic kernel metadata implementation."""
 
+from contextvars import Context
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -24,6 +25,8 @@ from psyclone.domain.lfric.kernel import (
     ScalarArrayArgMetadata,
 )
 from psyclone.domain.common.kernel import Kernel
+from psyclone.domain.lfric.kernel.metadata import (
+    defer_adjoint_access_validation)
 from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
@@ -31,6 +34,46 @@ from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import (
     DataTypeSymbol, ScalarType, SymbolTable)
+
+
+def test_deferred_adjoint_access_validation():
+    """PSyAD can emit unsupported accesses without relaxing other checks."""
+    with defer_adjoint_access_validation():
+        field = FieldArgMetadata(
+            "gh_real", "gh_readwrite", "w3", stencil="cross")
+        scalar = ScalarArgMetadata("gh_real", "gh_reduction")
+        metadata = LFRicKernelMetadata(
+            name="adj_test_type", operates_on="cell_column",
+            meta_args=(field, scalar))
+        assert "gh_readwrite, w3, stencil(cross)" in metadata.fortran_string()
+        assert scalar.fortran_string() == (
+            "arg_type(gh_scalar, gh_real, gh_reduction)")
+        with pytest.raises(ValueError, match="field access descriptor"):
+            FieldArgMetadata("gh_real", "invalid", "w3", stencil="cross")
+
+    with pytest.raises(ParseError, match="must be read-only"):
+        FieldArgMetadata("gh_real", "gh_readwrite", "w3", stencil="cross")
+    with pytest.raises(ParseError, match="must not write/update a scalar"):
+        LFRicKernelMetadata(
+            name="adj_test_type", operates_on="cell_column",
+            meta_args=(field, scalar))
+
+
+def test_deferred_adjoint_validation_scope():
+    """Nested and exceptional exits restore context-local validation."""
+    with pytest.raises(RuntimeError, match="abort adjoint update"):
+        with defer_adjoint_access_validation():
+            with defer_adjoint_access_validation():
+                FieldArgMetadata(
+                    "gh_real", "gh_write", "w3", stencil="cross")
+            # Exiting the nested scope must not end the outer deferral.
+            FieldArgMetadata("gh_real", "gh_write", "w3", stencil="cross")
+            with pytest.raises(ParseError, match="must be read-only"):
+                Context().run(FieldArgMetadata, "gh_real", "gh_write", "w3",
+                              stencil="cross")
+            raise RuntimeError("abort adjoint update")
+    with pytest.raises(ParseError, match="must be read-only"):
+        FieldArgMetadata("gh_real", "gh_write", "w3", stencil="cross")
 
 
 def _expression(source):
@@ -975,7 +1018,8 @@ def test_create_from_psyir_discovery_errors():
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
     root = reader.psyir_from_source("module kernel_mod\nend module kernel_mod")
     with pytest.raises(ParseError, match=(
-        r"Kernel type 'kernel_type' or 'kernel' does not exist\."
+        r"Kernel metadata 'kernel_type' or 'kernel' does not exist"
+        r" or does not extend 'kernel_type'\."
     )):
         Kernel.create_from_psyir(LFRicKernelMetadata, root)
 
