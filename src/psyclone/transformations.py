@@ -19,6 +19,10 @@ import psyclone
 from psyclone import psyGen
 from psyclone.configuration import Config
 from psyclone.core import Signature, VariablesAccessMap
+from psyclone.domain.gocean.transformations import (
+    GOceanOMPLoopTrans,
+    GOceanOMPParallelLoopTrans,
+)
 from psyclone.domain.lfric.kern_call_arg_list import KernCallArgList
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_invoke_schedule import LFRicInvokeSchedule
@@ -1983,12 +1987,6 @@ class KernelImportsToArguments(Transformation, CalleeTransformationMixin):
                     kern.arguments.append(arg[0], arg[1])
 
 
-# Keep the historical top-level imports available while the implementations
-# live with the other GOcean transformations.
-from psyclone.domain.gocean.transformations import (  # noqa: E402
-    GOceanOMPLoopTrans,
-    GOceanOMPParallelLoopTrans,
-)
 
 # For Sphinx AutoAPI documentation generation
 __all__ = [
