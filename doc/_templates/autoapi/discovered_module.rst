@@ -14,7 +14,7 @@ by default, so they are documented in their defining modules.
 .. automodule:: {{ node.name }}
    :members:
    :undoc-members:
-   :show-inheritance:
+   :inheritance-diagram:
    :member-order: bysource
 
 {# Keep child module pages reachable even when a package defines no members.

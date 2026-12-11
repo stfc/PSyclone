@@ -87,14 +87,14 @@ def stringify_annotation(annotation) -> str:
     return str(annotation)
 
 
-def transformation_documentation_wrapper(*args: type["Transformation"],
-                                         inherit:
-                                         list[type["Transformation"]] |
-                                         bool = True,
-                                         add_subtransformations: bool = True,
-                                         **kwargs: Any) -> (
+def transformation_documentation_wrapper(
+    *args: list[type["Transformation"]],
+    inherit: list[type["Transformation"]] | bool = True,
+    add_subtransformations: bool = True,
+    **kwargs: Any) -> (
         type["Transformation"] |
-        Callable[[type["Transformation"]], type["Transformation"]]):
+        Callable[[type["Transformation"]], type["Transformation"]]
+):
     '''
     This function should be used as a decorator on a Transformation subclass.
     It updates the apply and validate methods' docstrings for the decorated
@@ -140,7 +140,7 @@ def transformation_documentation_wrapper(*args: type["Transformation"],
     This allows us to vary the behaviour of the wrapper slightly depending on
     whether any arguments are present.
 
-    :param args: the transformation class, if decorating without options.
+    :param args: a list with the transformation class, or an emtpy list.
     :param inherit: whether to inherit argument docstrings from cls' parent's
                     apply method. If the provided argument is a list, instead
                     the docstrings are updated from each class included in
