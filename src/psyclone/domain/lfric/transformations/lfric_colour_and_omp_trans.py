@@ -11,13 +11,16 @@ then OpenMP parallelisation to the loops in an LFRic routine.'''
 from typing import Any
 
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
+from psyclone.domain.lfric.transformations.lfric_omp_loop_trans import (
+    LFRicOMPLoopTrans,
+)
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Directive, Loop, ProfileNode, Routine
 from psyclone.psyir.transformations.omp_parallel_trans import OMPParallelTrans
 from psyclone.psyir.transformations.transformation_error import (
     TransformationError,
 )
-from psyclone.transformations import LFRicColourTrans, LFRicOMPLoopTrans
+from psyclone.transformations import LFRicColourTrans
 from psyclone.utils import transformation_documentation_wrapper
 
 
