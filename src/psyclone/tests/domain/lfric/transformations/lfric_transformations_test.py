@@ -14,7 +14,6 @@ import pytest
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType, Signature
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.lfric import LFRicLoop
 from psyclone.domain.lfric.lfric_builtins import LFRicXInnerproductYKern
 from psyclone.domain.lfric.lfric_global_reductions import LFRicGlobalSum
@@ -44,6 +43,7 @@ from psyclone.psyir.symbols import ArrayType, AutomaticInterface, ScalarType
 from psyclone.psyir.transformations import (
     ACCKernelsTrans,
     ACCLoopTrans,
+    CopyRoutineToLocalContainerTrans,
     LoopFuseTrans,
     LoopTrans,
     MoveTrans,
@@ -6005,7 +6005,7 @@ def test_kern_const_apply(capsys, monkeypatch):
         "    Modified nqp_h, arg position 21, value 3.\n"
         "    Modified nqp_v, arg position 22, value 3.\n")
 
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     # element_order_<h,v> only
     mod_inline_trans.apply(kernel)
     kctrans.apply(kernel, {"element_order_h": 0, "element_order_v": 0})
@@ -6064,7 +6064,7 @@ def test_kern_const_anyspace_anydspace_apply(capsys):
     kernel = create_kernel("1.5.3_single_invoke_write_any_anyd_space.f90")
 
     kctrans = LFRicKernelConstTrans()
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     kctrans.apply(kernel, {"element_order_h": 0, "element_order_v": 0})
     result, _ = capsys.readouterr()
     assert result == (
@@ -6089,7 +6089,7 @@ def test_kern_const_anyw2_apply(capsys):
     kernel = create_kernel("21.1_single_invoke_multi_anyw2.f90")
 
     kctrans = LFRicKernelConstTrans()
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
     kctrans.apply(kernel, {"element_order_h": 0, "element_order_v": 0})
     result, _ = capsys.readouterr()
     assert result == (
@@ -6294,7 +6294,7 @@ def test_kern_const_invalid():
     kernel = create_kernel("1_single_invoke.f90")
 
     kctrans = LFRicKernelConstTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
 
     # Node is not an LFRic kernel
     with pytest.raises(TransformationError) as excinfo:
@@ -6305,7 +6305,8 @@ def test_kern_const_invalid():
     with pytest.raises(TransformationError) as excinfo:
         kctrans.apply(kernel, {"number_of_layers": 1})
     assert ("because Routine 'testkern_code' is not in the same Container "
-            "('single_invoke_psy') as the call site. Try using KernelModule"
+            "('single_invoke_psy') as the call site. Try using "
+            "CopyRoutineToLocalContainerTrans"
             in str(excinfo.value))
 
     # Module-inline it so we can continue with tests.
@@ -6364,7 +6365,7 @@ def test_kern_const_invalid_dofs(monkeypatch):
     monkeypatch.setattr(LFRicKernelConstTrans, "space_to_dofs",
                         {"wa": [], "wb": []})
 
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
 
     with pytest.raises(InternalError) as excinfo:
         kctrans.apply(kernel, {"element_order_h": 0, "element_order_v": 0})
@@ -6383,7 +6384,7 @@ def test_kern_const_invalid_quad(monkeypatch):
     kernel = create_kernel("1.1.0_single_invoke_xyoz_qr.f90")
 
     # Kernel has to be module inlined first.
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
 
     kctrans = LFRicKernelConstTrans()
     monkeypatch.setattr(kernel, "_eval_shapes", ["gh_quadrature_face"])
@@ -6405,7 +6406,7 @@ def test_kern_const_invalid_make_constant1():
     kernel = create_kernel("1.1.0_single_invoke_xyoz_qr.f90")
 
     # Kernel has to be module inlined first.
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
 
     kernel_schedule = kernel.get_callees()[0]
     symbol_table = kernel_schedule.symbol_table
@@ -6434,7 +6435,7 @@ def test_kern_const_invalid_make_constant2():
     kernel = create_kernel("1.1.0_single_invoke_xyoz_qr.f90")
 
     # Kernel has to be module inlined first.
-    KernelModuleInlineTrans().apply(kernel)
+    CopyRoutineToLocalContainerTrans().apply(kernel)
 
     kctrans = LFRicKernelConstTrans()
     kernel_schedule = kernel.get_callees()[0]

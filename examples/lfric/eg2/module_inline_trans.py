@@ -8,8 +8,8 @@
 ''' Example transformation script showing the use of the module-inline
     transformation for the LFRic domain. '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.psyGen import InvokeSchedule, Kern
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 
 
 def trans(psyir):
@@ -26,4 +26,4 @@ def trans(psyir):
             # Find the kernel we want to inline.
             kern = schedule.walk(Kern)[0]
             # Setting module inline via a transformation.
-            KernelModuleInlineTrans().apply(kern)
+            CopyRoutineToLocalContainerTrans().apply(kern)

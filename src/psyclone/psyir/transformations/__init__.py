@@ -18,6 +18,9 @@ from .acc_update_trans import ACCUpdateTrans
 from .allarrayaccess2loop_trans import AllArrayAccess2LoopTrans
 from .arrayaccess2loop_trans import ArrayAccess2LoopTrans
 from .arrayassignment2loops_trans import ArrayAssignment2LoopsTrans
+from .copy_routine_to_local_container_trans import (
+    CopyRoutineToLocalContainerTrans,
+)
 from .debug_checksum_trans import DebugChecksumTrans
 from .chunk_loop_trans import ChunkLoopTrans
 from .extract_trans import ExtractTrans
@@ -86,6 +89,7 @@ __all__ = [
     "ArrayAssignment2LoopsTrans",
     "DebugChecksumTrans",
     "ChunkLoopTrans",
+    "CopyRoutineToLocalContainerTrans",
     "ExtractTrans",
     "FoldConditionalReturnExpressionsTrans",
     "HoistLocalArraysTrans",

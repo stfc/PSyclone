@@ -14,7 +14,6 @@ from importlib import import_module
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import (
     GOceanLoopFuseTrans,
     GOConstLoopBoundsTrans,
@@ -26,6 +25,7 @@ from psyclone.psyGen import Kern
 from psyclone.psyir.nodes import Container, Loop
 from psyclone.psyir.transformations import (
     ACCLoopTrans,
+    CopyRoutineToLocalContainerTrans,
     LoopFuseTrans,
     LoopTrans,
     OMPParallelTrans,
@@ -497,7 +497,7 @@ def test_omp_region_after_loops_trans(tmpdir):
     # We test with inlining because in the past we had an error when
     # producing the clauses if the calls were inlined.
     for kern in schedule.kernels():
-        KernelModuleInlineTrans().apply(kern)
+        CopyRoutineToLocalContainerTrans().apply(kern)
 
     # Put an OpenMP do directive around each loop contained
     # in the schedule
@@ -1499,7 +1499,7 @@ def test_accroutinetrans_with_kern(fortran_writer, monkeypatch):
     assert isinstance(kern, GOKern)
     rtrans = ACCRoutineTrans()
     assert rtrans.name == "ACCRoutineTrans"
-    KernelModuleInlineTrans().apply(kern)
+    CopyRoutineToLocalContainerTrans().apply(kern)
     rtrans.apply(kern)
     # Check that there is a acc routine directive in the kernel
     schedules = kern.get_callees()

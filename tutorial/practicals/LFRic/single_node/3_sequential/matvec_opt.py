@@ -16,9 +16,11 @@ command, it is not designed to be directly run from python.
 
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.psyir.nodes import IntrinsicCall
-from psyclone.psyir.transformations import Matmul2CodeTrans
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
+    Matmul2CodeTrans,
+)
 
 
 def trans(psyir):
@@ -33,7 +35,7 @@ def trans(psyir):
 
     '''
     matmul2code_trans = Matmul2CodeTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
 
     for kernel in psyir.coded_kernels():
         if kernel.name.lower() == "scaled_matrix_vector_code":
