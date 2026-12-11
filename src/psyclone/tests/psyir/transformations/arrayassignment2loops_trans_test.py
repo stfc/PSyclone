@@ -1015,3 +1015,24 @@ def test_validate_structure(fortran_reader):
             "'grid1' is an array or not. Resolving the import that brings "
             "this variable into scope may help."
             in str(err.value))
+
+
+def test_validate_substring_of_scalar_character(fortran_reader):
+    '''Check that a substring assignment to a scalar CHARACTER variable,
+    e.g. cdltmp(1:1), is rejected even when allow_strings is True, as it is
+    not an array section and so cannot be expanded to a loop.'''
+
+    code = '''subroutine test(ilenlong)
+        integer :: ilenlong
+        character(len=ilenlong) :: cdltmp
+        cdltmp(1:1) = achar(iachar(cdltmp(1:1)) + 32)
+    end subroutine test'''
+
+    psyir = fortran_reader.psyir_from_source(code)
+    assign = psyir.walk(Assignment)[0]
+
+    trans = ArrayAssignment2LoopsTrans()
+    with pytest.raises(TransformationError) as info:
+        trans.validate(assign, options={"allow_strings": True})
+    assert ("is a substring of a scalar CHARACTER variable, which cannot be "
+            "expanded to a loop" in str(info.value))

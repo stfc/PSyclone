@@ -284,6 +284,17 @@ class ArrayAssignment2LoopsTrans(Transformation):
                 f"accessor with at least one of its dimensions being a "
                 f"Range, but none were found in '{node.debug_string()}'."))
 
+        # A Range applied to a scalar CHARACTER variable (e.g. str(1:1)) is a
+        # substring, not an array section, so it cannot be expanded.
+        lhs_type = node_copy.lhs.symbol.datatype
+        if (isinstance(lhs_type, ScalarType) and
+                lhs_type.intrinsic == ScalarType.Intrinsic.CHARACTER):
+            raise TransformationError(LazyString(
+                lambda: f"Error in {self.name} transformation. The LHS of"
+                f" the supplied Assignment node is a substring of a scalar"
+                f" CHARACTER variable, which cannot be expanded to a loop,"
+                f" but found '{node.debug_string()}'."))
+
         # All the ArrayMixins must have the same number of Ranges to expand
         num_of_ranges = None
         for accessor in node_copy.walk(ArrayMixin):
