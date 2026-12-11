@@ -381,7 +381,11 @@ class CallTreeUtils:
                 # could be found in case of a generic interface):
                 at_least_one_routine_found = False
                 for routine_name in cntr.resolve_routine(signature[0]):
-                    routine = cntr.find_routine_psyir(routine_name)
+                    # The routine may be private to its module, but it is
+                    # still called (indirectly) from the public routine
+                    # being analysed, so its non-local accesses are needed:
+                    routine = cntr.find_routine_psyir(routine_name,
+                                                      allow_private=True)
                     if not routine:
                         # TODO #2120: Handle error
                         logger.warning(

@@ -720,3 +720,36 @@ def test_call_tree_error_module_is_codeblock(capsys):
     assert ("_symbols_mod.f90' does contain module "
             "'testkern_import_symbols_mod' but PSyclone is unable to create "
             "the PSyIR of it." in out)
+
+
+# -----------------------------------------------------------------------------
+@pytest.mark.usefixtures("clear_module_manager_instance")
+def test_call_tree_private_routine_in_other_module(tmp_path):
+    '''Test that a call to a private routine that is called from a public
+    routine in another module is followed, so that the variables it
+    accesses are reported.
+    '''
+    (tmp_path / "mod_b.f90").write_text(
+        "module mod_b\n"
+        "  implicit none\n"
+        "  real :: mod_var\n"
+        "  private\n"
+        "  public :: b_sub\n"
+        "contains\n"
+        "  subroutine b_sub()\n"
+        "    call c_sub()\n"
+        "  end subroutine b_sub\n"
+        "  subroutine c_sub()\n"
+        "    mod_var = 2.0\n"
+        "  end subroutine c_sub\n"
+        "end module mod_b\n", encoding="utf-8")
+    mod_man = ModuleManager.get()
+    mod_man.add_search_path(str(tmp_path))
+    mod_info = mod_man.get_module_info("mod_b")
+    psyir = mod_info.get_psyir().find_routine_psyir("b_sub")
+
+    ctu = CallTreeUtils()
+    rw_info = ReadWriteInfo()
+    ctu._resolve_calls_and_unknowns(ctu.get_non_local_symbols(psyir),
+                                    rw_info)
+    assert ("mod_b", Signature("mod_var")) in rw_info.write_list
