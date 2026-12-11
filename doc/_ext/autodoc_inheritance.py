@@ -15,9 +15,6 @@ def add_inheritance_diagram(app: Sphinx, what: str, name: str, obj: object,
                             options: Options, lines: list[str]) -> None:
     '''Add inheritance diagrams to module-level classes discovered by autodoc.
 
-    Sphinx's inheritance directive cannot import classes nested inside other
-    classes, so only module-level entries receive diagrams.
-
     :param app: the Sphinx application.
     :param what: the type of object being documented.
     :param name: the fully qualified name of the object.
