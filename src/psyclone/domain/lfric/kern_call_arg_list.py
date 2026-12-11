@@ -13,6 +13,7 @@ should be removed as we migrate to use PSyIR in LFRic.
 '''
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -23,11 +24,18 @@ from psyclone.domain.lfric.function_space import FunctionSpace
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyir.nodes import (
-    ArrayReference, Reference, StructureReference)
+from psyclone.psyir.nodes import ArrayReference, Reference, StructureReference
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    ImportInterface, ScalarType, Symbol, UnresolvedType)
+    ArgumentInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    Symbol,
+    UnresolvedType,
+)
+
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
 
@@ -375,7 +383,7 @@ class KernCallArgList(ArgOrdering):
                         metadata_posn=arg.metadata_index)
 
     def field_vector(self,
-                     argvect: "LFRicKernelArgument",
+                     argvect: LFRicKernelArgument,
                      var_accesses: VariablesAccessMap | None = None
                      ) -> None:
         '''Add the field vector associated with the argument 'argvect' to the
@@ -422,7 +430,7 @@ class KernCallArgList(ArgOrdering):
                                     self._kern)
 
     def field(self,
-              arg: "LFRicKernelArgument",
+              arg: LFRicKernelArgument,
               var_accesses: VariablesAccessMap | None = None
               ) -> None:
         '''Add the field array associated with the argument 'arg' to the

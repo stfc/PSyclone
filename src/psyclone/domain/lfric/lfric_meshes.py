@@ -11,6 +11,7 @@ This module contains the implementation of the LFRicMeshes collection class.
 '''
 
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from psyclone.configuration import Config
@@ -19,10 +20,22 @@ from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import (
-    Assignment, Call, Literal, Reference, StructureReference)
+    Assignment,
+    Call,
+    Literal,
+    Reference,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, ContainerSymbol, DataSymbol, DataTypeSymbol, ImportInterface,
-    ScalarType, UnresolvedType, UnsupportedFortranType)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 if TYPE_CHECKING:
     from psyclone.domain.lfric.lfric_invoke import LFRicInvoke

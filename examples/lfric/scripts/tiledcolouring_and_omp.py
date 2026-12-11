@@ -9,9 +9,11 @@
 API to apply tiled-colouring and OpenMP threading.'''
 
 from psyclone.domain.lfric import LFRicConstants, LFRicLoop
-from psyclone.psyir.nodes import Routine, FileContainer
-from psyclone.transformations import LFRicColourTrans, \
-    LFRicOMPParallelLoopTrans
+from psyclone.psyir.nodes import FileContainer, Routine
+from psyclone.transformations import (
+    LFRicColourTrans,
+    LFRicOMPParallelLoopTrans,
+)
 
 
 def trans(psyir: FileContainer):

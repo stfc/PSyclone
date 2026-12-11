@@ -8,8 +8,10 @@
 ''' This module contains the IfBlock node implementation.'''
 
 from psyclone.core import VariablesAccessMap
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.statement import Statement
 
@@ -21,27 +23,21 @@ class IfBlock(Statement):
     the if-body; and an optional third child representing the else-body.
 
     '''
-    # The valid annotations for this If node:
-    # 'was_elseif' to tag nested ifs originally written with the 'else if'
-    # language syntactic construct;
-    # 'was_single_stmt' to tag ifs with a 1-statement body which were
-    # originally written in a single line;
-    # 'was_case' to tag a conditional structure which was originally written
-    # with the Fortran 'case' or C 'switch' syntactic constructs;
-    # 'was_where' - a conditional structure originally implied by a Fortran
-    # WHERE construct.
-    # 'was_type_is' to tag a conditional structure originally
-    # written with the Fortran 'select type' construct with a 'type
-    # is' clause.
-    # 'was_class_is' to tag a conditional structure originally
-    # written with the Fortran 'select type' construct with a 'class
-    # is' clause.
-    valid_annotations = ('was_elseif', 'was_single_stmt', 'was_case',
-                         'was_where', 'was_type_is', 'was_class_is')
     # Textual description of the node.
     _children_valid_format = "DataNode, Schedule [, Schedule]"
     _text_name = "If"
     _colour = "red"
+
+    # The PSyIR frontend and backends recognise the following annotations:
+    # - 'was_elseif' originally written with the 'else if' syntax
+    # - 'was_single_stmt' originally written in a single line
+    # - 'was_case' originally written with the Fortran 'case' or C 'switch'
+    #   syntactic constructs
+    # - 'was_where' originally coming from a Fortran WHERE construct
+    # - 'was_type_is' originally written with the Fortran 'select type'
+    #   construct with a 'type is' clause
+    # - 'was_class_is' originally written with the Fortran 'select type'
+    #   construct with a 'class is' clause
 
     @staticmethod
     def _validate_child(position, child):
@@ -164,3 +160,59 @@ class IfBlock(Statement):
         if self.else_body:
             var_accesses.update(self.else_body.reference_accesses())
         return var_accesses
+
+    def next_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing next accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        access_nodes = []
+        for child in self.if_body:
+            access_nodes.append(child)
+        if self.else_body:
+            for child in self.else_body:
+                access_nodes.append(child)
+        next_accesses = self._get_next_accesses(access_nodes)
+        # Find all the next_accesses for the References in the condition.
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any next_accesses
+        # from the loop's variable, start, stop and step.
+        for ref in self.condition.walk(Reference):
+            refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_forward_accesses()
+        self._merge_accesses_dict(next_accesses, var_accesses)
+
+        return next_accesses
+
+    def previous_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        access_nodes = []
+        for child in self.if_body:
+            access_nodes.append(child)
+        if self.else_body:
+            for child in self.else_body:
+                access_nodes.append(child)
+        prev_accesses = self._get_prev_accesses(access_nodes)
+        # Find all the previous_accesses for the References in the condition.
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any next_accesses
+        # from the loop's variable, start, stop and step.
+        for ref in self.condition.walk(Reference):
+            refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_backward_accesses()
+        self._merge_accesses_dict(prev_accesses, var_accesses)
+
+        return prev_accesses

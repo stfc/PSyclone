@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2017-2026 Science and Technology
 #                         Facilities Council
@@ -24,10 +23,10 @@
 # we can't make them uppercase as pylint demands.
 # pylint: disable=invalid-name
 
-import os
-import sys
-import subprocess
 import enum
+import os
+import subprocess
+import sys
 
 docs_dir = os.path.dirname(os.path.abspath(__file__))
 

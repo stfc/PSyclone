@@ -8,8 +8,9 @@
 ''' Performs py.test tests on the PSyLoop PSyIR node. '''
 
 import pytest
+
 from psyclone.domain.common.psylayer import PSyLoop
-from psyclone.psyir.nodes import Literal, Schedule, Assignment, Reference
+from psyclone.psyir.nodes import Assignment, Literal, Reference, Schedule
 from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
 from psyclone.tests.utilities import get_invoke
 

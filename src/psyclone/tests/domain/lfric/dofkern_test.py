@@ -11,8 +11,8 @@ user-supplied kernels operating on degrees of freedom (dofs)
 """
 
 import os
-import pytest
 
+import pytest
 from fparser import api as fpapi
 
 from psyclone.configuration import Config

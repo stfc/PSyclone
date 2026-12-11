@@ -11,23 +11,40 @@ Also adds redundant computation to the level-1 halo for setval_* generically.
 '''
 import os
 import sys
+
 from psyclone.domain.common.transformations import (
-    KernelInlineTrans, KernelModuleInlineTrans)
+    KernelInlineTrans,
+    KernelModuleInlineTrans,
+)
 from psyclone.domain.lfric import LFRicConstants, LFRicLoop
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.transformations import (
-    LFRicRedundantComputationTrans, LFRicLoopFuseTrans)
+    LFRicLoopFuseTrans,
+    LFRicRedundantComputationTrans,
+)
 from psyclone.psyir.nodes import (
-    Call, Directive, IntrinsicCall, Routine, Schedule)
+    Call,
+    Directive,
+    IntrinsicCall,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.transformations import (
-    ACCKernelsTrans, Matmul2CodeTrans, OMPTargetTrans, TransformationError,
-    OMPDeclareTargetTrans, OMPParallelTrans)
+    ACCKernelsTrans,
+    ACCLoopTrans,
+    Matmul2CodeTrans,
+    OMPDeclareTargetTrans,
+    OMPParallelTrans,
+    OMPTargetTrans,
+    TransformationError,
+)
 from psyclone.transformations import (
-    LFRicColourTrans, LFRicOMPLoopTrans,
-    ACCParallelTrans, ACCRoutineTrans,
-    OMPLoopTrans)
-from psyclone.psyir.transformations import ACCLoopTrans
-
+    ACCParallelTrans,
+    ACCRoutineTrans,
+    LFRicColourTrans,
+    LFRicOMPLoopTrans,
+    OMPLoopTrans,
+)
 
 # Names of any invoke that we won't add any GPU offloading
 INVOKE_EXCLUSIONS = [

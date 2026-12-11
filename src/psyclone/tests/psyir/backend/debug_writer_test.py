@@ -9,10 +9,15 @@
 
 
 import pytest
-from psyclone.psyir.backend.debug_writer import DebugWriter
-from psyclone.psyir.nodes import OMPParallelDirective, Routine, Statement, \
-    BinaryOperation, DataNode
 
+from psyclone.psyir.backend.debug_writer import DebugWriter
+from psyclone.psyir.nodes import (
+    BinaryOperation,
+    DataNode,
+    OMPParallelDirective,
+    Routine,
+    Statement,
+)
 
 EXAMPLE_CODE = '''
 module example_mod

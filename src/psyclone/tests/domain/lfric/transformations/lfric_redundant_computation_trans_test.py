@@ -13,7 +13,8 @@ from psyclone.configuration import Config
 from psyclone.core import AccessType
 from psyclone.domain.lfric import LFRicLoop
 from psyclone.domain.lfric.transformations import (
-    LFRicRedundantComputationTrans)
+    LFRicRedundantComputationTrans,
+)
 from psyclone.errors import GenerationError
 from psyclone.lfric import LFRicHaloExchange
 from psyclone.psyGen import HaloExchange
@@ -21,9 +22,10 @@ from psyclone.psyir.nodes import Loop
 from psyclone.psyir.transformations import TransformationError
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
-from psyclone.transformations import (LFRicColourTrans,
-                                      LFRicOMPParallelLoopTrans)
-
+from psyclone.transformations import (
+    LFRicColourTrans,
+    LFRicOMPParallelLoopTrans,
+)
 
 TEST_API = "lfric"
 
@@ -161,7 +163,7 @@ def test_rc_invalid_depth_type():
     with pytest.raises(TypeError) as excinfo:
         rc_trans.apply(loop, {"depth": "2"})
     assert (f"the supplied depth should be an integer but found "
-            f"type '{type('txt')}'" in str(excinfo.value))
+            f"type '{str}'" in str(excinfo.value))
     with pytest.raises(TypeError) as excinfo:
         rc_trans.apply(loop, depth="2")
     assert "'depth' option expects type '" in str(excinfo.value)

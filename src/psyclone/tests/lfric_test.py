@@ -9,35 +9,55 @@
 
 import copy
 import os
-import pytest
 
 import fparser
+import pytest
 from fparser import api as fpapi
 
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
-from psyclone.domain.lfric import (FunctionSpace, LFRicArgDescriptor,
-                                   LFRicConstants, LFRicKern,
-                                   LFRicKernMetadata, LFRicLoop)
-from psyclone.lfric import (
-    LFRicACCEnterDataDirective, LFRicBoundaryConditions,
-    LFRicKernelArgument, LFRicKernelArguments, LFRicProxies, HaloDepth,
-    HaloReadAccess,
-    KernCallArgList)
+from psyclone.domain.lfric import (
+    FunctionSpace,
+    LFRicArgDescriptor,
+    LFRicConstants,
+    LFRicKern,
+    LFRicKernMetadata,
+    LFRicLoop,
+)
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.gen_kernel_stub import generate
+from psyclone.lfric import (
+    HaloDepth,
+    HaloReadAccess,
+    KernCallArgList,
+    LFRicACCEnterDataDirective,
+    LFRicBoundaryConditions,
+    LFRicKernelArgument,
+    LFRicKernelArguments,
+    LFRicProxies,
+)
 from psyclone.parse.algorithm import Arg, parse
 from psyclone.parse.utils import ParseError
-from psyclone.psyGen import PSyFactory, InvokeSchedule, HaloExchange, BuiltIn
-from psyclone.psyir.nodes import (Assignment, BinaryOperation, UnaryOperation,
-                                  Reference, Routine, Container, Schedule)
-from psyclone.psyir.symbols import (ArrayType, ScalarType, DataTypeSymbol,
-                                    UnsupportedFortranType)
+from psyclone.psyGen import BuiltIn, HaloExchange, InvokeSchedule, PSyFactory
 from psyclone.psyir.backend.visitor import VisitorError
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    Container,
+    Reference,
+    Routine,
+    Schedule,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataTypeSymbol,
+    ScalarType,
+    UnsupportedFortranType,
+)
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
 from psyclone.utils import colored
-
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),

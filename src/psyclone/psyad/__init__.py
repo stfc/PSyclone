@@ -9,5 +9,8 @@
 
 from psyclone.psyad.adjoint_visitor import AdjointVisitor
 from psyclone.psyad.main import main
-from psyclone.psyad.tl2ad import generate_adjoint_str, generate_adjoint, \
-    generate_adjoint_test
+from psyclone.psyad.tl2ad import (
+    generate_adjoint,
+    generate_adjoint_str,
+    generate_adjoint_test,
+)

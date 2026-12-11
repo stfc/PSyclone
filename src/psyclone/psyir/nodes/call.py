@@ -17,10 +17,11 @@ from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.errors import GenerationError, PSycloneError
 from psyclone.psyir.nodes.codeblock import CodeBlock
 from psyclone.psyir.nodes.container import Container
-from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.routine import Routine
+from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.symbols import (
     DataSymbol,
     DataType,
@@ -30,8 +31,8 @@ from psyclone.psyir.symbols import (
     Symbol,
     SymbolError,
     SymbolTable,
+    UnresolvedType,
     UnsupportedFortranType,
-    UnresolvedType
 )
 from psyclone.psyir.symbols.datatypes import ArrayType
 
@@ -906,3 +907,39 @@ class Call(Statement, DataNode):
             f"No matching routine found for '{call_str}':"
             "\n" + error_msg
         )
+
+    def next_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        next_accesses = []
+        # Find all the children references
+        refs = [ref for ref in self.walk(Reference) if not
+                isinstance(ref.symbol, RoutineSymbol)]
+        chain = DefinitionUseChain(refs)
+        access_dict = chain.find_forward_accesses()
+        self._merge_accesses_dict(next_accesses, access_dict)
+        return next_accesses
+
+    def previous_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        prev_accesses = []
+        # Find all the children references
+        refs = [ref for ref in self.walk(Reference) if not
+                isinstance(ref.symbol, RoutineSymbol)]
+        chain = DefinitionUseChain(refs)
+        access_dict = chain.find_backward_accesses()
+        self._merge_accesses_dict(prev_accesses, access_dict)
+        return prev_accesses

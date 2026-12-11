@@ -10,15 +10,14 @@
 from typing import Any
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import (
-    LFRicInvokeSchedule, LFRicConstants)
-from psyclone.psyir.nodes import (
-    ArrayReference, Assignment, DataNode, Directive)
+from psyclone.domain.lfric import LFRicConstants, LFRicInvokeSchedule
+from psyclone.psyir.nodes import ArrayReference, Assignment, DataNode, Directive
 from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.loop import Loop
 from psyclone.psyir.transformations.loop_trans import LoopTrans
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.transformations import check_intergrid
 from psyclone.utils import transformation_documentation_wrapper
 

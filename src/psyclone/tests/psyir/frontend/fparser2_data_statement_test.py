@@ -13,9 +13,15 @@ some stage we need more information.
 '''
 
 import pytest
+
 from psyclone.psyir.nodes import Routine
-from psyclone.psyir.symbols import (DataSymbol, StaticInterface, StructureType,
-                                    UnresolvedType, UnsupportedFortranType)
+from psyclone.psyir.symbols import (
+    DataSymbol,
+    StaticInterface,
+    StructureType,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 def test_simple_data_statement(fortran_reader):

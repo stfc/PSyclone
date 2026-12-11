@@ -12,10 +12,10 @@ Module containing tests for the LFRic constants class.
 
 import pytest
 
+from psyclone import generator
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicConstants, LFRicTypes
 from psyclone.errors import InternalError
-from psyclone import generator
 
 
 def test_config_loaded_before_constants_created(monkeypatch):
@@ -32,9 +32,7 @@ def test_config_loaded_before_constants_created(monkeypatch):
     # If the psyclone command is executed, the flag should be set. The
     # parameters specified here will immediately abort, but still the
     # flag must be set at the end, since the command has to set this flag:
-    # (We check for two different exceptions as this behaviour seems to
-    # change between Python 3.9 and more recent versions.)
-    with pytest.raises((FileNotFoundError, SystemExit)) as err:
+    with pytest.raises(SystemExit):
         generator.main(["some_file.f90"])
     assert Config.has_config_been_initialised() is True
 

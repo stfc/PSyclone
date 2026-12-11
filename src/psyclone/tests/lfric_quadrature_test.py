@@ -10,19 +10,18 @@ quadrature in the LFRic API '''
 
 
 import os
-import pytest
 
+import pytest
 from fparser import api as fpapi
 
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicConstants, LFRicKern, LFRicKernMetadata
-from psyclone.lfric import LFRicBasisFunctions, qr_basis_alloc_args
 from psyclone.errors import InternalError
+from psyclone.lfric import LFRicBasisFunctions, qr_basis_alloc_args
 from psyclone.parse.algorithm import KernelCall, parse
 from psyclone.psyGen import CodedKern, PSyFactory
 from psyclone.psyir.symbols import SymbolTable
 from psyclone.tests.lfric_build import LFRicBuild
-
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),

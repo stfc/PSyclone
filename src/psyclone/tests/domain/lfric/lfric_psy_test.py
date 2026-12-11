@@ -12,7 +12,7 @@
 import os
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import LFRicPSy, LFRicInvokes
+from psyclone.domain.lfric import LFRicInvokes, LFRicPSy
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSy
 from psyclone.tests.lfric_build import LFRicBuild
@@ -21,7 +21,7 @@ BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          os.pardir, os.pardir, "test_files", "lfric")
 
 
-class DummyInvokeInfo():
+class DummyInvokeInfo:
     '''A dummy class that contains the minimum information required to
     allow LFRicPSy to be called.
 

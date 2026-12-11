@@ -7,25 +7,47 @@
 
 ''' Performs py.test tests on the Node PSyIR node. '''
 
-import sys
 import os
 import re
-import pytest
+import sys
+
 import graphviz
+import pytest
 
 from psyclone.domain.lfric import LFRicLoop
 from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.lfric import LFRicHaloExchange
 from psyclone.parse.algorithm import parse
-from psyclone.psyGen import PSyFactory, Kern
+from psyclone.psyGen import Kern, PSyFactory
 from psyclone.psyir.backend.debug_writer import DebugWriter
-from psyclone.psyir.nodes import Schedule, Reference, Container, Routine, \
-    Assignment, Return, Loop, Literal, Statement, node, KernelSchedule, \
-    BinaryOperation, ArrayReference, Call, Range
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    KernelSchedule,
+    Literal,
+    Loop,
+    Range,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    Statement,
+    node,
+)
 from psyclone.psyir.nodes.node import ChildrenList, Node
-from psyclone.psyir.symbols import DataSymbol, SymbolError, \
-    ScalarType, SymbolTable, ArrayType, RoutineSymbol, NoType
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataSymbol,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    SymbolError,
+    SymbolTable,
+)
 from psyclone.tests.utilities import get_invoke
 from psyclone.utils import colored
 
@@ -376,18 +398,33 @@ def test_node_root():
     assert isinstance(ru_kern.root, Container)
 
 
-def test_node_annotations():
-    '''Test that an instance of the Node class raises an exception if an
-    annotation is invalid. Note, any annotation will be invalid here
-    as Node does not set a list of valid annotations (this is the job
-    of the subclass).
-
+@pytest.mark.parametrize("annotations", [
+    [], ["user_tag", "chunked"], [42, {"key": "value"}, object()]])
+def test_node_annotations(annotations):
+    '''Annotations are stored on its own list, so changes to the provided
+    list or the annotations of a copied object, are independent.
     '''
-    with pytest.raises(InternalError) as excinfo:
-        _ = Node(annotations=["invalid"])
-    assert (
-        "Node with unrecognised annotation 'invalid', valid annotations are: "
-        "()." in str(excinfo.value))
+    node = Node(annotations=annotations)
+    assert node.annotations == annotations
+    assert node.annotations is not annotations
+
+    copied = node.copy()
+    assert copied.annotations == annotations
+
+    # Changes in 'copied' do not affect 'node'
+    copied.annotations.append("another_user_tag")
+    assert node.annotations == annotations
+
+    # Chanes in 'node' do not affect the provided list
+    node.annotations.append("script_tag")
+    assert node.annotations == annotations + ["script_tag"]
+
+
+def test_non_string_annotations_node_str():
+    '''Node descriptions render non-string annotation objects.'''
+    node = Statement(annotations=["user_tag", 42, {"key": "value"}])
+    assert node.node_str(colour=False) == (
+        "Statement[annotations='user_tag,42,{'key': 'value'}']")
 
 
 def test_node_args():
@@ -798,7 +835,7 @@ def test_node_dag_returns_digraph(monkeypatch):
     make this test independent of whether or not graphviz is installed by
     monkeypatching the graphviz.Digraph function to
     return a fake digraph class type. '''
-    class FakeDigraph():
+    class FakeDigraph:
         ''' Fake version of graphviz.Digraph class with key methods
         implemented as noops. '''
         # pylint: disable=redefined-builtin
@@ -832,7 +869,7 @@ def test_node_dag_wrong_file_format(monkeypatch):
     graphviz is actually available by monkeypatching the
     graphviz.Digraph function to return a fake digraph
     class type that mimics the error. '''
-    class FakeDigraph():
+    class FakeDigraph:
         ''' Fake version of graphviz.Digraph class that raises a ValueError
         when instantiated. '''
         # pylint: disable=redefined-builtin
@@ -2043,3 +2080,10 @@ def test_get_last_descendant_node(fortran_reader):
     ifblock = psyir.children[0].children[0]
     assigns = psyir.walk(Assignment)
     assert ifblock.get_last_descendant_node() is assigns[2].rhs.children[1]
+
+
+def test_statement_accesses():
+    '''Test the Statement class accesses methods.'''
+    node = Statement()
+    assert node.next_accesses() == []
+    assert node.previous_accesses() == []

@@ -8,16 +8,26 @@
 """Tests for the KernelInlineTrans transformation."""
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
+
 from psyclone.domain.common.transformations import (
-    KernelInlineTrans, KernelModuleInlineTrans)
+    KernelInlineTrans,
+    KernelModuleInlineTrans,
+)
 from psyclone.domain.lfric import LFRicKern, LFRicLoop
 from psyclone.domain.lfric.transformations import LFRicColourAndOMPTrans
 from psyclone.psyGen import CodedKern
 from psyclone.psyir.nodes import (
-    ArrayReference, Assignment, Call, CodeBlock, Fparser2CodeBlock, Literal,
-    Loop, Node, Reference)
+    ArrayReference,
+    Assignment,
+    Call,
+    CodeBlock,
+    Fparser2CodeBlock,
+    Literal,
+    Loop,
+    Node,
+    Reference,
+)
 from psyclone.psyir.symbols import ImportInterface, ScalarType
 from psyclone.psyir.transformations import TransformationError
 from psyclone.tests.gocean_build import GOceanBuild

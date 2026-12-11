@@ -12,8 +12,8 @@
 
 # pylint: disable=too-many-lines
 
-from typing import Any
 import warnings
+from typing import Any
 
 import psyclone
 from psyclone import psyGen
@@ -24,38 +24,65 @@ from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_invoke_schedule import LFRicInvokeSchedule
 from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.domain.lfric.lfric_loop import LFRicLoop
-from psyclone.lfric import LFRicHaloExchangeEnd, LFRicHaloExchangeStart
 from psyclone.errors import InternalError
 from psyclone.gocean1p0 import GOInvokeSchedule
-from psyclone.psyGen import (Transformation, CodedKern, Kern, InvokeSchedule)
+from psyclone.lfric import LFRicHaloExchangeEnd, LFRicHaloExchangeStart
+from psyclone.psyGen import CodedKern, InvokeSchedule, Kern, Transformation
 from psyclone.psyir.nodes import (
-    ACCDataDirective, ACCDirective, ACCEnterDataDirective, ACCKernelsDirective,
-    ACCParallelDirective, ACCRoutineDirective, Assignment, Call, CodeBlock,
-    Container, Literal, Loop, Node, OMPMasterDirective, OMPParallelDirective,
-    OMPSerialDirective, OMPSingleDirective, Reference, Return, Schedule,
-    PSyDataNode, IntrinsicCall)
+    ACCDataDirective,
+    ACCDirective,
+    ACCEnterDataDirective,
+    ACCKernelsDirective,
+    ACCParallelDirective,
+    ACCRoutineDirective,
+    Assignment,
+    Call,
+    CodeBlock,
+    Container,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    OMPMasterDirective,
+    OMPParallelDirective,
+    OMPSerialDirective,
+    OMPSingleDirective,
+    PSyDataNode,
+    Reference,
+    Return,
+    Schedule,
+)
 from psyclone.psyir.nodes.acc_mixins import ACCAsyncMixin
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.nodes.omp_directives import OMPDirective
 from psyclone.psyir.nodes.structure_member import StructureMember
 from psyclone.psyir.nodes.structure_reference import StructureReference
 from psyclone.psyir.symbols import (
-    ArgumentInterface, DataSymbol, ScalarType, Symbol,
-    SymbolError, UnresolvedType)
+    ArgumentInterface,
+    DataSymbol,
+    ScalarType,
+    Symbol,
+    SymbolError,
+    UnresolvedType,
+)
+from psyclone.psyir.transformations import ParallelRegionTrans
 from psyclone.psyir.transformations.callee_transformation_mixin import (
-    CalleeTransformationMixin)
+    CalleeTransformationMixin,
+)
 from psyclone.psyir.transformations.loop_trans import LoopTrans
-from psyclone.psyir.transformations.omp_parallel_trans import OMPParallelTrans
+from psyclone.psyir.transformations.mark_routine_for_gpu_mixin import (
+    MarkRoutineForGPUMixin,
+)
 from psyclone.psyir.transformations.omp_loop_trans import OMPLoopTrans
+from psyclone.psyir.transformations.omp_parallel_loop_trans import (
+    OMPParallelLoopTrans,
+)
+from psyclone.psyir.transformations.omp_parallel_trans import OMPParallelTrans
 from psyclone.psyir.transformations.region_trans import RegionTrans
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
-from psyclone.psyir.transformations import ParallelRegionTrans
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
-from psyclone.psyir.transformations.mark_routine_for_gpu_mixin import (
-    MarkRoutineForGPUMixin)
-from psyclone.psyir.transformations.omp_parallel_loop_trans import (
-    OMPParallelLoopTrans)
 
 
 def check_intergrid(node):
@@ -1533,14 +1560,17 @@ class ACCEnterDataTrans(Transformation):
 
         # pylint: disable=import-outside-toplevel
         if isinstance(sched, LFRicInvokeSchedule):
-            from psyclone.lfric import LFRicACCEnterDataDirective as \
-                AccEnterDataDir
+            from psyclone.lfric import (
+                LFRicACCEnterDataDirective as AccEnterDataDir,
+            )
         elif isinstance(sched, GOInvokeSchedule):
-            from psyclone.gocean1p0 import GOACCEnterDataDirective as \
-                AccEnterDataDir
+            from psyclone.gocean1p0 import (
+                GOACCEnterDataDirective as AccEnterDataDir,
+            )
         else:
-            from psyclone.psyir.nodes import ACCEnterDataDirective as \
-                AccEnterDataDir
+            from psyclone.psyir.nodes import (
+                ACCEnterDataDirective as AccEnterDataDir,
+            )
 
         # Find the position of the first child statement of the current
         # schedule which contains an OpenACC compute construct.

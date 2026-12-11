@@ -12,7 +12,7 @@ from psyclone.psyir.nodes import Assignment, Node, Routine, Schedule
 from psyclone.psyir.symbols import SymbolTable
 
 
-class FortranReader():
+class FortranReader:
     ''' PSyIR Fortran frontend. This frontend translates Fortran from a string
     or a file into PSyIR.
 
@@ -56,7 +56,8 @@ class FortranReader():
         # pylint: disable=import-outside-toplevel
         if Config.get().frontend == 'treesitter':
             from psyclone.psyir.frontend.fortran_treesitter_reader import (
-                FortranTreeSitterReader)
+                FortranTreeSitterReader,
+            )
             factory = FortranTreeSitterReader
         else:
             from psyclone.psyir.frontend.fparser2 import Fparser2Reader

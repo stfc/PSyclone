@@ -12,17 +12,22 @@ LFRic-specific PSyIR classes.
 '''
 
 import os
+
 import pytest
 
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.domain.lfric import (
-    FunctionSpace, KernelInterface, LFRicKern, LFRicTypes)
+    FunctionSpace,
+    KernelInterface,
+    LFRicKern,
+    LFRicTypes,
+)
 from psyclone.errors import InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
-from psyclone.psyir.symbols import SymbolTable, ArgumentInterface
-from psyclone.psyir.nodes import Reference, Literal
 from psyclone.psyir.frontend.fparser2 import INTENT_MAPPING
+from psyclone.psyir.nodes import Literal, Reference
+from psyclone.psyir.symbols import ArgumentInterface, SymbolTable
 from psyclone.tests.utilities import get_invoke
 
 # pylint complains about all isinstance tests involving LFRicTypes,

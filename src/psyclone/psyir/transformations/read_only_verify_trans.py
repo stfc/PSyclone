@@ -11,13 +11,23 @@
 '''
 
 from typing import Any
+
 from psyclone.psyGen import BuiltIn, Kern
 from psyclone.psyir.nodes import (
-    Literal, Loop, Node, ReadOnlyVerifyNode, Directive, Reference, Schedule,
-    OMPParallelDirective, ACCParallelDirective)
+    ACCParallelDirective,
+    Directive,
+    Literal,
+    Loop,
+    Node,
+    OMPParallelDirective,
+    ReadOnlyVerifyNode,
+    Reference,
+    Schedule,
+)
 from psyclone.psyir.transformations.psy_data_trans import PSyDataTrans
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

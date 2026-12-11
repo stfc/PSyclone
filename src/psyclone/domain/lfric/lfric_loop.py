@@ -10,19 +10,34 @@
     '''
 
 from psyclone.configuration import Config
-from psyclone.core import AccessType, VariablesAccessMap, Signature
+from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.domain.common.psylayer import PSyLoop
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyGen import InvokeSchedule, HaloExchange
+from psyclone.psyGen import HaloExchange, InvokeSchedule
 from psyclone.psyir.nodes import (
-    Loop, Literal, Schedule, Reference, ArrayReference, StructureReference,
-    Call, BinaryOperation, ArrayOfStructuresReference, Directive, DataNode,
-    Node, Routine)
+    ArrayOfStructuresReference,
+    ArrayReference,
+    BinaryOperation,
+    Call,
+    DataNode,
+    Directive,
+    Literal,
+    Loop,
+    Node,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    AutomaticInterface, DataSymbol, ScalarType, UnresolvedType)
+    AutomaticInterface,
+    DataSymbol,
+    ScalarType,
+    UnresolvedType,
+)
 
 
 class LFRicLoop(PSyLoop):

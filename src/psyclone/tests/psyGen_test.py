@@ -8,13 +8,11 @@
 ''' Performs py.test tests on the psyGen module '''
 
 
-import os
 import logging
-from typing import Union
+import os
 import warnings
 
 import pytest
-
 from fparser import api as fpapi
 from fparser.two import Fortran2003
 
@@ -22,33 +20,61 @@ from psyclone import transformations
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
 from psyclone.domain.common.psylayer import GlobalReduction, PSyLoop
-from psyclone.domain.lfric import (lfric_builtins,
-                                   LFRicInvokeSchedule,
-                                   LFRicKern, LFRicKernMetadata)
+from psyclone.domain.lfric import (
+    LFRicInvokeSchedule,
+    LFRicKern,
+    LFRicKernMetadata,
+    lfric_builtins,
+)
 from psyclone.domain.lfric.transformations import (
-    LFRicLoopFuseTrans, LFRicRedundantComputationTrans)
+    LFRicLoopFuseTrans,
+    LFRicRedundantComputationTrans,
+)
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.generator import generate
 from psyclone.gocean1p0 import GOKern
-from psyclone.parse.algorithm import parse, InvokeCall
-from psyclone.psyGen import (TransInfo, PSyFactory,
-                             InlinedKern, object_index, HaloExchange, Invoke,
-                             DataAccess, Kern, Arguments, CodedKern, Argument,
-                             InvokeSchedule)
-from psyclone.psyir.nodes import (Assignment, BinaryOperation, Container,
-                                  Literal, Loop, Node, KernelSchedule, Call,
-                                  Reference, Schedule)
-from psyclone.psyir.symbols import (DataSymbol, RoutineSymbol, ScalarType,
-                                    ImportInterface, ContainerSymbol,
-                                    UnresolvedType, SymbolTable)
+from psyclone.parse.algorithm import InvokeCall, parse
+from psyclone.psyGen import (
+    Argument,
+    Arguments,
+    CodedKern,
+    DataAccess,
+    HaloExchange,
+    InlinedKern,
+    Invoke,
+    InvokeSchedule,
+    Kern,
+    PSyFactory,
+    TransInfo,
+    object_index,
+)
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    KernelSchedule,
+    Literal,
+    Loop,
+    Node,
+    Reference,
+    Schedule,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+)
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.test_files import dummy_transformations
 from psyclone.tests.test_files.dummy_transformations import LocalTransformation
 from psyclone.tests.utilities import get_invoke
-from psyclone.transformations import (LFRicColourTrans,
-                                      Transformation)
+from psyclone.transformations import LFRicColourTrans, Transformation
 from psyclone.utils import colored
-
 
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          "test_files", "lfric")
@@ -959,6 +985,16 @@ def test_haloexchange_unknown_halo_depth():
     a halo depth'''
     halo_exchange = HaloExchange(None)
     assert halo_exchange._halo_depth is None
+
+
+def test_haloexchange_accesses():
+    '''Test that the next/previous_accesses on HaloExchange class returns
+    an empty list.'''
+    halo_exchange = HaloExchange(None)
+    with pytest.raises(NotImplementedError):
+        _ = halo_exchange.next_accesses()
+    with pytest.raises(NotImplementedError):
+        _ = halo_exchange.previous_accesses()
 
 
 def test_args_filter():

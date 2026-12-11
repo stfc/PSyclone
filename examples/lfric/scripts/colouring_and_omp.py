@@ -9,10 +9,12 @@
 ''' File containing a PSyclone transformation script for the LFRic
 API to apply colouring and OpenMP generically. This can be applied via
 the -s option in the "psyclone" script. '''
-from psyclone.transformations import LFRicColourTrans, \
-    LFRicOMPParallelLoopTrans
-from psyclone.psyir.nodes import Routine
 from psyclone.domain.lfric import LFRicConstants, LFRicLoop
+from psyclone.psyir.nodes import Routine
+from psyclone.transformations import (
+    LFRicColourTrans,
+    LFRicOMPParallelLoopTrans,
+)
 
 
 def trans(psyir):

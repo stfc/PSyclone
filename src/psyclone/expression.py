@@ -12,11 +12,12 @@
 only legal Fortran expressions. '''
 
 import pyparsing as pparse
+
 # Enable the packrat optimisation. This seems to be performance-critical.
 pparse.ParserElement.enablePackrat()
 
 
-class ExpressionNode():
+class ExpressionNode:
     '''Base class for all expression tree nodes'''
 
     # pylint: disable=too-few-public-methods

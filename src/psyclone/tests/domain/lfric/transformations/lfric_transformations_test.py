@@ -9,35 +9,60 @@
 
 import inspect
 from importlib import import_module
+
 import pytest
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType, Signature
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
+from psyclone.domain.lfric import LFRicLoop
 from psyclone.domain.lfric.lfric_builtins import LFRicXInnerproductYKern
 from psyclone.domain.lfric.lfric_global_reductions import LFRicGlobalSum
 from psyclone.domain.lfric.transformations import (
-    LFRicLoopFuseTrans, LFRicRedundantComputationTrans)
-from psyclone.domain.lfric import LFRicLoop
-from psyclone.lfric import (LFRicHaloExchangeStart,
-                            LFRicHaloExchangeEnd, LFRicHaloExchange)
+    LFRicLoopFuseTrans,
+    LFRicRedundantComputationTrans,
+)
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyGen import InvokeSchedule, BuiltIn
+from psyclone.lfric import (
+    LFRicHaloExchange,
+    LFRicHaloExchangeEnd,
+    LFRicHaloExchangeStart,
+)
+from psyclone.psyGen import BuiltIn, InvokeSchedule
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import (
-    ACCEnterDataDirective, Assignment, Directive, Literal, Loop, Schedule,
-    OMPDirective, OMPDoDirective, Reference)
-from psyclone.psyir.symbols import AutomaticInterface, ScalarType, ArrayType
+    ACCEnterDataDirective,
+    Assignment,
+    Directive,
+    Literal,
+    Loop,
+    OMPDirective,
+    OMPDoDirective,
+    Reference,
+    Schedule,
+)
+from psyclone.psyir.symbols import ArrayType, AutomaticInterface, ScalarType
 from psyclone.psyir.transformations import (
-    ACCKernelsTrans, LoopFuseTrans, LoopTrans, OMPLoopTrans,
-    TransformationError, ACCLoopTrans, OMPParallelTrans,
-    MoveTrans)
+    ACCKernelsTrans,
+    ACCLoopTrans,
+    LoopFuseTrans,
+    LoopTrans,
+    MoveTrans,
+    OMPLoopTrans,
+    OMPParallelTrans,
+    TransformationError,
+)
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import (
-    LFRicColourTrans, LFRicOMPLoopTrans, LFRicOMPParallelLoopTrans,
-    LFRicAsyncHaloExchangeTrans, LFRicKernelConstTrans,
-    ACCParallelTrans, ACCEnterDataTrans)
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    LFRicAsyncHaloExchangeTrans,
+    LFRicColourTrans,
+    LFRicKernelConstTrans,
+    LFRicOMPLoopTrans,
+    LFRicOMPParallelLoopTrans,
+)
 from psyclone.utils import colored
 
 # The version of the API that the tests in this file

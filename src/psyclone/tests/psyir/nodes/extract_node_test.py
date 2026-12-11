@@ -8,6 +8,7 @@
 ''' Performs pytest tests on the ExtractNode PSyIR node. '''
 
 import logging
+
 import pytest
 
 from psyclone.configuration import Config
@@ -18,8 +19,8 @@ from psyclone.domain.lfric.transformations import LFRicExtractTrans
 from psyclone.errors import InternalError
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import ExtractNode, Loop, Node, Schedule, Routine
-from psyclone.psyir.symbols import SymbolTable, ArrayType
+from psyclone.psyir.nodes import ExtractNode, Loop, Node, Routine, Schedule
+from psyclone.psyir.symbols import ArrayType, SymbolTable
 from psyclone.psyir.tools import ReadWriteInfo
 from psyclone.tests.utilities import get_invoke
 

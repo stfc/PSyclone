@@ -9,19 +9,25 @@
 
 import os
 import re
+
 import pytest
 
 from psyclone.core import Signature, VariablesAccessMap
-from psyclone.domain.lfric import (KernCallArgList,
-                                   LFRicKern, LFRicLoop, LFRicTypes)
+from psyclone.domain.lfric import KernCallArgList, LFRicKern, LFRicLoop, LFRicTypes
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import Literal, Loop, Node, Reference, UnaryOperation
 from psyclone.psyir.symbols import (
-    ArrayType, ContainerSymbol, DataSymbol, DataTypeSymbol, ScalarType,
-    SymbolTable, UnsupportedFortranType)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ScalarType,
+    SymbolTable,
+    UnsupportedFortranType,
+)
 from psyclone.tests.utilities import get_base_path, get_invoke
 from psyclone.transformations import LFRicColourTrans
 

@@ -9,19 +9,22 @@
 
 import os
 
-import pytest
 import fparser
+import pytest
 from fparser import api as fpapi
 
-from psyclone.domain.lfric import (LFRicConstants, LFRicKern,
-                                   LFRicKernMetadata, LFRicLoop, LFRicStencils)
-from psyclone.lfric import LFRicKernelArguments
+from psyclone.domain.lfric import (
+    LFRicConstants,
+    LFRicKern,
+    LFRicKernMetadata,
+    LFRicStencils,
+)
 from psyclone.errors import GenerationError, InternalError
+from psyclone.lfric import LFRicKernelArguments
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
 from psyclone.tests.lfric_build import LFRicBuild
-
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),

@@ -10,9 +10,9 @@
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.lfric import LFRicLoop, LFRicHaloExchange
 from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
-from psyclone.psyir.transformations import (TransformationError, MoveTrans)
+from psyclone.lfric import LFRicHaloExchange, LFRicLoop
+from psyclone.psyir.transformations import MoveTrans, TransformationError
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
 

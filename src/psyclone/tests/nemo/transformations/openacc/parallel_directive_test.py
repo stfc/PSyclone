@@ -16,7 +16,6 @@ from psyclone.psyGen import TransInfo
 from psyclone.tests.utilities import Compile
 from psyclone.transformations import TransformationError
 
-
 SINGLE_LOOP = ("program do_loop\n"
                "integer :: ji\n"
                "integer, parameter :: jpj=128\n"

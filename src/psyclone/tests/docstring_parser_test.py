@@ -7,10 +7,14 @@
 '''This module contains the tests for the docstring_parser module.'''
 
 from collections import OrderedDict
+
 import pytest
 
 from psyclone.docstring_parser import (
-    ArgumentData, RaisesData, ReturnsData, DocstringData,
+    ArgumentData,
+    DocstringData,
+    RaisesData,
+    ReturnsData,
     create_docstring_data,
 )
 from psyclone.errors import DocParseError

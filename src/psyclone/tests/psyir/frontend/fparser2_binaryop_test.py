@@ -12,14 +12,20 @@ PSyIR front-end.
 '''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
-from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader)
+
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    Assignment, BinaryOperation, CodeBlock, IntrinsicCall, Literal,
-    Reference, Schedule, UnaryOperation)
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Schedule,
+    UnaryOperation,
+)
 
 
 @pytest.mark.usefixtures("disable_declaration_check", "f2008_parser")

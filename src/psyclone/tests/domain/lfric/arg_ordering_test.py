@@ -9,12 +9,18 @@
 
 import os
 import re
+
 import pytest
 
-from psyclone.core import AccessType, VariablesAccessMap, Signature
-from psyclone.domain.lfric import (KernCallArgList, KernStubArgList,
-                                   LFRicConstants, LFRicKern,
-                                   LFRicKernMetadata, LFRicLoop)
+from psyclone.core import AccessType, Signature, VariablesAccessMap
+from psyclone.domain.lfric import (
+    KernCallArgList,
+    KernStubArgList,
+    LFRicConstants,
+    LFRicKern,
+    LFRicKernMetadata,
+    LFRicLoop,
+)
 from psyclone.domain.lfric.arg_ordering import ArgOrdering
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse

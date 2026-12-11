@@ -8,11 +8,21 @@
 ''' Performs py.test tests on the OpenMP PSyIR Clause nodes. '''
 
 import pytest
-from psyclone.psyir.nodes.omp_clauses import (
-    OMPGrainsizeClause, OMPNowaitClause, OMPNogroupClause, OMPNumTasksClause,
-    OMPSharedClause, OMPDependClause, OMPPrivateClause, OMPFirstprivateClause,
-    OMPDefaultClause, OMPScheduleClause, OMPReductionClause)
+
 from psyclone.psyir.nodes.literal import Literal
+from psyclone.psyir.nodes.omp_clauses import (
+    OMPDefaultClause,
+    OMPDependClause,
+    OMPFirstprivateClause,
+    OMPGrainsizeClause,
+    OMPNogroupClause,
+    OMPNowaitClause,
+    OMPNumTasksClause,
+    OMPPrivateClause,
+    OMPReductionClause,
+    OMPScheduleClause,
+    OMPSharedClause,
+)
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.utils import colored

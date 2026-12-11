@@ -14,11 +14,15 @@ from psyclone.domain.lfric import LFRicLoop
 from psyclone.domain.lfric.transformations import LFRicExtractTrans
 from psyclone.psyir.nodes import Loop
 from psyclone.psyir.transformations import (
-    ACCLoopTrans, ExtractTrans, TransformationError)
+    ACCLoopTrans,
+    ExtractTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import get_invoke
-from psyclone.transformations import (ACCParallelTrans,
-                                      LFRicOMPParallelLoopTrans)
-
+from psyclone.transformations import (
+    ACCParallelTrans,
+    LFRicOMPParallelLoopTrans,
+)
 
 # --------------------------------------------------------------------------- #
 # ================== Extract Transformation tests =========================== #

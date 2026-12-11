@@ -9,7 +9,7 @@
     procedure pointers. '''
 
 from psyclone.psyir.nodes import CodeBlock
-from psyclone.psyir.symbols import Symbol, UnsupportedFortranType, DataSymbol
+from psyclone.psyir.symbols import DataSymbol, Symbol, UnsupportedFortranType
 
 
 def test_procedure_declaration_pointers(fortran_reader):

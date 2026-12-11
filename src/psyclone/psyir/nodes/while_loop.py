@@ -8,8 +8,10 @@
 ''' This module contains the WhileLoop node implementation.'''
 
 from psyclone.core import VariablesAccessMap
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.statement import Statement
 
@@ -21,12 +23,12 @@ class WhileLoop(Statement):
     the loop body.
 
     '''
-    # The valid annotations for this node:
-    # 'was_unconditional' to tag do loops with no condition in Fortran.
-    valid_annotations = ('was_unconditional',)
     # Textual description of the node.
     _children_valid_format = "DataNode, Schedule"
     _colour = "red"
+
+    # The PSyIR frontend and backends recognise the following annotations:
+    # - 'was_unconditional' originally written as a 'do' with no conditional
 
     @staticmethod
     def _validate_child(position, child):
@@ -125,3 +127,47 @@ class WhileLoop(Statement):
         var_accesses = self.condition.reference_accesses()
         var_accesses.update(self.loop_body.reference_accesses())
         return var_accesses
+
+    def next_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing next accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        next_accesses = self._get_next_accesses(self.loop_body[:])
+        # Find all the next_accesses for the References in the condition.
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any next_accesses
+        # from the loop's variable, start, stop and step.
+        for ref in self.condition.walk(Reference):
+            refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_forward_accesses()
+        self._merge_accesses_dict(next_accesses, var_accesses)
+
+        return next_accesses
+
+    def previous_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        prev_accesses = self._get_prev_accesses(self.loop_body[:])
+        # Find all the previous_accesses for the References in the condition.
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any next_accesses
+        # from the loop's variable, start, stop and step.
+        for ref in self.condition.walk(Reference):
+            refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_backward_accesses()
+        self._merge_accesses_dict(prev_accesses, var_accesses)
+
+        return prev_accesses

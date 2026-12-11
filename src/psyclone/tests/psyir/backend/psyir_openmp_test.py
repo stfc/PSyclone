@@ -8,14 +8,15 @@
 '''Performs pytest tests on the psyclone.psyir.backend.fortran and c module'''
 
 import pytest
+
 from psyclone.errors import GenerationError
 from psyclone.psyir.backend.c import CWriter
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import OMPTaskwaitDirective
+from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.psyir.transformations.omp_taskloop_trans import OMPTaskloopTrans
 from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import OMPLoopTrans
-from psyclone.psyir.nodes import OMPTaskwaitDirective
-from psyclone.psyir.transformations.omp_taskloop_trans import OMPTaskloopTrans
-from psyclone.psyir.transformations import OMPParallelTrans
 
 
 def test_nemo_omp_parallel(fortran_reader):
