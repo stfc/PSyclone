@@ -8,7 +8,7 @@
 ''' This module contains the WhileLoop node implementation.'''
 
 from psyclone.core import VariablesAccessMap
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.reference import Reference
@@ -23,12 +23,12 @@ class WhileLoop(Statement):
     the loop body.
 
     '''
-    # The valid annotations for this node:
-    # 'was_unconditional' to tag do loops with no condition in Fortran.
-    valid_annotations = ('was_unconditional',)
     # Textual description of the node.
     _children_valid_format = "DataNode, Schedule"
     _colour = "red"
+
+    # The PSyIR frontend and backends recognise the following annotations:
+    # - 'was_unconditional' originally written as a 'do' with no conditional
 
     @staticmethod
     def _validate_child(position, child):

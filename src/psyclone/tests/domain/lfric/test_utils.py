@@ -11,9 +11,8 @@ import pytest
 
 from psyclone.domain.lfric.utils import find_container
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyir.nodes import Routine, FileContainer, Container
+from psyclone.psyir.nodes import Container, FileContainer, Routine
 from psyclone.psyir.symbols import SymbolTable
-
 
 # find_container
 

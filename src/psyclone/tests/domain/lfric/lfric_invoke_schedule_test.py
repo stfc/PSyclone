@@ -8,13 +8,13 @@
 ''' This module contains pytest tests for the LFRicInvokeSchedule class. '''
 
 import os
+
 from psyclone.domain.lfric import LFRicInvokeSchedule
 from psyclone.parse.algorithm import parse
+from psyclone.psyGen import PSyFactory
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import RoutineSymbol
-from psyclone.psyGen import PSyFactory
 from psyclone.utils import colored
-
 
 BASE_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(

@@ -10,10 +10,10 @@ OpenCL code from PSyIR nodes.
 
 '''
 
-from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.backend.c import CWriter
+from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import Literal
-from psyclone.psyir.symbols import ScalarType, ArrayType
+from psyclone.psyir.symbols import ArrayType, ScalarType
 
 
 class OpenCLWriter(CWriter):
@@ -108,7 +108,7 @@ class OpenCLWriter(CWriter):
                         f"'{self._visit(dim.lower)}' for dimension "
                         f"{symbol.shape.index(dim)}")
             prefix += "__global "
-        return prefix + super(OpenCLWriter, self).gen_declaration(symbol)
+        return prefix + super().gen_declaration(symbol)
 
     def gen_array_length_variables(self, symbol, symtab=None):
         '''

@@ -9,16 +9,25 @@
     fparser2 PSyIR front-end '''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 
-from psyclone.psyir.frontend.fparser2 import (Fparser2Reader,
-                                              _kind_find_or_create)
+from psyclone.psyir.frontend.fparser2 import (
+    Fparser2Reader,
+    _kind_find_or_create,
+)
 from psyclone.psyir.nodes import IntrinsicCall, KernelSchedule, Reference
 from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, UnsupportedFortranType, RoutineSymbol, SymbolTable,
-    Symbol, UnresolvedType, ContainerSymbol, UnresolvedInterface)
+    ContainerSymbol,
+    DataSymbol,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 def process_declarations(code):

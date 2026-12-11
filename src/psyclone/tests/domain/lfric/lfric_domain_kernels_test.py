@@ -10,8 +10,10 @@
     the 'domain'. '''
 
 import os
+
 import pytest
 from fparser import api as fpapi
+
 from psyclone.domain.lfric import LFRicKernMetadata
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError

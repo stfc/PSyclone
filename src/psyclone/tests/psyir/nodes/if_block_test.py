@@ -8,24 +8,26 @@
 ''' Performs py.test tests on the IfBlock PSyIR node. '''
 
 import pytest
+
+from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import (
-        IfBlock, Literal, Reference, Schedule, Return, Assignment
+    Assignment,
+    IfBlock,
+    Literal,
+    Reference,
+    Return,
+    Schedule,
 )
 from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.errors import InternalError, GenerationError
-from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.tests.utilities import check_links
 from psyclone.utils import colored
 
 
-def test_ifblock_invalid_annotation():
-    ''' Test that initialising IfBlock with invalid annotations produce the
-    expected error.'''
-
-    with pytest.raises(InternalError) as err:
-        _ = IfBlock(annotations=["invalid"])
-    assert ("IfBlock with unrecognised annotation 'invalid', valid "
-            "annotations are:") in str(err.value)
+def test_if_block_annotations():
+    '''The constructor accepts user-defined annotation tags.'''
+    node = IfBlock(annotations=["user_tag"])
+    assert node.annotations == ["user_tag"]
 
 
 def test_ifblock_node_str():

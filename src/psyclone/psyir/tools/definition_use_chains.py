@@ -7,7 +7,7 @@
 """This module contains the DefinitionUseChain class"""
 
 import sys
-from typing import Iterable
+from collections.abc import Iterable
 
 from psyclone.core import Signature
 from psyclone.errors import InternalError
@@ -19,6 +19,7 @@ from psyclone.psyir.nodes import (
     IntrinsicCall,
     Loop,
     Node,
+    PSyDataNode,
     Reference,
     RegionDirective,
     Return,
@@ -26,9 +27,8 @@ from psyclone.psyir.nodes import (
     Schedule,
     Statement,
     WhileLoop,
-    PSyDataNode,
 )
-from psyclone.psyir.symbols import UnsupportedType, UnresolvedType
+from psyclone.psyir.symbols import UnresolvedType, UnsupportedType
 
 
 class DefinitionUseChain:
@@ -976,10 +976,6 @@ class DefinitionUseChain:
         # the Reference later if it's passed into the Call.
         for i, ref in enumerate(self._references):
             if ref.symbol.is_automatic:
-                continue
-            # If the call is an ancestor of the Reference then we skip it
-            # for backwards accesses.
-            if ref.is_descendant_of(reference):
                 continue
             if isinstance(reference, IntrinsicCall):
                 # IntrinsicCall can only do stuff to arguments, these will

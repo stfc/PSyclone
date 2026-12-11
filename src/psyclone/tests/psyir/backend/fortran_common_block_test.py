@@ -13,8 +13,7 @@ import pytest
 
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import IfBlock, Routine
-from psyclone.psyir.symbols import (
-    CommonBlockInterface, DataSymbol, ScalarType)
+from psyclone.psyir.symbols import CommonBlockInterface, DataSymbol, ScalarType
 from psyclone.tests.utilities import Compile
 
 

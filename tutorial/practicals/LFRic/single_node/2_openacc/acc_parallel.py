@@ -14,10 +14,14 @@ be applied via the -s option in the psyclone command, it is not
 designed to be directly run from python.
 
 '''
+from psyclone.domain.lfric.function_space import FunctionSpace
 from psyclone.psyir.transformations import ACCKernelsTrans
 from psyclone.transformations import (
-    ACCEnterDataTrans, ACCLoopTrans, ACCRoutineTrans, LFRicColourTrans)
-from psyclone.domain.lfric.function_space import FunctionSpace
+    ACCEnterDataTrans,
+    ACCLoopTrans,
+    ACCRoutineTrans,
+    LFRicColourTrans,
+)
 
 
 def trans(psyir):

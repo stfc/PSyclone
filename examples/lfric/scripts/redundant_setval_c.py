@@ -11,7 +11,8 @@ of loops that iterate over dofs and contain the setval_c builtin.
 
 '''
 from psyclone.domain.lfric.transformations import (
-    LFRicRedundantComputationTrans)
+    LFRicRedundantComputationTrans,
+)
 
 # We don't include "owned_dofs" here as we only want loops that
 # are permitted to perform redundant computation.

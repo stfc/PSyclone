@@ -22,9 +22,7 @@ have already been preprocessed (if required).
 
 from psyclone.psyir.nodes import Loop
 from psyclone.psyir.transformations import ACCKernelsTrans, ACCLoopTrans
-from psyclone.transformations import (
-    ACCDataTrans, TransformationError)
-
+from psyclone.transformations import ACCDataTrans, TransformationError
 
 Loop.set_loop_type_inference_rules({
         "lon": {"variable": "ji"},

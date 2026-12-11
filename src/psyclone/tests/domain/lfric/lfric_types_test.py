@@ -13,12 +13,18 @@ import pytest
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicTypes
 from psyclone.errors import InternalError
+from psyclone.psyir.nodes import Literal, Reference
 from psyclone.psyir.symbols import (
-    ArrayType, ContainerSymbol, DataSymbol,
-    ImportInterface, ScalarType, AutomaticInterface, ArgumentInterface,
-    Symbol, SymbolTable)
-from psyclone.psyir.nodes import Reference, Literal
-
+    ArgumentInterface,
+    ArrayType,
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+)
 
 # pylint complains about all isinstance tests involving LFRicTypes,
 # since it doesn't know what the actual return type is. So disable

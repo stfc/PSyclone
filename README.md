@@ -53,7 +53,7 @@ cloning this repository and using:
 
 or in developer (editable) mode using
 
-    $ pip install -e .
+    $ pip install -e .[all]
 
 PSyclone is also available in the
 [Conda](https://anaconda.org/conda-forge/psyclone) and

@@ -8,14 +8,15 @@
 ''' Performs py.test tests on the Schedule PSyIR node. '''
 
 import os
-import pytest
-from psyclone.psyir.nodes import Schedule, Assignment, Range, Statement
-from psyclone.psyir.symbols import SymbolTable
-from psyclone.psyGen import PSyFactory
-from psyclone.parse.algorithm import parse
-from psyclone.errors import GenerationError
-from psyclone.utils import colored
 
+import pytest
+
+from psyclone.errors import GenerationError
+from psyclone.parse.algorithm import parse
+from psyclone.psyGen import PSyFactory
+from psyclone.psyir.nodes import Assignment, Range, Schedule, Statement
+from psyclone.psyir.symbols import SymbolTable
+from psyclone.utils import colored
 
 BASE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))), "test_files", "lfric")
