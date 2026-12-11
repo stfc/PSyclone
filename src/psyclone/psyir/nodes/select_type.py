@@ -9,13 +9,14 @@
 
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.errors import GenerationError
+from psyclone.psyir.nodes.branching_node import BranchingNode
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.reference import Reference
-from psyclone.psyir.nodes.statement import Statement
+from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.type_guard import TypeGuard
 
 
-class SelectType(Statement):
+class SelectType(BranchingNode):
     '''
     Node representing an SelectType block within the PSyIR. It may have any
     number of TypeGuard children.
@@ -26,6 +27,23 @@ class SelectType(Statement):
     _children_valid_format = "Reference, TypeGuard+"
     _text_name = "SelectType"
     _colour = "red"
+
+    @property
+    def branches(self) -> tuple[Schedule, ...]:
+        """:returns: the mutually exclusive branch bodies in source order."""
+        return tuple(guard.body for guard in self.children[1:])
+
+    @property
+    def selection_expressions(self) -> tuple[Node, ...]:
+        """:returns: value expressions evaluated to select a branch."""
+        return ()
+
+    @property
+    def is_exhaustive(self) -> bool:
+        """:returns: whether a branch is guaranteed to be selected."""
+        return any(
+            guard.type_guard_type == TypeGuard.TypeGuardType.CLASS_DEFAULT
+            for guard in self.children[1:])
 
     @staticmethod
     def _validate_child(position: int, child: Node) -> bool:

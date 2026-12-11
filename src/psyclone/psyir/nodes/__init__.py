@@ -46,6 +46,7 @@ from psyclone.psyir.nodes.operation import (
 )
 from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.complex_literal import ComplexLiteral
+from psyclone.psyir.nodes.branching_node import BranchingNode
 from psyclone.psyir.nodes.if_block import IfBlock
 from psyclone.psyir.nodes.intrinsic_call import IntrinsicCall
 from psyclone.psyir.nodes.reference import Reference
@@ -232,5 +233,6 @@ __all__ = [
         'OMPSharedClause',
         'OMPDependClause',
         'SelectType',
+        'BranchingNode',
         'TypeGuard'
         ]
