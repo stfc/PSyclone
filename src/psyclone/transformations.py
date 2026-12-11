@@ -1987,7 +1987,6 @@ class KernelImportsToArguments(Transformation, CalleeTransformationMixin):
                     kern.arguments.append(arg[0], arg[1])
 
 
-
 # For Sphinx AutoAPI documentation generation
 __all__ = [
    "ACCEnterDataTrans",
