@@ -166,6 +166,33 @@ class DefinitionUseChain:
             self._killed[sig] = []
             self._reaches[sig] = []
 
+    @staticmethod
+    def _find_matching_signature(sig: Signature,
+                                  ref_sigs: list[Signature]) -> Signature | None:
+        """
+        :param sig: The signature to check for matches.
+        :param ref_sigs: A list of signatures that sig is compared against.
+
+        :returns: whether sig could match any of the signatures in the
+            ref_sigs list. This also matches when either sig or a member of
+            the ref_sigs list are structure accesses.
+        """
+        # Loop over the ref_sigs
+        for sig2 in ref_sigs:
+            # If the signature is the same then it matches.
+            if sig == sig2:
+                return sig2
+            # If neither are structures we can proceed to the next.
+            if not (sig.is_structure or sig2.is_structure):
+                continue
+            # Otherwise we need to check if the substructure matches.
+            # We find the minimum length of the two signatures and check
+            # for equality on that length.
+            min_length = min(len(sig), len(sig2))
+            if sig[0:min_length] == sig2[0:min_length]:
+                return sig2
+        return None
+
     @property
     def uses(self) -> dict[list[Node]]:
         """
@@ -611,28 +638,30 @@ class DefinitionUseChain:
                 self._defsout[sig] = []
             self._defsout[sig].append(reference)
 
-    def _check_forward_matched_reference(self, reference: Reference) -> None:
+    def _check_forward_matched_reference(self, reference: Reference,
+                                         matched_sig: Signature) -> None:
         """
         Updates the defsout, uses and killed dicts when a Reference
         is matched by name during _compute_forward_uses.
 
         :param reference: The Reference being analysed.
+        :param matched_sig: The Signature that reference matches with.
         """
-        sig = reference.get_signature_and_indices()[0]
         # Work out if it's read only or not.
         assign = reference.ancestor(Assignment)
         if assign is not None:
-            if assign.lhs is reference:
+            if reference.is_write:
                 # This is a write to the reference, so kill the previous
                 # defsout and set this to be the defsout.
-                if self._defsout[sig]:
-                    self._killed[sig].extend(self._defsout[sig])
-                    self._defsout[sig] = []
-                self._defsout[sig].append(reference)
+                if self._defsout[matched_sig]:
+                    self._killed[matched_sig].extend(self._defsout[matched_sig])
+                    self._defsout[matched_sig] = []
+                self._defsout[matched_sig].append(reference)
             elif (
-                self._defsout[sig] and assign.lhs is self._defsout[sig][-1]
-                and len(self._killed[sig]) == 0
-                and assign.lhs.get_signature_and_indices()[0] == sig
+                self._defsout[matched_sig]
+                and assign.lhs is self._defsout[matched_sig][-1]
+                and len(self._killed[matched_sig]) == 0
+                and assign.lhs.get_signature_and_indices()[0] == matched_sig
                 and any(
                     [assign.lhs is not ref for ref in self._references]
                 )
@@ -641,30 +670,24 @@ class DefinitionUseChain:
                 # a = a + 1. Since the PSyIR tree walk accesses
                 # the lhs of an assignment before the rhs of an
                 # assignment we need to not ignore these accesses.
-                self._uses[sig].append(reference)
+                self._uses[matched_sig].append(reference)
             else:
                 # Read only, so if we've not yet set written to this variable
                 # this is a use.
-                if not self._defsout[sig]:
-                    self._uses[sig].append(reference)
-        elif reference.ancestor((Call, CodeBlock)):
+                if not self._defsout[matched_sig]:
+                    self._uses[matched_sig].append(reference)
+        elif reference.is_write:
             # Otherwise we assume read/write access as PSyclone does not
             # know information about intents or CodeBlock accesses.
-            if self._defsout[sig]:
-                self._killed[sig].extend(self._defsout[sig])
-                self._defsout[sig] = []
-            self._defsout[sig].append(reference)
-        elif (isinstance(reference.parent, Loop) and
-              reference.parent.variable_reference is reference):
-            # If we have a Loop variable it is always written to.
-            # Loop variables are the only write in blocks they can appear in
-            # so we don't need to check for existing defsout.
-            self._defsout[sig].append(reference)
+            if self._defsout[matched_sig]:
+                self._killed[matched_sig].extend(self._defsout[matched_sig])
+                self._defsout[matched_sig] = []
+            self._defsout[matched_sig].append(reference)
         else:
             # Reference outside an Assignment - read only. This could be
             # References inside a While loop condition for example.
-            if not self._defsout[sig]:
-                self._uses[sig].append(reference)
+            if not self._defsout[matched_sig]:
+                self._uses[matched_sig].append(reference)
 
     def _check_forward_unsupported_type(self, reference: Reference) -> None:
         """
@@ -681,7 +704,7 @@ class DefinitionUseChain:
         # to every signature of a Reference of an UnsupportedType.
         assign = reference.ancestor(Assignment)
         if assign is not None:
-            if assign.lhs is reference:
+            if reference.is_write:
                 for i, sig in enumerate(self._reference_signatures):
                     if not isinstance(
                         self._references[i].datatype,
@@ -723,8 +746,8 @@ class DefinitionUseChain:
                     if not self._defsout[sig]:
                         self._uses[sig].append(reference)
 
-        elif reference.ancestor(Call):
-            # If it's an argument to a Call then it is considered a readwrite
+        elif reference.is_write:
+            # If it's a write reference then it is considered a readwrite
             # to all UnsupportedType references.
             for i, sig in enumerate(self._reference_signatures):
                 if not isinstance(self._references[i].datatype,
@@ -794,9 +817,15 @@ class DefinitionUseChain:
                 # therefore can access any other UnsupportedType Reference.
                 elif isinstance(reference.datatype, UnsupportedType):
                     self._check_forward_unsupported_type(reference)
-                elif (reference.get_signature_and_indices()[0] in
-                      self._reference_signatures):
-                    self._check_forward_matched_reference(reference)
+                elif DefinitionUseChain._find_matching_signature(
+                        reference.get_signature_and_indices()[0],
+                        self._reference_signatures
+                ):
+                    matched_sig = DefinitionUseChain._find_matching_signature(
+                        reference.get_signature_and_indices()[0],
+                        self._reference_signatures
+                    )
+                    self._check_forward_matched_reference(reference, matched_sig)
 
     def _find_basic_blocks(
         self, nodelist: list[Node]
@@ -1000,21 +1029,21 @@ class DefinitionUseChain:
                 self._defsout[sig] = []
             self._defsout[sig].append(reference)
 
-    def _check_backward_matched_reference(self, reference: Reference) -> None:
+    def _check_backward_matched_reference(self, reference: Reference,
+                                          matched_sig: Signature) -> None:
         """
         Updates the defsout, uses, and killed dicts when a Reference matched
         by name is found during _compute_backward_uses.
 
         :param reference: The Reference being analysed.
         """
-        sig = reference.get_signature_and_indices()[0]
         # Work out if it's read only or not.
         assign = reference.ancestor(Assignment)
         # RHS reads occur "before" LHS writes, so if we hit the LHS or an
         # assignment then we won't have a dependency to the value used from
         # the LHS.
         if assign is not None:
-            if assign.lhs is reference:
+            if reference.is_write:
                 # Check if the RHS contains the self._references. Can't use
                 # in since equality is not what we want here. We also only
                 # stop if the stop_point of the chain is in the assignment's
@@ -1034,12 +1063,12 @@ class DefinitionUseChain:
                         return
                 # This is a write to the reference, so kill the previous
                 # defsout and set this to be the defsout.
-                if self._defsout[sig]:
-                    self._killed[sig].extend(self._defsout[sig])
-                    self._defsout[sig] = []
-                self._defsout[sig].append(reference)
+                if self._defsout[matched_sig]:
+                    self._killed[matched_sig].extend(self._defsout[matched_sig])
+                    self._defsout[matched_sig] = []
+                self._defsout[matched_sig].append(reference)
             elif (
-                assign.lhs.get_signature_and_indices()[0] == sig
+                assign.lhs.get_signature_and_indices()[0] == matched_sig
                 and any(
                     [assign.lhs is not ref for
                      ref in self._references]
@@ -1059,25 +1088,19 @@ class DefinitionUseChain:
             else:
                 # Read only, so if we've not yet set written to this variable
                 # this is a use.
-                if not self._defsout[sig]:
-                    self._uses[sig].append(reference)
-        elif reference.ancestor((Call, CodeBlock)):
-            if reference.is_write:
-                if self._defsout[sig]:
-                    self._killed[sig].extend(self._defsout[sig])
-                    self._defsout[sig] = []
-                self._defsout[sig].append(reference)
-        elif (isinstance(reference.parent, Loop) and
-              reference.parent.variable_reference is reference):
-            # If we have a Loop variable it is always written to.
-            # Loop variables are the only write in blocks they can appear in
-            # so we don't need to check for existing defsout.
-            self._defsout[sig].append(reference)
+                if not self._defsout[matched_sig]:
+                    self._uses[matched_sig].append(reference)
+        elif reference.is_write:
+            # If we have a write then we mark it accordingly.
+            if self._defsout[matched_sig]:
+                self._killed[matched_sig].extend(self._defsout[matched_sig])
+                self._defsout[matched_sig] = []
+            self._defsout[matched_sig].append(reference)
         else:
             # Reference outside an Assignment - read only. This could be
             # References inside a While loop condition for example.
-            if not self._defsout[sig]:
-                self._uses[sig].append(reference)
+            if not self._defsout[matched_sig]:
+                self._uses[matched_sig].append(reference)
 
     def _check_backward_unsupported_type(self, reference: Reference) -> None:
         """
@@ -1092,7 +1115,7 @@ class DefinitionUseChain:
             # If the reference is on the lhs of an Assignment it can only be
             # in the definition use chains of other UnsupportedTypes inputs
             # that are not on the right hand side of this assignment.
-            if assign.lhs is reference:
+            if reference.is_write:
                 for i, sig in enumerate(self._reference_signatures):
                     if not isinstance(
                         self._references[i].datatype, UnsupportedType
@@ -1132,8 +1155,8 @@ class DefinitionUseChain:
                         continue
                     if not self._defsout[sig]:
                         self._uses[sig].append(reference)
-        elif reference.ancestor(Call):
-            # If it's an argument to a Call then it is considered a readwrite
+        elif reference.is_write:
+            # If it's a written Reference it is considered a readwrite
             # to all UnsupportedType references.
             for i, sig in enumerate(self._reference_signatures):
                 if not isinstance(self._references[i].datatype,
@@ -1250,9 +1273,15 @@ class DefinitionUseChain:
                 # therefore can access any other UnsupportedType Reference.
                 elif isinstance(reference.datatype, UnsupportedType):
                     self._check_backward_unsupported_type(reference)
-                elif (reference.get_signature_and_indices()[0] in
-                      self._reference_signatures):
-                    self._check_backward_matched_reference(reference)
+                elif DefinitionUseChain._find_matching_signature(
+                        reference.get_signature_and_indices()[0],
+                        self._reference_signatures
+                ):
+                    matched_sig = DefinitionUseChain._find_matching_signature(
+                        reference.get_signature_and_indices()[0],
+                        self._reference_signatures
+                    )
+                    self._check_backward_matched_reference(reference, matched_sig)
 
     def find_backward_accesses(self) -> dict[Signature, list[Node]]:
         """
