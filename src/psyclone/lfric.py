@@ -567,7 +567,7 @@ class LFRicMeshProperties(LFRicCollection):
                     f" declarations for kernel stub. Only members of the "
                     f"MeshProperty Enum are permitted ({list(MeshProperty)})")
 
-    def initialise(self, cursor: Optional[int] = None) -> int:
+    def initialise(self, cursor: int | None  = None) -> int:
         '''
         Creates/updates the PSyIR nodes for the initialisation of properties of
         the mesh.

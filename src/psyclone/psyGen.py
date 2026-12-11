@@ -17,7 +17,7 @@ import os
 import sys
 from collections import OrderedDict
 import abc
-from typing import Any
+from typing import Any, TYPE_CHECKING
 import warnings
 
 

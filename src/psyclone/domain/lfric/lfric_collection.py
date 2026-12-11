@@ -97,7 +97,7 @@ class LFRicCollection():
 
     def _get_cursor(self,
                     assigns: list[Assignment],
-                    cursor: Optional[int] = None) -> Optional[int]:
+                    cursor: int | None = None) -> int | None:
         '''
         :returns: a suitable cursor (position in the InvokeSchedule) for
                   adding assignments.
