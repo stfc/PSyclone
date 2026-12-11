@@ -244,10 +244,33 @@ def test_maximal_ompparallel_region_trans_node_allowed_valid_assignment(
     assert maxpartrans._node_allowed(assignment, [loop])
 
 
+def test_maximal_ompparallel_region_trans_node_allowed_loop_next(
+    fortran_reader
+):
+    '''
+    Test that if we have an assignment followed by a write to the
+    lhs in a loop varaible we get the expected result.
+    '''
+    psyir = fortran_reader.psyir_from_source("""
+    subroutine test
+    integer :: a, i
+
+    i = a
+    do i = 1, 100
+
+    end do
+    end subroutine
+    """)
+    assignment = psyir.children[0].children[0]
+    loop = psyir.children[0].children[1]
+    maxpartrans = MaximalOMPParallelRegionTrans()
+    assert maxpartrans._node_allowed(assignment, [assignment, loop])
+
+
 def test_maximal_ompparallel_region_trans_node_allowed_incrementing_assign(
     fortran_reader, fortran_writer
 ):
-    '''Tests that the _node_allowed doesn't allowed assignments that both
+    '''Tests that the _node_allowed doesn't allow assignments that both
     read and write from the same variable into the parallel region.'''
 
     maxpartrans = MaximalOMPParallelRegionTrans()
@@ -334,4 +357,49 @@ private in this parallel region.
   enddo
   !$omp end do
   !$omp end parallel"""
+    assert correct in fortran_writer(psyir)
+
+
+def test_maximal_ompparallel_region_trans_call(fortran_reader,
+                                               fortran_writer):
+    '''Test that a call with arguments that potentially read a variable set
+    during a parallel region, terminates the region. '''
+
+    code = """subroutine test
+
+    use something, only: a_func
+    integer :: i, j
+    integer, dimension(100) :: b
+
+    j = 1
+    do i = 1, 100
+        b(i) = b(i)
+    end do
+    call a_func(j, b)
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    ltrans = OMPLoopTrans()
+    loops = psyir.walk(Loop)
+    ltrans.apply(loops[0])
+    MaximalOMPParallelRegionTrans().apply(psyir.children[0].children[:])
+    correct = """subroutine test()
+  use something, only : a_func
+  integer :: i
+  integer :: j
+  integer, dimension(100) :: b
+
+  j = 1
+
+  ! MaximalOMPParallelRegionTrans forced [] variable(s) to be private in \
+this parallel region.
+  !$omp parallel default(shared) private(i)
+  !$omp do schedule(auto)
+  do i = 1, 100, 1
+    b(i) = b(i)
+  enddo
+  !$omp end do
+  !$omp end parallel
+  call a_func(j, b)
+
+end subroutine test"""
     assert correct in fortran_writer(psyir)

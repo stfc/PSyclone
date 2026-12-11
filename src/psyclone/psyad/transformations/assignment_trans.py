@@ -9,7 +9,7 @@
 assignment node with its adjoint form.
 
 '''
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.core import SymbolicMaths
 from psyclone.psyir.nodes import BinaryOperation, Assignment, Reference, \
@@ -33,7 +33,7 @@ class AssignmentTrans(AdjointTransformation):
 
     '''
     def apply(self, node: Assignment,
-              options: Optional[dict[str, Any]] = None,
+              options: dict[str, Any] | None = None,
               **kwargs: Any) -> None:
         '''Apply the Assignment transformation to the specified node. The node
         must be a valid tangent-linear assignment. The assignment is
@@ -182,7 +182,7 @@ class AssignmentTrans(AdjointTransformation):
                     f"'{assign.debug_string()}'. This is not supported.")
 
     def validate(self, node: Assignment,
-                 options: Optional[dict[str, Any]] = None,
+                 options: dict[str, Any] | None = None,
                  **kwargs: Any) -> None:
         '''Perform various checks to ensure that it is valid to apply the
         AssignmentTrans transformation to the supplied PSyIR Node.

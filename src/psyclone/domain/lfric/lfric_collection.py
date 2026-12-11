@@ -9,15 +9,18 @@
     base class for managing the declaration and initialisation of a group of
     related entities within an Invoke or Kernel stub.'''
 
+from __future__ import annotations
 import abc
-from typing import List, Optional, Union
+from typing import List, TYPE_CHECKING, Union
 
-from psyclone.domain.lfric.lfric_invoke import LFRicInvoke
-from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.errors import InternalError
 from psyclone.psyGen import Kern
 from psyclone.psyir.nodes import Assignment
 from psyclone.psyir.symbols import SymbolTable
+
+if TYPE_CHECKING:
+    from psyclone.domain.lfric.lfric_invoke import LFRicInvoke
+    from psyclone.domain.lfric.lfric_kern import LFRicKern
 
 
 class LFRicCollection():
@@ -33,6 +36,11 @@ class LFRicCollection():
 
     '''
     def __init__(self, node: Union[LFRicInvoke, LFRicKern]):
+        # Avoid circular dependencies
+        # pylint: disable=import-outside-toplevel
+        from psyclone.domain.lfric.lfric_invoke import LFRicInvoke
+        from psyclone.domain.lfric.lfric_kern import LFRicKern
+
         if isinstance(node, LFRicInvoke):
             # We are handling declarations/initialisations for an Invoke
             self._invoke = node

@@ -10,6 +10,8 @@
 import pytest
 
 from fparser.common.readfortran import FortranStringReader
+from fparser.two import Fortran2003
+from fparser.two.utils import walk
 from psyclone.configuration import Config
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Reference, Schedule
@@ -20,13 +22,9 @@ from psyclone.psyir.nodes.codeblock import (
     CodeBlock, Fparser2CodeBlock, TreeSitterCodeBlock
 )
 from psyclone.errors import GenerationError, InternalError
-from psyclone.tests.utilities import min_version_3_10
 from psyclone.utils import colored
 
 
-# TODO #3416: Skip treesitter tests below 3.10 as they're unsupported by
-# treesitter.
-@min_version_3_10
 def test_codeblock_create():
     """ Check the create method of the Code Block class."""
 
@@ -146,9 +144,6 @@ def test_abstract_methods():
     assert "Use appropriate CodeBlock subclass" in str(err.value)
 
 
-# TODO #3416: Skip treesitter tests below 3.10 as they're unsupported by
-# treesitter.
-@min_version_3_10
 def test_codeblock_get_fortran_lines():
     """
     Test the get_fortran_lines method for fparser and treesiteer codeblocks.
@@ -217,6 +212,30 @@ def test_codeblock_get_symbol_names_and_representative_references(parser):
                  'really_true', 'for_real', 'field']:
         assert name not in sym_names
         assert scope.symbol_table.lookup(name, otherwise=None) is None
+
+
+@pytest.mark.parametrize("component, expected", [
+    ("self%field", {"self"}),
+    ("self%fields(index)%field", {"self", "index"}),
+    ("self%fields(indices%value)%field", {"self", "indices"})])
+def test_codeblock_constructor_component_symbols(component, expected):
+    '''Constructor components are not symbols, but their indices are.'''
+    # The DataRef inside a constructor are Proc_Component_Ref
+    scope = Schedule()
+    block = CodeBlock.create(
+        f"invoke({component}, 1.0)", partial_code="expression",
+        parent=scope)
+
+    # Sanity check that the expression has a Proc_Component_Ref
+    assert walk(block.parse_tree_nodes, Fortran2003.Proc_Component_Ref)
+
+    # The top-level constructor is also a symbol name
+    expected = expected | {"invoke"}
+    assert set(block.get_symbol_names()) == expected
+
+    # Only the symbols are declared and inserted as a Reference child
+    assert {ref.symbol.name for ref in block.walk(Reference)} == expected
+    assert {symbol.name for symbol in scope.symbol_table.symbols} == expected
 
 
 def test_codeblock_get_symbol_names_comments_and_directives():
@@ -447,9 +466,6 @@ def test_fparser_codeblock_contains_stop_stmt(fortran_reader):
     assert not codeblocks[2].contains_stop_stmt()
 
 
-# TODO #3416: Skip treesitter tests below 3.10 as they're unsupported by
-# treesitter.
-@min_version_3_10
 def test_treesitter_codeblock_contains_goto_stmt():
     """Test the contains_goto_stmt function works correctly for treesitter
     codeblocks."""
@@ -471,9 +487,6 @@ def test_treesitter_codeblock_contains_goto_stmt():
     assert "Treesitter support is incomplete." in str(excinfo.value)
 
 
-# TODO #3416: Skip treesitter tests below 3.10 as they're unsupported by
-# treesitter.
-@min_version_3_10
 def test_treesitter_codeblock_contains_cycle_stmt():
     """Test the contains_cycle_stmt function works correctly for treesitter
     codeblocks."""
@@ -497,9 +510,6 @@ def test_treesitter_codeblock_contains_cycle_stmt():
     assert "Treesitter support is incomplete." in str(excinfo.value)
 
 
-# TODO #3416: Skip treesitter tests below 3.10 as they're unsupported by
-# treesitter.
-@min_version_3_10
 def test_treesitter_codeblock_contains_exit_stmt():
     """Test the contains_exit_stmt function works correctly for treesitter
     codeblocks."""
@@ -523,9 +533,6 @@ def test_treesitter_codeblock_contains_exit_stmt():
     assert "Treesitter support is incomplete." in str(excinfo.value)
 
 
-# TODO #3416: Skip treesitter tests below 3.10 as they're unsupported by
-# treesitter.
-@min_version_3_10
 def test_treesitter_codeblock_contains_stop_stmt(fortran_reader):
     """Test the contains_stop_stmt function works correctly for treesitter
     codeblocks."""
