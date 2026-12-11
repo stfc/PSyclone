@@ -9,10 +9,11 @@
 class. '''
 
 import os
+
 import pytest
 
-from psyclone.errors import InternalError
 from psyclone.domain.lfric import LFRicInvokeSchedule, LFRicLoopBounds
+from psyclone.errors import InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir import symbols

@@ -8,8 +8,8 @@
 ''' This module provides the LFRicLoopBounds Class that handles all variables
     required for specifying loop limits within an LFRic PSy-layer routine.'''
 
-from psyclone.errors import InternalError
 from psyclone.domain.lfric import LFRicCollection, LFRicLoop, LFRicTypes
+from psyclone.errors import InternalError
 from psyclone.psyGen import Kern
 from psyclone.psyir.nodes import Assignment, Literal, Reference
 from psyclone.psyir.symbols import DataSymbol, Symbol

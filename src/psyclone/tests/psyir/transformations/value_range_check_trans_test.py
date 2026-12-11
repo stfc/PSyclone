@@ -10,7 +10,6 @@
 
 import pytest
 
-
 from psyclone.domain.lfric import LFRicLoop
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Node, Schedule, ValueRangeCheckNode

@@ -14,7 +14,11 @@ import pytest
 
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.domain.lfric import (
-    KernStubArgList, LFRicKern, LFRicLoop, LFRicKernMetadata)
+    KernStubArgList,
+    LFRicKern,
+    LFRicKernMetadata,
+    LFRicLoop,
+)
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.nodes import Assignment, IfBlock, Loop

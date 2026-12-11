@@ -16,7 +16,7 @@ from psyclone.domain.lfric.lfric_loop import LFRicLoop
 from psyclone.domain.lfric.lfric_meshes import LFRicMeshes
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import InvokeCall
-from psyclone.psyGen import Invoke, HaloExchange, Kern
+from psyclone.psyGen import HaloExchange, Invoke, Kern
 from psyclone.psyir.nodes import Assignment, Call, Literal, Reference
 from psyclone.psyir.symbols import (
     ContainerSymbol,

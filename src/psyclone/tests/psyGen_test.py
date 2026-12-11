@@ -82,9 +82,9 @@ GOCEAN_BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "test_files", "gocean1p0")
 
 
-def _dsl_nodes(schedule: Schedule) -> list[Union[PSyLoop,
-                                                 HaloExchange,
-                                                 GlobalReduction]]:
+def _dsl_nodes(schedule: Schedule) -> list[PSyLoop |
+                                           HaloExchange |
+                                           GlobalReduction]:
     """Return LFRic operations, omitting the generated PSy setup nodes.
 
     LFRic invoke schedules contain proxy and loop-bound initialisation
