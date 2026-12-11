@@ -162,7 +162,7 @@ def test_rc_invalid_depth_type():
     with pytest.raises(TypeError) as excinfo:
         rc_trans.apply(loop, {"depth": "2"})
     assert (f"the supplied depth should be an integer but found "
-            f"type '{type('txt')}'" in str(excinfo.value))
+            f"type '{str}'" in str(excinfo.value))
     with pytest.raises(TypeError) as excinfo:
         rc_trans.apply(loop, depth="2")
     assert "'depth' option expects type '" in str(excinfo.value)

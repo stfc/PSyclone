@@ -11,6 +11,7 @@ from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import Schedule
 from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.statement import Statement
@@ -452,3 +453,55 @@ class Loop(Statement):
         return dtools.can_loop_be_parallelised(
             self, test_all_variables=test_all_variables,
             signatures_to_ignore=signatures_to_ignore)
+
+    def next_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing next accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        access_nodes = []
+        # Find all the nodes contained in the loop body that make up the Loop's
+        # next accesses.
+        for child in self.loop_body:
+            access_nodes.append(child)
+        next_accesses = self._get_next_accesses(access_nodes)
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any next_accesses
+        # from the loop's variable, start, stop and step.
+        for child in self.children[0:4]:
+            for ref in child.walk(Reference):
+                refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_forward_accesses()
+        self._merge_accesses_dict(next_accesses, var_accesses)
+        return next_accesses
+
+    def previous_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        # Find all the nodes contained in the loop body that make up the
+        # Loop's previous accesses.
+        access_nodes = []
+        for child in self.loop_body:
+            access_nodes.append(child)
+        prev_accesses = self._get_prev_accesses(access_nodes)
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any previous_accesses
+        # from the loop's variable, start, stop and step.
+        for child in self.children[0:4]:
+            for ref in child.walk(Reference):
+                refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_backward_accesses()
+        self._merge_accesses_dict(prev_accesses, var_accesses)
+        return prev_accesses

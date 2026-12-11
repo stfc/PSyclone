@@ -9,7 +9,7 @@
 class for all API-specific loop fusion transformations.
 '''
 import warnings
-from typing import Iterable
+from collections.abc import Iterable
 
 from psyclone.core import SymbolicMaths
 from psyclone.domain.common.psylayer import PSyLoop

@@ -849,7 +849,7 @@ def test_node_dag_returns_digraph(monkeypatch):
     make this test independent of whether or not graphviz is installed by
     monkeypatching the graphviz.Digraph function to
     return a fake digraph class type. '''
-    class FakeDigraph():
+    class FakeDigraph:
         ''' Fake version of graphviz.Digraph class with key methods
         implemented as noops. '''
         # pylint: disable=redefined-builtin
@@ -883,7 +883,7 @@ def test_node_dag_wrong_file_format(monkeypatch):
     graphviz is actually available by monkeypatching the
     graphviz.Digraph function to return a fake digraph
     class type that mimics the error. '''
-    class FakeDigraph():
+    class FakeDigraph:
         ''' Fake version of graphviz.Digraph class that raises a ValueError
         when instantiated. '''
         # pylint: disable=redefined-builtin
@@ -2116,3 +2116,10 @@ def test_get_last_descendant_node(fortran_reader):
     ifblock = psyir.children[0].children[0]
     assigns = psyir.walk(Assignment)
     assert ifblock.get_last_descendant_node() is assigns[2].rhs.children[1]
+
+
+def test_statement_accesses():
+    '''Test the Statement class accesses methods.'''
+    node = Statement()
+    assert node.next_accesses() == []
+    assert node.previous_accesses() == []

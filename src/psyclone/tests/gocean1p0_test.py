@@ -1322,7 +1322,7 @@ def test08_kernel_invalid_grid_property():
 
     # GOKernelGridArgument contains also a test for the validity of
     # a grid property. It's easier to create a dummy class to test this:
-    class DummyDescriptor():
+    class DummyDescriptor:
         '''Dummy class to test error handling.'''
         def __init__(self):
             self.access = "read"

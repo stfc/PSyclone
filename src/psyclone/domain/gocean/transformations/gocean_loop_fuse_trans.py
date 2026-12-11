@@ -8,7 +8,7 @@
 '''This module contains the GOcean-specific loop-fusion transformation.
 '''
 
-from typing import Iterable
+from collections.abc import Iterable
 
 from psyclone.gocean1p0 import GOLoop
 from psyclone.psyir.transformations import LoopFuseTrans, TransformationError

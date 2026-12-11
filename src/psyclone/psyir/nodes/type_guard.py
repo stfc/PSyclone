@@ -8,7 +8,7 @@
 ''' This module contains the TypeGuard node implementation.'''
 
 from enum import Enum
-from typing import Any, Union
+from typing import Any
 
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import GenerationError, InternalError
@@ -52,7 +52,7 @@ class TypeGuard(Statement):
     }
 
     def __init__(self, type_guard_type: TypeGuardType,
-                 comparison_type: Union[DataTypeSymbol, DataType, None],
+                 comparison_type: DataTypeSymbol | DataType | None,
                  **kwargs):
         super().__init__(**kwargs)
         # Use the setter to setup the type guard type.
@@ -88,7 +88,7 @@ class TypeGuard(Statement):
         super()._refine_copy(other)
 
     @property
-    def comparison_type(self) -> Union[DataTypeSymbol, DataType, None]:
+    def comparison_type(self) -> DataTypeSymbol | DataType | None:
         '''
         :returns: the datatype that this TypeGuard compares to.
         '''
@@ -96,7 +96,7 @@ class TypeGuard(Statement):
 
     @comparison_type.setter
     def comparison_type(
-        self, comparison_type: Union[DataTypeSymbol, DataType, None]
+        self, comparison_type: DataTypeSymbol | DataType | None
     ) -> None:
         '''
         Sets the datatype that this TypeGuard compares to
@@ -162,7 +162,7 @@ class TypeGuard(Statement):
 
     @staticmethod
     def create(type_guard_type: TypeGuardType,
-               comparison_type: Union[DataType, DataTypeSymbol, None],
+               comparison_type: DataType | DataTypeSymbol | None,
                children: list[Node]) -> "TypeGuard":
         '''
         Creates an TypeGuard given a condition and its children.

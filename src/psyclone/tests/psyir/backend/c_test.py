@@ -288,7 +288,7 @@ def test_cw_unaryoperator():
         assert cwriter(unary_operation) in expected
 
     # Test that an unsupported operator raises an error
-    class Unsupported():
+    class Unsupported:
         ''' Mock Unsupported object '''
 
     unary_operation._operator = Unsupported
@@ -339,7 +339,7 @@ def test_cw_binaryoperator():
         assert cwriter(binary_operation) == expected
 
     # Test that an unsupported operator raises a error
-    class Unsupported():
+    class Unsupported:
         '''Dummy class'''
 
     binary_operation._operator = Unsupported

@@ -10,9 +10,8 @@
 from __future__ import annotations
 
 from collections import namedtuple
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from enum import Enum
-from typing import Callable
 
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.errors import InternalError
@@ -70,7 +69,7 @@ def _add_argument_of_access_type(
 
 
 def _compute_reference_accesses(
-    node: "IntrinsicCall",
+    node: IntrinsicCall,
     read_named_args: Iterable[str] = (),
     write_named_args: Iterable[str] = (),
     readwrite_named_args: Iterable[str] = (),

@@ -49,8 +49,8 @@ HIR_STR = hir.SerializeToString()
 # create the options to control the compiler
 DAWN_OPTIONS = DAWN.dawnOptionsCreate()
 # we set the backend of the compiler to cuda
-BACKEND = DAWN.dawnOptionsEntryCreateString("cuda".encode('utf-8'))
-DAWN.dawnOptionsSet(DAWN_OPTIONS, "Backend".encode('utf-8'), BACKEND)
+BACKEND = DAWN.dawnOptionsEntryCreateString(b"cuda")
+DAWN.dawnOptionsSet(DAWN_OPTIONS, b"Backend", BACKEND)
 
 # call the compiler that generates a translation unit
 TRANS_UNIT = DAWN.dawnCompile(HIR_STR, len(HIR_STR), DAWN_OPTIONS)

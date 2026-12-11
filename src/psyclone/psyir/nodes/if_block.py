@@ -12,6 +12,7 @@ from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.branching_node import BranchingNode
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.schedule import Schedule
 
 
@@ -175,3 +176,59 @@ class IfBlock(BranchingNode):
         if self.else_body:
             var_accesses.update(self.else_body.reference_accesses())
         return var_accesses
+
+    def next_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing next accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        access_nodes = []
+        for child in self.if_body:
+            access_nodes.append(child)
+        if self.else_body:
+            for child in self.else_body:
+                access_nodes.append(child)
+        next_accesses = self._get_next_accesses(access_nodes)
+        # Find all the next_accesses for the References in the condition.
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any next_accesses
+        # from the loop's variable, start, stop and step.
+        for ref in self.condition.walk(Reference):
+            refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_forward_accesses()
+        self._merge_accesses_dict(next_accesses, var_accesses)
+
+        return next_accesses
+
+    def previous_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        access_nodes = []
+        for child in self.if_body:
+            access_nodes.append(child)
+        if self.else_body:
+            for child in self.else_body:
+                access_nodes.append(child)
+        prev_accesses = self._get_prev_accesses(access_nodes)
+        # Find all the previous_accesses for the References in the condition.
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any next_accesses
+        # from the loop's variable, start, stop and step.
+        for ref in self.condition.walk(Reference):
+            refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_backward_accesses()
+        self._merge_accesses_dict(prev_accesses, var_accesses)
+
+        return prev_accesses

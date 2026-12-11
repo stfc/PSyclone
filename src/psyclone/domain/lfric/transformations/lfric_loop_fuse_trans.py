@@ -8,7 +8,7 @@
 '''This module provides the LFRic-specific loop fusion transformation.
 '''
 
-from typing import Iterable
+from collections.abc import Iterable
 
 from psyclone.core.access_type import AccessType
 from psyclone.domain.lfric import FunctionSpace, LFRicConstants, LFRicLoop

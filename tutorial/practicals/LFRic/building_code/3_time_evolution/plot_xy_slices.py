@@ -16,13 +16,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def plot_xy_slices(states, tstep):
+def plot_xy_slices(states: dict[int, np.ndarray], tstep: str) -> None:
     '''
-    Plot extracted model states XY slices
+    Plot XY slices of extracted model states.
 
     :param states: extracted model states.
-    :type states: dict of `numpy.array` objects.
-    :param str tstep: timestep value of data.
+    :param tstep: timestep value of data.
 
     '''
     levels = list(states.keys())
@@ -42,8 +41,9 @@ def plot_xy_slices(states, tstep):
         ax_plt.set_aspect('equal')
         ax_plt.set_xlabel('x')
         ax_plt.set_ylabel('y')
-        ax_plt.set_title("Output field values at level %i (z = %.2f m) and "
-                         "timestep %s" % (level, height, tstep))
+        ax_plt.set_title(
+            f"Output field values at level {level:d} (z = {height:.2f} m) and "
+            f"timestep {tstep}")
 
         # Save plots on each levels as a PNG file
         fig_name = '_'.join(["Level", str(level), "timestep", tstep])

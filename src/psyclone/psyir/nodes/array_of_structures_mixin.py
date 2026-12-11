@@ -9,7 +9,6 @@
     ArrayOfStructuresMixin. '''
 
 import abc
-from typing import Tuple
 
 from psyclone.core import Signature
 from psyclone.errors import InternalError
@@ -71,7 +70,7 @@ class ArrayOfStructuresMixin(ArrayMixin,  StructureAccessorMixin,
         raise ValueError(f"'{node}' is not a child of '{self}'")
 
     @property
-    def indices(self) -> Tuple[Node]:
+    def indices(self) -> tuple[Node]:
         '''
         Supports semantic-navigation by returning the list of nodes
         representing the index expressions for this array reference.

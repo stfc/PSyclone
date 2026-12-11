@@ -119,7 +119,7 @@ class Message:
 
 
 # ============================================================================
-class DependencyTools():
+class DependencyTools:
     '''This class provides some useful dependency tools, allowing a user to
     overwrite/modify functions depending on the application. It includes
     a messaging system where functions can store messages that might be

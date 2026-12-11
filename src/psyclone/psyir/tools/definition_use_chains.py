@@ -7,7 +7,7 @@
 """This module contains the DefinitionUseChain class"""
 
 import sys
-from typing import Iterable
+from collections.abc import Iterable
 
 from psyclone.core import Signature
 from psyclone.errors import InternalError
@@ -73,6 +73,28 @@ class DefinitionUseChain:
                     f"list of References but found "
                     f"'{type(ref).__name__}'."
                 )
+
+        # These are maps of signatures to node for the region of code provided
+        # to the DUC, for every signature:
+        # - The uses collects every possible read reached from the start of the
+        # region (until we find any guaranteed write).
+        self._uses = {}
+        # - The defout collects the nodes that could represent end points of
+        # the signature use chain (all writes before the guaranteed write).
+        self._defsout = {}
+        # - The killed is a working collection used by compute_x_uses to store
+        # writes found that are defenitely not the final write.
+        self._killed = {}
+        # - The reaches collects all nodes that can be reached for each
+        # signature from the start of the region.
+        self._reaches = {}
+
+        # If there are no references we skip the remainder of the setup, as
+        # we should not crash.
+        if len(references) == 0:
+            self._references = references
+            self._scope = []
+            return
         # We need all the references to have the same ancestor Schedule and
         # belong to the same child of the Schedule.
         # Skip this check if we only have 1 input.
@@ -135,24 +157,9 @@ class DefinitionUseChain:
                     f"DefinitionUseChain must be a Node but found a non-Node "
                     f"element. Full input is '{str(control_flow_region)}'."
                 )
-            self._scope = control_flow_region
+            self._scope = control_flow_region[:]
 
-        # These are maps of signatures to node for the region of code provided
-        # to the DUC, for every singature:
-        # - The uses collects every possible read reached from the start of the
-        # region (until we find any guaranteed write).
-        self._uses = {}
-        # - The defout collects the nodes that could represent end points of
-        # the signature use chain (all writes before the guaranteed write).
-        self._defsout = {}
-        # - The killed is a working collection used by compute_x_uses to store
-        # writes found that are defenitely not the final write.
-        self._killed = {}
-        # - The reaches collects all nodes that can be reached for each
-        # signature from the start of the region.
-        self._reaches = {}
-
-        # Initialise the maps.
+        # Initialise the maps with empty lists for each Signature.
         for sig in self._reference_signatures:
             self._uses[sig] = []
             self._defsout[sig] = []
@@ -216,6 +223,8 @@ class DefinitionUseChain:
         :returns: the forward accesses of the references given to this
                   DefinitionUseChain
         """
+        if len(self._references) == 0:
+            return {}
         # Compute the abs position caches as we'll use these a lot.
         # The compute_cached_abs_position will only do this if needed
         # so we don't need to check here.
@@ -227,12 +236,23 @@ class DefinitionUseChain:
         # If there is no set start point, then we look for all
         # accesses after the Reference.
         if self._start_point is None:
-            # Find the highest abs position, as all of these are contained
-            # in the same parent. We start after the last of the provided
-            # references, as for a statement such as b = a + a we don't want
-            # to return any of the References to a if the second a Reference
-            # is provided as an input to the DUC.
-            self._start_point = max(list(self._references_abs_pos.values()))
+            # If the references are children of a Call, then we can start
+            # from after the Call as the Fortran rules guarantee no aliasing
+            # in Call arguments.
+            ancestor_call = self._references[0].ancestor(Call)
+            if self._references[0].ancestor(Call) is not None:
+                self._start_point = (
+                    ancestor_call.get_last_descendant_node().abs_position
+                )
+            else:
+                # Find the highest abs position, as all of these are contained
+                # in the same parent. We start after the last of the provided
+                # references, as for a statement such as b = a + a we don't
+                # want to return any of the References to a if the second a
+                # Reference is provided as an input to the DUC.
+                self._start_point = max(
+                    list(self._references_abs_pos.values())
+                )
         # If there is no set stop point, then any Reference after
         # the start point can potentially be a forward access.
         if self._stop_point is None:
@@ -380,15 +400,18 @@ class DefinitionUseChain:
                     # as it's not conditional. Since we don't always include
                     # the LHS of an assignment into the chain we skip the
                     # signature if it's not present in the chain defsout dict.
+                    to_remove = []
                     for i, sig in enumerate(self._reference_signatures):
                         if (sig in chain.defsout and
                                 len(chain.defsout[sig]) > 0):
-                            self._references.pop(i)
-                            self._reference_signatures.pop(i)
                             # Make sure we propagate the defsout updates
                             # to ensure we don't go past it for other
                             # accesses above.
                             self._defsout[sig].extend(chain.defsout[sig])
+                            to_remove.append(i)
+                    for i in to_remove[::-1]:
+                        self._references.pop(i)
+                        self._reference_signatures.pop(i)
                     # If we have found an end point for all references then
                     # we can finish.
                     if len(self._references) == 0:
@@ -453,10 +476,13 @@ class DefinitionUseChain:
                                 self._reaches[sig].append(ref)
                     # If we have a defsout in the chain then we can stop as we
                     # will never get past the write as it's not conditional.
+                    to_remove = []
                     for i, sig in enumerate(self._reference_signatures):
                         if len(chain.defsout[sig]) > 0:
-                            self._references.pop(i)
-                            self._reference_signatures.pop(i)
+                            to_remove.append(i)
+                    for i in to_remove[::-1]:
+                        self._references.pop(i)
+                        self._reference_signatures.pop(i)
                     # If we have found an end point for all references then
                     # we can finish.
                     if len(self._references) == 0:
@@ -681,7 +707,8 @@ class DefinitionUseChain:
                         UnsupportedType
                     ):
                         continue
-                    if (self._defsout[sig][-1] is assign.lhs and
+                    if ((len(self._defsout[sig]) == 0 or
+                        self._defsout[sig][-1] is assign.lhs) and
                             len(self._killed[sig]) == 0):
                         self._uses[sig].append(reference)
             else:
@@ -762,14 +789,14 @@ class DefinitionUseChain:
                         return
                 elif isinstance(reference, Call):
                     self._check_forward_call(reference)
-                elif (reference.get_signature_and_indices()[0] in
-                      self._reference_signatures):
-                    self._check_forward_matched_reference(reference)
                 # If we have a reference whose datatype is an
                 # UnsupportedType then we must assume it is aliased and
                 # therefore can access any other UnsupportedType Reference.
                 elif isinstance(reference.datatype, UnsupportedType):
                     self._check_forward_unsupported_type(reference)
+                elif (reference.get_signature_and_indices()[0] in
+                      self._reference_signatures):
+                    self._check_forward_matched_reference(reference)
 
     def _find_basic_blocks(
         self, nodelist: list[Node]
@@ -931,10 +958,6 @@ class DefinitionUseChain:
         for i, ref in enumerate(self._references):
             if ref.symbol.is_automatic:
                 continue
-            # If the call is an ancestor of the Reference then we skip it
-            # for backwards accesses.
-            if ref.is_descendant_of(reference):
-                continue
             if isinstance(reference, IntrinsicCall):
                 # IntrinsicCall can only do stuff to arguments, these will
                 # be caught by Reference walk already.
@@ -977,7 +1000,11 @@ class DefinitionUseChain:
                     if (
                         any([ref is ref2 for
                              ref2 in self._references])
-                        and self._stop_point == ref.abs_position
+                        and (self._stop_point == ref.abs_position
+                             or (ref.ancestor(Call) and
+                                 self._stop_point
+                                 == ref.ancestor(Call).abs_position)
+                            )
                     ):
                         return
                 # This is a write to the reference, so kill the previous
@@ -1193,14 +1220,14 @@ class DefinitionUseChain:
                     self._check_backward_codeblock(reference)
                 elif isinstance(reference, Call):
                     self._check_backward_call(reference)
-                elif (reference.get_signature_and_indices()[0] in
-                      self._reference_signatures):
-                    self._check_backward_matched_reference(reference)
                 # If we have a reference whose datatype is an
                 # UnsupportedType then we must assume it is aliased and
                 # therefore can access any other UnsupportedType Reference.
                 elif isinstance(reference.datatype, UnsupportedType):
                     self._check_backward_unsupported_type(reference)
+                elif (reference.get_signature_and_indices()[0] in
+                      self._reference_signatures):
+                    self._check_backward_matched_reference(reference)
 
     def find_backward_accesses(self) -> dict[Signature, list[Node]]:
         """
@@ -1216,6 +1243,8 @@ class DefinitionUseChain:
         :returns: the backward accesses of the reference given to this
                   DefinitionUseChain
         """
+        if len(self._references) == 0:
+            return {}
         # Compute the abs position caches as we'll use these a lot.
         # The compute_cached_abs_position will only do this if needed
         # so we don't need to check here.
@@ -1227,12 +1256,19 @@ class DefinitionUseChain:
         # If there is no set start point, then we look for all accesses after
         # the Reference.
         if self._stop_point is None:
-            # Find the min abs position, as all of these are contained in the
-            # same parent. We stop before any of the provided references, as
-            # for a statement such as 'b = a + a' we don't want to return
-            # any of the References to 'a' if both of the 'a' References
-            # are provided as an input to the DUC.
-            self._stop_point = min(list(self._references_abs_pos.values()))
+            # If the references are children of a Call, then we can start
+            # from after the Call as the Fortran rules guarantee no aliasing
+            # in Call arguments.
+            ancestor_call = self._references[0].ancestor(Call)
+            if self._references[0].ancestor(Call) is not None:
+                self._stop_point = ancestor_call.abs_position
+            else:
+                # Find the min abs position, as all of these are contained in
+                # the same parent. We stop before any of the provided
+                # references, as for a statement such as 'b = a + a' we don't
+                # want to return any of the References to 'a' if both of the
+                # 'a' References are provided as an input to the DUC.
+                self._stop_point = min(list(self._references_abs_pos.values()))
         # If there is no set start point, then any Reference
         # before the stop point can potentially be a backward access.
         if self._start_point is None:
@@ -1393,13 +1429,16 @@ class DefinitionUseChain:
                                     self._reaches[sig].append(ref)
                     # If we have a defsout in the chain then we can stop as we
                     # will never get past the write as it's not conditional.
+                    to_remove = []
                     for i, sig in enumerate(self._reference_signatures):
                         # Not all references are passed into all subchains.
                         if sig in chain.defsout:
                             if len(chain.defsout[sig]) > 0:
-                                self._references.pop(i)
-                                self._reference_signatures.pop(i)
                                 self._defsout[sig].extend(chain.defsout[sig])
+                                to_remove.append(i)
+                    for i in to_remove[::-1]:
+                        self._references.pop(i)
+                        self._reference_signatures.pop(i)
                     # If we have found an end point for all references then
                     # we can stop.
                     if len(self._references) == 0:

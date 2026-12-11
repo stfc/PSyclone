@@ -7,7 +7,7 @@
 
 ''' This module contains the Assignment node implementation.'''
 
-from psyclone.core import AccessType, Signature, VariablesAccessMap
+from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes.array_reference import ArrayReference
 from psyclone.psyir.nodes.datanode import DataNode
@@ -215,12 +215,11 @@ class Assignment(Statement):
         '''
         return isinstance(self.rhs, Literal)
 
-    def previous_accesses(self) -> dict[Signature, list[Node]]:
+    def previous_accesses(self) -> list[Node]:
         '''
-        :returns: the nodes containing the previous accesses of the symbols
-                  accessed within this node. It can be multiple nodes for
-                  each symbol if the control flow diverges and there are
-                  multiple possible accesses.
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
         '''
         # Find all of the read/write References in this assignment.
         refs = []
@@ -231,14 +230,16 @@ class Assignment(Statement):
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.tools import DefinitionUseChain
         chain = DefinitionUseChain(refs)
-        return chain.find_backward_accesses()
+        accesses = chain.find_backward_accesses()
+        results = []
+        self._merge_accesses_dict(results, accesses)
+        return results
 
-    def next_accesses(self) -> dict[Signature, list[Node]]:
+    def next_accesses(self) -> list[Node]:
         '''
-        :returns: the nodes containing the next accesses of the symbols
-                  accessed within this node. It can be multiple nodes for
-                  each symbol if the control flow diverges and there are
-                  multiple possible accesses.
+        :returns: the nodes containing next accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
         '''
         # Find all of the read/write References in this assignment.
         refs = []
@@ -249,4 +250,7 @@ class Assignment(Statement):
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.tools import DefinitionUseChain
         chain = DefinitionUseChain(refs)
-        return chain.find_forward_accesses()
+        accesses = chain.find_forward_accesses()
+        results = []
+        self._merge_accesses_dict(results, accesses)
+        return results
