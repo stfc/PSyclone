@@ -8,7 +8,7 @@
 ''' This module contains the IfBlock node implementation.'''
 
 from psyclone.core import VariablesAccessMap
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.reference import Reference
@@ -23,27 +23,21 @@ class IfBlock(Statement):
     the if-body; and an optional third child representing the else-body.
 
     '''
-    # The valid annotations for this If node:
-    # 'was_elseif' to tag nested ifs originally written with the 'else if'
-    # language syntactic construct;
-    # 'was_single_stmt' to tag ifs with a 1-statement body which were
-    # originally written in a single line;
-    # 'was_case' to tag a conditional structure which was originally written
-    # with the Fortran 'case' or C 'switch' syntactic constructs;
-    # 'was_where' - a conditional structure originally implied by a Fortran
-    # WHERE construct.
-    # 'was_type_is' to tag a conditional structure originally
-    # written with the Fortran 'select type' construct with a 'type
-    # is' clause.
-    # 'was_class_is' to tag a conditional structure originally
-    # written with the Fortran 'select type' construct with a 'class
-    # is' clause.
-    valid_annotations = ('was_elseif', 'was_single_stmt', 'was_case',
-                         'was_where', 'was_type_is', 'was_class_is')
     # Textual description of the node.
     _children_valid_format = "DataNode, Schedule [, Schedule]"
     _text_name = "If"
     _colour = "red"
+
+    # The PSyIR frontend and backends recognise the following annotations:
+    # - 'was_elseif' originally written with the 'else if' syntax
+    # - 'was_single_stmt' originally written in a single line
+    # - 'was_case' originally written with the Fortran 'case' or C 'switch'
+    #   syntactic constructs
+    # - 'was_where' originally coming from a Fortran WHERE construct
+    # - 'was_type_is' originally written with the Fortran 'select type'
+    #   construct with a 'type is' clause
+    # - 'was_class_is' originally written with the Fortran 'select type'
+    #   construct with a 'class is' clause
 
     @staticmethod
     def _validate_child(position, child):

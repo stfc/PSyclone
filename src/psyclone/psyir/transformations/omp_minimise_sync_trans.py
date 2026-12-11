@@ -10,16 +10,21 @@
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
     Directive,
-    IfBlock, Loop, Node,
+    IfBlock,
+    Loop,
+    Node,
+    OMPBarrierDirective,
     OMPDoDirective,
-    OMPBarrierDirective, OMPTaskwaitDirective,
-    OMPTargetDirective, Routine, WhileLoop,
-    OMPParallelDirective
+    OMPParallelDirective,
+    OMPTargetDirective,
+    OMPTaskwaitDirective,
+    Routine,
+    WhileLoop,
 )
-from psyclone.psyir.transformations.transformation_error import \
-    TransformationError
-from psyclone.psyir.transformations.async_trans_mixin import \
-    AsyncTransMixin
+from psyclone.psyir.transformations.async_trans_mixin import AsyncTransMixin
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

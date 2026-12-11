@@ -17,14 +17,33 @@ This should output a Fortran representation of the PSyIR and part of a
 C representation of the PSyIR.
 
 '''
-from psyclone.psyir.nodes import Reference, Literal, UnaryOperation, \
-    BinaryOperation, Assignment, IfBlock, Loop, IntrinsicCall, \
-    Container, ArrayReference, Call, Routine, FileContainer
-from psyclone.psyir.symbols import DataSymbol, RoutineSymbol, SymbolTable, \
-    ContainerSymbol, ArgumentInterface, ScalarType, ArrayType, \
-    ImportInterface
-from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.backend.c import CWriter
+from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    FileContainer,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    SymbolTable,
+)
 
 
 # pylint: disable=too-many-locals, too-many-statements

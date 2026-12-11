@@ -11,17 +11,18 @@ functionality for the LFRic fields.
 """
 
 import os
-import pytest
+
 import fparser
+import pytest
 from fparser import api as fpapi
+
 from psyclone.domain.lfric import (
     LFRicConstants,
-    LFRicKern,
     LFRicFields,
+    LFRicKern,
     LFRicKernMetadata,
 )
 from psyclone.errors import InternalError
-
 
 # Constants
 BASE_PATH = os.path.join(

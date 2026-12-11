@@ -8,6 +8,7 @@
 ''' This module contains the FileContainer node implementation.'''
 
 import sys
+
 from psyclone.alg_gen import NoInvokesError
 from psyclone.psyir.nodes.container import Container
 

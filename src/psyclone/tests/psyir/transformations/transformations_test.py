@@ -9,25 +9,51 @@
 API-agnostic tests for various transformation classes.
 '''
 
-import sys
 import os
+
 import pytest
 from fparser.common.readfortran import FortranStringReader
-from psyclone.psyir.nodes import (
-    CodeBlock, Literal, Loop, Node, Reference, Schedule,
-    ACCLoopDirective, OMPMasterDirective, Fparser2CodeBlock,
-    OMPDoDirective, OMPLoopDirective, Routine, Statement)
-from psyclone.psyir.symbols import (
-     ContainerSymbol, ScalarType, ImportInterface, DataSymbol)
-from psyclone.psyir.transformations import (
-    ProfileTrans, RegionTrans, TransformationError, OMPTaskloopTrans,
-    OMPDeclareTargetTrans, ACCLoopTrans, OMPParallelTrans)
-from psyclone.tests.utilities import get_invoke
-from psyclone.transformations import (
-    ACCEnterDataTrans, ACCParallelTrans, OMPLoopTrans,
-    OMPSingleTrans, OMPMasterTrans)
+
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
+from psyclone.psyir.nodes import (
+    ACCLoopDirective,
+    CodeBlock,
+    Fparser2CodeBlock,
+    Literal,
+    Loop,
+    Node,
+    OMPDoDirective,
+    OMPLoopDirective,
+    OMPMasterDirective,
+    Reference,
+    Routine,
+    Schedule,
+    Statement,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+)
+from psyclone.psyir.transformations import (
+    ACCLoopTrans,
+    OMPDeclareTargetTrans,
+    OMPParallelTrans,
+    OMPTaskloopTrans,
+    ProfileTrans,
+    RegionTrans,
+    TransformationError,
+)
+from psyclone.tests.utilities import get_invoke
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    OMPLoopTrans,
+    OMPMasterTrans,
+    OMPSingleTrans,
+)
 
 GOCEAN_BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 os.pardir, os.pardir, "test_files",
@@ -563,14 +589,10 @@ def test_omploop_trans_new_options(sample_psyir):
 
     with pytest.raises(TypeError) as excinfo:
         omplooptrans.apply(tree.walk(Loop)[0], collapse="x")
-    if sys.version_info >= (3, 10):
-        assert ("'OMPLoopTrans' received options with the wrong types:\n"
-                "'collapse' option expects type" in str(excinfo.value))
-        assert ("received 'x' of type 'str'.\nPlease see the documentation "
-                "and check the provided types." in str(excinfo.value))
-    else:
-        assert ("The 'collapse' argument must be an integer or a bool but "
-                "got an object of type" in str(excinfo.value))
+    assert ("'OMPLoopTrans' received options with the wrong types:\n"
+            "'collapse' option expects type" in str(excinfo.value))
+    assert ("received 'x' of type 'str'.\nPlease see the documentation "
+            "and check the provided types." in str(excinfo.value))
 
 
 def test_omplooptrans_apply_nowait(fortran_reader, fortran_writer):

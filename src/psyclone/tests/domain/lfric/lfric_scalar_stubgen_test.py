@@ -11,9 +11,10 @@ LFRic scalar arguments.
 """
 
 import os
-import pytest
 
+import pytest
 from fparser import api as fpapi
+
 from psyclone.domain.lfric import (
     LFRicConstants,
     LFRicKern,

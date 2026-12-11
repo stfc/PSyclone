@@ -10,8 +10,8 @@
 variable access information tools in PSyclone.
 '''
 
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.frontend.fortran import FortranReader
 
 CODE = """
 subroutine foo(a, b)

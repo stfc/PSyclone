@@ -11,6 +11,7 @@ driver creation.
 """
 
 from pathlib import Path
+
 import pytest
 
 from psyclone.parse import ModuleManager

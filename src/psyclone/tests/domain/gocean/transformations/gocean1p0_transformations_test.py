@@ -7,26 +7,40 @@
 
 ''' Module containing tests of Transformations when using the GOcean API '''
 
-import re
 import inspect
+import re
 from importlib import import_module
+
 import pytest
+
 from psyclone.configuration import Config
-from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
+from psyclone.domain.gocean.transformations import (
+    GOceanLoopFuseTrans,
+    GOConstLoopBoundsTrans,
+)
 from psyclone.errors import GenerationError
 from psyclone.gocean1p0 import GOKern
 from psyclone.parse import ModuleManager
 from psyclone.psyGen import Kern
 from psyclone.psyir.nodes import Container, Loop
-from psyclone.psyir.transformations import LoopFuseTrans, \
-    LoopTrans, TransformationError, ACCLoopTrans, OMPParallelTrans
-from psyclone.transformations import ACCRoutineTrans, \
-    GOceanOMPParallelLoopTrans, GOceanOMPLoopTrans, \
-    OMPLoopTrans, ACCParallelTrans, ACCEnterDataTrans
-from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
+from psyclone.psyir.transformations import (
+    ACCLoopTrans,
+    LoopFuseTrans,
+    LoopTrans,
+    OMPParallelTrans,
+    TransformationError,
+)
 from psyclone.tests.gocean_build import GOceanBuild
-from psyclone.tests.utilities import count_lines, get_invoke, get_base_path
+from psyclone.tests.utilities import count_lines, get_base_path, get_invoke
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    ACCRoutineTrans,
+    GOceanOMPLoopTrans,
+    GOceanOMPParallelLoopTrans,
+    OMPLoopTrans,
+)
 
 # The version of the PSyclone API that the tests in this file
 # exercise

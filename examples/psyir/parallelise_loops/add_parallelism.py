@@ -10,8 +10,8 @@
 directives into generic code and using transformation options to resolve
 reported dependencies. '''
 
-from psyclone.psyir.transformations import TransformationError, OMPLoopTrans
 from psyclone.psyir.nodes import Loop
+from psyclone.psyir.transformations import OMPLoopTrans, TransformationError
 
 
 def trans(psyir):

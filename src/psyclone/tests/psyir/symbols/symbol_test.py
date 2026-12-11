@@ -16,15 +16,27 @@ is not tested here.
 
 import pytest
 
-from psyclone.core import Signature, AccessSequence, AccessType
+from psyclone.core import AccessSequence, AccessType, Signature
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes import Container, Literal, KernelSchedule, Reference
+from psyclone.psyir.nodes import Container, KernelSchedule, Literal, Reference
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ContainerSymbol,
-    DataSymbol, ImportInterface, DefaultModuleInterface, StaticInterface,
-    ScalarType, AutomaticInterface, CommonBlockInterface,
-    NoType, RoutineSymbol, Symbol, SymbolError, UnknownInterface,
-    SymbolTable, UnresolvedInterface)
+    ArgumentInterface,
+    AutomaticInterface,
+    CommonBlockInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DefaultModuleInterface,
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    Symbol,
+    SymbolError,
+    SymbolTable,
+    UnknownInterface,
+    UnresolvedInterface,
+)
 
 
 def test_symbol_initialisation():

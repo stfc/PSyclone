@@ -9,10 +9,12 @@
 
 # imports
 import os
+
 import pytest
+
 from psyclone.errors import InternalError
-from psyclone.line_length import FortLineLength, find_break_point
 from psyclone.generator import generate
+from psyclone.line_length import FortLineLength, find_break_point
 
 # functions
 

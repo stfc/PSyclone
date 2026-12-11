@@ -10,9 +10,14 @@ in the PSyIR. '''
 
 
 from fparser.common.readfortran import FortranStringReader
+
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
-from psyclone.psyir.nodes import (Assignment, IntrinsicCall,
-                                  BinaryOperation, Routine)
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Routine,
+)
 
 TEST_CODE = '''
  PROGRAM my_test

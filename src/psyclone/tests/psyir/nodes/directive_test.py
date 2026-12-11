@@ -9,6 +9,7 @@
 
 import os
 from collections import OrderedDict
+
 import pytest
 
 from psyclone.core import Signature

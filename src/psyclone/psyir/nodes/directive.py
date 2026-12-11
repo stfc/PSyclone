@@ -10,12 +10,12 @@
 
 import abc
 from collections import OrderedDict
-from typing import Tuple
 
 from psyclone.core import Signature
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes.array_of_structures_reference import (
-    ArrayOfStructuresReference)
+    ArrayOfStructuresReference,
+)
 from psyclone.psyir.nodes.clause import Clause
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.reference import Reference
@@ -206,7 +206,7 @@ class RegionDirective(Directive):
         return self.children[0]
 
     @property
-    def clauses(self) -> Tuple[Clause]:
+    def clauses(self) -> tuple[Clause]:
         '''
         :returns: the Clauses associated with this directive.
         :rtype: List of :py:class:`psyclone.psyir.nodes.Clause`
@@ -267,7 +267,7 @@ class StandaloneDirective(Directive):
         return isinstance(child, Clause)
 
     @property
-    def clauses(self) -> Tuple[Clause]:
+    def clauses(self) -> tuple[Clause]:
         '''
         :returns: the Clauses associated with this directive.
         '''

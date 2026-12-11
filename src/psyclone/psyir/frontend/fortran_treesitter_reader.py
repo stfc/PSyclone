@@ -7,12 +7,16 @@
 
 ''' PSyIR TreeSitter Fortran reader '''
 
+from __future__ import annotations
+
 import codecs
 import logging
-from typing import TYPE_CHECKING, Iterable, Callable
+from collections.abc import Callable, Iterable
+from os import PathLike
+from typing import TYPE_CHECKING
 
 from psyclone.psyir import nodes
-from psyclone.psyir.nodes.codeblock import TreeSitterCodeBlock, CodeBlock
+from psyclone.psyir.nodes.codeblock import CodeBlock, TreeSitterCodeBlock
 
 if TYPE_CHECKING:
     # Purposely inside typechecking because at runtime we want to lazily
@@ -39,15 +43,16 @@ def log_decode_error_handler(err) -> tuple[str, int]:
 codecs.register_error("treesitter-encoding", log_decode_error_handler)
 
 
-def to_str(node: 'TSNode') -> str:
+def to_str(node: TSNode) -> str:
     '''
     :param node: a given treesitter node.
+
     :returns: the string representing the node in utf8.
     '''
     return node.text.decode('utf8') if node.text else ""
 
 
-class FortranTreeSitterReader():
+class FortranTreeSitterReader:
     ''' Processes the TreeSitter parse_tree and converts it to PSyIR.
 
     Note: this class is in development, currently only generates
@@ -104,7 +109,9 @@ class FortranTreeSitterReader():
             'module': self._module_handler,
         }
 
-    def generate_parse_tree_from_file(self, file_path) -> 'TSNode':
+    def generate_parse_tree_from_file(
+        self, file_path: str | PathLike[str]
+    ) -> TSNode:
         '''
         Use the provided file to generate a treesitter parsetree.
 
@@ -120,7 +127,7 @@ class FortranTreeSitterReader():
 
     def generate_parse_tree_from_source(
         self, source_code: str, partial_code: str = ""
-    ) -> 'TSNode':
+    ) -> TSNode:
         ''' Use the provided source code to generate a treesitter parsetree.
 
         :param source_code: the given source code.
@@ -136,10 +143,10 @@ class FortranTreeSitterReader():
         import tree_sitter_fortran
         from tree_sitter import Language, Parser
 
-        def report_errors(node: 'TSNode'):
+        def report_errors(node: TSNode) -> None:
             ''' Recursively find and report errors.
 
-            :param node: the given treesitter node
+            :param node: the given treesitter node.
 
             :raises ValueError: if the given node has a parsing error.
             '''
@@ -156,7 +163,7 @@ class FortranTreeSitterReader():
         report_errors(parse_tree.root_node)
         return parse_tree.root_node
 
-    def generate_psyir(self, parse_tree: 'TSNode') -> nodes.Node:
+    def generate_psyir(self, parse_tree: TSNode) -> nodes.Node:
         '''Translate the supplied treesitter node into PSyIR.
 
         :param parse_tree: the supplied treesitter parse tree.
@@ -165,14 +172,16 @@ class FortranTreeSitterReader():
         '''
         return self.process_nodes(parse_tree)[0]
 
-    def process_nodes(self, tsnodes: "TSNode" | Iterable["TSNode"]):
+    def process_nodes(
+        self, tsnodes: TSNode | Iterable[TSNode]
+    ) -> list[nodes.Node]:
         '''
         Create the PSyIR that represents the supplied treesitter nodes.
 
-        :param nodes: the list of nodes to process, for convenience it accepts
+        :param tsnodes: the nodes to process; for convenience this accepts
             a single node or a list of them.
 
-        :returns: the equivalent PSyIR Node.
+        :returns: the equivalent PSyIR nodes.
         '''
         list_of_nodes = tsnodes if isinstance(tsnodes, Iterable) else [tsnodes]
         children = []
@@ -192,7 +201,7 @@ class FortranTreeSitterReader():
                 children.append(code_block)
         return children
 
-    def get_handler(self, tsnode: 'TSNode') -> Callable:
+    def get_handler(self, tsnode: TSNode) -> Callable:
         '''
         :param tsnode: a given treesitter node.
 
@@ -207,7 +216,7 @@ class FortranTreeSitterReader():
                 f"Unsupported '{tsnode.type}' tree-sitter node.")
         return handler
 
-    def _translation_unit(self, tsnode: 'TSNode') -> nodes.Node:
+    def _translation_unit(self, tsnode: TSNode) -> nodes.Node:
         ''' Handle treesitter 'translation_unit' node.
 
         :param tsnode: the treesitter node the process.
@@ -219,7 +228,7 @@ class FortranTreeSitterReader():
         file_container.children.extend(self.process_nodes(tsnode.children))
         return file_container
 
-    def _module_handler(self, tsnode: 'TSNode') -> nodes.Node:
+    def _module_handler(self, tsnode: TSNode) -> nodes.Node:
         ''' Handle a treesitter 'module' node.
 
         :param tsnode: the treesitter node the process.

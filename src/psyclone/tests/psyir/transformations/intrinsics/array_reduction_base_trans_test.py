@@ -15,9 +15,13 @@ import pytest
 from psyclone.psyir.nodes import IntrinsicCall, Reference
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations import (
-    TransformationError, Maxval2LoopTrans, ArrayAssignment2LoopsTrans)
-from psyclone.psyir.transformations.intrinsics.array_reduction_base_trans \
-    import ArrayReductionBaseTrans
+    ArrayAssignment2LoopsTrans,
+    Maxval2LoopTrans,
+    TransformationError,
+)
+from psyclone.psyir.transformations.intrinsics import (
+    array_reduction_base_trans,
+)
 from psyclone.tests.utilities import Compile
 
 
@@ -25,7 +29,7 @@ def test_init_exception():
     '''Check that this class can't be created as it is abstract.'''
     # pylint: disable=abstract-class-instantiated
     with pytest.raises(TypeError) as info:
-        _ = ArrayReductionBaseTrans()
+        _ = array_reduction_base_trans.ArrayReductionBaseTrans()
     # Python >= 3.12 tweaks the error message to mention
     # the lack of an implementation and to quote the method names.
     # We split the check to accommodate for this.

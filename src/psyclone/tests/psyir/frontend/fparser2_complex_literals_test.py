@@ -9,10 +9,17 @@
 ''' Performs py.test tests on the support for complex literals in the fparser2
     PSyIR front-end '''
 
-from psyclone.psyir.nodes import (
-    Literal, ComplexLiteral, Assignment, Reference, Routine, Call, CodeBlock)
-from psyclone.psyir.symbols import ScalarType, ArrayType
 from psyclone.core.signature import Signature
+from psyclone.psyir.nodes import (
+    Assignment,
+    Call,
+    CodeBlock,
+    ComplexLiteral,
+    Literal,
+    Reference,
+    Routine,
+)
+from psyclone.psyir.symbols import ArrayType, ScalarType
 
 
 def test_complex_type(fortran_reader):

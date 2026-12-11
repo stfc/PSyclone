@@ -12,14 +12,16 @@ import re
 
 import pytest
 
-from psyclone.domain.lfric.transformations import LFRicExtractTrans
 from psyclone.domain.lfric import LFRicConstants
+from psyclone.domain.lfric.transformations import LFRicExtractTrans
 from psyclone.psyir.nodes import ExtractNode, Loop
 from psyclone.psyir.transformations import PSyDataTrans, TransformationError
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
-from psyclone.transformations import (LFRicColourTrans,
-                                      LFRicOMPParallelLoopTrans)
+from psyclone.transformations import (
+    LFRicColourTrans,
+    LFRicOMPParallelLoopTrans,
+)
 from psyclone.utils import colored
 
 # API names

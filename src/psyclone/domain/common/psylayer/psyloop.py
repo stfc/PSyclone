@@ -8,8 +8,8 @@
 ''' This module contains the PSyLoop node implementation.'''
 
 from psyclone.core import AccessType
-from psyclone.psyir.nodes import Routine, Loop
 from psyclone.psyGen import Kern
+from psyclone.psyir.nodes import Loop, Routine
 
 
 class PSyLoop(Loop):

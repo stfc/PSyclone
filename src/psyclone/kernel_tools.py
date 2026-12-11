@@ -19,12 +19,11 @@
 '''
 
 import argparse
-import io
 import sys
 import traceback
 
 from psyclone import gen_kernel_stub
-from psyclone.configuration import Config, ConfigurationError, LFRIC_API_NAMES
+from psyclone.configuration import LFRIC_API_NAMES, Config, ConfigurationError
 from psyclone.domain.lfric.algorithm import LFRicAlg
 from psyclone.errors import GenerationError, InternalError
 from psyclone.line_length import FortLineLength
@@ -146,7 +145,7 @@ def run(args):
             raise InternalError(f"Expected -gen option to be one of "
                                 f"{list(GEN_MODES.keys())} but got {args.gen}")
 
-    except (IOError, ParseError, GenerationError, RuntimeError) as error:
+    except (OSError, ParseError, GenerationError, RuntimeError) as error:
         print("Error:", error, file=sys.stderr)
         sys.exit(1)
 
@@ -166,7 +165,7 @@ def run(args):
         code_str = str(code)
 
     if args.out_file:
-        with io.open(args.out_file, mode='w', encoding='utf-8') as fobj:
+        with open(args.out_file, mode='w', encoding='utf-8') as fobj:
             fobj.write(code_str)
     else:
         print(f"{GEN_MODES[args.gen]}:\n", code_str, file=sys.stdout)

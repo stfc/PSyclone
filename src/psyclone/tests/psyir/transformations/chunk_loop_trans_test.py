@@ -8,16 +8,25 @@
 '''This module contains the unit tests for the ChunkLoopTrans module'''
 
 import os
+
 import pytest
 
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import Literal, Loop, Reference, Schedule, \
-    Routine, BinaryOperation, Assignment, CodeBlock
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
-from psyclone.psyir.transformations import TransformationError, ChunkLoopTrans
+from psyclone.psyir.transformations import ChunkLoopTrans, TransformationError
 from psyclone.tests.utilities import Compile
 
 GOCEAN_BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
