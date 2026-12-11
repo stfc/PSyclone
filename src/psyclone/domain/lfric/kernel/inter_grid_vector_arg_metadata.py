@@ -12,8 +12,10 @@ argument.
 
 '''
 from fparser.two import Fortran2003
-from psyclone.domain.lfric.kernel.inter_grid_arg_metadata import \
-    InterGridArgMetadata
+
+from psyclone.domain.lfric.kernel.inter_grid_arg_metadata import (
+    InterGridArgMetadata,
+)
 
 
 class InterGridVectorArgMetadata(InterGridArgMetadata):

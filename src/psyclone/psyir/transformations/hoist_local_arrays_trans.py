@@ -13,15 +13,32 @@ This module contains the HoistLocalArraysTrans transformation.
 import copy
 
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import (Routine, Container, ArrayReference, Range,
-                                  FileContainer, IfBlock, UnaryOperation,
-                                  CodeBlock, ACCRoutineDirective, Literal,
-                                  IntrinsicCall, BinaryOperation, Reference,
-                                  DataNode)
+from psyclone.psyir.nodes import (
+    ACCRoutineDirective,
+    ArrayReference,
+    BinaryOperation,
+    CodeBlock,
+    Container,
+    DataNode,
+    FileContainer,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Range,
+    Reference,
+    Routine,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, DataTypeSymbol, ScalarType, Symbol)
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    ScalarType,
+    Symbol,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

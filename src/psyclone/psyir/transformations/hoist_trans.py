@@ -13,11 +13,11 @@ is a name that is often used to describe this type of transformation.
 
 from psyclone.core import AccessType
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import (
-    Loop, Assignment, Schedule, Call, CodeBlock)
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
+from psyclone.psyir.nodes import Assignment, Call, CodeBlock, Loop, Schedule
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

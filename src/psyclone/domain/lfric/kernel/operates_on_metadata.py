@@ -10,8 +10,9 @@ the values for the LFRic kernel OPERATES_ON metadata.
 
 '''
 from psyclone.domain.lfric import LFRicConstants
-from psyclone.domain.lfric.kernel.common_declaration_metadata import \
-    CommonDeclarationMetadata
+from psyclone.domain.lfric.kernel.common_declaration_metadata import (
+    CommonDeclarationMetadata,
+)
 
 
 class OperatesOnMetadata(CommonDeclarationMetadata):

@@ -13,13 +13,19 @@ than the intrinsic.
 '''
 import warnings
 
-from psyclone.psyir.transformations.intrinsics.intrinsic2code_basetrans \
-    import Intrinsic2CodeBaseTrans
-from psyclone.psyir.transformations import Abs2CodeTrans
 from psyclone.psyir.nodes import (
-    BinaryOperation, Assignment, Reference, Literal, IfBlock, IntrinsicCall)
+    Assignment,
+    BinaryOperation,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Reference,
+)
 from psyclone.psyir.symbols import DataSymbol
+from psyclone.psyir.transformations import Abs2CodeTrans
 from psyclone.utils import transformation_documentation_wrapper
+
+from .intrinsic2code_basetrans import Intrinsic2CodeBaseTrans
 
 
 @transformation_documentation_wrapper

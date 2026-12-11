@@ -11,7 +11,7 @@ import warnings
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Node
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError
+    TransformationError,
 )
 from psyclone.utils import transformation_documentation_wrapper
 

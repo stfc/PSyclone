@@ -10,8 +10,9 @@ the values for the LFRic kernel GH_EVALUATOR_TARGETS metadata.
 
 '''
 from psyclone.domain.lfric import LFRicConstants
-from psyclone.domain.lfric.kernel.common_declaration_metadata import \
-    CommonDeclarationMetadata
+from psyclone.domain.lfric.kernel.common_declaration_metadata import (
+    CommonDeclarationMetadata,
+)
 
 
 class EvaluatorTargetsMetadata(CommonDeclarationMetadata):

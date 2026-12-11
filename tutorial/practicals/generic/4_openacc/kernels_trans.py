@@ -22,10 +22,9 @@ have already been preprocessed (if required).
 
 '''
 
-from psyclone.psyir.nodes import Loop, Assignment
+from psyclone.psyir.nodes import Assignment, Loop
 from psyclone.psyir.transformations import ACCKernelsTrans
-from psyclone.transformations import TransformationError, ACCDataTrans
-
+from psyclone.transformations import ACCDataTrans, TransformationError
 
 # Get the PSyclone transformations we will use
 ACC_DATA_TRANS = ACCDataTrans()

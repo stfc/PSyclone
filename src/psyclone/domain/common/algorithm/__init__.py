@@ -9,5 +9,7 @@
 layer.
 
 '''
-from psyclone.domain.common.algorithm.psyir import \
-    AlgorithmInvokeCall, KernelFunctor
+from psyclone.domain.common.algorithm.psyir import (
+    AlgorithmInvokeCall,
+    KernelFunctor,
+)

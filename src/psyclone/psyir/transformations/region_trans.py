@@ -13,9 +13,10 @@ import abc
 
 from psyclone.errors import LazyString
 from psyclone.psyGen import Transformation
+from psyclone.psyir.nodes import Node, Schedule
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
-from psyclone.psyir.nodes import Schedule, Node
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

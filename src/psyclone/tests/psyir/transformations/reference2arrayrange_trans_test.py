@@ -12,12 +12,18 @@ import pytest
 
 from psyclone.errors import InternalError
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import (
-    Reference, Assignment)
+from psyclone.psyir.nodes import Assignment, Reference
 from psyclone.psyir.symbols import (
-    Symbol, DataSymbol, UnresolvedType, UnsupportedFortranType, StructureType)
-from psyclone.psyir.transformations import (Reference2ArrayRangeTrans,
-                                            TransformationError)
+    DataSymbol,
+    StructureType,
+    Symbol,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
+from psyclone.psyir.transformations import (
+    Reference2ArrayRangeTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile
 
 CODE = (

@@ -10,7 +10,9 @@
 '''
 from psyclone.domain.common.algorithm import AlgorithmInvokeCall
 from psyclone.domain.lfric.algorithm.psyir.lfric_kernel_functor import (
-    LFRicFunctor, LFRicBuiltinFunctor)
+    LFRicBuiltinFunctor,
+    LFRicFunctor,
+)
 from psyclone.psyir.nodes import Reference
 
 

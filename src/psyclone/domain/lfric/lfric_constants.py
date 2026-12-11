@@ -17,7 +17,7 @@ from psyclone.errors import InternalError
 
 
 # pylint: disable=too-few-public-methods
-class LFRicConstants():
+class LFRicConstants:
     '''This class stores all LFRic constants. Note that some constants
     depend on values in the config file, so this class can only be
     used after the config file has been read.

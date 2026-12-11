@@ -12,12 +12,12 @@ using pytest.
 
 
 from pathlib import Path
+
 import pytest
 
 from psyclone.configuration import Config
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
-
 
 # constants
 TEST_API = "lfric"

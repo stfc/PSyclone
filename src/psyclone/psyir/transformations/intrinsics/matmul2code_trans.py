@@ -16,13 +16,24 @@ restriction that the first matrix must be of at least rank 2.
 import warnings
 
 from psyclone.psyir.nodes import (
-    BinaryOperation, Assignment, Reference,
-    Loop, Literal, ArrayReference, Range, IntrinsicCall)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Range,
+    Reference,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, TypedSymbol, UnsupportedType)
-from psyclone.psyir.transformations.intrinsics.intrinsic2code_basetrans \
-    import Intrinsic2CodeBaseTrans
+    DataSymbol,
+    ScalarType,
+    TypedSymbol,
+    UnsupportedType,
+)
 from psyclone.utils import transformation_documentation_wrapper
+
+from .intrinsic2code_basetrans import Intrinsic2CodeBaseTrans
 
 
 def _create_array_ref(array_symbol, loop_idx_symbols, other_dims,

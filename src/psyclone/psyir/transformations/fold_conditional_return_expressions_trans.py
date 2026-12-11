@@ -7,12 +7,11 @@
 
 '''This module contains the FoldConditionalReturnExpressionsTrans. '''
 
-from psyclone.psyir.nodes import (Routine, IfBlock, Return,
-                                  UnaryOperation)
 from psyclone.psyGen import Transformation
-from psyclone.psyir.transformations.transformation_error import \
-        TransformationError
-
+from psyclone.psyir.nodes import IfBlock, Return, Routine, UnaryOperation
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

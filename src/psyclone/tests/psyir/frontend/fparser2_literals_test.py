@@ -10,18 +10,30 @@
     PSyIR front-end '''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.frontend import fparser2
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader, \
-    get_literal_precision
+from psyclone.psyir.frontend.fparser2 import (
+    Fparser2Reader,
+    get_literal_precision,
+)
 from psyclone.psyir.nodes import (
-    Node, Literal, CodeBlock, Schedule, Assignment, Reference, Routine)
+    Assignment,
+    CodeBlock,
+    Literal,
+    Node,
+    Reference,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import (
-    ScalarType, DataSymbol, UnsupportedFortranType, SymbolTable)
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+    UnsupportedFortranType,
+)
 
 
 @pytest.mark.parametrize("code, dtype",

@@ -8,14 +8,14 @@
 '''This module provides generic utility functions.'''
 
 import ast
-from collections import OrderedDict
 import sys
-from typing import Any, Callable, Type, TYPE_CHECKING
+from collections import OrderedDict
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
+from psyclone.docstring_parser import DocstringData, ReturnsData
 from psyclone.errors import InternalError
-from psyclone.docstring_parser import (
-    DocstringData, ReturnsData
-)
+
 if TYPE_CHECKING:
     from psyclone.psyGen import Transformation
 
@@ -87,14 +87,14 @@ def stringify_annotation(annotation) -> str:
     return str(annotation)
 
 
-def transformation_documentation_wrapper(*args: Type["Transformation"],
+def transformation_documentation_wrapper(*args: type["Transformation"],
                                          inherit:
-                                         list[Type["Transformation"]] |
+                                         list[type["Transformation"]] |
                                          bool = True,
                                          add_subtransformations: bool = True,
                                          **kwargs: Any) -> (
-        Type["Transformation"] |
-        Callable[[Type["Transformation"]], Type["Transformation"]]):
+        type["Transformation"] |
+        Callable[[type["Transformation"]], type["Transformation"]]):
     '''
     This function should be used as a decorator on a Transformation subclass.
     It updates the apply and validate methods' docstrings for the decorated

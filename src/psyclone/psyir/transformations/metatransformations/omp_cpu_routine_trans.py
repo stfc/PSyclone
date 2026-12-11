@@ -8,16 +8,17 @@
 '''This module contains the OpenMPCPURoutineTrans metatransformation.'''
 
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import (
-    Directive, Loop, Routine
-)
+from psyclone.psyir.nodes import Directive, Loop, Routine
 from psyclone.psyir.transformations.maximal_omp_parallel_region_trans import (
-    MaximalOMPParallelRegionTrans)
+    MaximalOMPParallelRegionTrans,
+)
 from psyclone.psyir.transformations.omp_loop_trans import OMPLoopTrans
 from psyclone.psyir.transformations.omp_minimise_sync_trans import (
-    OMPMinimiseSyncTrans)
+    OMPMinimiseSyncTrans,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

@@ -9,6 +9,7 @@
 
 
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from psyclone.core.access_type import AccessType
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from psyclone.psyir.symbols import Symbol
 
 
-class AccessInfo():
+class AccessInfo:
     ''' This class stores information about an access to a variable (the node
     where it happens and the type of access, and the index accessed if
     available).
@@ -31,7 +32,7 @@ class AccessInfo():
     '''
     def __init__(
         self, access_type: AccessType,
-        node: 'Node' | Symbol
+        node: Node | Symbol
     ) -> None:
 
         self._access_type = access_type
@@ -62,8 +63,8 @@ class AccessInfo():
         of its components.
         '''
         # pylint: disable=import-outside-toplevel
-        from psyclone.psyir.nodes.array_mixin import ArrayMixin
         from psyclone.psyir.nodes import Reference
+        from psyclone.psyir.nodes.array_mixin import ArrayMixin
         if not isinstance(self._node, Reference):
             return False
         return self._node.has_descendant(ArrayMixin)
@@ -263,7 +264,7 @@ class AccessSequence(list):
         return [access for access in self
                 if access.access_type in AccessType.all_write_accesses()]
 
-    def add_access(self, access_type: AccessType, node: 'Node') -> None:
+    def add_access(self, access_type: AccessType, node: Node) -> None:
         '''Adds access information to this variable.
 
         :param access_type: the type of access (READ, WRITE, ....)

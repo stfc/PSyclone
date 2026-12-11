@@ -9,19 +9,24 @@
    LFRic kernel metadata to kernel arguments.
 
 '''
-from collections import OrderedDict
 import re
+from collections import OrderedDict
 
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.kernel import (
-    OperatorArgMetadata, ColumnwiseOperatorArgMetadata, FieldArgMetadata,
-    FieldVectorArgMetadata, InterGridArgMetadata, InterGridVectorArgMetadata,
-    ScalarArgMetadata)
+    ColumnwiseOperatorArgMetadata,
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    InterGridArgMetadata,
+    InterGridVectorArgMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+)
 from psyclone.errors import InternalError
 
 
 # pylint: disable=too-few-public-methods
-class MetadataToArgumentsRules():
+class MetadataToArgumentsRules:
     '''This class encapsulates rules to map LFRic kernel metadata to
     kernel arguments. It does this by calling class methods each, of
     which represent a particular kernel argument or set of

@@ -9,10 +9,12 @@
 the values for the LFRic kernel meta_mesh metadata.
 
 '''
-from psyclone.domain.lfric.kernel.common_declaration_metadata import \
-    CommonDeclarationMetadata
-from psyclone.domain.lfric.kernel.meta_mesh_arg_metadata import \
-    MetaMeshArgMetadata
+from psyclone.domain.lfric.kernel.common_declaration_metadata import (
+    CommonDeclarationMetadata,
+)
+from psyclone.domain.lfric.kernel.meta_mesh_arg_metadata import (
+    MetaMeshArgMetadata,
+)
 
 
 class MetaMeshMetadata(CommonDeclarationMetadata):

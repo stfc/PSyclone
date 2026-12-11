@@ -11,11 +11,13 @@ functionality required by transformations of PSyIR intrinsic
 
 '''
 import abc
+
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Assignment, IntrinsicCall
 from psyclone.psyir.symbols import ArrayType, ScalarType
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

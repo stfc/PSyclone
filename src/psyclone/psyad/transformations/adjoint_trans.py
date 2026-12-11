@@ -41,7 +41,7 @@ class AdjointTransformation(Transformation, metaclass=abc.ABCMeta):
 
     '''
     def __init__(self, active_variables: list[DataSymbol]) -> None:
-        super(AdjointTransformation, self).__init__()
+        super().__init__()
 
         if not isinstance(active_variables, list):
             raise TypeError(

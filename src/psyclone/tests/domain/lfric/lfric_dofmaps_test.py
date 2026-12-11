@@ -10,6 +10,7 @@ domain. Tests here have been pulled from the LFRic_cma_test.py
 test file. '''
 
 import os
+
 import pytest
 
 from psyclone.domain.lfric.lfric_dofmaps import LFRicDofmaps

@@ -10,21 +10,40 @@
 
 '''
 
-from psyclone.domain.lfric import (KernCallInvokeArgList, LFRicConstants,
-                                   LFRicTypes)
+from psyclone.domain.lfric import (
+    KernCallInvokeArgList,
+    LFRicConstants,
+    LFRicKern,
+    LFRicTypes,
+)
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicAlgorithmInvokeCall, LFRicBuiltinFunctorFactory, LFRicKernelFunctor)
-from psyclone.domain.lfric import LFRicKern
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctorFactory,
+    LFRicKernelFunctor,
+)
 from psyclone.errors import InternalError
-from psyclone.parse.kernel import get_kernel_parse_tree, KernelTypeFactory
+from psyclone.parse.kernel import KernelTypeFactory, get_kernel_parse_tree
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import (Assignment, Container, Literal,
-                                  Reference, Routine)
+from psyclone.psyir.nodes import (
+    Assignment,
+    Container,
+    Literal,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    UnresolvedType, UnsupportedFortranType, DataTypeSymbol, DataSymbol,
-    ArrayType, ImportInterface, ContainerSymbol, RoutineSymbol, ScalarType,
-    ArgumentInterface)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 class LFRicAlg:

@@ -5,8 +5,8 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-from psyclone.psyir.transformations import OMPLoopTrans
 from psyclone.psyir.nodes import Loop, Routine
+from psyclone.psyir.transformations import OMPLoopTrans
 
 
 # Find the first loop in the subroutine "my_matmul" (it is a triply nested

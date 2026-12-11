@@ -17,6 +17,7 @@ from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import Assignment, Reference
 from psyclone.psyir.symbols import ArgumentInterface, DataSymbol
+
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
 

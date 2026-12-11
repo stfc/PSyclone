@@ -11,16 +11,26 @@ directives into Nemo code. '''
 
 import os
 import sys
-from utils import (
-    add_profiling, inline_calls, insert_explicit_loop_parallelism,
-    normalise_loops, NEMO_MODULES_TO_IMPORT)
-from psyclone.psyir.nodes import Routine, Loop
-from psyclone.psyir.transformations import (
-    OMPTargetTrans, OMPDeclareTargetTrans)
-from psyclone.transformations import (
-    ACCParallelTrans, ACCRoutineTrans, TransformationError)
-from psyclone.psyir.transformations import ACCLoopTrans, OMPLoopTrans
 
+from psyclone.psyir.nodes import Loop, Routine
+from psyclone.psyir.transformations import (
+    ACCLoopTrans,
+    OMPDeclareTargetTrans,
+    OMPLoopTrans,
+    OMPTargetTrans,
+)
+from psyclone.transformations import (
+    ACCParallelTrans,
+    ACCRoutineTrans,
+    TransformationError,
+)
+from utils import (
+    NEMO_MODULES_TO_IMPORT,
+    add_profiling,
+    inline_calls,
+    insert_explicit_loop_parallelism,
+    normalise_loops,
+)
 
 # This environment variable informs if this is targeting NEMOv4
 NEMOV4 = os.environ.get('NEMOV4', False)

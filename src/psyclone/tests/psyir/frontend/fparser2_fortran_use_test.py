@@ -11,14 +11,24 @@
 import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
+
 from psyclone.psyGen import GenerationError
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    CodeBlock, Container, KernelSchedule, Reference
+    CodeBlock,
+    Container,
+    KernelSchedule,
+    Reference,
 )
 from psyclone.psyir.symbols import (
-    ContainerSymbol, SymbolError, Symbol, DataSymbol, AutomaticInterface,
-    ScalarType, RoutineSymbol)
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolError,
+)
 
 
 def test_use_return(fortran_reader):

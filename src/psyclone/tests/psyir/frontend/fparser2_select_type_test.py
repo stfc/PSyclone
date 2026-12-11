@@ -13,8 +13,11 @@ import pytest
 
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import CodeBlock, IfBlock, Routine
-from psyclone.psyir.symbols import (AutomaticInterface, UnsupportedFortranType,
-                                    DataSymbol)
+from psyclone.psyir.symbols import (
+    AutomaticInterface,
+    DataSymbol,
+    UnsupportedFortranType,
+)
 from psyclone.tests.utilities import Compile
 
 

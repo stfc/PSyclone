@@ -19,6 +19,7 @@ from psyclone.errors import InternalError
 from psyclone.psyir.frontend.fparser2 import INTENT_MAPPING
 from psyclone.psyir.nodes import Reference
 from psyclone.psyir.symbols import ArgumentInterface, SymbolTable
+
 if TYPE_CHECKING:
     from psyclone.domain.lfric.lfric_kern import LFRicKern
 

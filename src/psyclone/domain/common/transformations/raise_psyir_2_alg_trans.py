@@ -11,12 +11,16 @@ which uses specialised classes.
 
 '''
 
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
+from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Call, Literal, Routine
 from psyclone.psyir.symbols import (
-    Symbol, DataTypeSymbol, StructureType, ScalarType, SymbolTable)
-from psyclone.domain.common.algorithm import (
-    AlgorithmInvokeCall, KernelFunctor)
-from psyclone.psyGen import Transformation
+    DataTypeSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+)
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 

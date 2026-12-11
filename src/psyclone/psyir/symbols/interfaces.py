@@ -13,7 +13,7 @@ from typing import Any
 # pylint: disable=too-few-public-methods
 
 
-class SymbolInterface():
+class SymbolInterface:
     ''' Abstract class of a Symbol Interface '''
 
     def copy(self):

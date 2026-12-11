@@ -9,39 +9,61 @@
 This module contains the InlineTrans transformation.
 
 '''
-from psyclone.domain.lfric.lfric_loop import LFRicLoop
-
 from psyclone.core import SymbolicMaths
-from psyclone.errors import LazyString, InternalError
+from psyclone.domain.lfric.lfric_loop import LFRicLoop
+from psyclone.errors import InternalError, LazyString
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
-    ArrayReference, ArrayOfStructuresReference, Assignment, BinaryOperation,
-    Call, CodeBlock, DataNode, IfBlock, IntrinsicCall, Literal, Loop, Node,
-    Range, Routine, Reference, Return, Schedule, ScopingNode, Statement,
-    StructureMember, StructureReference, OMPDeclareTargetDirective,
-    ACCRoutineDirective, OMPPrivateClause, Directive)
-from psyclone.psyir.nodes.data_sharing_attribute_mixin import (
-        DataSharingAttributeMixin,
+    ACCRoutineDirective,
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    DataNode,
+    Directive,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    OMPDeclareTargetDirective,
+    OMPPrivateClause,
+    Range,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    ScopingNode,
+    Statement,
+    StructureMember,
+    StructureReference,
 )
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
+from psyclone.psyir.nodes.call import CallMatchingArgumentsNotFound
+from psyclone.psyir.nodes.data_sharing_attribute_mixin import (
+    DataSharingAttributeMixin,
+)
 from psyclone.psyir.symbols import (
     ArrayType,
-    ScalarType,
     DataSymbol,
+    ScalarType,
     SymbolError,
     UnresolvedType,
-    UnsupportedType,
     UnsupportedFortranType,
+    UnsupportedType,
 )
 from psyclone.psyir.transformations.callee_transformation_mixin import (
-    CalleeTransformationMixin)
+    CalleeTransformationMixin,
+)
 from psyclone.psyir.transformations.reference2arrayrange_trans import (
-    Reference2ArrayRangeTrans)
+    Reference2ArrayRangeTrans,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
-from psyclone.psyir.nodes.call import CallMatchingArgumentsNotFound
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
-
 
 _ONE = Literal("1", ScalarType.integer_type())
 

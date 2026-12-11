@@ -14,7 +14,8 @@ from psyclone.psyGen import CodedKern
 from psyclone.psyir.nodes.call import Call
 from psyclone.psyir.nodes.container import Container
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 
 
 class CalleeTransformationMixin:

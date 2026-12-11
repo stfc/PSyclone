@@ -8,13 +8,14 @@
 ''' This module contains the GenericInterfaceSymbol.'''
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
 from psyclone.psyir.symbols.datatypes import DataType, UnresolvedType
-from psyclone.psyir.symbols.symbol import Symbol
 from psyclone.psyir.symbols.routinesymbol import RoutineSymbol
+from psyclone.psyir.symbols.symbol import Symbol
 
 if TYPE_CHECKING:
     from psyclone.psyir.symbols import SymbolTable

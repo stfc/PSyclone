@@ -8,7 +8,6 @@
 '''This module contains the DataNodeToTempTrans class.'''
 
 from psyclone.psyGen import Transformation
-from psyclone.psyir.transformations import TransformationError
 from psyclone.psyir.nodes import (
     ArrayReference,
     Assignment,
@@ -21,9 +20,15 @@ from psyclone.psyir.nodes import (
     Range,
     Reference,
     Routine,
-    Statement,
     Schedule,
+    Statement,
     UnaryOperation,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    Symbol,
 )
 from psyclone.psyir.symbols.datatypes import (
     ArrayType,
@@ -31,11 +36,10 @@ from psyclone.psyir.symbols.datatypes import (
     UnsupportedFortranType,
 )
 from psyclone.psyir.symbols.interfaces import (
+    UnknownInterface,
     UnresolvedInterface,
-    UnknownInterface
 )
-from psyclone.psyir.symbols import (
-    DataSymbol, ImportInterface, ContainerSymbol, Symbol)
+from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
 
