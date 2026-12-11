@@ -11,8 +11,8 @@
 '''A simple generic transformation script to apply omp parallel do.
 '''
 
-from psyclone.transformations import OMPParallelLoopTrans, TransformationError
 from psyclone.psyir.nodes import FileContainer, Loop
+from psyclone.transformations import OMPParallelLoopTrans, TransformationError
 
 # Set up some loop_type inference rules in order to reference useful domain
 # loop constructs by name

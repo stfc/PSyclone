@@ -11,16 +11,28 @@ support either MIN or MAX transformations and should not be called
 directly.
 
 '''
-import pytest
 import warnings
 
-from psyclone.psyir.nodes import Reference, BinaryOperation, \
-    Assignment, Literal, KernelSchedule, IntrinsicCall
-from psyclone.psyir.symbols import SymbolTable, DataSymbol, \
-    ArgumentInterface, ScalarType
+import pytest
+
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Reference,
+)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+)
 from psyclone.psyir.transformations import TransformationError
-from psyclone.psyir.transformations.intrinsics.minormax2code_trans import \
-    MinOrMax2CodeTrans
+from psyclone.psyir.transformations.intrinsics.minormax2code_trans import (
+    MinOrMax2CodeTrans,
+)
 from psyclone.tests.utilities import Compile
 
 

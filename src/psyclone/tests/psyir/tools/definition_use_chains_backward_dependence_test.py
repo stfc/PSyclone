@@ -8,15 +8,16 @@
 backward_accesses routine.'''
 
 import pytest
+
 from psyclone.psyir.nodes import (
     Assignment,
     Call,
     CodeBlock,
+    IfBlock,
     Loop,
-    Routine,
     Reference,
+    Routine,
     WhileLoop,
-    IfBlock
 )
 from psyclone.psyir.symbols.datatypes import UnsupportedType
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
@@ -1172,9 +1173,8 @@ def test_backward_accesses_unsupported_lhs_in_loop(fortran_reader):
     # Check datatypes
     assert isinstance(assign.rhs.children[0].datatype, UnsupportedType)
     assert isinstance(assign.lhs.datatype, UnsupportedType)
-    assert len(reaches) == 2
-    assert reaches[0] is assign.rhs.children[0]
-    assert reaches[1] is assign.lhs
+    assert len(reaches) == 1
+    assert reaches[0] is assign.lhs
 
 
 def test_backward_accesses_unsupportedtype_pure_call_argument(fortran_reader):
@@ -1269,3 +1269,25 @@ def test_backward_access_loop_in_ifblock(fortran_reader):
     assert reaches[0] is assigns[3].lhs
     assert reaches[1] is ifblock.condition.children[0]
     assert reaches[2] is assigns[0].lhs
+
+
+def test_backward_access_call_argument_in_assignment(fortran_reader):
+    ''' Test that the backward accesses works correctly when we start at
+    the argument of a call inside an assignment.'''
+    psyir = fortran_reader.psyir_from_source("""
+    subroutine test
+    use some_mod
+    integer :: a
+
+    a = 1
+    a = func(a)
+    end subroutine test""")
+    assigns = psyir.walk(Assignment)
+    rhs_a = assigns[1].rhs.children[1]
+    a_sig = rhs_a.get_signature_and_indices()[0]
+    chains = DefinitionUseChain([rhs_a])
+    reaches = chains.find_backward_accesses()[a_sig]
+
+    assert len(reaches) == 1
+    assert reaches[0] is assigns[0].lhs
+    reaches = chains.find_backward_accesses

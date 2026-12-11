@@ -7,7 +7,7 @@
 
 ''' Test the DataSharingAttributeMixin. '''
 
-from psyclone.psyir.nodes import Loop, Assignment, OMPParallelDoDirective
+from psyclone.psyir.nodes import Assignment, Loop, OMPParallelDoDirective
 from psyclone.psyir.symbols import Symbol
 
 

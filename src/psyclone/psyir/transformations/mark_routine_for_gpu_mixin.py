@@ -5,14 +5,13 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-from psyclone.psyGen import Kern
-from psyclone.psyir.nodes import (Call, CodeBlock, Routine,
-                                  IntrinsicCall)
+from psyclone.psyGen import BuiltIn, Kern
+from psyclone.psyir.nodes import Call, CodeBlock, IntrinsicCall, Routine
 from psyclone.psyir.nodes.reference import Reference
-from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
 from psyclone.psyir.symbols import DataSymbol, SymbolError
-from psyclone.psyGen import BuiltIn
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 
 
 class MarkRoutineForGPUMixin:

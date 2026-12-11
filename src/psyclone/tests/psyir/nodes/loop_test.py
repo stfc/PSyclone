@@ -8,11 +8,24 @@
 ''' Performs py.test tests on the Loop PSyIR node. '''
 
 import pytest
-from psyclone.errors import InternalError, GenerationError
+
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import (
-    Assignment, Loop, Literal, Schedule, Return, Reference, Routine)
+    Assignment,
+    Literal,
+    Loop,
+    OMPParallelDoDirective,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, ArrayType, SymbolTable)
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+)
 from psyclone.psyir.tools import DependencyTools
 from psyclone.tests.utilities import check_links
 
@@ -220,16 +233,20 @@ def test_loop_independent_iterations():
     assert "variable 'tmp' is only written once" in str(msgs[0])
 
 
-def test_invalid_loop_annotations():
-    ''' Check that the Loop constructor validates any supplied annotations. '''
+def test_loop_annotations():
+    '''Accept arbitrary tags while checking known source tag consistency.'''
+    test_loop = Loop(annotations=['user_tag', 'chunked', 42])
+    assert test_loop.annotations == ['user_tag', 'chunked', 42]
     # Check that we can have 'was_where' on its own
     test_loop = Loop(annotations=['was_where'])
     assert test_loop.annotations == ['was_where']
     # Check that 'was_single_stmt' on its own raises an error
-    with pytest.raises(InternalError) as err:
+    with pytest.raises(
+            InternalError,
+            match="A Loop with the 'was_single_stmt' annotation must also "
+                  "have the 'was_where' annotation but got: "
+                  r"\['was_single_stmt'\]"):
         Loop(annotations=['was_single_stmt'])
-    assert ("Loop with the 'was_single_stmt' annotation must also have the "
-            "'was_where'" in str(err.value))
     # Check that it's accepted in combination with 'was_where'
     test_loop = Loop(annotations=['was_single_stmt', 'was_where'])
     assert test_loop.annotations == ['was_single_stmt', 'was_where']
@@ -539,3 +556,255 @@ def test_loop_type(fortran_reader):
     # Test an incomplete loop
     incomplete_loop = Loop()
     assert incomplete_loop.loop_type is None
+
+
+def test_loop_variable_next_accesses(fortran_reader):
+    """Test that the next_accesses function works correctly for the loop
+    variable."""
+    code = """subroutine test
+    integer :: i, j, k
+    do i = 1, 100
+       j = 2
+    end do
+    i = k
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    assigns = psyir.walk(Assignment)
+    accesses = loop.next_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[1].lhs
+
+
+def test_loop_variable_previous_accesses(fortran_reader):
+    """Test that the previous_accesses function works correctly for the loop
+    variable."""
+    code = """subroutine test
+    integer :: i, j, k
+    i = k
+    do i = 1, 100
+       j = 2
+    end do
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    accesses = loop.previous_accesses()
+    assigns = psyir.walk(Assignment)
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[0].lhs
+
+
+def test_loop_start_value_next_accesses(fortran_reader):
+    """Test that the next_accesses function works correctly for the start
+    condition."""
+    code = """subroutine test
+    integer :: i, j, k
+    do i = j, 100
+        k = 1
+    end do
+    j = 2
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    assigns = psyir.walk(Assignment)
+    accesses = loop.next_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[1].lhs
+
+
+def test_loop_start_value_previous_accesses(fortran_reader):
+    """Test that the previous_accesses function works correctly for the start
+    condition."""
+    code = """subroutine test
+    integer :: i, j, k
+    j = 2
+    do i = j, 100
+        k = 1
+    end do
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    assigns = psyir.walk(Assignment)
+    accesses = loop.previous_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[0].lhs
+
+
+def test_loop_stop_value_next_accesses(fortran_reader):
+    """Test that the next_accesses function works correctly for the stop
+    condition."""
+    code = """subroutine test
+    integer :: i, j, k
+    do i = 1, j
+        k = 1
+    end do
+    j = 2
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    assigns = psyir.walk(Assignment)
+    accesses = loop.next_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[1].lhs
+
+
+def test_loop_stop_value_previous_accesses(fortran_reader):
+    """Test that the previous_accesses function works correctly for the stop
+    condition."""
+    code = """subroutine test
+    integer :: i, j, k
+    j = 2
+    do i = 1, j
+        k = 1
+    end do
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    assigns = psyir.walk(Assignment)
+    accesses = loop.previous_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[0].lhs
+
+
+def test_loop_step_value_next_accesses(fortran_reader):
+    """Test that the next_accesses function works correctly for the step
+    condition."""
+    code = """subroutine test
+    integer :: i, j, k
+    do i = 1, 100, j
+        k = 1
+    end do
+    j = 2
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    assigns = psyir.walk(Assignment)
+    accesses = loop.next_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[1].lhs
+
+
+def test_loop_step_value_previous_accesses(fortran_reader):
+    """Test that the previous_accesses function works correctly for the step
+    condition."""
+    code = """subroutine test
+    integer :: i, j, k
+    j = 2
+    do i = 1, 100, j
+        k = 1
+    end do
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    assigns = psyir.walk(Assignment)
+    accesses = loop.previous_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is assigns[0].lhs
+
+
+def test_loop_body_next_accesses(fortran_reader):
+    """Test that the next_accesses function works correctly for the
+    loop_body."""
+    code = """subroutine test
+    integer :: i, j, k
+    do i = 1, 100
+        j = 4 * i
+        k = 3 + i
+    end do
+    j = j * 2
+    k = k + 3
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    assigns = psyir.walk(Assignment)
+    accesses = loop.next_accesses()
+    assert len(accesses) == 4
+    assert accesses[0] is assigns[2].rhs.children[0]
+    assert accesses[1] is assigns[2].lhs
+    assert accesses[2] is assigns[3].rhs.children[0]
+    assert accesses[3] is assigns[3].lhs
+
+
+def test_loop_body_previous_accesses(fortran_reader):
+    """Test that the previous_accesses function works correctly for the
+    loop_body."""
+    code = """subroutine test
+    integer :: i, j, k
+    k = k + 3
+    j = j * 2
+    do i = 1, 100
+        j = 4 * i
+        k = 3 + i
+    end do
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    assigns = psyir.walk(Assignment)
+    accesses = loop.previous_accesses()
+    assert len(accesses) == 2
+    assert accesses[0] is assigns[1].lhs
+    assert accesses[1] is assigns[0].lhs
+
+
+def test_loop_next_accesses(fortran_reader):
+    """Test that the next_accesses function for a loop also finds accesses
+    from a child RegionDirective"""
+    code = """subroutine test
+    integer :: i, j, k, m
+    do i = 1, 100
+        do m = 1, 100
+            j = 4 * i
+            k = 3 + i
+        end do
+    end do
+    j = j * 2
+    k = k + 3
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    # Pull out the body.
+    loop_body = loop.loop_body.children[0].detach()
+    # Place the loop body into a directive and add the directive
+    # into the original loop.
+    direc = OMPParallelDoDirective()
+    direc.dir_body.addchild(loop_body)
+    loop.loop_body.addchild(direc)
+
+    assigns = psyir.walk(Assignment)
+    accesses = loop.next_accesses()
+    assert len(accesses) == 4
+    assert accesses[0] is assigns[2].rhs.children[0]
+    assert accesses[1] is assigns[2].lhs
+    assert accesses[2] is assigns[3].rhs.children[0]
+    assert accesses[3] is assigns[3].lhs
+
+
+def test_loop_previous_accesses(fortran_reader):
+    """Test that the previous_accesses function for a loop also finds accesses
+    from a child RegionDirective"""
+    code = """subroutine test
+    integer :: i, j, k, m
+    k = k + 3
+    j = j * 2
+    do i = 1, 100
+        do m = 1, 100
+            j = 4 * i
+            k = 3 + i
+        end do
+    end do
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    # Pull out the body.
+    loop_body = loop.loop_body.children[0].detach()
+    # Place the loop body into a directive and add the directive
+    # into the original loop.
+    direc = OMPParallelDoDirective()
+    direc.dir_body.addchild(loop_body)
+    loop.loop_body.addchild(direc)
+
+    assigns = psyir.walk(Assignment)
+    accesses = loop.previous_accesses()
+    assert len(accesses) == 2
+    assert accesses[0] is assigns[1].lhs
+    assert accesses[1] is assigns[0].lhs

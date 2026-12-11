@@ -7,6 +7,9 @@
 
 '''PSyAD transformations package module'''
 
-from psyclone.psyad.transformations.tangent_linear_error import \
-    TangentLinearError
+# Preserve dependency order: sorting these imports causes circular imports.
+# ruff: noqa: I001
+from psyclone.psyad.transformations.tangent_linear_error import (
+    TangentLinearError,
+)
 from psyclone.psyad.transformations.assignment_trans import AssignmentTrans

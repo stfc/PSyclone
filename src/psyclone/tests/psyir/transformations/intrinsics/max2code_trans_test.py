@@ -9,8 +9,9 @@
 
 from psyclone.psyir.nodes import BinaryOperation, IntrinsicCall
 from psyclone.psyir.transformations import Max2CodeTrans
-from psyclone.psyir.transformations.intrinsics.minormax2code_trans import \
-    MinOrMax2CodeTrans
+from psyclone.psyir.transformations.intrinsics.minormax2code_trans import (
+    MinOrMax2CodeTrans,
+)
 
 
 def test_initialise():

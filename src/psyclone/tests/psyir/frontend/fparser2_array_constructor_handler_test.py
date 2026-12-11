@@ -10,9 +10,15 @@
 PSyIR front-end '''
 
 import pytest
+
 from psyclone.psyir.nodes import (
-    ArrayConstructor, Reference, Literal, BinaryOperation, CodeBlock)
-from psyclone.psyir.symbols import ScalarType, ArrayType, DataTypeSymbol
+    ArrayConstructor,
+    BinaryOperation,
+    CodeBlock,
+    Literal,
+    Reference,
+)
+from psyclone.psyir.symbols import ArrayType, DataTypeSymbol, ScalarType
 
 
 def test_handling_array_constructor_assignment(fortran_reader):

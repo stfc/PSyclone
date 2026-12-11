@@ -8,13 +8,17 @@
 ''' Perform py.test tests on the psygen.psyir.symbols.containersymbols file '''
 
 import os
+
 import pytest
 
-from psyclone.psyir.symbols import SymbolError, Symbol
-from psyclone.psyir.symbols.containersymbol import (
-    ContainerSymbol, ContainerSymbolInterface, FortranModuleInterface)
-from psyclone.psyir.nodes import Container
 from psyclone.configuration import Config
+from psyclone.psyir.nodes import Container
+from psyclone.psyir.symbols import Symbol, SymbolError
+from psyclone.psyir.symbols.containersymbol import (
+    ContainerSymbol,
+    ContainerSymbolInterface,
+    FortranModuleInterface,
+)
 
 
 def create_dummy_module(path, filename="dummy_module.f90"):

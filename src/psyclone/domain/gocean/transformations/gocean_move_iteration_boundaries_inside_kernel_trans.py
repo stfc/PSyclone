@@ -9,14 +9,22 @@
 
 from typing import Any
 
-from psyclone.psyir.transformations.callee_transformation_mixin import (
-    CalleeTransformationMixin)
-from psyclone.psyir.transformations import TransformationError
-from psyclone.psyGen import Transformation, InvokeSchedule
 from psyclone.gocean1p0 import GOKern
-from psyclone.psyir.nodes import (BinaryOperation, Container, Reference, Loop,
-                                  Assignment, IfBlock, Return)
-from psyclone.psyir.symbols import ScalarType, ArgumentInterface, DataSymbol
+from psyclone.psyGen import InvokeSchedule, Transformation
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    Container,
+    IfBlock,
+    Loop,
+    Reference,
+    Return,
+)
+from psyclone.psyir.symbols import ArgumentInterface, DataSymbol, ScalarType
+from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations.callee_transformation_mixin import (
+    CalleeTransformationMixin,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

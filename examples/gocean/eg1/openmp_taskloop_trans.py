@@ -11,12 +11,12 @@ PSyclone.
 '''
 
 from psyclone.psyir.nodes import Loop
-from psyclone.transformations import OMPSingleTrans
 from psyclone.psyir.transformations import (
+    OMPParallelTrans,
     OMPTaskloopTrans,
     OMPTaskwaitTrans,
-    OMPParallelTrans
 )
+from psyclone.transformations import OMPSingleTrans
 
 
 def trans(psyir):

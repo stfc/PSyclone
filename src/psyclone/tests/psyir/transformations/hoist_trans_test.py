@@ -10,11 +10,9 @@
 import pytest
 
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import Literal, Loop, Assignment, Reference, \
-    IfBlock
+from psyclone.psyir.nodes import Assignment, IfBlock, Literal, Loop, Reference
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations import HoistTrans, TransformationError
-
 
 # init
 

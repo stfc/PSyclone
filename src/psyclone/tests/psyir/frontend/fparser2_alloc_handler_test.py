@@ -10,8 +10,16 @@
 
 
 from psyclone.psyir.nodes import (
-    ArrayReference, CodeBlock, IfBlock, IntrinsicCall, Literal,
-    Range, Reference, StructureReference, UnaryOperation)
+    ArrayReference,
+    CodeBlock,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Range,
+    Reference,
+    StructureReference,
+    UnaryOperation,
+)
 
 
 def test_basic_allocate(fortran_reader):

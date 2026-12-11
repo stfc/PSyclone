@@ -13,17 +13,17 @@ scripts.
 
 import logging
 import shutil
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Optional, Iterable
 
-from fab.build_config import BuildConfig
 from fab.artefacts import ArtefactSet
+from fab.build_config import BuildConfig
 from fab.steps import run_mp, step
 from fab.steps.grab.folder import grab_folder
-from fab.util import file_checksum, log_or_dot, TimerLogger
-from psyclone.line_length import FortLineLength
-
+from fab.util import TimerLogger, file_checksum, log_or_dot
 from make_public import remove_private
+
+from psyclone.line_length import FortLineLength
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -61,9 +61,9 @@ class ExtractMixin:
             fll = FortLineLength()
             tree = remove_private(str(fpath))
             code = fll.process(str(tree))
-            with open(fpath, "wt", encoding="utf-8") as f:
+            with open(fpath, 'w', encoding="utf-8") as f:
                 f.write(code)
-            with open(no_private_fpath, "wt", encoding="utf-8") as f:
+            with open(no_private_fpath, 'w', encoding="utf-8") as f:
                 f.write(code)
 
         return no_private_fpath
@@ -98,7 +98,7 @@ class ExtractMixin:
 
     def psyclone_step(
             self,
-            ignore_dependencies: Optional[Iterable[str]] = None) -> None:
+            ignore_dependencies: Iterable[str] | None = None) -> None:
         '''
         This method overwrites the psyclone_step in the base class by first
         calling the remove_private_step method to remove private attributes

@@ -102,17 +102,16 @@ addopts = "--ignore=external -p no:pep8"
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]
-line-length = 79
 target-version = "py310"
-# Keep linting Python files only, as with the previous flake8 check.
-include = ["*.py"]
 # Skip external submodules.
 extend-exclude = ["external"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F"]
-# Allow multiple leading '#' characters used for Doxygen markup.
-ignore = ["E266"]
+# E / W: pycodestyle Errors and Warnings
+# F: Pyflakes (unused imports/variables, undefined names)
+# I: Import sorting
+# UP: Upgrade syntax to use Modern Python conventions
+select = ["E", "W", "F", "I", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 "conf.py" = ["E501", "F821", "W293"]

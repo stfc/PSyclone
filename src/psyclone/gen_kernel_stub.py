@@ -10,14 +10,15 @@
     call a stub) when presented with Kernel Metadata.
 '''
 
-from __future__ import print_function
+
 import os
 
 import fparser
+
+from psyclone.configuration import LFRIC_API_NAMES, Config
 from psyclone.domain.lfric import LFRicKern, LFRicKernMetadata
 from psyclone.errors import GenerationError
 from psyclone.parse.utils import ParseError
-from psyclone.configuration import Config, LFRIC_API_NAMES
 from psyclone.psyir.backend.fortran import FortranWriter
 
 
@@ -51,7 +52,7 @@ def generate(filename, api=""):
         Config.get().api = api
 
     if not os.path.isfile(filename):
-        raise IOError(f"Kernel stub generator: File '{filename}' not found.")
+        raise OSError(f"Kernel stub generator: File '{filename}' not found.")
 
     # Drop cache
     fparser.one.parsefortran.FortranParser.cache.clear()
