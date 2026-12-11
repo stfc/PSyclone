@@ -17,6 +17,7 @@ from psyclone.psyir.nodes.acc_clauses import (
     ACCCopyClause,
     ACCCopyInClause,
     ACCCopyOutClause,
+    ACCCreateClause,
 )
 from psyclone.psyir.nodes.acc_mixins import ACCAsyncMixin
 from psyclone.psyir.nodes.atomic_mixin import AtomicDirectiveMixin
@@ -29,6 +30,39 @@ from psyclone.psyir.nodes.psy_data_node import PSyDataNode
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.schedule import Schedule
+
+
+def _clause_signatures(clause: Clause) -> set[Signature]:
+    '''Return the signatures of the References in ``clause``.
+
+    :param clause: the clause to examine.
+
+    :returns: the signatures of the clause's Reference children.
+
+    '''
+    sigs = set()
+    for ref in clause.children:
+        if isinstance(ref, Reference):
+            sigs.add(ref.get_signature_and_indices()[0])
+    return sigs
+
+
+def _signature_covered(sig: Signature,
+                       covered: set[Signature]) -> bool:
+    '''Check whether ``sig`` equals or is prefixed by a signature in
+    ``covered`` (``a%b%c`` is covered by ``a%b``; ``a%d`` is not).
+
+    :param sig: the signature to check.
+    :param covered: the signatures already covered by a clause.
+
+    :returns: whether ``sig`` is covered.
+
+    '''
+    for csig in covered:
+        if len(sig) >= len(csig) and all(
+                sig[idx] == csig[idx] for idx in range(len(csig))):
+            return True
+    return False
 
 
 class ACCDirective(metaclass=abc.ABCMeta):
@@ -229,6 +263,20 @@ class ACCEnterDataDirective(ACCStandaloneDirective, ACCAsyncMixin):
 
         self._sig_set = set()
 
+    @staticmethod
+    def _validate_child(position: int, child: Node) -> bool:
+        '''
+        :param position: the position to be validated.
+        :param child: a child to be validated.
+
+        :returns: whether the given child and position are valid.
+
+        '''
+        if not StandaloneDirective._validate_child(position, child):
+            return False
+        return isinstance(child, (ACCCopyInClause, ACCCreateClause,
+                                  ACCAsyncQueueClause))
+
     def lower_to_language_level(self) -> Node:
         '''
         In-place replacement of this directive concept into language level
@@ -252,17 +300,37 @@ class ACCEnterDataDirective(ACCStandaloneDirective, ACCAsyncMixin):
 
         return super().lower_to_language_level()
 
-    def begin_string(self):
-        '''Returns the beginning statement of this directive. The visitor is
-        responsible for adding the correct directive beginning (e.g. "!$").
+    def begin_string(self) -> str:
+        '''Return the opening statement of this directive. The visitor adds
+        the directive prefix (e.g. "!$") and any Clause children.
+
+        Without an explicit ``copyin`` clause the legacy path generates one
+        from the signatures found during lowering, omitting any symbol covered
+        by an explicit ``create`` clause.
 
         :returns: the opening statement of this directive.
-        :rtype: str
 
-        :raises GenerationError: if there are no variables to copy to
-                                 the device.
+        :raises GenerationError: if there are no data clauses and no variables
+            to copy to the device.
+
         '''
-        if not self._sig_set:
+        # An explicit copyin clause is emitted by the visitor.
+        if any(isinstance(clause, ACCCopyInClause) for clause in self.clauses):
+            return "acc enter data"
+
+        # Symbols covered by an explicit create clause must not be copied in.
+        created_sigs = set()
+        for clause in self.clauses:
+            if isinstance(clause, ACCCreateClause):
+                created_sigs.update(_clause_signatures(clause))
+
+        remaining = {sig for sig in self._sig_set
+                     if not _signature_covered(sig, created_sigs)}
+
+        if not remaining:
+            if created_sigs:
+                # The visitor emits the create clause(s).
+                return "acc enter data"
             # There should be at least one variable to copyin.
             # TODO #1872: this directive needs reimplementing using the Clause
             # class and proper lowering. When this is fixed it may be possible
@@ -275,12 +343,9 @@ class ACCEnterDataDirective(ACCStandaloneDirective, ACCAsyncMixin):
 
         # Variables need lexicographic sorting since sets guarantee no ordering
         # and members of composite variables must appear later in deep copies.
-        sym_list = _sig_set_to_string(self._sig_set)
+        sym_list = _sig_set_to_string(remaining)
 
-        # options
-        options = f" copyin({sym_list})"
-
-        return f"acc enter data{options}"
+        return f"acc enter data copyin({sym_list})"
 
     def data_on_device(self, parent: Node):
         '''
@@ -737,7 +802,7 @@ class ACCDataDirective(ACCRegionDirective):
         if position == 0:
             return isinstance(child, Schedule)
         return isinstance(child, (ACCCopyClause, ACCCopyInClause,
-                                  ACCCopyOutClause))
+                                  ACCCopyOutClause, ACCCreateClause))
 
     def begin_string(self) -> str:
         '''
@@ -770,8 +835,18 @@ class ACCDataDirective(ACCRegionDirective):
         First removes any such clauses and then regenerates them using
         dependence analysis to determine which variables (if any) need moving.
 
+        ``create``/``delete`` move no data and are caller-managed, so existing
+        ``create`` clauses are retained and their symbols excluded from the
+        regenerated copy clauses.
+
         '''
-        # Remove the clauses that we will update.
+        # Symbols covered by an existing create clause are not copied.
+        created_sigs = set()
+        for child in self.children:
+            if isinstance(child, ACCCreateClause):
+                created_sigs.update(_clause_signatures(child))
+
+        # Remove the clauses we regenerate; create clauses are retained.
         for child in self.children[:]:
             if isinstance(child,
                           (ACCCopyInClause, ACCCopyOutClause, ACCCopyClause)):
@@ -780,6 +855,13 @@ class ACCDataDirective(ACCRegionDirective):
         # Use dependence analysis to identify the variables that are read,
         # written and read+written within the tree below this node.
         reads, writes, readwrites = self.create_data_movement_deep_copy_refs()
+
+        reads = {sig: ref for sig, ref in reads.items()
+                 if not _signature_covered(sig, created_sigs)}
+        writes = {sig: ref for sig, ref in writes.items()
+                  if not _signature_covered(sig, created_sigs)}
+        readwrites = {sig: ref for sig, ref in readwrites.items()
+                      if not _signature_covered(sig, created_sigs)}
 
         if reads:
             self.addchild(ACCCopyInClause(children=list(reads.values())))

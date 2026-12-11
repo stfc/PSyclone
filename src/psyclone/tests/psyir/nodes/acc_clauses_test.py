@@ -16,6 +16,8 @@ from psyclone.psyir.nodes import (
     ACCCopyClause,
     ACCCopyInClause,
     ACCCopyOutClause,
+    ACCCreateClause,
+    ACCDeleteClause,
     Literal,
     Reference,
     Return,
@@ -48,7 +50,9 @@ def test_acc_async_queue_clause():
 
 @pytest.mark.parametrize("cls, string", [(ACCCopyClause, "copy"),
                                          (ACCCopyInClause, "copyin"),
-                                         (ACCCopyOutClause, "copyout")])
+                                         (ACCCopyOutClause, "copyout"),
+                                         (ACCCreateClause, "create"),
+                                         (ACCDeleteClause, "delete")])
 def test_acccopyclause(cls, string):
     '''
     Test the various ACCCopyXXXX clause nodes.
