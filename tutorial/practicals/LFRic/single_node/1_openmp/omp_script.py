@@ -5,18 +5,24 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401
+
 '''File containing a PSyclone transformation script for the LFRic
 API to apply OpenMP Parallel Loop parallelisation. This script can be
 applied via the -s option in the psyclone command, it is not designed
 to be directly run from python.
 
 '''
-from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.transformations import LFRicOMPParallelLoopTrans, \
-    TransformationError, LFRicColourTrans, \
-    LFRicOMPLoopTrans
-from psyclone.psyGen import Loop
 from psyclone.domain.lfric.function_space import FunctionSpace
+from psyclone.psyGen import Loop
+from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.transformations import (
+    LFRicColourTrans,
+    LFRicOMPLoopTrans,
+    LFRicOMPParallelLoopTrans,
+    TransformationError,
+)
 
 
 def trans(psyir):

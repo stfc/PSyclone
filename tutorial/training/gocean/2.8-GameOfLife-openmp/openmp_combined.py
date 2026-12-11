@@ -1,4 +1,3 @@
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2021-2026 Science and Technology
 #                         Facilities Council
@@ -6,20 +5,25 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
+
 '''
 Python script intended to be passed to PSyclone via the -s option.
 It applies module inlining, then adds 'omp do' to all loops and then
 adds an outer `omp parallel`
 '''
 
-from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
+from copy_kernels_and_fuse_loops import trans as fuse_trans
+
 from psyclone.gocean1p0 import GOKern, GOLoop
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
-from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
+    OMPParallelTrans,
+)
 from psyclone.transformations import OMPLoopTrans
-
-from copy_kernels_and_fuse_loops import trans as fuse_trans
 
 
 def trans(psyir: FileContainer) -> None:

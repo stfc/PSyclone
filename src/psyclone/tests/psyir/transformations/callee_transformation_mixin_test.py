@@ -10,9 +10,12 @@ import pytest
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Call, Node
 from psyclone.psyir.transformations import (
-    TransformationError, CopyRoutineToLocalContainerTrans)
+    CopyRoutineToLocalContainerTrans,
+    TransformationError,
+)
 from psyclone.psyir.transformations.callee_transformation_mixin import (
-    CalleeTransformationMixin)
+    CalleeTransformationMixin,
+)
 from psyclone.tests.utilities import get_invoke
 
 

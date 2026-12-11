@@ -11,9 +11,16 @@ in the PSyIR. '''
 import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two.Fortran2003 import Execution_Part
-from psyclone.psyir.nodes import (
-    Schedule, Assignment, BinaryOperation, Reference, Literal, IntrinsicCall)
+
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Schedule,
+)
 
 
 @pytest.mark.usefixtures("parser", "disable_declaration_check")

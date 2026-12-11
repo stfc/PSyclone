@@ -15,7 +15,9 @@ from psyclone.gocean1p0 import GOKern, GOLoop
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
 from psyclone.psyir.transformations import (
-    TransformationError, CopyRoutineToLocalContainerTrans)
+    CopyRoutineToLocalContainerTrans,
+    TransformationError,
+)
 
 
 def apply_all(node_list, transform):

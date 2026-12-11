@@ -8,14 +8,22 @@
 '''This module provides the ChunkLoopTrans, which transforms a Loop into a
 chunked implementation of the Loop'''
 
-from psyclone.core import Signature, AccessType
+from psyclone.core import AccessType, Signature
 from psyclone.psyir import nodes
-from psyclone.psyir.nodes import BinaryOperation, Reference, \
-        Literal, Loop, Schedule, CodeBlock, IntrinsicCall
+from psyclone.psyir.nodes import (
+    BinaryOperation,
+    CodeBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Reference,
+    Schedule,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations.loop_trans import LoopTrans
-from psyclone.psyir.transformations.transformation_error import \
-        TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

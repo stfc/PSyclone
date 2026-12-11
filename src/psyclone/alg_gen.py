@@ -13,10 +13,20 @@ that can be compiled and linked with the generated PSy code.
 
 # fparser contains classes that are generated at run time.
 # pylint: disable=no-name-in-module
-from fparser.two.Fortran2003 import (Main_Program, Module, Use_Stmt, Part_Ref,
-                                     Subroutine_Subprogram, Call_Stmt, Name,
-                                     Section_Subscript_List, Only_List,
-                                     Function_Subprogram, Specification_Part)
+from fparser.two.Fortran2003 import (
+    Call_Stmt,
+    Function_Subprogram,
+    Main_Program,
+    Module,
+    Name,
+    Only_List,
+    Part_Ref,
+    Section_Subscript_List,
+    Specification_Part,
+    Subroutine_Subprogram,
+    Use_Stmt,
+)
+
 # pylint: enable=no-name-in-module
 from fparser.two.utils import Base, walk
 

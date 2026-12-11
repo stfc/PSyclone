@@ -9,15 +9,24 @@
 '''
 
 from __future__ import annotations
+
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from psyclone.errors import PSycloneError, InternalError
-from psyclone.psyir.symbols.interfaces import (
-    AutomaticInterface, SymbolInterface, ArgumentInterface,
-    UnresolvedInterface, ImportInterface, UnknownInterface,
-    CommonBlockInterface, DefaultModuleInterface, StaticInterface)
+from psyclone.errors import InternalError, PSycloneError
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.symbols.interfaces import (
+    ArgumentInterface,
+    AutomaticInterface,
+    CommonBlockInterface,
+    DefaultModuleInterface,
+    ImportInterface,
+    StaticInterface,
+    SymbolInterface,
+    UnknownInterface,
+    UnresolvedInterface,
+)
+
 if TYPE_CHECKING:
     from psyclone.psyir.nodes import Node
     from psyclone.psyir.symbols import SymbolTable
@@ -386,7 +395,7 @@ class Symbol(CommentableMixin):
         '''
         return isinstance(self._interface, UnknownInterface)
 
-    def find_symbol_table(self, node: "Node") -> SymbolTable | None:
+    def find_symbol_table(self, node: Node) -> SymbolTable | None:
         '''
         Searches back up the PSyIR tree for the SymbolTable that contains
         this Symbol instance.
@@ -555,7 +564,7 @@ class Symbol(CommentableMixin):
             self.interface = ImportInterface(new_container,
                                              orig_name=orig_name)
 
-    def get_all_accessed_symbols(self) -> set["Symbol"]:
+    def get_all_accessed_symbols(self) -> set[Symbol]:
         '''
         :returns: a set of all the symbols accessed inside this Symbol.
         '''

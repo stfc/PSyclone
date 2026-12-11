@@ -10,6 +10,7 @@
 import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two.Fortran2003 import Specification_Part
+
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import Routine
 from psyclone.psyir.symbols import CommonBlockInterface, ScalarType

@@ -8,19 +8,41 @@
 ''' Utilities file to parallelise Nemo code. '''
 
 import os
-from typing import List, Union
 
 from psyclone.psyir.nodes import (
-    Assignment, Loop, Directive, Node, Reference, CodeBlock, Call,
-    Routine, Schedule, IntrinsicCall, StructureReference, IfBlock,
-    Operation, BinaryOperation)
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Directive,
+    IfBlock,
+    IntrinsicCall,
+    Loop,
+    Node,
+    Operation,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import ArrayType
 from psyclone.psyir.transformations import (
-    ArrayAssignment2LoopsTrans, HoistLoopBoundExprTrans, HoistLocalArraysTrans,
-    HoistTrans, InlineTrans, ProfileTrans, OMPMinimiseSyncTrans,
-    Reference2ArrayRangeTrans, ScalarisationTrans, IncreaseRankLoopArraysTrans,
-    MaximalRegionTrans, TransformationError, DataNodeToTempTrans,
-    ArrayIntrinsic2LoopTrans, CopyRoutineToLocalContainerTrans)
+    ArrayAssignment2LoopsTrans,
+    ArrayIntrinsic2LoopTrans,
+    CopyRoutineToLocalContainerTrans,
+    DataNodeToTempTrans,
+    HoistLocalArraysTrans,
+    HoistLoopBoundExprTrans,
+    HoistTrans,
+    IncreaseRankLoopArraysTrans,
+    InlineTrans,
+    MaximalRegionTrans,
+    OMPMinimiseSyncTrans,
+    ProfileTrans,
+    Reference2ArrayRangeTrans,
+    ScalarisationTrans,
+    TransformationError,
+)
 
 # USE statements to chase to gather additional symbol information.
 NEMO_MODULES_TO_IMPORT = [
@@ -457,7 +479,7 @@ def insert_explicit_loop_parallelism(
         minsync_trans.apply(schedule)
 
 
-def add_profiling(children: Union[List[Node], Schedule]):
+def add_profiling(children: list[Node] | Schedule):
     '''
     Walks down the PSyIR and inserts the largest possible profiling regions
     in place. Code inside functions or that contains directives is excluded.

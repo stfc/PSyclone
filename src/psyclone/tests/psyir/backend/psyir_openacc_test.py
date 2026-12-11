@@ -9,13 +9,13 @@
    psyclone.psyir.backend.fortran and c modules. '''
 
 import pytest
+
 from psyclone.psyir.backend.fortran import FortranWriter
-from psyclone.psyir.nodes import Assignment, Loop, Directive, Schedule
+from psyclone.psyir.nodes import Assignment, Directive, Loop, Schedule
 from psyclone.psyir.transformations import ACCKernelsTrans
 from psyclone.psyir.transformations.acc_loop_trans import ACCLoopTrans
-from psyclone.transformations import (ACCDataTrans, ACCParallelTrans)
 from psyclone.tests.utilities import get_invoke
-
+from psyclone.transformations import ACCDataTrans, ACCParallelTrans
 
 NEMO_TEST_CODE = '''
 module test

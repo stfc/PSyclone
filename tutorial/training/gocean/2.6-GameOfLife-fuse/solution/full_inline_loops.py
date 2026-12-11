@@ -19,8 +19,9 @@ from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import Call, FileContainer, Loop, Reference, Routine
 from psyclone.psyir.symbols import AutomaticInterface, DataSymbol, ScalarType
 from psyclone.psyir.transformations import (
-    InlineTrans, CopyRoutineToLocalContainerTrans)
-
+    CopyRoutineToLocalContainerTrans,
+    InlineTrans,
+)
 
 # This list is used to store all used r2d_fields that are local to the
 # algorithm (this ensures we don't replace arrays that might be used

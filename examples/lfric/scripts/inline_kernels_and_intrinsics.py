@@ -10,9 +10,11 @@
 optimisations: inline kernels into modules, expand intrinsics into code.
 '''
 
-from psyclone.psyir.nodes import IntrinsicCall, Routine, KernelSchedule
+from psyclone.psyir.nodes import IntrinsicCall, KernelSchedule, Routine
 from psyclone.psyir.transformations import (
-    Matmul2CodeTrans, CopyRoutineToLocalContainerTrans)
+    CopyRoutineToLocalContainerTrans,
+    Matmul2CodeTrans,
+)
 from psyclone.transformations import TransformationError
 
 

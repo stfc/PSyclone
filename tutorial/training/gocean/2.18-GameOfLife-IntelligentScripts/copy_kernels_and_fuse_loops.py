@@ -10,12 +10,14 @@ Python script intended to be passed to PSyclone via the -s option.
 It should fuse all possible loops in all invokes.
 '''
 
-from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
-from psyclone.gocean1p0 import GOKern, GOLoop   # noqa: F401
+from psyclone.gocean1p0 import GOKern, GOLoop  # noqa: F401
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
-from psyclone.psyir.transformations import TransformationError   # noqa: F401
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
+    TransformationError,  # noqa: F401
+)
 
 
 def trans(psyir: FileContainer) -> None:

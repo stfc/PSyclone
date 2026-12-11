@@ -14,9 +14,12 @@ Kernel PSyIR to language-level PSyIR.
 import pytest
 
 from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata, LFRicKernelContainer)
-from psyclone.domain.lfric.transformations.raise_psyir_2_lfric_kern_trans \
-    import RaisePSyIR2LFRicKernTrans
+    LFRicKernelContainer,
+    LFRicKernelMetadata,
+)
+from psyclone.domain.lfric.transformations import (
+    RaisePSyIR2LFRicKernTrans,
+)
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import SymbolTable
 

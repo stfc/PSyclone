@@ -15,9 +15,14 @@ Routine directive. PSyclone can apply this transformation script via its
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.psyGen import CodedKern, InvokeSchedule
 from psyclone.psyir.transformations import (
-    ACCKernelsTrans, CopyRoutineToLocalContainerTrans)
+    ACCKernelsTrans,
+    CopyRoutineToLocalContainerTrans,
+)
 from psyclone.transformations import (
-    ACCEnterDataTrans, ACCRoutineTrans, LFRicColourTrans)
+    ACCEnterDataTrans,
+    ACCRoutineTrans,
+    LFRicColourTrans,
+)
 
 
 def trans(psyir):

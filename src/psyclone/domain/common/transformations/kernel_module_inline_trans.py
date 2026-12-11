@@ -10,6 +10,7 @@ now just a backwards-compatability wrapper around the PSyIR
 CopyRoutineToLocalContainerTrans transformation.'''
 
 import warnings
+
 from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 
 

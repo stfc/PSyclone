@@ -11,11 +11,11 @@ It applies kernel inlining and then fuses the first three loops of
 the first invoke.
 '''
 
-from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
 from psyclone.gocean1p0 import GOKern
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 
 
 def trans(psyir: FileContainer) -> None:

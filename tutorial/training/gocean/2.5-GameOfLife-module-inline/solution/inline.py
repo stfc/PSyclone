@@ -9,9 +9,9 @@
 It module inlines all kernels.
 '''
 
-from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 
 
 def trans(psyir: FileContainer) -> None:

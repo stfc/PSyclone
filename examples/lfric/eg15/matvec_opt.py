@@ -40,10 +40,13 @@ $ psyclone -api lfric -s ./matvec_opt.py \
 
 '''
 import sys
+
+from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import FileContainer, IntrinsicCall
 from psyclone.psyir.transformations import (
-    Matmul2CodeTrans, CopyRoutineToLocalContainerTrans)
-from psyclone.psyir.backend.fortran import FortranWriter
+    CopyRoutineToLocalContainerTrans,
+    Matmul2CodeTrans,
+)
 
 
 def trans(psyir: FileContainer):

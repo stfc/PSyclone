@@ -1,4 +1,3 @@
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2021-2026 Science and Technology
 #                         Facilities Council
@@ -11,11 +10,11 @@ It applies module inlining, then fuses the first three loops of
 the first invoke.
 '''
 
-from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
 from psyclone.gocean1p0 import GOKern
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 
 
 def trans(psyir: FileContainer) -> None:

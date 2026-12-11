@@ -15,7 +15,10 @@ from psyclone.gocean1p0 import GOLoop
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer, OMPParallelDirective
 from psyclone.psyir.transformations import (
-    OMPParallelTrans, OMPTaskloopTrans, CopyRoutineToLocalContainerTrans)
+    CopyRoutineToLocalContainerTrans,
+    OMPParallelTrans,
+    OMPTaskloopTrans,
+)
 from psyclone.transformations import OMPSingleTrans
 
 

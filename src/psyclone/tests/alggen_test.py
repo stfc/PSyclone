@@ -9,16 +9,16 @@
     in alg_gen.py '''
 
 import os
-import pytest
 
+import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
 
 from psyclone import alg_gen
 from psyclone.configuration import Config
-from psyclone.generator import generate, GenerationError
 from psyclone.errors import InternalError
+from psyclone.generator import GenerationError, generate
 
 
 @pytest.fixture(scope="function", autouse=True)

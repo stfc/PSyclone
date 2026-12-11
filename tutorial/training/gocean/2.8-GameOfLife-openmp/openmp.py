@@ -11,11 +11,11 @@ It applies module inlinind and then adds a generic OpenMP parallelisation
 to the code.
 '''
 
-from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
-from psyclone.gocean1p0 import GOKern, GOLoop   # noqa: F401
-from psyclone.transformations import OMPParallelLoopTrans
+from psyclone.gocean1p0 import GOKern, GOLoop  # noqa: F401
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
+from psyclone.transformations import OMPParallelLoopTrans
 
 
 def trans(psyir: FileContainer) -> None:

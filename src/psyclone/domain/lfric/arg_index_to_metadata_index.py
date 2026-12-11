@@ -10,8 +10,9 @@ index of a kernel argument to the index of its associated meta_arg
 kernel metadata.
 
 '''
-from psyclone.domain.lfric.metadata_to_arguments_rules import \
-    MetadataToArgumentsRules
+from psyclone.domain.lfric.metadata_to_arguments_rules import (
+    MetadataToArgumentsRules,
+)
 
 # pylint: disable=too-few-public-methods
 

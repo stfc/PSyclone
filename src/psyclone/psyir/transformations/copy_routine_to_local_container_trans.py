@@ -7,17 +7,27 @@
 
 ''' This module provides the CopyRoutineToLocalContainerTrans transformation.
 '''
-from typing import Any
 import warnings
+from typing import Any
 
-from psyclone.psyGen import Transformation, CodedKern
-from psyclone.psyir.transformations import TransformationError
-from psyclone.psyir.symbols import (
-    ContainerSymbol, GenericInterfaceSymbol, RoutineSymbol, Symbol,
-    SymbolError)
+from psyclone.psyGen import CodedKern, Transformation
 from psyclone.psyir.nodes import (
-    Call, Container, FileContainer, IntrinsicCall, Reference, Routine,
-    ScopingNode)
+    Call,
+    Container,
+    FileContainer,
+    IntrinsicCall,
+    Reference,
+    Routine,
+    ScopingNode,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    GenericInterfaceSymbol,
+    RoutineSymbol,
+    Symbol,
+    SymbolError,
+)
+from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -248,8 +258,8 @@ class CopyRoutineToLocalContainerTrans(Transformation):
             # Allow for calls to interfaces.
             routine_names = container.resolve_routine(symbol.name)
             if not interfaces_permitted and (
-                    (isinstance(symbol, GenericInterfaceSymbol) or
-                     len(routine_names) > 1)):
+                    isinstance(symbol, GenericInterfaceSymbol) or
+                     len(routine_names) > 1):
                 raise TransformationError(
                     f"Cannot apply {self.name} to {kern_or_call} '{kname}' "
                     f"because it is an interface and the call-site lacks a "

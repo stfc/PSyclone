@@ -11,7 +11,8 @@ iterate over dofs and do not contain a reduction.
 
 '''
 from psyclone.domain.lfric.transformations import (
-    LFRicRedundantComputationTrans)
+    LFRicRedundantComputationTrans,
+)
 
 ITERATION_SPACES = ["dofs"]
 DEPTH = 1

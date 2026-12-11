@@ -10,17 +10,23 @@ A generic transformation script that creates two different versions
 of a loop, depending on iteration count.
 '''
 
-from typing import Optional
 
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.backend.fortran import FortranWriter
-from psyclone.transformations import OMPParallelLoopTrans
+from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.nodes import (
+    BinaryOperation,
+    FileContainer,
+    IfBlock,
+    Literal,
+    Loop,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import ScalarType
-from psyclone.psyir.nodes import (BinaryOperation, FileContainer, IfBlock,
-                                  Literal, Loop, Routine, Schedule)
+from psyclone.transformations import OMPParallelLoopTrans
 
 
-def trans(psyir: FileContainer, parse_string: Optional[bool] = False) -> None:
+def trans(psyir: FileContainer, parse_string: bool | None = False) -> None:
     '''
     Create two versions of a loop, depending in iteration count.
 

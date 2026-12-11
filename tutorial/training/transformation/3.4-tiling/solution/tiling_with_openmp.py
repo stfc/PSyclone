@@ -10,14 +10,25 @@ This example inlines all kernels, fuses loops together, applies OpenMP
 parallelisation, and then tiles the fused loops.
 '''
 
-from psyclone.psyir.transformations import MoveTrans, TransformationError
+from psyclone.psyir.nodes import (
+    Assignment,
+    Call,
+    FileContainer,
+    IntrinsicCall,
+    Loop,
+    Reference,
+    Routine,
+)
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
+    InlineTrans,
+    LoopFuseTrans,
+    LoopTilingTrans,
+    MoveTrans,
+    OMPParallelTrans,
+    TransformationError,
+)
 from psyclone.transformations import OMPLoopTrans
-from psyclone.psyir.transformations import (InlineTrans, LoopFuseTrans,
-                                            LoopTilingTrans,
-                                            OMPParallelTrans,
-                                            CopyRoutineToLocalContainerTrans)
-from psyclone.psyir.nodes import (Assignment, Call, FileContainer,
-                                  IntrinsicCall, Loop, Reference, Routine)
 
 
 def trans(psyir: FileContainer) -> None:
@@ -33,8 +44,8 @@ def trans(psyir: FileContainer) -> None:
 
     # First inline all kernels. We first need to 'module inline' each
     # subroutine, i.e. copy the subroutine into the current module using
-    # the CopyRoutineToLocalContainerTrans. Once this is done, we can use
-    # the inlining transformation:
+    # the CopyRoutineToLocalContainerTrans. Once this is done, we can use the
+    # inlining transformation:
     module_inline = CopyRoutineToLocalContainerTrans()
     inline = InlineTrans()
     for call in psyir.walk(Call):

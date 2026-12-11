@@ -10,11 +10,13 @@
     access imported data are transformed so as to pass that data by argument.
 '''
 
-from psyclone.transformations import KernelImportsToArguments
-from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.domain.gocean.transformations import (
-    GOOpenCLTrans, GOMoveIterationBoundariesInsideKernelTrans)
+    GOMoveIterationBoundariesInsideKernelTrans,
+    GOOpenCLTrans,
+)
 from psyclone.psyir.nodes import FileContainer
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
+from psyclone.transformations import KernelImportsToArguments
 
 
 def trans(psyir: FileContainer):

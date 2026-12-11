@@ -15,7 +15,9 @@ from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
 from psyclone.psyir.transformations import (
-    OMPParallelTrans, CopyRoutineToLocalContainerTrans)
+    CopyRoutineToLocalContainerTrans,
+    OMPParallelTrans,
+)
 from psyclone.transformations import OMPLoopTrans, TransformationError
 
 

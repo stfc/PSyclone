@@ -11,18 +11,32 @@ transformation.
 '''
 import pytest
 
-from psyclone.errors import InternalError
 from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
-from psyclone.domain.common.transformations import AlgTrans
-from psyclone.domain.common.transformations import AlgInvoke2PSyCallTrans
+from psyclone.domain.common.transformations import (
+    AlgInvoke2PSyCallTrans,
+    AlgTrans,
+)
 from psyclone.domain.gocean.transformations import GOceanAlgInvoke2PSyCallTrans
+from psyclone.errors import InternalError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Call, Loop, Literal, Container, Reference, ArrayReference, BinaryOperation,
-    CodeBlock, UnaryOperation)
+    ArrayReference,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Container,
+    Literal,
+    Loop,
+    Reference,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import (
-    RoutineSymbol, DataSymbol, ScalarType, ArrayType,
-    DataTypeSymbol)
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    RoutineSymbol,
+    ScalarType,
+)
 from psyclone.psyir.transformations import TransformationError
 
 
@@ -69,7 +83,7 @@ def test_abstract():
     '''Test that AlgInvoke2PSyCallTrans is abstract.'''
     with pytest.raises(TypeError) as info:
         _ = AlgInvoke2PSyCallTrans()
-    # Python >= 3.9 spots that 'method' should be singular. Prior to this it
+    # Python >= 3.10 spots that 'method' should be singular. Prior to this it
     # was plural. Python >= 3.12 tweaks the error message yet again to mention
     # the lack of an implementation and to quote the method name.
     # We split the check to accommodate for this.

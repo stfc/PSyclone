@@ -1,10 +1,12 @@
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2024-2026 Science and Technology
 #                         Facilities Council
 # SPDX-License-Identifier: BSD-3-Clause
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
+
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F821, F841
 
 '''
 Python script intended to be passed to PSyclone via the -s option.
@@ -15,7 +17,9 @@ from psyclone.domain.lfric import LFRicKern, LFRicLoop
 from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.psyir.nodes import FileContainer
 from psyclone.psyir.transformations import (
-    OMPParallelTrans, CopyRoutineToLocalContainerTrans)
+    CopyRoutineToLocalContainerTrans,
+    OMPParallelTrans,
+)
 from psyclone.transformations import OMPLoopTrans, TransformationError
 
 

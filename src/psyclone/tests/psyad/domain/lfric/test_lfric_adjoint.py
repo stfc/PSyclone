@@ -16,14 +16,18 @@ import pytest
 
 from psyclone.domain.lfric import ArgIndexToMetadataIndex
 from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata, FieldArgMetadata, ScalarArgMetadata,
-    OperatorArgMetadata)
-from psyclone.errors import InternalError, GenerationError
+    FieldArgMetadata,
+    LFRicKernelMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+)
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyad.domain.lfric import generate_lfric_adjoint
 from psyclone.psyad.domain.lfric.lfric_adjoint import (
-    _update_access_metadata, _check_or_add_access_symbol)
-from psyclone.psyir.symbols import (
-    DataSymbol, ArgumentInterface, ScalarType)
+    _check_or_add_access_symbol,
+    _update_access_metadata,
+)
+from psyclone.psyir.symbols import ArgumentInterface, DataSymbol, ScalarType
 
 
 def test_generate_lfric_adjoint_no_container_error(fortran_reader):

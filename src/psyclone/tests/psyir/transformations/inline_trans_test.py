@@ -19,13 +19,29 @@ from psyclone.psyGen import Kern
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import (
-    Call, IntrinsicCall, Loop, Node, OMPDeclareTargetDirective,
-    OMPParallelDirective, Reference, Routine, Literal)
+    Call,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    OMPDeclareTargetDirective,
+    OMPParallelDirective,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, AutomaticInterface, DataSymbol, ImportInterface, UnresolvedType,
-    ScalarType)
+    ArrayType,
+    AutomaticInterface,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+    UnresolvedType,
+)
 from psyclone.psyir.transformations import (
-    InlineTrans, TransformationError, CopyRoutineToLocalContainerTrans)
+    CopyRoutineToLocalContainerTrans,
+    InlineTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile, get_invoke
 
 MY_TYPE = ("  integer, parameter :: ngrids = 10\n"
@@ -1885,8 +1901,9 @@ def test_validate_routine_in_same_container(fortran_reader):
     with pytest.raises(TransformationError) as err:
         inline_trans.validate(psyir.walk(Call)[0])
     assert ("Routine 'sub' is not in the same Container ('test_mod') as the "
-            "call site. Try using CopyRoutineToLocalContainerTrans to bring "
-            "the routine into the same Container first." in str(err.value))
+            "call site. Try using CopyRoutineToLocalContainerTrans "
+            "to bring the routine into the same Container first."
+            in str(err.value))
 
 
 def test_validate_return_stmt(fortran_reader):

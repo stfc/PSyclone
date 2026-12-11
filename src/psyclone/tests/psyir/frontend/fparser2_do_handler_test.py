@@ -15,8 +15,16 @@ from fparser.two.utils import walk
 
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    Assignment, BinaryOperation, CodeBlock, Literal, Loop, Routine, Schedule,
-    WhileLoop, Reference)
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+    Schedule,
+    WhileLoop,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.tests.utilities import Compile
 

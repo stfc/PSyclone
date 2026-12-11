@@ -9,17 +9,21 @@
 '''Module containing tests for the ModuleInfo class.'''
 
 import os
-import pytest
 
+import pytest
 from fparser.two import Fortran2003
 
 from psyclone.errors import InternalError
-from psyclone.parse import (FileInfo, FileInfoFParserError, ModuleInfo,
-                            ModuleInfoError, ModuleManager)
+from psyclone.parse import (
+    FileInfo,
+    FileInfoFParserError,
+    ModuleInfo,
+    ModuleInfoError,
+    ModuleManager,
+)
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import RoutineSymbol
 from psyclone.tests.utilities import get_base_path, get_infrastructure_path
-
 
 SOURCE_DUMMY = """\
 program main

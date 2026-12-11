@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2017-2026 Science and Technology
 #                         Facilities Council
 # SPDX-License-Identifier: BSD-3-Clause
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
+
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401
 
 '''A simple PSyclone program that shows the usage of SymPy to
 modify Fortran expression. It first simplifies an expression,
@@ -14,10 +16,10 @@ and then also adds the derivative of an expression to the code.
 
 from sympy import diff, simplify
 
-from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.frontend.sympy_reader import SymPyReader
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.backend.sympy_writer import SymPyWriter
+from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.sympy_reader import SymPyReader
 from psyclone.psyir.nodes import Assignment, Reference
 
 code = """
@@ -46,7 +48,7 @@ assign = psyir.walk(Assignment)[0]
 # Use the SymPy writer to convert the right hand sign of the
 # assignment to sympy. Use assign.rhs
 sympy_writer = SymPyWriter()
-math_expr = 
+math_expr = ...
 
 # Use SymPy function to simplify RHS (de-facto, SymPy will already
 # have simplified the expression when converting it, but with more
@@ -58,7 +60,7 @@ simple_sympy = simplify(math_expr)
 # Fortran names to SymPy names and back, esp. derived types)
 # So you need to provide the sympy_writer instance to the
 # SymPyReader constructor:
-sympy_reader = 
+sympy_reader = ...
 
 # We need to provide the symbol table when parsing an expression
 symbol_table = assign.scope.symbol_table
@@ -66,7 +68,7 @@ symbol_table = assign.scope.symbol_table
 # Convert the new sympy expression to PSyIR (which is detached)
 # Use sympy_reader.psyir_from_expression on the sympy expression,
 # and provide the symbol table as second parameter:
-simple_psyir = 
+simple_psyir = ...
 
 # Replace the old expression with the new expression using
 # `replace_with` on the rhs of the assignment
@@ -74,7 +76,7 @@ simple_psyir =
 # Differentiation the second assignment
 # -------------------------------------
 # Use walk to get second assignment
-assign = 
+assign = ...
 
 # We need to tell SymPy which variable to use when differentiating.
 # Walk the rhs for a reference that has the name 'x' (in this case
@@ -93,7 +95,7 @@ math_expr, x = sympy_writer([assign.rhs, ref])
 derived_sympy = diff(math_expr, x)
 
 # Convert back (see above) and replace in the right-hand-side
-derived_psyir = sympy_reader.psyir_from_expression(TODO ...)
+derived_psyir = sympy_reader.psyir_from_expression(...)
 
 # Create a copy of the original assignment statement ...
 assign_copy = assign.copy()
@@ -102,7 +104,7 @@ assign_copy = assign.copy()
 assign.parent.children.append(assign_copy)
 
 # Now insert the derivate as the rhs of the copy of the assignment statement:
-assign_copy ... TODO
+...  # TODO: Replace the right-hand side of assign_copy.
 
 # And add a nice comment
 assign_copy.preceding_comment = "The derivative is:"

@@ -23,8 +23,8 @@ $ psyclone -api lfric -s ./kernel_constants.py \
 
 '''
 
-from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.psyir.nodes import FileContainer
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.transformations import LFRicKernelConstTrans
 
 # The number of layers to use when modifying a kernel to make the

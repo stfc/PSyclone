@@ -8,8 +8,8 @@
 ''' Example transformation script showing the use of the module-inline
     transformation for the LFRic domain. '''
 
+from psyclone.psyGen import InvokeSchedule, Kern
 from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
-from psyclone.psyGen import Kern, InvokeSchedule
 
 
 def trans(psyir):

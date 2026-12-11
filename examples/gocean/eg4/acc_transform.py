@@ -9,12 +9,17 @@
 function via the -s option. Transforms all kernels in the invoke
 to have them compiled for an OpenACC accelerator. '''
 
-from psyclone.transformations import (
-    ACCParallelTrans, ACCEnterDataTrans, ACCRoutineTrans,
-    KernelImportsToArguments)
 from psyclone.psyir.nodes import Loop
 from psyclone.psyir.transformations import (
-    ACCLoopTrans, CopyRoutineToLocalContainerTrans)
+    ACCLoopTrans,
+    CopyRoutineToLocalContainerTrans,
+)
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    ACCRoutineTrans,
+    KernelImportsToArguments,
+)
 
 
 def trans(psyir):

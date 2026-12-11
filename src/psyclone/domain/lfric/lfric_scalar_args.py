@@ -12,13 +12,13 @@ an Invoke or a Kernel stub.
 '''
 
 # Imports
-from collections import OrderedDict, Counter
+from collections import Counter, OrderedDict
 
-from psyclone.psyir.frontend.fparser2 import INTENT_MAPPING
 from psyclone.domain.lfric import LFRicCollection, LFRicConstants, LFRicTypes
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyGen import FORTRAN_INTENT_NAMES
-from psyclone.psyir.symbols import DataSymbol, ArgumentInterface
+from psyclone.psyir.frontend.fparser2 import INTENT_MAPPING
+from psyclone.psyir.symbols import ArgumentInterface, DataSymbol
 
 # pylint: disable=too-many-lines
 # pylint: disable=too-many-locals

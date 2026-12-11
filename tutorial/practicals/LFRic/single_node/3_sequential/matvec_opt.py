@@ -18,7 +18,9 @@ command, it is not designed to be directly run from python.
 
 from psyclone.psyir.nodes import IntrinsicCall
 from psyclone.psyir.transformations import (
-    Matmul2CodeTrans, CopyRoutineToLocalContainerTrans)
+    CopyRoutineToLocalContainerTrans,
+    Matmul2CodeTrans,
+)
 
 
 def trans(psyir):
