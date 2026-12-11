@@ -71,15 +71,15 @@ package and ``all`` installs all the optional dependencies (use
 ``doc``, ``test`` or ``treesitter`` instead to install only the
 dependencies required for a particular task).
 
-The ``doc`` extra is necessary to build the html documentation:
+The ``doc`` extra is necessary to build the html documentation::
 
   > cd doc
   > make html
 
-The ``test`` extra is needed to run the project linters:
+The ``test`` extra is needed to run the project linters::
 
- > ruff check .
- > pylint .
+  > ruff check .
+  > pylint .
 
 as well as running the test suite (see below).
 
