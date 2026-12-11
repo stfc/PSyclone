@@ -43,6 +43,6 @@ def test_branch_interface(fortran_reader, kind, with_default):
         if with_default:
             assert node.branches[1] is node.else_body
     else:
-        assert node.selection_expressions == ()
+        assert node.selection_expressions == (node.children[0],)
         assert all(branch is guard.body for branch, guard
                    in zip(node.branches, node.children[1:]))

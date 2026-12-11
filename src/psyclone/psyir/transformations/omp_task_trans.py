@@ -41,7 +41,7 @@ class OMPTaskTrans(ParallelLoopTrans):
     In the future it may be possible to do this through an _update_node
     implementation.
     '''
-    excluded_node_types = (SelectType, )
+    excluded_node_types = ParallelLoopTrans.excluded_node_types + (SelectType,)
 
     def __str__(self):
         return "Adds an 'OMP TASK' directive to a statement"

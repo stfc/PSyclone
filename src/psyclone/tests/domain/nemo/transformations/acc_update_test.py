@@ -436,7 +436,7 @@ def test_if_update_device(fortran_reader, fortran_writer):
             "  end if\n") in code
 
 
-def test_selectype_update_device(fortran_reader, fortran_writer):
+def test_select_type_update_device(fortran_reader, fortran_writer):
     ''' Test the placement of update device directives when a SelectType
     contains a host statement writing the same variable as a preceding
     kernel. '''

@@ -2049,66 +2049,6 @@ class FortranWriter(LanguageWriter):
         result += f"{self._nindent}end select\n"
         return result
 
-    def _get_typeguard_datatype_str(
-        self, datatype: DataTypeSymbol | DataType
-    ) -> str:
-        '''
-        :param datatype: The comparison type of a TypeGuard node.
-
-        :returns: the fortran representation of the comparison type of a
-                  TypeGuard node.
-
-        :raises NotImplementedError: if an unsupported intrinsic is
-                                     encountered.
-        :raises VisitorError: if an unsupported precision is encountered.
-        '''
-        if isinstance(datatype, DataTypeSymbol):
-            # Symbol is of derived type
-            return f"{datatype.name}"
-        try:
-            fortrantype = TYPE_MAP_TO_FORTRAN[datatype.intrinsic]
-        except KeyError as error:
-            raise NotImplementedError(
-                f"Unsupported datatype '{datatype.intrinsic}' "
-                f"found when generating TypeGuard.") from error
-        len_str = ""
-        scalar_type = datatype
-        precision = datatype.precision
-        if scalar_type.intrinsic == ScalarType.Intrinsic.CHARACTER:
-            # Include length information for a character type.
-            if scalar_type.length == ScalarType.CharLengthParameter.ASSUMED:
-                len_str = "*"
-            else:
-                raise VisitorError(
-                    f"Unsupported character length {scalar_type.length} "
-                    f"found when generating TypeGuard."
-                )
-        if isinstance(precision, ScalarType.Precision):
-            # The precision information is not absolute so is either
-            # machine specific or is specified via the compiler. Fortran
-            # only distinguishes relative precision for single and double
-            # precision reals.
-            if precision == ScalarType.Precision.DOUBLE:
-                ty = fortrantype.lower()
-                if ty == "real":
-                    return "double precision"
-                elif ty == "complex":
-                    return "double complex"
-            if len_str:
-                return f"{fortrantype}(len={len_str})"
-            return fortrantype
-        if isinstance(precision, DataNode):
-            len_txt = ""
-            if len_str:
-                len_txt = f", len={len_str}"
-            # The precision information is provided by a parameter,
-            # so use KIND.
-            return (f"{fortrantype}(kind={self._visit(precision).strip()}"
-                    f"{len_txt})")
-        raise VisitorError(
-            f"Unsupported precision type '{type(precision).__name__}' found "
-            f"when generating TypeGuard.")
-
     def typeguard_node(self, node: TypeGuard) -> str:
         '''
         Translate the TypeGuard node into Fortran.
@@ -2130,8 +2070,12 @@ class FortranWriter(LanguageWriter):
         typeguard = ("type is" if node.type_guard_type ==
                      TypeGuard.TypeGuardType.TYPE_IS else
                      "class is")
-
-        datatype = self._get_typeguard_datatype_str(node.comparison_type)
+        # Find the datatype of the typeguard.
+        if isinstance(node.comparison_type, DataTypeSymbol):
+            # Symbol is of derived type
+            datatype = f"{node.comparison_type.name}"
+        else:
+            datatype = self.gen_datatype(node.comparison_type, "")
 
         result += (f"{self._nindent}{typeguard}"
                    f"({datatype})\n")

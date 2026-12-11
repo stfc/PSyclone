@@ -12,7 +12,6 @@ from typing import Any, Union
 
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.statement import Statement
@@ -163,7 +162,7 @@ class TypeGuard(Statement):
 
     @staticmethod
     def create(type_guard_type: TypeGuardType,
-               comparison_type: Union[DataType, None],
+               comparison_type: Union[DataType, DataTypeSymbol, None],
                children: list[Node]) -> "TypeGuard":
         '''
         Creates an TypeGuard given a condition and its children.
@@ -260,9 +259,8 @@ class TypeGuard(Statement):
         # If we have a ScalarType comparison_type that contains a precision
         # that is a DataNode we need to make sure we update those symbols as
         # well.
-        elif (isinstance(self.comparison_type, ScalarType) and
-              isinstance(self.comparison_type.precision, DataNode)):
-            self.comparison_type.precision.replace_symbols_using(
+        elif isinstance(self.comparison_type, ScalarType):
+            self.comparison_type.replace_symbols_using(
                 mapping
             )
 

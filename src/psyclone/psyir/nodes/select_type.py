@@ -30,20 +30,41 @@ class SelectType(BranchingNode):
 
     @property
     def branches(self) -> tuple[Schedule, ...]:
-        """:returns: the mutually exclusive branch bodies in source order."""
-        return tuple(guard.body for guard in self.children[1:])
+        """
+        :returns: the mutually exclusive branch bodies in source order.
+        """
+        return tuple(guard.body for guard in self.typeguards)
 
     @property
     def selection_expressions(self) -> tuple[Node, ...]:
-        """:returns: value expressions evaluated to select a branch."""
-        return ()
+        """
+        :returns: value expressions evaluated to select a branch.
+        """
+        return (self.selector, )
 
     @property
     def is_exhaustive(self) -> bool:
-        """:returns: whether a branch is guaranteed to be selected."""
+        """
+        :returns: whether a branch is guaranteed to be selected.
+        """
         return any(
             guard.type_guard_type == TypeGuard.TypeGuardType.CLASS_DEFAULT
             for guard in self.children[1:])
+
+    @property
+    def selector(self) -> Node:
+        """
+        :returns: the selector of this SelectType expression.
+        """
+        return self.children[0]
+
+
+    @property
+    def typeguards(self) -> list[Node]:
+        """
+        :returns: the typeguard children of this SelectType expression.
+        """
+        return self.children[1:]
 
     @staticmethod
     def _validate_child(position: int, child: Node) -> bool:
@@ -58,25 +79,25 @@ class SelectType(BranchingNode):
                 (position > 0 and isinstance(child, TypeGuard)))
 
     @staticmethod
-    def create(variable: Reference, istypes: list[TypeGuard]) -> "SelectType":
+    def create(variable: Reference, typeguards: list[TypeGuard]) -> "SelectType":
         '''
         Creates a SelectType from its TypeGuard children.
 
-        :param istypes: a list containing the TypeGuard children of the new
+        :param typeguards: a list containing the TypeGuard children of the new
                         SelectType.
 
-        :raises GenerationError: if istypes it not a list.
+        :raises GenerationError: if typeguards it not a list.
 
         :returns: a new SelectType containing the provided TypeGuard children.
         '''
-        if not isinstance(istypes, list):
+        if not isinstance(typeguards, list):
             raise GenerationError(
-                f"istypes argument in create method of SelectType class "
-                f"should be a list but found '{type(istypes).__name__}'."
+                f"typeguards argument in create method of SelectType class "
+                f"should be a list but found '{type(typeguards).__name__}'."
             )
 
         select_type = SelectType()
-        select_type.children = [variable] + istypes
+        select_type.children = [variable] + typeguards
         return select_type
 
     def __str__(self) -> str:

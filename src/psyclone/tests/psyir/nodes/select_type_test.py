@@ -18,7 +18,7 @@ from psyclone.psyir.symbols import DataSymbol, ScalarType
 def test_select_type_create():
     '''Tests the create method of the SelectType class.'''
     with pytest.raises(
-        GenerationError, match="istypes argument in create method of "
+        GenerationError, match="typeguards argument in create method of "
                                "SelectType class should be a list but found "
                                "'int'."):
         _ = SelectType.create(None, 123)
@@ -55,6 +55,27 @@ End Schedule
 End TypeGuard
 End SelectType"""
     assert correct == str(selt)
+
+
+def test_select_type_selector_and_typeguards(fortran_reader):
+    '''Tests the selector and typeguards properties of the SelectType class.'''
+
+    code = """subroutine test(a)
+    class(*), allocatable :: a
+    integer :: i, j
+
+    select type(a)
+        type is(integer)
+            i = 1
+        class default
+            i = 2
+    end select
+    end subroutine"""
+
+    psyir = fortran_reader.psyir_from_source(code)
+    selt = psyir.walk(SelectType)[0]
+    assert selt.selector is selt.children[0]
+    assert selt.typeguards == [selt.children[1], selt.children[2]]
 
 
 def test_select_type_reference_accesses(fortran_reader):
