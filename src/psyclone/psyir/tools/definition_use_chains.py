@@ -13,9 +13,9 @@ from psyclone.core import Signature
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import (
     Assignment,
+    BranchingNode,
     Call,
     CodeBlock,
-    IfBlock,
     IntrinsicCall,
     Loop,
     Node,
@@ -205,7 +205,7 @@ class DefinitionUseChain:
         # and WhileLoop, along with RegionDirectives.
         for node in self._scope:
             if node.has_descendant(
-                    (IfBlock, Loop, WhileLoop, RegionDirective)):
+                    (BranchingNode, Loop, WhileLoop, RegionDirective)):
                 return False
         return True
 
@@ -868,53 +868,28 @@ class DefinitionUseChain:
                 # the loop body is conditional.
                 control_flow_nodes.append(node)
                 basic_blocks.append(node.loop_body.children[:])
-            elif isinstance(node, IfBlock):
-                # Add any current block to the list of blocks.
-                if len(current_block) > 0:
+            elif isinstance(node, BranchingNode):
+                if current_block:
                     basic_blocks.append(current_block)
                     control_flow_nodes.append(None)
                     current_block = []
-                # We add a basic block for each of the parts of an IfBlock.
-                # No control for the condition - we always check that.
-                control_flow_nodes.append(None)
-                basic_blocks.append([node.condition])
-                # If it is inside a loop, the condition can loop back to itself
-                # or the other branch in the IfBlock
-                if node.ancestor((Loop, WhileLoop)):
-                    control_flow_nodes.append(node)
-                    basic_blocks.append(node.if_body.children[:])
-                    if node.else_body:
-                        control_flow_nodes.append(node)
-                        basic_blocks.append(node.else_body.children[:])
-                    continue
-                # Check if the node is in the else_body
-                in_else_body = False
-                if node.else_body:
-                    refs = node.else_body.walk(Reference)
-                    for ref in refs:
-                        # If it's in the else_body we don't add the if_body
-                        for ref2 in self._references:
-                            if ref is ref2:
-                                in_else_body = True
-                                break
-                        if in_else_body:
-                            break
-                if not in_else_body:
-                    control_flow_nodes.append(node)
-                    basic_blocks.append(node.if_body.children[:])
-                # Check if the node is in the if_body
-                in_if_body = False
-                refs = node.if_body.walk(Reference)
-                for ref in refs:
-                    for ref2 in self._references:
-                        if ref is ref2:
-                            in_if_body = True
-                            break
-                    if in_if_body:
-                        break
-                if node.else_body and not in_if_body:
-                    control_flow_nodes.append(node)
-                    basic_blocks.append(node.else_body.children[:])
+                if node.selection_expressions:
+                    control_flow_nodes.append(None)
+                    basic_blocks.append(list(node.selection_expressions))
+                branches = node.branches
+                # Sibling branches are unreachable from a reference in one
+                # branch, unless an enclosing loop can revisit the choice.
+                if not node.ancestor((Loop, WhileLoop)):
+                    containing = tuple(
+                        branch for branch in branches
+                        if any(ref is candidate
+                               for ref in branch.walk(Reference)
+                               for candidate in self._references))
+                    if containing:
+                        branches = containing
+                for branch in branches:
+                    control_flow_nodes.append(branch.parent)
+                    basic_blocks.append(branch.children[:])
             elif isinstance(node, RegionDirective):
                 # Add any current block to the list of blocks.
                 if len(current_block) > 0:
