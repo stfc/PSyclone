@@ -48,6 +48,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+all = ["PSyclone[doc,test,treesitter]"]
 doc = [
     # Have to pin Sphinx to a pre-9.0 version because of
     # https://github.com/sphinx-doc/sphinx/issues/14223
@@ -65,8 +66,7 @@ test = [
     "pylint",
     "pytest-cov",
     "pytest-xdist",
-    "tree-sitter",
-    "tree-sitter-fortran"
+    "PSyclone[treesitter]"
 ]
 treesitter = [
     "tree-sitter",
