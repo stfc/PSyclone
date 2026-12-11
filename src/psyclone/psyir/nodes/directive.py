@@ -52,6 +52,10 @@ class Directive(Statement, metaclass=abc.ABCMeta):
         References are added to the returned OrderedDicts in the order in which
         they must be copied.
 
+        For a region directive only the body is considered: Clause children
+        (e.g. an OpenACC ``create`` clause) describe data movement, not
+        accesses, and are ignored.
+
         :returns: a 3-tuple containing dicts describing the quantities that
             are read-only, write-only and readwrite. Each dict contains
             References indexed by Signatures.
@@ -64,7 +68,13 @@ class Directive(Statement, metaclass=abc.ABCMeta):
         write_only = OrderedDict()
         table = self.scope.symbol_table
 
-        var_info = self.reference_accesses()
+        # Clause children describe data movement, not accesses, so for a
+        # region directive only the body is analysed.
+        if (isinstance(self, RegionDirective) and self.children and
+                isinstance(self.children[0], Schedule)):
+            var_info = self.children[0].reference_accesses()
+        else:
+            var_info = self.reference_accesses()
 
         for sig in var_info.all_signatures:
             vinfo = var_info[sig]

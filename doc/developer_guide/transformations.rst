@@ -132,6 +132,26 @@ that creates a statically-scoped data region. See the
 description of the ``ACCDataTrans`` transformation in the
 :ref:`sec_transformations_available` section for more details.
 
+OpenACC also provides ``create`` and ``delete`` clauses, represented in the
+PSyIR by ``ACCCreateClause`` and ``ACCDeleteClause``. Unlike ``copyin``,
+``copyout`` and ``copy``, these clauses move no data: ``create`` allocates
+memory on the device and ``delete`` releases it. They are therefore useful for
+device-only scratch arrays. For example, an ``ACCEnterDataDirective`` with an
+``ACCCreateClause`` for variable ``a`` generates:
+
+.. code-block:: fortran
+
+    !$acc enter data create(a)
+
+The clause can be added directly to the directive's list of children and is
+included in the generated code when the directive is written out. Any variable
+covered by an explicit ``create`` clause is omitted from the ``copyin`` clause
+that ``ACCEnterDataDirective`` would otherwise generate. A ``create`` clause
+already present on an ``ACCDataDirective`` is retained when its data-movement
+clauses are regenerated and the variables it covers are not also included in
+the generated copy clauses. ``ACCDeleteClause`` is the counterpart of
+``ACCCreateClause`` for use with an OpenACC ``exit data`` directive.
+
 .. _opencl_dev:
 
 OpenCL

@@ -58,17 +58,14 @@ class ACCCopyClause(Clause):
     _clause_string = "copy"
 
     @staticmethod
-    def _validate_child(position, child):
+    def _validate_child(position: int, child: Node) -> bool:
         '''
-        Decides whether a given child and position are valid for this node.
         Any number of children are allowed, all of type Reference.
 
-        :param int position: the position to be validated.
+        :param position: the position to be validated.
         :param child: a child to be validated.
-        :type child: :py:class:`psyclone.psyir.nodes.Node`
 
-        :return: whether the given child and position are valid for this node.
-        :rtype: bool
+        :returns: whether the given child and position are valid.
 
         '''
         return isinstance(child, Reference)
@@ -84,17 +81,14 @@ class ACCCopyInClause(Clause):
     _clause_string = "copyin"
 
     @staticmethod
-    def _validate_child(position, child):
+    def _validate_child(position: int, child: Node) -> bool:
         '''
-        Decides whether a given child and position are valid for this node.
         Any number of children are allowed, all of type Reference.
 
-        :param int position: the position to be validated.
+        :param position: the position to be validated.
         :param child: a child to be validated.
-        :type child: :py:class:`psyclone.psyir.nodes.Node`
 
-        :return: whether the given child and position are valid for this node.
-        :rtype: bool
+        :returns: whether the given child and position are valid.
 
         '''
         return isinstance(child, Reference)
@@ -110,21 +104,65 @@ class ACCCopyOutClause(Clause):
     _clause_string = "copyout"
 
     @staticmethod
-    def _validate_child(position, child):
+    def _validate_child(position: int, child: Node) -> bool:
         '''
-        Decides whether a given child and position are valid for this node.
         Any number of children are allowed, all of type Reference.
 
-        :param int position: the position to be validated.
+        :param position: the position to be validated.
         :param child: a child to be validated.
-        :type child: :py:class:`psyclone.psyir.nodes.Node`
 
-        :return: whether the given child and position are valid for this node.
-        :rtype: bool
+        :returns: whether the given child and position are valid.
+
+        '''
+        return isinstance(child, Reference)
+
+
+class ACCCreateClause(Clause):
+    '''
+    OpenACC create clause. Specifies a list of variables for which memory is
+    to be allocated on the device. No data is copied to or from the device.
+
+    '''
+    _children_valid_format = "Reference"
+    _clause_string = "create"
+
+    @staticmethod
+    def _validate_child(position: int, child: Node) -> bool:
+        '''
+        Any number of children are allowed, all of type Reference.
+
+        :param position: the position to be validated.
+        :param child: a child to be validated.
+
+        :returns: whether the given child and position are valid.
+
+        '''
+        return isinstance(child, Reference)
+
+
+class ACCDeleteClause(Clause):
+    '''
+    OpenACC delete clause. Specifies a list of variables for which memory is
+    to be released on the device. No data is copied to or from the device.
+
+    '''
+    _children_valid_format = "Reference"
+    _clause_string = "delete"
+
+    @staticmethod
+    def _validate_child(position: int, child: Node) -> bool:
+        '''
+        Any number of children are allowed, all of type Reference.
+
+        :param position: the position to be validated.
+        :param child: a child to be validated.
+
+        :returns: whether the given child and position are valid.
 
         '''
         return isinstance(child, Reference)
 
 
 __all__ = ["ACCAsyncQueueClause", "ACCCopyClause",
-           "ACCCopyInClause", "ACCCopyOutClause"]
+           "ACCCopyInClause", "ACCCopyOutClause", "ACCCreateClause",
+           "ACCDeleteClause"]
