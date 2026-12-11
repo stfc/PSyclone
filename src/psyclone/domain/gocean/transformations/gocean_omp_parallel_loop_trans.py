@@ -59,4 +59,3 @@ class GOceanOMPParallelLoopTrans(OMPParallelLoopTrans):
         super().apply(node, options=options, **kwargs)
 
 
-__all__ = ["GOceanOMPParallelLoopTrans"]
