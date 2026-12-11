@@ -1,3 +1,5 @@
+   39) #3694 Update integration tests to use LFRic v3.3.
+
    38) #3710 for #3709. Fix MaxiamlOMPParallelRegion bug.
  
    37) #3693 for #3691. Make LFRicMeshes an LFRicCollection.
