@@ -133,7 +133,3 @@ class ACCLoopTrans(ParallelLoopTrans):
         super().apply(node, options, independent=independent,
                       sequential=sequential, gang=gang, vector=vector,
                       **kwargs)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["ACCLoopTrans"]

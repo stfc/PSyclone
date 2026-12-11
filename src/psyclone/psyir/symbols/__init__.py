@@ -39,32 +39,3 @@ from psyclone.psyir.symbols.routinesymbol import RoutineSymbol
 from psyclone.psyir.symbols.symbol import Symbol, SymbolError
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 from psyclone.psyir.symbols.typed_symbol import TypedSymbol
-
-# For auto documentation generation.
-__all__ = ['ArgumentInterface',
-           'ArrayType',
-           'AutomaticInterface',
-           'CommonBlockInterface',
-           'ContainerSymbol',
-           'DataSymbol',
-           'DataType',
-           'DataTypeSymbol',
-           'DefaultModuleInterface',
-           'GenericInterfaceSymbol',
-           'ImportInterface',
-           'IntrinsicSymbol',
-           'NoType',
-           'PreprocessorInterface',
-           'RoutineSymbol',
-           'ScalarType',
-           'StaticInterface',
-           'StructureType',
-           'Symbol',
-           'SymbolError',
-           'SymbolTable',
-           'TypedSymbol',
-           'UnsupportedFortranType',
-           'UnknownInterface',
-           'UnsupportedType',
-           'UnresolvedInterface',
-           'UnresolvedType']

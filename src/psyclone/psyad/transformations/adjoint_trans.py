@@ -69,9 +69,3 @@ class AdjointTransformation(Transformation, metaclass=abc.ABCMeta):
         :param options: a dictionary with options for transformations.
 
         '''
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ["AdjointTransformation"]

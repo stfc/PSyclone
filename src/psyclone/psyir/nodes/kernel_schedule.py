@@ -16,7 +16,3 @@ class KernelSchedule(Routine):
 
     '''
     _text_name = "KernelSchedule"
-
-
-# For automatic documentation generation
-__all__ = ["KernelSchedule"]

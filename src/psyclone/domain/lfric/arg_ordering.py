@@ -984,8 +984,3 @@ class ArgOrdering:
             :py:class:`psyclone.core.VariablesAccessMap`
 
         '''
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["ArgOrdering"]

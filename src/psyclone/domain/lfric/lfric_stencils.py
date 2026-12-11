@@ -640,9 +640,3 @@ class LFRicStencils(LFRicCollection):
             symbol.interface = ArgumentInterface(
                         ArgumentInterface.Access.READ)
             symtab.append_argument(symbol)
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicStencils']

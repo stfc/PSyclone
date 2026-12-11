@@ -473,7 +473,3 @@ class LFRicAlg:
             self.initialise_quadrature(prog, qr_sym, shape)
 
         return kern_args
-
-
-# For automatic API documentation.
-__all__ = ["LFRicAlg"]

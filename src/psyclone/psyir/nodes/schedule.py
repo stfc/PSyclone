@@ -52,7 +52,3 @@ class Schedule(ScopingNode):
             result += str(entity) + "\n"
         result += "End " + self.coloured_name(False)
         return result
-
-
-# For AutoAPI documentation generation
-__all__ = ['Schedule']

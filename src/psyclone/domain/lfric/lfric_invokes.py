@@ -27,9 +27,3 @@ class LFRicInvokes(Invokes):
     '''
     def __init__(self, alg_calls, psy):
         Invokes.__init__(self, alg_calls, LFRicInvoke, psy)
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicInvokes']

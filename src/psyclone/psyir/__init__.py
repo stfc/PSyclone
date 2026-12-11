@@ -8,5 +8,3 @@
 '''PSyclone Intermediate Representation module. Contains all nodes for the
 PSyIR, tools and basic transformations (in subdirectories).
 '''
-
-__all__ = []

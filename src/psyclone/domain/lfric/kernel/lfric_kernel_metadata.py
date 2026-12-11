@@ -1157,6 +1157,3 @@ class LFRicKernelMetadata(CommonMetadata):
         return [arg for arg in self.meta_args_get(arg_types)
                 if function_space in [arg.function_space_to,
                                       arg.function_space_from]]
-
-
-__all__ = ["LFRicKernelMetadata"]

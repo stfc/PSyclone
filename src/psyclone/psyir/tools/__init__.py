@@ -13,11 +13,3 @@ from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
 from psyclone.psyir.tools.dependency_tools import DependencyTools, DTCode
 from psyclone.psyir.tools.read_write_info import ReadWriteInfo
 from psyclone.psyir.tools.reduction_inference import ReductionInferenceTool
-
-# For AutoAPI documentation generation.
-__all__ = ['CallTreeUtils',
-           'DTCode',
-           'DependencyTools',
-           'DefinitionUseChain', 
-           'ReadWriteInfo',
-           'ReductionInferenceTool']

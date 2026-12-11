@@ -13,7 +13,3 @@ from psyclone.domain.gocean.kernel.psyir import (
     GOceanContainer,
     GOceanKernelMetadata,
 )
-
-__all__ = [
-    "GOceanKernelMetadata",
-]

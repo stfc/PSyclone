@@ -2706,10 +2706,3 @@ class Transformation(metaclass=abc.ABCMeta):
                             f"the wrong types:\n{wrong_types_list}\n"
                             f"Please see the documentation and check the "
                             f"provided types.")
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['PSyFactory', 'PSy', 'Invokes', 'Invoke', 'InvokeSchedule',
-           'HaloExchange', 'Kern', 'CodedKern', 'InlinedKern',
-           'BuiltIn', 'Arguments', 'DataAccess', 'Argument', 'KernelArgument',
-           'TransInfo', 'Transformation']

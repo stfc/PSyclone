@@ -112,7 +112,3 @@ class Statement(Node, CommentableMixin):
             if not in_subtree and all(
                     [acc is not access for acc in current_accesses]):
                 current_accesses.append(access)
-
-
-# For automatic API documentation generation
-__all__ = ["Statement"]

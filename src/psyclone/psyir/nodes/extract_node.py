@@ -468,7 +468,3 @@ class ExtractNode(PSyDataNode):
                 tag=f"{signature[0]}@{module_name}", root_name=signature[0],
                 symbol_type=DataSymbol, interface=interface,
                 datatype=container_symbol.datatype)
-
-
-# For AutoAPI documentation generation
-__all__ = ['ExtractNode']

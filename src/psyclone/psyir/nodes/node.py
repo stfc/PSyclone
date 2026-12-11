@@ -1830,8 +1830,3 @@ class Node:
         if self.children:
             return self.children[-1].get_last_descendant_node()
         return self
-
-
-# For automatic documentation generation
-__all__ = ["ChildrenList",
-           "Node"]

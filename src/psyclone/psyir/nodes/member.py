@@ -120,7 +120,3 @@ class Member(Node):
             returns `((i,),(j,k+1))`.
         '''
         return (tuple(),)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['Member']

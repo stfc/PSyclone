@@ -125,7 +125,3 @@ class ComplexLiteral(DataNode):
                 access_info.add_access(
                     Signature(symbol.name), AccessType.CONSTANT, dt.precision)
         return access_info
-
-
-# For AutoAPI documentation generation
-__all__ = ['ComplexLiteral']

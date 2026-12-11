@@ -109,9 +109,3 @@ class AccessType(Enum):
                   a symbol.
         '''
         return [AccessType.CALL, AccessType.CONSTANT, AccessType.INQUIRY]
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ["AccessType"]

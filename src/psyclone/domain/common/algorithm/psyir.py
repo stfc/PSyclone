@@ -289,8 +289,3 @@ class KernelFunctor(Reference):
 
         '''
         return isinstance(child, DataNode)
-
-
-__all__ = [
-    'AlgorithmInvokeCall',
-    'KernelFunctor']

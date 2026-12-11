@@ -715,9 +715,3 @@ class LFRicMeshes(LFRicCollection):
             if call.is_intergrid:
                 intergrids.append(call._intergrid_ref)
         return intergrids
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicMeshes']

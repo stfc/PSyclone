@@ -227,6 +227,3 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         for child in routine.pop_all_children():
             gokernsched.addchild(child)
         routine.replace_with(gokernsched)
-
-
-__all__ = ['RaisePSyIR2GOceanKernTrans', 'find_symbol']

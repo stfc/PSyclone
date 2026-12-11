@@ -206,7 +206,3 @@ class ArrayReference(ArrayMixin, Reference):
         if isinstance(stype.intrinsic, DataTypeSymbol):
             return stype.intrinsic
         return stype.elemental_type
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayReference']

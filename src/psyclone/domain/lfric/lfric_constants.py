@@ -595,9 +595,3 @@ class LFRicConstants:
                  self.DATA_TYPE_MAP.values()]
         raise InternalError(f"Unknown data type '{data_type}', expected one "
                             f"of {valid}.")
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ['LFRicConstants']

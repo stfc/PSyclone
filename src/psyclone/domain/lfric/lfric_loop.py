@@ -1122,9 +1122,3 @@ class LFRicLoop(PSyLoop):
         for child in self.loop_body.children:
             var_accesses.update(child.reference_accesses())
         return var_accesses
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicLoop']

@@ -311,7 +311,3 @@ class PSyIRVisitor:
         raise VisitorError(
             f"Unsupported node '{type(node).__name__}' found: method names "
             f"attempted were {possible_method_names}.")
-
-
-# For AutoAPI documentation generation
-__all__ = ['VisitorError', 'PSyIRVisitor']

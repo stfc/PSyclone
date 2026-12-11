@@ -276,9 +276,3 @@ class LFRicRunTimeChecks(LFRicCollection):
         # These checks should be expanded. Issue #768 suggests
         # extending function space checks to operators.
         return cursor
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicRunTimeChecks']

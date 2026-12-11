@@ -454,7 +454,3 @@ def _walk_until_non_elemental_call(
         local_list += _walk_until_non_elemental_call(
                             child, search_type, stop_type)
     return local_list
-
-
-__all__ = [
-    'ArrayAssignment2LoopsTrans']

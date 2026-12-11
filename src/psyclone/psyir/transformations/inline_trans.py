@@ -1332,7 +1332,3 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
                         f"because one of its arguments is an array slice "
                         f"with a non-unit stride: "
                         f"'{call_arg.debug_string()}' (TODO #1646)"))
-
-
-# For AutoAPI auto-documentation generation.
-__all__ = ["InlineTrans"]

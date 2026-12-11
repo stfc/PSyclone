@@ -27,7 +27,3 @@ class ProfileNode(PSyDataNode):
         result = f"ProfileStart[var={self._var_name}]\n"
         result += str(self.psy_data_body)+"\n"
         return result+"ProfileEnd"
-
-
-# For AutoAPI documentation generation
-__all__ = ['ProfileNode']

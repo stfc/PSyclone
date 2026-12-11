@@ -698,7 +698,3 @@ class PSyDataNode(Statement):
         # Finally we can remove the original PSyDataNode from here
         self.detach()
         return self.parent
-
-
-# For AutoAPI documentation generation
-__all__ = ['PSyDataNode']

@@ -19,7 +19,7 @@ from psyclone.psyir.nodes import Assignment, Reference
 from psyclone.psyir.symbols import ArgumentInterface, DataSymbol
 
 if TYPE_CHECKING:
-    from psyclone.domain.lfric import LFRicKernelArgument
+    from psyclone.lfric import LFRicKernelArgument
 
 
 class LFRicCellIterators(LFRicCollection):

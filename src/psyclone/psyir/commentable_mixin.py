@@ -80,7 +80,3 @@ class CommentableMixin:
             raise ValueError(f"The inline_comment must be a single line but "
                              f"found a newline character in '{comment}'.")
         self._inline_comment = comment
-
-
-# For automatic API documentation generation
-__all__ = ["CommentableMixin"]

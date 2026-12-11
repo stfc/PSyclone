@@ -101,7 +101,3 @@ class ArrayConstructor(DataNode):
         :returns: description of this PSyIR node.
         '''
         return f"{self.coloured_name(colour)}[]"
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayConstructor']
