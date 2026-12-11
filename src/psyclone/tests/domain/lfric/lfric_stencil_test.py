@@ -17,6 +17,7 @@ from psyclone.domain.lfric import (
     LFRicConstants,
     LFRicKern,
     LFRicKernMetadata,
+    LFRicLoop,
     LFRicStencils,
 )
 from psyclone.errors import GenerationError, InternalError

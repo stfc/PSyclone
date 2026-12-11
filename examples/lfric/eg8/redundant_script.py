@@ -14,8 +14,7 @@ repository but an operator has been replaced with a field in one of
 the kernels to allow redundant computation'''
 
 from psyclone.domain.lfric import LFRicLoop
-from psyclone.domain.lfric.transformations import (
-    LFRicRedundantComputationTrans)
+from psyclone.domain.lfric.transformations import LFRicRedundantComputationTrans
 from psyclone.lfric import LFRicHaloExchange
 from psyclone.psyir.nodes import FileContainer
 from psyclone.psyir.transformations import MoveTrans

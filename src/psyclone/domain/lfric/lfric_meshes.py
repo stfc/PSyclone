@@ -423,7 +423,7 @@ class LFRicMeshes(LFRicCollection):
             datatype=UnresolvedType(),
             interface=ImportInterface(csym))
 
-    def initialise(self, cursor: int | None) -> int | None:
+    def initialise(self, cursor: int | None = None) -> int | None:
         '''
         Initialise parameters specific to inter-grid kernels.
 

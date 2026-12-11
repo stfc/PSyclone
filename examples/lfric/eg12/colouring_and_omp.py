@@ -10,7 +10,7 @@
 API to apply colouring and OpenMP generically. This can be applied via
 the -s option in the "psyclone" script. '''
 from psyclone.domain.lfric import LFRicConstants, LFRicLoop
-from psyclone.psyGen import InvokeSchedule, Loop
+from psyclone.psyGen import InvokeSchedule
 from psyclone.transformations import (
     LFRicColourTrans,
     LFRicOMPParallelLoopTrans,
