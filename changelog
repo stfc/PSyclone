@@ -1,5 +1,5 @@
-   45) #3731 Adds ACCCreateClause and ACCDeleteClause for the OpenACC
-   create and delete data clauses.
+   45) #3732 for #3731. Adds ACCCreateClause and ACCDeleteClause for the
+   OpenACC create and delete data clauses.
 
    44) #3719 for #3718. Adds an 'all' target for installation.
  
