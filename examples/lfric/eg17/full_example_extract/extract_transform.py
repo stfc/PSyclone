@@ -13,8 +13,8 @@ driver program is also created for each invoke which can read the
 created NetCDF files, execute the invokes and then compare the results.
 '''
 
-from psyclone.domain.lfric.transformations import LFRicExtractTrans
 from psyclone.domain.lfric import LFRicLoop
+from psyclone.domain.lfric.transformations import LFRicExtractTrans
 
 
 def trans(psyir):

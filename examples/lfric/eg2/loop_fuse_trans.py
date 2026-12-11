@@ -9,8 +9,8 @@
     script. This example performs loop fusion.
 '''
 
-from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.domain.lfric import LFRicLoop
+from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 
 
 def trans(psyir):

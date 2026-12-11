@@ -11,8 +11,8 @@ with two Kernels. This can be applied via the -s option in the
 generator.py script.'''
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.domain.lfric import LFRicLoop
+from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.transformations import LFRicOMPParallelLoopTrans
 
 
