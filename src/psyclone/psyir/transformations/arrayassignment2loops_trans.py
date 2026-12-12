@@ -201,6 +201,9 @@ class ArrayAssignment2LoopsTrans(Transformation):
             in the assignment are different or are not known to be the same.
         :raises TransformationError: if node contains a character type
             child and the allow_strings option is not set.
+        :raises TransformationError: if the left hand side is a substring
+            (a Range applied to a scalar CHARACTER variable), which cannot be
+            expanded to a loop.
 
         '''
         super().validate(node, **kwargs)
@@ -379,6 +382,18 @@ class ArrayAssignment2LoopsTrans(Transformation):
                        f"on character arrays by default (use the"
                        f"'allow_strings' option to expand them)")
             self.validate_no_char(node, message, verbose)
+
+        # A Range applied to a scalar CHARACTER variable (e.g. str(1:1)) is a
+        # substring, not an array section, so it cannot be expanded. This is
+        # rejected even when allow_strings is set.
+        lhs_type = node_copy.lhs.symbol.datatype
+        if (isinstance(lhs_type, ScalarType) and
+                lhs_type.intrinsic == ScalarType.Intrinsic.CHARACTER):
+            raise TransformationError(LazyString(
+                lambda: f"Error in {self.name} transformation. The LHS of"
+                f" the supplied Assignment node is a substring of a scalar"
+                f" CHARACTER variable, which cannot be expanded to a loop,"
+                f" but found '{node.debug_string()}'."))
 
         # We don't accept calls that are not guaranteed to return a scalar
         # or be elemental
