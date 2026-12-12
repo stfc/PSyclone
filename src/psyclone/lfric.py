@@ -604,19 +604,27 @@ class LFRicMeshProperties(LFRicCollection):
                     f" declarations for kernel stub. Only members of the "
                     f"MeshProperty Enum are permitted ({list(MeshProperty)})")
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self, cursor: int | None  = None) -> int:
         '''
-        Creates the PSyIR nodes for the initialisation of properties of
+        Creates/updates the PSyIR nodes for the initialisation of properties of
         the mesh.
 
         :param cursor: position where to add the next initialisation
             statements.
+
         :returns: Updated cursor value.
 
         :raises InternalError: if an unsupported mesh property is encountered.
 
         '''
         const = LFRicConstants()
+
+        # Construct map of any existing assignments.
+        assigns = self._invoke.schedule.walk(Assignment)
+        assign_map = {assign.lhs.symbol: assign for assign in assigns}
+
+        cursor = self._get_cursor(assigns, cursor)
+
         # Since colouring is applied via transformations, we have to check for
         # it now, rather than when this class was first constructed.
         need_colour_limits = False
@@ -654,20 +662,30 @@ class LFRicMeshProperties(LFRicCollection):
             # need do nothing.
             return cursor
 
+        if cursor is not None:
+            def inc_cursor(x) -> None:
+                x += 1
+        else:
+            def inc_cursor(x) -> None:
+                return None
+
         mesh = self.symtab.lookup_with_tag("mesh")
 
-        init_cursor = cursor
+        first_assign = None
         for prop in self._properties:
             if prop == MeshProperty.ADJACENT_FACE:
                 adj_face = self.symtab.find_or_create_tag(
                     "adjacent_face")
-                assignment = Assignment.create(
+                if adj_face not in assign_map:
+                    assignment = Assignment.create(
                         lhs=Reference(adj_face),
                         rhs=Call.create(StructureReference.create(
                             mesh, ["get_adjacent_face"])),
                         is_pointer=True)
-                self._invoke.schedule.addchild(assignment, cursor)
-                cursor += 1
+                    if not first_assign:
+                        first_assign = assignment
+                    self._invoke.schedule.addchild(assignment, cursor)
+                    inc_cursor(cursor)
 
             elif prop == MeshProperty.NCELL_2D_NO_HALOS:
                 symbol = self.symtab.find_or_create(
@@ -675,12 +693,15 @@ class LFRicMeshProperties(LFRicCollection):
                     symbol_type=DataSymbol,
                     datatype=LFRicTypes("LFRicIntegerScalarDataType")()
                 )
-                assignment = Assignment.create(
+                if symbol not in assign_map:
+                    assignment = Assignment.create(
                         lhs=Reference(symbol),
                         rhs=Call.create(StructureReference.create(
                             mesh, ["get_last_edge_cell"])),)
-                self._invoke.schedule.addchild(assignment, cursor)
-                cursor += 1
+                    if not first_assign:
+                        first_assign = assignment
+                    self._invoke.schedule.addchild(assignment, cursor)
+                    inc_cursor(cursor)
 
             elif prop == MeshProperty.NCELL_2D:
                 symbol = self.symtab.find_or_create(
@@ -688,72 +709,84 @@ class LFRicMeshProperties(LFRicCollection):
                     symbol_type=DataSymbol,
                     datatype=LFRicTypes("LFRicIntegerScalarDataType")()
                 )
-                assignment = Assignment.create(
+                if symbol not in assign_map:
+                    assignment = Assignment.create(
                         lhs=Reference(symbol),
                         rhs=Call.create(StructureReference.create(
                             mesh, ["get_ncells_2d"])),)
-                self._invoke.schedule.addchild(assignment, cursor)
-                cursor += 1
+                    if not first_assign:
+                        first_assign = assignment
+                    self._invoke.schedule.addchild(assignment, cursor)
+                    inc_cursor(cursor)
             else:
                 raise InternalError(
                     f"Found unsupported mesh property '{str(prop)}' when "
                     f"generating initialisation code. Only members of the "
                     f"MeshProperty Enum are permitted ({list(MeshProperty)})")
-        self._invoke.schedule[init_cursor].append_preceding_comment(
-            "Initialise mesh properties")
+
+        if first_assign:
+            first_assign.append_preceding_comment("Initialise mesh properties")
 
         if need_colour_halo_limits:
             lhs = self.symtab.find_or_create_tag(
                 "last_halo_cell_all_colours")
-            assignment = Assignment.create(
+            if lhs not in assign_map:
+                assignment = Assignment.create(
                     lhs=Reference(lhs),
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_halo_cell_all_colours"])))
-            self._invoke.schedule.addchild(assignment, cursor)
-            cursor += 1
+                self._invoke.schedule.addchild(assignment, cursor)
+                inc_cursor(cursor)
         if need_colour_limits:
             lhs = self.symtab.find_or_create_tag(
-                "last_edge_cell_all_colours")
-            assignment = Assignment.create(
+                "last_edge_cell_all_colours",
+                symbol_type=DataSymbol,
+                datatype=ScalarType.integer_type())
+            if lhs not in assign_map:
+                assignment = Assignment.create(
                     lhs=Reference(lhs),
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_edge_cell_all_colours"])))
-            self._invoke.schedule.addchild(assignment, cursor)
-            cursor += 1
+                self._invoke.schedule.addchild(assignment, cursor)
+                inc_cursor(cursor)
         if need_tilecolour_halo_limits:
             lhs = self.symtab.find_or_create_tag(
                 "last_halo_tile_per_colour")
-            assignment = Assignment.create(
+            if lhs not in assign_map:
+                assignment = Assignment.create(
                     lhs=Reference(lhs),
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_halo_tile_all_colours"])))
-            self._invoke.schedule.addchild(assignment, cursor)
-            cursor += 1
+                self._invoke.schedule.addchild(assignment, cursor)
+                inc_cursor(cursor)
             lhs = self.symtab.find_or_create_tag(
                 "last_halo_cell_per_colour_and_tile")
-            assignment = Assignment.create(
+            if lhs not in assign_map:
+                assignment = Assignment.create(
                     lhs=Reference(lhs),
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_halo_cell_all_colours_all_tiles"])))
-            self._invoke.schedule.addchild(assignment, cursor)
-            cursor += 1
+                self._invoke.schedule.addchild(assignment, cursor)
+                inc_cursor(cursor)
         if need_tilecolour_limits:
             lhs = self.symtab.find_or_create_tag(
                 "last_edge_tile_per_colour")
-            assignment = Assignment.create(
+            if lhs not in assign_map:
+                assignment = Assignment.create(
                     lhs=Reference(lhs),
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_edge_tile_all_colours"])))
-            self._invoke.schedule.addchild(assignment, cursor)
-            cursor += 1
+                self._invoke.schedule.addchild(assignment, cursor)
+                inc_cursor(cursor)
             lhs = self.symtab.find_or_create_tag(
                 "last_edge_cell_per_colour_and_tile")
-            assignment = Assignment.create(
+            if lhs not in assign_map:
+                assignment = Assignment.create(
                     lhs=Reference(lhs),
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_edge_cell_all_colours_all_tiles"])))
-            self._invoke.schedule.addchild(assignment, cursor)
-            cursor += 1
+                self._invoke.schedule.addchild(assignment, cursor)
+                inc_cursor(cursor)
         return cursor
 
 
@@ -1500,6 +1533,7 @@ class LFRicProxies(LFRicCollection):
 
         '''
         init_cursor = cursor
+
         for arg in self._invoke.psy_unique_vars:
             # We don't have proxies for scalars or arrays of scalars.
             if arg.is_scalar or arg.is_scalar_array:
@@ -1939,11 +1973,11 @@ class LFRicInterGrid:
         self.fine = fine_arg
 
         # Get a reference to the InvokeSchedule SymbolTable
-        symtab = self.coarse.call.ancestor(InvokeSchedule).symbol_table
+        self._symtab = self.coarse.call.ancestor(InvokeSchedule).symbol_table
 
         # Generate name for inter-mesh map
         base_mmap_name = f"mmap_{fine_arg.name}_{coarse_arg.name}"
-        self.mmap = symtab.find_or_create(
+        self.mmap = self._symtab.find_or_create(
                 base_mmap_name, tag=base_mmap_name,
                 symbol_type=DataSymbol,
                 datatype=UnsupportedFortranType(
@@ -1953,21 +1987,21 @@ class LFRicInterGrid:
 
         # Generate name for ncell variables
         name = f"ncell_{fine_arg.name}"
-        self.ncell_fine = symtab.find_or_create(
+        self.ncell_fine = self._symtab.find_or_create(
             name, tag=name,
             symbol_type=DataSymbol,
             datatype=LFRicTypes("LFRicIntegerScalarDataType")()
         ).name
         # No. of fine cells per coarse cell in x
         name = f"ncpc_{fine_arg.name}_{coarse_arg.name}_x"
-        self.ncellpercellx = symtab.find_or_create(
+        self.ncellpercellx = self._symtab.find_or_create(
             name, tag=name,
             symbol_type=DataSymbol,
             datatype=LFRicTypes("LFRicIntegerScalarDataType")()
         ).name
         # No. of fine cells per coarse cell in y
         name = f"ncpc_{fine_arg.name}_{coarse_arg.name}_y"
-        self.ncellpercelly = symtab.find_or_create(
+        self.ncellpercelly = self._symtab.find_or_create(
             name, tag=name,
             symbol_type=DataSymbol,
             datatype=LFRicTypes("LFRicIntegerScalarDataType")()
@@ -1977,7 +2011,7 @@ class LFRicInterGrid:
         ArrayType(
             LFRicTypes("LFRicRealScalarDataType")(),
             [ArrayType.Extent.DEFERRED]*2)
-        sym = symtab.find_or_create(
+        sym = self._symtab.find_or_create(
                 base_name,
                 tag=base_name,
                 symbol_type=DataSymbol,
@@ -2605,14 +2639,15 @@ class LFRicBasisFunctions(LFRicCollection):
 
         # Allocate basis arrays
         for basis in basis_arrays:
-            dims = "("+",".join([":"]*len(basis_arrays[basis].dim_vars))+")"
             base_name = basis_arrays[basis].base_name
+            ndims = len(basis_arrays[basis].dim_vars)
             new_name = self.symtab.next_available_name(base_name)
             symbol = self.symtab.find_or_create_tag(
                 tag=basis, root_name=new_name, symbol_type=DataSymbol,
-                datatype=UnsupportedFortranType(
-                    f"real(kind=r_def), allocatable :: {new_name}{dims}"
-                ))
+                datatype=ArrayType(
+                    LFRicTypes("LFRicRealScalarDataType")(),
+                    [ArrayType.Extent.DEFERRED]*ndims)
+            )
             alloc = IntrinsicCall.create(
                 IntrinsicCall.Intrinsic.ALLOCATE,
                 [ArrayReference.create(

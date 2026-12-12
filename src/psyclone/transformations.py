@@ -35,6 +35,7 @@ from psyclone.psyir.nodes import (
     ACCKernelsDirective,
     ACCParallelDirective,
     ACCRoutineDirective,
+    Assignment,
     Call,
     CodeBlock,
     Container,
@@ -439,8 +440,32 @@ class ColourTrans(LoopTrans):
         colours_loop.walk(Schedule)[-1].children.extend(
             node.loop_body.pop_all_children())
 
+        inv_sched = node.ancestor(InvokeSchedule)
+
         # remove original loop
         node.detach()
+
+        # Remove the symbols used for the loop bounds provided there aren't
+        # any other references to them.
+        if inv_sched:
+            assigns_and_refs = inv_sched.walk((Assignment, Reference))
+            assign_map = {assign.lhs.symbol: assign for assign
+                          in assigns_and_refs if isinstance(assign,
+                                                            Assignment)}
+            for expr in [node.start_expr, node.stop_expr]:
+                if isinstance(expr, Reference) and expr.symbol in assign_map:
+                    for ref in assigns_and_refs:
+                        if (isinstance(ref, Reference) and
+                                ref.symbol is expr.symbol and
+                                ref.ancestor(Assignment) is not
+                                assign_map[expr.symbol]):
+                            # We've found a reference to this Symbol that is
+                            # not the initial assignment.
+                            break
+                    else:
+                        # No other accesses so remove the assignment & symbol.
+                        assign_map[expr.symbol].detach()
+                        inv_sched.symbol_table.remove(expr.symbol)
 
     def _create_colours_loop(self, node):
         '''
@@ -580,17 +605,18 @@ class LFRicColourTrans(ColourTrans):
         # this invoke.
         if sched and sched.invoke:
             sched.invoke.meshes.colourmap_init()
+            sched.invoke.meshes.initialise()
+            sched.invoke.mesh_properties.initialise()
+            sched.invoke.loop_bounds.initialise()
 
-    def _create_colours_loop(self, node):
+    def _create_colours_loop(self, node: Loop) -> Loop:
         '''
         Creates a nested loop (colours, and cells of a given colour) which
         can be used to replace the supplied loop over cells.
 
         :param node: the loop for which to create a coloured version.
-        :type node: :py:class:`psyclone.psyir.nodes.Loop`
 
         :returns: doubly-nested loop over colours and cells of a given colour.
-        :rtype: :py:class:`psyclone.psyir.nodes.Loop`
 
         '''
         # Create a colours loop. This loops over colours and must be run
@@ -600,6 +626,7 @@ class LFRicColourTrans(ColourTrans):
         colours_loop.iteration_space = node.iteration_space
         colours_loop.set_lower_bound("start")
         colours_loop.set_upper_bound("ncolours")
+        colours_loop.start_expr = Literal("1", ScalarType.integer_type())
 
         # Create a colour loop. This loops over cells of a particular colour
         # and can be run in parallel.
@@ -608,6 +635,7 @@ class LFRicColourTrans(ColourTrans):
         colour_loop.field_space = node.field_space
         colour_loop.field_name = node.field_name
         colour_loop.iteration_space = node.iteration_space
+        colour_loop.start_expr = Literal("1", ScalarType.integer_type())
         colour_loop.set_lower_bound("start")
         colour_loop.kernel = node.kernel
 

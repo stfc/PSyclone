@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING
 
 from psyclone.errors import InternalError
 from psyclone.psyGen import Kern
+from psyclone.psyir.nodes import Assignment
+from psyclone.psyir.symbols import SymbolTable
 
 if TYPE_CHECKING:
     from psyclone.domain.lfric.lfric_invoke import LFRicInvoke
@@ -60,10 +62,9 @@ class LFRicCollection:
             self._dofs_only = False
 
     @property
-    def symtab(self):
+    def symtab(self) -> SymbolTable:
         '''
         :returns: associated symbol table.
-        :rtype: :py:class:`psyclone.psyir.symbols.SymbolTable`
         '''
         if self._invoke:
             return self._invoke.schedule.symbol_table
@@ -90,9 +91,26 @@ class LFRicCollection:
 
         :param cursor: position where to add the next initialisation
             statements.
+
         :returns: Updated cursor value.
 
         '''
+
+    def _get_cursor(self,
+                    assigns: list[Assignment],
+                    cursor: int | None = None) -> int | None:
+        '''
+        :returns: a suitable cursor (position in the InvokeSchedule) for
+                  adding assignments.
+
+        '''
+        if cursor is not None or not self._invoke:
+            return cursor
+        # No cursor supplied so find last assignment.
+        if assigns:
+            indices = assigns[-1].path_from(self._invoke.schedule)
+            return indices[0] + 1
+        return 0
 
     @abc.abstractmethod
     def invoke_declarations(self) -> None:
@@ -112,7 +130,7 @@ class LFRicCollection:
                 f"{type(self).__name__} instantiated for an invoke (not a "
                 f"kernel).")
 
-    def stub_declarations(self):
+    def stub_declarations(self) -> None:
         '''
         Add necessary Kernel Stub declarations for this Collection.
 
