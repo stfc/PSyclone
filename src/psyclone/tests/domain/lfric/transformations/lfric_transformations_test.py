@@ -6355,9 +6355,9 @@ def test_colour_trans_tiled_non_intergrid(dist_mem):
     if not dist_mem:
         # Use last-edge version
         assert """
-    last_edge_tile_per_colour = mesh%get_last_edge_tile_all_colours()
     last_edge_cell_per_colour_and_tile = \
-mesh%get_last_edge_cell_all_colours_all_tiles()""" in code
+mesh%get_last_edge_cell_all_colours_all_tiles()
+    last_edge_tile_per_colour = mesh%get_last_edge_tile_all_colours()""" in code
         assert """\
     do colour = 1, ntilecolours, 1
       do tile = 1, last_edge_tile_per_colour(colour), 1
@@ -6366,9 +6366,9 @@ mesh%get_last_edge_cell_all_colours_all_tiles()""" in code
     else:
         # Use halo version
         assert """
-    last_halo_tile_per_colour = mesh%get_last_halo_tile_all_colours()
     last_halo_cell_per_colour_and_tile = \
-mesh%get_last_halo_cell_all_colours_all_tiles()""" in code
+mesh%get_last_halo_cell_all_colours_all_tiles()
+    last_halo_tile_per_colour = mesh%get_last_halo_tile_all_colours()""" in code
         assert """\
     do colour = 1, ntilecolours, 1
       do tile = 1, last_halo_tile_per_colour(colour,1), 1

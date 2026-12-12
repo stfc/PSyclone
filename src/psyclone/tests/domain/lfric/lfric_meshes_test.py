@@ -243,16 +243,33 @@ get_ntarget_cells_per_source_y()""" in output
   last_halo_tile_per_colour_cmap_fld_c = mesh_cmap_fld_c%\
 get_last_halo_tile_all_colours()
   last_halo_cell_per_colour_and_tile_cmap_fld_c = mesh_cmap_fld_c%\
-get_last_halo_cell_all_colours_all_tiles()
+get_last_halo_cell_all_colours_all_tiles()""" in output
+            assert """\
   mesh_fld_f => fld_f_proxy%vspace%get_mesh()
+  mmap_fld_f_fld_m => mesh_fld_m%get_mesh_map(mesh_fld_f)
+  cell_map_fld_m => mmap_fld_f_fld_m%get_whole_cell_map()
+  ncell_fld_f = mesh_fld_f%get_last_halo_cell(depth=2)
+  ncpc_fld_f_fld_m_x = mmap_fld_f_fld_m%get_ntarget_cells_per_source_x()
+  ncpc_fld_f_fld_m_y = mmap_fld_f_fld_m%get_ntarget_cells_per_source_y()
   max_halo_depth_mesh_fld_f = mesh_fld_f%get_halo_depth()
 """ in output
         else:
             assert ("""\
+  mesh_fld_m => fld_m_proxy%vspace%get_mesh()
+  mesh_cmap_fld_c => cmap_fld_c_proxy%vspace%get_mesh()
+  mmap_fld_m_cmap_fld_c => mesh_cmap_fld_c%get_mesh_map(mesh_fld_m)
+  cell_map_cmap_fld_c => mmap_fld_m_cmap_fld_c%get_whole_cell_map()
+  ncell_fld_m = fld_m_proxy%vspace%get_ncell()
+  ncpc_fld_m_cmap_fld_c_x = mmap_fld_m_cmap_fld_c%get_ntarget_cells_per_source_x()
+  ncpc_fld_m_cmap_fld_c_y = mmap_fld_m_cmap_fld_c%get_ntarget_cells_per_source_y()
+  ntilecolour_cmap_fld_c = mesh_cmap_fld_c%get_ntilecolours()
+  tmap_cmap_fld_c => mesh_cmap_fld_c%get_coloured_tiling_map()
   last_edge_tile_per_colour_cmap_fld_c = mesh_cmap_fld_c%\
 get_last_edge_tile_all_colours()
   last_edge_cell_per_colour_and_tile_cmap_fld_c = mesh_cmap_fld_c%\
 get_last_edge_cell_all_colours_all_tiles()
+""" in output)
+            assert ("""\
   mesh_fld_f => fld_f_proxy%vspace%get_mesh()
   mmap_fld_f_fld_m => mesh_fld_m%get_mesh_map(mesh_fld_f)
   cell_map_fld_m => mmap_fld_f_fld_m%get_whole_cell_map()
@@ -272,9 +289,11 @@ get_last_edge_cell_all_colours_all_tiles()
 """ in output
 
         else:
+            # No tiling or dist_mem
             assert """\
   last_edge_cell_all_colours_cmap_fld_c = mesh_cmap_fld_c%\
-get_last_edge_cell_all_colours()
+get_last_edge_cell_all_colours()""" in output
+            assert """\
   mesh_fld_f => fld_f_proxy%vspace%get_mesh()
   mmap_fld_f_fld_m => mesh_fld_m%get_mesh_map(mesh_fld_f)
   cell_map_fld_m => mmap_fld_f_fld_m%get_whole_cell_map()
