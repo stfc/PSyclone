@@ -324,7 +324,8 @@ def get_stencil(metadata: expr.FunctionVar,
     :param valid_types: List of valid stencil types.
 
     :returns: The stencil type and extent described in the meta-data, as
-        a dict with keys 'type' (str) and 'extent' (int).
+        a dict of type StencilInfo (i.e. with the two keys 'type'  as a string
+        and 'extent' as an integer).
 
     :raises ParseError: if the supplied meta-data is not a recognised
         stencil specification
