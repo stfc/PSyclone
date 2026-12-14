@@ -154,7 +154,3 @@ class LoopTrans(Transformation, metaclass=abc.ABCMeta):
         :rtype: str
         '''
         return self.__class__.__name__
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["LoopTrans"]

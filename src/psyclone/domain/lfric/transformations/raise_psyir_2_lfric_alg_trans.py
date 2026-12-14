@@ -71,6 +71,3 @@ class RaisePSyIR2LFRicAlgTrans(RaisePSyIR2AlgTrans):
         invoke_call.inline_comment = call.inline_comment
 
         call.replace_with(invoke_call)
-
-
-__all__ = ['RaisePSyIR2LFRicAlgTrans']

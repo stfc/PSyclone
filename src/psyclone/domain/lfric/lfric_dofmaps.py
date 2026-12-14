@@ -355,8 +355,3 @@ class LFRicDofmaps(LFRicCollection):
             dmap_symbol.interface = ArgumentInterface(
                                         ArgumentInterface.Access.READ)
             self.symtab.append_argument(dmap_symbol)
-
-
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicDofmaps']

@@ -440,9 +440,3 @@ class AdjointVisitor(PSyIRVisitor):
                 symbol_obj.routines = new_routines
 
         return node_copy
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ["AdjointVisitor"]

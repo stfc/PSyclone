@@ -144,9 +144,3 @@ class Signature:
             the signature.
         '''
         return self._signature[0]
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ["Signature"]

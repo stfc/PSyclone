@@ -124,6 +124,3 @@ class Intrinsic2CodeTrans(Transformation):
                 f"which is not transformed by {self.name}. Supported "
                 f"intrinsics are {supported_intrinsics}."
             )
-
-
-__all__ = ["Intrinsic2CodeTrans"]

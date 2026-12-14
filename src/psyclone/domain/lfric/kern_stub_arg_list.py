@@ -563,8 +563,3 @@ class KernStubArgList(ArgOrdering):
                 f"A CMA operator (gh_columnwise_operator) must "
                 f"be supplied but got '{operator.argument_type}'.")
         super().indirection_dofmap(function_space, operator, var_accesses)
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["KernStubArgList"]

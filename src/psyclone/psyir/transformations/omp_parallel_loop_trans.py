@@ -144,7 +144,3 @@ class OMPParallelLoopTrans(OMPLoopTrans):
                     "symbol in this scope.", self.name, symbol_name)
         directive.explicitly_private_symbols.update(
             explicitly_private_symbols)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["OMPParallelLoopTrans"]

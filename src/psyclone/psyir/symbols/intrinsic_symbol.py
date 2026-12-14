@@ -56,7 +56,3 @@ class IntrinsicSymbol(RoutineSymbol):
                           interface=self.interface.copy(),
                           is_pure=self.is_pure,
                           is_elemental=self.is_elemental)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["IntrinsicSymbol"]

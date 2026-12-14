@@ -528,36 +528,40 @@ class KernelProcedure:
 
     # pylint: disable=too-many-branches
     @staticmethod
-    def get_procedure(ast: Type, name: str, modast: BeginSource
-                      ) -> tuple[Subroutine | None, str]:
+    def get_procedure(
+            ast: fparser1.block_statements.Type, name: str,
+            modast: fparser1.block_statements.BeginSource
+    ) -> tuple[fparser1.block_statements.Subroutine | None, str]:
         '''
-        Get the name of the subroutine associated with the Kernel. This is
-        a type-bound procedure in the meta-data which may take one of three
-        forms:
-                PROCEDURE, nopass :: code => <proc_name>
-        or
-                PROCEDURE, nopass :: <proc_name>
-        or if there is no type-bound procedure, an interface may be used:
-                INTERFACE <proc_name>
+        Get the subroutine associated with the kernel. The metadata can
+        specify a type-bound procedure in either of these forms:
 
-        :param ast: the fparser1 parse tree for the Kernel meta-data.
-        :param name: the name of the Fortran type holding the Kernel
-            meta-data.
+        .. code-block:: fortran
+
+            PROCEDURE, nopass :: code => proc_name
+            PROCEDURE, nopass :: proc_name
+
+        Alternatively, it can specify an interface:
+
+        .. code-block:: fortran
+
+            INTERFACE proc_name
+
+        :param ast: the fparser1 parse tree for the kernel metadata.
+        :param name: the name of the Fortran type holding the kernel metadata.
         :param modast: the fparser1 parse tree for the module containing the
-            Kernel routine.
+            kernel routine.
 
-        :returns: 2-tuple of the fparser1 parse tree of the Subroutine
-            statement (None if there is more than one implementation) and
-            the name of that Subroutine.
+        :returns: the subroutine parse tree and its binding name. The parse
+            tree is None when the interface contains multiple procedures.
 
-        :raises ParseError: if the supplied Kernel meta-data does not
-            have a type-bound procedure or interface.
-        :raises ParseError: if no implementation is found for the
-            type-bound procedure or interface module procedures.
+        :raises ParseError: if the kernel metadata has no type-bound procedure
+            or interface.
+        :raises ParseError: if an implementation of a bound procedure or
+            interface module procedure is missing.
         :raises ParseError: if the type-bound procedure specifies a binding
             name but the generic name is not "code".
-        :raises InternalError: if we get an empty string for the name of the
-            type-bound procedure.
+        :raises InternalError: if the bound procedure name is empty.
         '''
         bname: str | None = None
         subnames: list[str] | None
