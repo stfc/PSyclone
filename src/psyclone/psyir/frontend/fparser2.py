@@ -6133,6 +6133,8 @@ class Fparser2Reader:
                 if current_type_guard is not None:
                     self.process_nodes(parent=current_type_guard.body,
                                        nodes=current_nodes)
+                # Current can be None when the body of a select type is
+                # completely empty.
                 break
             else:
                 current_nodes.append(current)
@@ -6151,8 +6153,10 @@ class Fparser2Reader:
 
         :returns: a PSyIR TypeGuard node representing the input.
 
+        :raises GenerationError: if the type name conflicts with an existing
+            non-type symbol.
         :raises NotImplementedError: if the type guard uses an unsupported
-            type specification or conflicts with an existing non-type symbol.
+            type specification.
         '''
         _type_guard_to_TypeGuardType: dict[str, TypeGuard.TypeGuardType] = {
             "type is": TypeGuard.TypeGuardType.TYPE_IS,
@@ -6179,8 +6183,8 @@ class Fparser2Reader:
                 symbol.specialise(DataTypeSymbol)
                 symbol.datatype = UnresolvedType()
             elif not isinstance(symbol, DataTypeSymbol):
-                raise NotImplementedError(
-                    f"Search for a DataTypeSymbol named '{type_name}' "
+                raise GenerationError(
+                    f"Searching for a DataTypeSymbol named '{type_name}' "
                     f"(required by '{node}') found a "
                     f"'{type(symbol).__name__}' instead."
                 )

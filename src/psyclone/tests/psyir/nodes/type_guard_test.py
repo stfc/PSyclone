@@ -53,18 +53,18 @@ def test_typeguard_init():
 
     # Mismatched type_guard_type / comparison_type raise ValueError.
     with pytest.raises(
-        ValueError, match="A 'CLASS_IS' TypeGuard requires a DataTypeSymbol "
-                          "or DataType as comparison_type, not None."):
+        ValueError, match="Cannot set type_guard_type to 'CLASS_IS' when "
+                          "comparison_type is None."):
         _ = TypeGuard(TypeGuard.TypeGuardType.CLASS_IS, None)
 
     with pytest.raises(
-        ValueError, match="A 'TYPE_IS' TypeGuard requires a DataTypeSymbol "
-                          "or DataType as comparison_type, not None."):
+        ValueError, match="Cannot set type_guard_type to 'TYPE_IS' when "
+                          "comparison_type is None."):
         _ = TypeGuard(TypeGuard.TypeGuardType.TYPE_IS, None)
 
     with pytest.raises(
-        ValueError, match="A CLASS_DEFAULT TypeGuard must have a "
-                          "comparison_type of None, but .* was provided."):
+        ValueError, match="Cannot set type_guard_type to CLASS_DEFAULT when comparison"
+                          "_type is 'my_type: DataTypeSymbol' \\(expected None\\)."):
         _ = TypeGuard(TypeGuard.TypeGuardType.CLASS_DEFAULT, dt_sym)
 
     with pytest.raises(
@@ -188,7 +188,7 @@ def test_typeguard_reference_accesses(fortran_reader):
 
     ref_accesses = typeguard.reference_accesses()
     assert len(ref_accesses) == 3
-    assert ref_accesses[wp_sig][0].access_type == AccessType.CONSTANT
+    assert ref_accesses[wp_sig][0].access_type == AccessType.INQUIRY
     assert ref_accesses[i_sig].is_read()
     assert ref_accesses[i_sig].is_written()
     assert not ref_accesses[j_sig].is_read()
@@ -211,7 +211,7 @@ def test_typeguard_reference_accesses(fortran_reader):
     ref_accesses = typeguard.reference_accesses()
     assert len(ref_accesses) == 2
     assert (ref_accesses[Signature("my_type")][0].access_type ==
-            AccessType.CONSTANT)
+            AccessType.INQUIRY)
     assert ref_accesses[Signature("i")].is_written()
 
 

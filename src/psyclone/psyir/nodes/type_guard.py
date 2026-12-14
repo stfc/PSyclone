@@ -62,14 +62,13 @@ class TypeGuard(Node, CommentableMixin):
                  comparison_type: DataTypeSymbol | DataType | None,
                  **kwargs):
         super().__init__(**kwargs)
-        if not isinstance(type_guard_type, TypeGuard.TypeGuardType):
-            raise TypeError(
-                f"A TypeGuard needs a TypeGuardType as the type_guard_type "
-                f"but '{type_guard_type}' was provided."
-            )
+        # First set them directly (without typechecking), so that their setter
+        # consistency checks work.
         self._type_guard_type = type_guard_type
-        # Use the setter to validate comparison_type and its consistency with
-        # type_guard_type.
+        self._comparison_type = comparison_type
+        # Now use the setter to validate type_guarde_type, comparison_type and their
+        # consistency.
+        self.type_guard_type = type_guard_type
         self.comparison_type = comparison_type
 
     def __eq__(self, other: Any) -> bool:
@@ -250,18 +249,17 @@ class TypeGuard(Node, CommentableMixin):
 
         '''
         var_accesses = VariablesAccessMap()
-        # Find all the symbols in the comparison_type. They are CONSTANT
-        # accesses.
+        # Find all the symbols in the comparison_type. They are INQUIRY
         if isinstance(self.comparison_type, DataTypeSymbol):
             var_accesses.add_access(
                 Signature(self.comparison_type.name),
-                AccessType.CONSTANT,
+                AccessType.INQUIRY,
                 self,
             )
         elif self.comparison_type is not None:
             for symbol in self.comparison_type.get_all_accessed_symbols():
                 var_accesses.add_access(
-                    Signature(symbol.name), AccessType.CONSTANT, self
+                    Signature(symbol.name), AccessType.INQUIRY, self
                 )
 
         for child in self.children:

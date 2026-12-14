@@ -738,6 +738,25 @@ def test_invalid_select_type(fortran_reader):
         _ = fortran_reader.psyir_from_source(code)
 
 
+def test_type_guard_name_conflict(fortran_reader):
+    '''Check that using a variable as a type name raises a GenerationError.'''
+    code = """
+    subroutine test(input)
+        class(*) :: input
+        integer :: conflict_var
+        select type(input)
+          type is(conflict_var)
+        end select
+    end subroutine test"""
+    with pytest.raises(
+        GenerationError,
+        match=r"Searching for a DataTypeSymbol named 'conflict_var' "
+              r"\(required by 'TYPE IS \(conflict_var\)'\) found a "
+              r"'DataSymbol' instead\.",
+    ):
+        fortran_reader.psyir_from_source(code)
+
+
 def test_empty_select_type(fortran_reader, fortran_writer, tmpdir):
     '''Test that an empty select type construct (zero type guards) is parsed
     and written back cleanly.'''
@@ -764,8 +783,6 @@ def test_empty_select_type(fortran_reader, fortran_writer, tmpdir):
         "type is(my_type(4))",
         # Labelled type guard statement.
         "10 type is(integer)",
-        # Type name colliding with an existing DataSymbol.
-        "type is(conflict_var)",
     ],
 )
 def test_unsupported_type_guard_falls_back_to_codeblock(
@@ -776,11 +793,11 @@ def test_unsupported_type_guard_falls_back_to_codeblock(
     code = f"""
     subroutine test(input)
         class(*) :: input
-        integer :: conflict_var
-        conflict_var = 0
+        integer :: i
+        i = 0
         select type(input)
           {guard_code}
-            conflict_var = 1
+            i = 1
         end select
     end subroutine test"""
     psyir = fortran_reader.psyir_from_source(code)

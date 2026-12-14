@@ -25,6 +25,7 @@ from psyclone.psyir.nodes import (
     Return,
     Routine,
     Schedule,
+    SelectType,
     Statement,
     WhileLoop,
 )
@@ -201,7 +202,7 @@ class DefinitionUseChain:
                   block, i.e. whether it contains any control flow nodes.
         """
         # A basic block is a scope without any control flow nodes inside.
-        # In PSyclone, possible control flow nodes are BranchingNode, Loop
+        # In PSyclone, possible control flow nodes are IfBlock, Loop
         # and WhileLoop, along with RegionDirectives.
         for node in self._scope:
             if node.has_descendant(
@@ -775,11 +776,11 @@ class DefinitionUseChain:
                     # When we find a return statement any following statements
                     # can be ignored so we can return.
                     return
-                # Skip references that are neither read nor written (e.g.
-                # inquiry intrinsic arguments, SelectType selectors, or
-                # routine symbols).
-                if (isinstance(reference, Reference) and
-                        not reference.is_read and not reference.is_write):
+                # If its parent is an inquiry function then it's neither
+                # a read nor write if it's the first argument.
+                if (isinstance(reference.parent, IntrinsicCall) and
+                        reference.parent.is_inquiry and
+                        reference.parent.arguments[0] is reference):
                     continue
                 if isinstance(reference.parent, CodeBlock):
                     self._check_forward_parent_codeblock(reference)
@@ -873,8 +874,9 @@ class DefinitionUseChain:
                     basic_blocks.append(current_block)
                     control_flow_nodes.append(None)
                     current_block = []
-                control_flow_nodes.append(None)
-                basic_blocks.append([node.discriminant])
+                if not isinstance(node, SelectType):
+                    control_flow_nodes.append(None)
+                    basic_blocks.append([node.discriminant])
                 branches = node.branches
                 # Sibling branches are unreachable from a reference in one
                 # branch, unless an enclosing loop can revisit the choice.
@@ -1199,11 +1201,11 @@ class DefinitionUseChain:
                 abs_pos = reference.abs_position
                 if abs_pos < self._start_point or abs_pos >= stop_position:
                     continue
-                # Skip references that are neither read nor written (e.g.
-                # inquiry intrinsic arguments, SelectType selectors, or
-                # routine symbols).
-                if (isinstance(reference, Reference) and
-                        not reference.is_read and not reference.is_write):
+                # If its parent is an inquiry function then it's neither
+                # a read nor write if it's the first argument.
+                if (isinstance(reference.parent, IntrinsicCall) and
+                        reference.parent.is_inquiry and
+                        reference.parent.arguments[0] is reference):
                     continue
                 if isinstance(reference.parent, CodeBlock):
                     self._check_backward_parent_codeblock(reference)
