@@ -62,8 +62,3 @@ class ReadOnlyVerifyNode(PSyDataNode):
         return super().lower_to_language_level(
             pre_var_list=read_write_info.read_list,
             post_var_list=read_write_info.read_list)
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["ReadOnlyVerifyNode"]
