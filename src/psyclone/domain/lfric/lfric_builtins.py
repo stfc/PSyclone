@@ -19,15 +19,24 @@ from psyclone.configuration import Config
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata, FieldArgMetadata, ScalarArgMetadata,
-    FieldVectorArgMetadata)
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    LFRicKernelMetadata,
+    ScalarArgMetadata,
+)
 from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import BuiltIn
-from psyclone.psyir.nodes import (ArrayReference, Assignment, BinaryOperation,
-                                  IntrinsicCall, Literal, Reference,
-                                  UnaryOperation)
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    UnaryOperation,
+)
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.symbols import DataSymbol, Symbol, UnsupportedFortranType
 from psyclone.utils import a_or_an
@@ -61,7 +70,7 @@ def get_lowercase_builtin_map(builtin_map_capitalised_dict):
     return builtin_map_dict
 
 
-class LFRicBuiltInCallFactory():
+class LFRicBuiltInCallFactory:
     '''Creates the necessary framework for a call to an LFRic built-in,
     This consists of the operation itself and the loop over unique
     DoFs.

@@ -11,7 +11,8 @@ node. '''
 # Circular import if only '...nodes' is used:
 from psyclone.psyir import symbols
 from psyclone.psyir.nodes.array_of_structures_mixin import (
-    ArrayOfStructuresMixin)
+    ArrayOfStructuresMixin,
+)
 from psyclone.psyir.nodes.structure_reference import StructureReference
 
 

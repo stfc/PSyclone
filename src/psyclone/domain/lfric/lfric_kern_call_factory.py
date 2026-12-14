@@ -14,7 +14,7 @@
 from psyclone.domain.lfric import LFRicKern, LFRicLoop
 
 
-class LFRicKernCallFactory():
+class LFRicKernCallFactory:
     ''' Create the necessary framework for an LFRic kernel call.
     This consists of a Loop over cells containing a call to the
     user-supplied kernel routine.

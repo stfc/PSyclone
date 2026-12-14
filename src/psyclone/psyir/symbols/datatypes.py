@@ -14,14 +14,15 @@ import copy
 from collections import OrderedDict
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from psyclone.configuration import Config
 from psyclone.errors import InternalError
 from psyclone.psyir.commentable_mixin import CommentableMixin
-from psyclone.psyir.symbols.datasymbol import DataSymbol
 from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
+from psyclone.psyir.symbols.datasymbol import DataSymbol
 from psyclone.psyir.symbols.symbol import Symbol
+
 if TYPE_CHECKING:
     from psyclone.psyir.nodes.datanode import DataNode
     from psyclone.psyir.symbols import SymbolTable
@@ -403,8 +404,8 @@ class ScalarType(DataType):
     def __init__(
             self,
             intrinsic: ScalarType.Intrinsic,
-            precision: int | ScalarType.Precision | "DataNode",
-            length: int | ScalarType.CharLengthParam | "DataNode" | None =
+            precision: int | ScalarType.Precision | DataNode,
+            length: int | ScalarType.CharLengthParam | DataNode | None =
             None
     ):
         if not isinstance(intrinsic, ScalarType.Intrinsic):
@@ -446,7 +447,7 @@ class ScalarType(DataType):
         self.length = length
 
     @property
-    def length(self) -> "DataNode":
+    def length(self) -> DataNode:
         '''
         :returns: the length of a character type.
 
@@ -460,7 +461,7 @@ class ScalarType(DataType):
         return self._length
 
     @length.setter
-    def length(self, value: int | "DataNode" | None):
+    def length(self, value: int | DataNode | None):
         '''
         Setter for the length of a character string. If the new value
         is supplied as an int then this is converted into a Literal.
@@ -633,97 +634,97 @@ class ScalarType(DataType):
 
     # Create common scalar datatypes
     @staticmethod
-    def real_type() -> "ScalarType":
+    def real_type() -> ScalarType:
         ''' :returns: a REAL scalartype '''
         return ScalarType(ScalarType.Intrinsic.REAL,
                           ScalarType.Precision.UNDEFINED)
 
     @staticmethod
-    def real_single_type() -> "ScalarType":
+    def real_single_type() -> ScalarType:
         ''' :returns: a REAL single scalartype '''
         return ScalarType(ScalarType.Intrinsic.REAL,
                           ScalarType.Precision.SINGLE)
 
     @staticmethod
-    def real_double_type() -> "ScalarType":
+    def real_double_type() -> ScalarType:
         ''' :returns: a REAL double scalartype '''
         return ScalarType(ScalarType.Intrinsic.REAL,
                           ScalarType.Precision.DOUBLE)
 
     @staticmethod
-    def real4_type() -> "ScalarType":
+    def real4_type() -> ScalarType:
         ''' :returns: a REAL 4-byte scalartype '''
         return ScalarType(ScalarType.Intrinsic.REAL, 4)
 
     @staticmethod
-    def real8_type() -> "ScalarType":
+    def real8_type() -> ScalarType:
         ''' :returns: a REAL 8-byte scalartype '''
         return ScalarType(ScalarType.Intrinsic.REAL, 8)
 
     @staticmethod
-    def complex_type() -> "ScalarType":
+    def complex_type() -> ScalarType:
         ''' :returns: a COMPLEX scalartype '''
         return ScalarType(ScalarType.Intrinsic.COMPLEX,
                           ScalarType.Precision.UNDEFINED)
 
     @staticmethod
-    def complex_single_type() -> "ScalarType":
+    def complex_single_type() -> ScalarType:
         ''' :returns: a COMPLEX single scalartype '''
         return ScalarType(ScalarType.Intrinsic.COMPLEX,
                           ScalarType.Precision.SINGLE)
 
     @staticmethod
-    def complex_double_type() -> "ScalarType":
+    def complex_double_type() -> ScalarType:
         ''' :returns: a COMPLEX double scalartype '''
         return ScalarType(ScalarType.Intrinsic.COMPLEX,
                           ScalarType.Precision.DOUBLE)
 
     @staticmethod
-    def complex4_type() -> "ScalarType":
+    def complex4_type() -> ScalarType:
         ''' :returns: a COMPLEX 4-byte scalartype '''
         return ScalarType(ScalarType.Intrinsic.COMPLEX, 4)
 
     @staticmethod
-    def complex8_type() -> "ScalarType":
+    def complex8_type() -> ScalarType:
         ''' :returns: a COMPLEX 8-byte scalartype '''
         return ScalarType(ScalarType.Intrinsic.COMPLEX, 8)
 
     @staticmethod
-    def integer_type() -> "ScalarType":
+    def integer_type() -> ScalarType:
         ''' :returns: a INTEGER scalartype '''
         return ScalarType(ScalarType.Intrinsic.INTEGER,
                           ScalarType.Precision.UNDEFINED)
 
     @staticmethod
-    def integer_single_type() -> "ScalarType":
+    def integer_single_type() -> ScalarType:
         ''' :returns: a INTEGER single scalartype '''
         return ScalarType(ScalarType.Intrinsic.INTEGER,
                           ScalarType.Precision.SINGLE)
 
     @staticmethod
-    def integer_double_type() -> "ScalarType":
+    def integer_double_type() -> ScalarType:
         ''' :returns: a INTEGER double scalartype '''
         return ScalarType(ScalarType.Intrinsic.INTEGER,
                           ScalarType.Precision.DOUBLE)
 
     @staticmethod
-    def integer4_type() -> "ScalarType":
+    def integer4_type() -> ScalarType:
         ''' :returns: a INTEGER 4-byte scalartype '''
         return ScalarType(ScalarType.Intrinsic.INTEGER, 4)
 
     @staticmethod
-    def integer8_type() -> "ScalarType":
+    def integer8_type() -> ScalarType:
         ''' :returns: a INTEGER 8-byte scalartype '''
         return ScalarType(ScalarType.Intrinsic.INTEGER, 8)
 
     @staticmethod
-    def boolean_type() -> "ScalarType":
+    def boolean_type() -> ScalarType:
         ''' :returns: a BOOLEAN scalartype '''
         return ScalarType(ScalarType.Intrinsic.BOOLEAN,
                           ScalarType.Precision.UNDEFINED)
 
     @staticmethod
-    def character_type() -> "ScalarType":
+    def character_type() -> ScalarType:
         ''' :returns: a BOOLEAN scalartype '''
         return ScalarType(ScalarType.Intrinsic.CHARACTER,
                           ScalarType.Precision.UNDEFINED, 1)
@@ -852,7 +853,7 @@ class ArrayType(DataType):
                     self.lower.copy(), self.upper.copy()
             )
 
-        def get_all_accessed_symbols(self) -> set["Symbol"]:
+        def get_all_accessed_symbols(self) -> set[Symbol]:
             '''
             :returns: a set of all the symbols accessed inside this Symbol.
             '''
@@ -868,7 +869,7 @@ class ArrayType(DataType):
 
         # This import must be placed here to avoid circular dependencies.
         # pylint: disable-next=import-outside-toplevel
-        from psyclone.psyir.nodes import Literal, DataNode
+        from psyclone.psyir.nodes import DataNode, Literal
 
         def _node_from_int(var):
             ''' Helper routine that simply creates a Literal out of an int.
@@ -1359,7 +1360,7 @@ class StructureType(DataType):
     def __str__(self) -> str:
         return "StructureType<>"
 
-    def __copy__(self) -> 'StructureType':
+    def __copy__(self) -> StructureType:
         '''
         :returns: a copy of this StructureType.
         :rtype: :py:class:`psyclone.psyir.symbols.StructureType`
@@ -1378,7 +1379,7 @@ class StructureType(DataType):
         components: list[StructureType.ComponentType],
         procedure_components: list[StructureType.ComponentType] | None = None,
         extends: DataTypeSymbol | None = None
-    ) -> 'StructureType':
+    ) -> StructureType:
         '''
         Creates a StructureType from the supplied lists of components.
 
@@ -1400,14 +1401,14 @@ class StructureType(DataType):
         return stype
 
     @property
-    def components(self) -> dict[str, 'StructureType.ComponentType']:
+    def components(self) -> dict[str, StructureType.ComponentType]:
         '''
         :returns: Ordered dictionary of the components of this type.
         '''
         return self._components
 
     @property
-    def procedure_components(self) -> dict[str, 'StructureType.ComponentType']:
+    def procedure_components(self) -> dict[str, StructureType.ComponentType]:
         '''
         :returns: ordered dictionary of the type-bound procedures of this
             type.
@@ -1435,7 +1436,7 @@ class StructureType(DataType):
                 f"Symbol but got '{type(value).__name__}'.")
         self._extends = value
 
-    def add(self, component: 'StructureType.ComponentType') -> None:
+    def add(self, component: StructureType.ComponentType) -> None:
         '''
         Add the supplied component to this StructureType.
 
@@ -1460,7 +1461,7 @@ class StructureType(DataType):
         key_name = component.name.lower()
         self._components[key_name] = component
 
-    def lookup(self, name: str) -> 'StructureType.ComponentType':
+    def lookup(self, name: str) -> StructureType.ComponentType:
         '''
         :param name: the name of a component.
 
@@ -1473,7 +1474,7 @@ class StructureType(DataType):
         return self._procedure_components[lower_name]
 
     def add_procedure_component(
-        self, component: 'StructureType.ComponentType'
+        self, component: StructureType.ComponentType
     ) -> None:
         '''Add a type-bound procedure to this StructureType.
 

@@ -11,22 +11,46 @@ from fparser import api as fpapi
 
 from psyclone.core import AccessType
 from psyclone.domain.lfric import (
-    LFRicConstants, LFRicTypes, ArgIndexToMetadataIndex)
+    ArgIndexToMetadataIndex,
+    LFRicConstants,
+    LFRicTypes,
+)
 from psyclone.domain.lfric.algorithm.lfric_alg import LFRicAlg
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicAlgorithmInvokeCall, LFRicBuiltinFunctorFactory, LFRicKernelFunctor)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctorFactory,
+    LFRicKernelFunctor,
+)
 from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyad.domain.common.adjoint_utils import (
-    create_adjoint_name, find_container, common_real_comparison)
+    common_real_comparison,
+    create_adjoint_name,
+    find_container,
+)
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    IntrinsicCall, Reference, ArrayReference, Assignment,
-    Literal, BinaryOperation, Routine, IfBlock, Container)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Container,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ImportInterface, ContainerSymbol, ScalarType, ArrayType, RoutineSymbol,
-    DataTypeSymbol, DataSymbol, UnresolvedType)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    UnresolvedType,
+)
 
 #: The tolerance applied to the comparison of the inner product values in
 #: the generated test-harness code.

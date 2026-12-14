@@ -14,16 +14,21 @@ import re
 import pytest
 
 from psyclone.configuration import Config
+from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
+from psyclone.errors import GenerationError, InternalError
+from psyclone.gocean1p0 import (
+    GOBuiltInCallFactory,
+    GOKern,
+    GOKernelArgument,
+    GOKernelGridArgument,
+    GOLoop,
+)
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
-from psyclone.errors import InternalError, GenerationError
-from psyclone.psyGen import PSyFactory, AccessType
-from psyclone.gocean1p0 import (GOKern, GOLoop, GOKernelArgument,
-                                GOKernelGridArgument, GOBuiltInCallFactory)
-from psyclone.tests.utilities import get_base_path, get_invoke
-from psyclone.tests.gocean_build import GOceanBuild
+from psyclone.psyGen import AccessType, PSyFactory
 from psyclone.psyir.symbols import ContainerSymbol, ImportInterface
-from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
+from psyclone.tests.gocean_build import GOceanBuild
+from psyclone.tests.utilities import get_base_path, get_invoke
 
 API = "gocean"
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -1317,7 +1322,7 @@ def test08_kernel_invalid_grid_property():
 
     # GOKernelGridArgument contains also a test for the validity of
     # a grid property. It's easier to create a dummy class to test this:
-    class DummyDescriptor():
+    class DummyDescriptor:
         '''Dummy class to test error handling.'''
         def __init__(self):
             self.access = "read"

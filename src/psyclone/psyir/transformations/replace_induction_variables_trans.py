@@ -10,10 +10,17 @@ a loop. '''
 
 from psyclone.core import AccessType
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import (ArrayReference, Assignment, BinaryOperation,
-                                  Call, CodeBlock, Loop, Reference)
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Loop,
+    Reference,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError
+    TransformationError,
 )
 from psyclone.utils import transformation_documentation_wrapper
 

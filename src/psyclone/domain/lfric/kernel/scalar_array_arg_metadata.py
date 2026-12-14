@@ -11,6 +11,7 @@ modification and Fortran output of a ScalarArray argument.
 
 '''
 from fparser.two import Fortran2003
+
 from psyclone.domain.lfric.kernel.common_arg_metadata import CommonArgMetadata
 from psyclone.domain.lfric.kernel.scalar_arg_metadata import ScalarArgMetadata
 

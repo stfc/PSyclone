@@ -16,10 +16,10 @@ and then also adds the derivative of an expression to the code.
 
 from sympy import diff, simplify
 
-from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.frontend.sympy_reader import SymPyReader
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.backend.sympy_writer import SymPyWriter
+from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.sympy_reader import SymPyReader
 from psyclone.psyir.nodes import Assignment, Reference
 
 code = """

@@ -13,8 +13,10 @@ to each loop.
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer, Loop
-from psyclone.transformations import (LFRicOMPParallelLoopTrans,
-                                      LFRicColourTrans)
+from psyclone.transformations import (
+    LFRicColourTrans,
+    LFRicOMPParallelLoopTrans,
+)
 
 
 def trans(psyir: FileContainer) -> None:

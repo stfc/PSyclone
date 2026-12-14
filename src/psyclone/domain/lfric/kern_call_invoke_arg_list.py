@@ -11,6 +11,7 @@ of a Kernel as required by an `invoke` of that kernel.
 '''
 
 from typing import TYPE_CHECKING
+
 from psyclone.core import VariablesAccessMap
 from psyclone.domain.lfric.arg_ordering import ArgOrdering
 from psyclone.domain.lfric.function_space import FunctionSpace
@@ -19,8 +20,16 @@ from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.psyir.nodes import Literal
 from psyclone.psyir.symbols import (
-    ArrayType, ContainerSymbol, DataSymbol, DataTypeSymbol, ImportInterface,
-    ScalarType, SymbolTable, UnresolvedType)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+)
+
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
 

@@ -17,11 +17,13 @@ This should produce a lot of output, ending with generated
 Fortran.
 
 '''
-from psyclone.psyir.nodes import Loop
-from psyclone.psyir.nodes import Directive
+from psyclone.psyir.nodes import Directive, Loop
 from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.transformations import OMPParallelLoopTrans, OMPLoopTrans, \
-    TransformationError
+from psyclone.transformations import (
+    OMPLoopTrans,
+    OMPParallelLoopTrans,
+    TransformationError,
+)
 
 # Get the transformation we will apply
 OMP_TRANS = OMPParallelLoopTrans()

@@ -10,14 +10,18 @@
 
 import pytest
 
-from psyclone.core import (AccessInfo, Signature,
-                           AccessSequence)
+from psyclone.core import AccessInfo, AccessSequence, Signature
 from psyclone.core.access_type import AccessType
+from psyclone.psyGen import CodedKern
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Assignment, Node, Reference, Return, ArrayReference)
+    ArrayReference,
+    Assignment,
+    Node,
+    Reference,
+    Return,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType, Symbol
-from psyclone.psyGen import CodedKern
 
 
 def test_access_info() -> None:

@@ -9,16 +9,20 @@
 subroutine code and its associated metadata.'''
 
 from collections import OrderedDict
+
 import fparser
 
 from psyclone import psyGen
 from psyclone.core import AccessType
-from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.domain.lfric import LFRicArgDescriptor, LFRicConstants
-from psyclone.lfric import (LFRicFuncDescriptor, MeshPropertiesMetaData,
-                            RefElementMetaData)
+from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.errors import InternalError
-from psyclone.parse.kernel import getkerneldescriptors, KernelType
+from psyclone.lfric import (
+    LFRicFuncDescriptor,
+    MeshPropertiesMetaData,
+    RefElementMetaData,
+)
+from psyclone.parse.kernel import KernelType, getkerneldescriptors
 from psyclone.parse.utils import ParseError
 
 

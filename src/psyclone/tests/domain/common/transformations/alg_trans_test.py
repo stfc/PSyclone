@@ -11,13 +11,13 @@ Algorithm PSyIR.
 '''
 import pytest
 
-from psyclone.psyir.transformations import TransformationError
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
+from psyclone.domain.common.transformations import (
+    AlgTrans,
+    RaisePSyIR2AlgTrans,
+)
 from psyclone.psyir.nodes import Call
-
-from psyclone.domain.common.algorithm import AlgorithmInvokeCall, \
-    KernelFunctor
-from psyclone.domain.common.transformations import (RaisePSyIR2AlgTrans,
-                                                    AlgTrans)
+from psyclone.psyir.transformations import TransformationError
 
 
 def test_init():

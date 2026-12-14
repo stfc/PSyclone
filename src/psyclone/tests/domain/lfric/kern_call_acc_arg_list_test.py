@@ -11,14 +11,13 @@ import os
 
 import pytest
 
+from psyclone import psyGen
 from psyclone.core import VariablesAccessMap
-from psyclone.domain.lfric import (FunctionSpace, KernCallAccArgList,
-                                   LFRicKern)
+from psyclone.domain.lfric import FunctionSpace, KernCallAccArgList, LFRicKern
 from psyclone.errors import InternalError
 from psyclone.parse.algorithm import parse
-from psyclone import psyGen
 from psyclone.tests.utilities import get_base_path, get_invoke
-from psyclone.transformations import ACCParallelTrans, ACCEnterDataTrans
+from psyclone.transformations import ACCEnterDataTrans, ACCParallelTrans
 
 # constants
 TEST_API = "lfric"

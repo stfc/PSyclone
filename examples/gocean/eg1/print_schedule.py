@@ -7,8 +7,8 @@
 
 ''' PSyclone script that print the invoke names and their schedules '''
 
-from psyclone.psyir.nodes import FileContainer
 from psyclone.psyGen import InvokeSchedule
+from psyclone.psyir.nodes import FileContainer
 
 
 def trans(psyir: FileContainer):

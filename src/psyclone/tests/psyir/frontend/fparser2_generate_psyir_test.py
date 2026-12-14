@@ -11,12 +11,12 @@ PSyIR.
 
 '''
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
+
 from psyclone.errors import GenerationError
-from psyclone.psyir.nodes import Container, Routine, FileContainer
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.psyir.nodes import Container, FileContainer, Routine
 
 MODULE_IN = (
     "module a\n"

@@ -10,8 +10,13 @@
 import pytest
 
 from psyclone.domain.lfric import KernCallInvokeArgList
-from psyclone.psyir.symbols import (ArrayType, DataSymbol, DataTypeSymbol,
-                                    SymbolTable, UnresolvedType)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    SymbolTable,
+    UnresolvedType,
+)
 
 
 def test_kcial_construct(lfrickern):

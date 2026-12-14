@@ -9,18 +9,18 @@
 ''' PSyclone transformation script showing the introduction of
 asynchronous OpenMP directives into Nemo code. '''
 
-from psyclone.psyir.transformations import (
-        ArrayAssignment2LoopsTrans,
-        OMPLoopTrans,
-        OMPMinimiseSyncTrans,
-        TransformationError,
-        MaximalOMPParallelRegionTrans
-)
 from psyclone.psyir.nodes import (
-        Assignment,
-        Directive,
-        Loop,
-        Routine,
+    Assignment,
+    Directive,
+    Loop,
+    Routine,
+)
+from psyclone.psyir.transformations import (
+    ArrayAssignment2LoopsTrans,
+    MaximalOMPParallelRegionTrans,
+    OMPLoopTrans,
+    OMPMinimiseSyncTrans,
+    TransformationError,
 )
 
 

@@ -16,10 +16,10 @@ TODO #2341 - tests need to be added for all of the supported intrinsics.
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.psyir.nodes import (
     ArrayReference,
+    BinaryOperation,
+    Call,
     Literal,
     Reference,
-    BinaryOperation,
-    Call
 )
 from psyclone.psyir.nodes.intrinsic_call import (
     IntrinsicCall,
@@ -29,8 +29,8 @@ from psyclone.psyir.nodes.intrinsic_call import (
 from psyclone.psyir.symbols import (
     ArrayType,
     DataSymbol,
+    RoutineSymbol,
     ScalarType,
-    RoutineSymbol
 )
 
 

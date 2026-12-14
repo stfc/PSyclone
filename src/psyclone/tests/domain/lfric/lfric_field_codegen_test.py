@@ -17,7 +17,6 @@ from psyclone.psyGen import PSyFactory
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
 
-
 # Constants
 BASE_PATH = os.path.join(
     os.path.dirname(

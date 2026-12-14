@@ -11,7 +11,6 @@ import pytest
 
 from psyclone.errors import InternalError, LazyString, PSycloneError
 
-
 # LazyString class
 
 def test_lazystring():

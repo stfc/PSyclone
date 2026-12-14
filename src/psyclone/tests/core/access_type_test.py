@@ -8,6 +8,7 @@
 '''This module tests AccessType.'''
 
 import pytest
+
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
 

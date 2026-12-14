@@ -9,20 +9,24 @@
 the LFRic API using pytest. '''
 
 import os
-import pytest
+
 import fparser
+import pytest
 from fparser import api as fpapi
 
-from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
-from psyclone.domain.lfric import (LFRicArgDescriptor, LFRicConstants,
-                                   LFRicKernMetadata)
+from psyclone.domain.lfric import (
+    LFRicArgDescriptor,
+    LFRicConstants,
+    LFRicKernMetadata,
+)
 from psyclone.errors import InternalError
 from psyclone.gen_kernel_stub import generate
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
+from psyclone.tests.lfric_build import LFRicBuild
 
 # Constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),

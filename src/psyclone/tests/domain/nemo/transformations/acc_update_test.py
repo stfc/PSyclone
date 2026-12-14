@@ -13,11 +13,21 @@
 import pytest
 
 from psyclone.psyir.nodes import (
-    ACCKernelsDirective, CodeBlock, Routine, Schedule, Call, IntrinsicCall,
-    Reference, Node)
-from psyclone.psyir.symbols import RoutineSymbol, DataSymbol, ScalarType
+    ACCKernelsDirective,
+    Call,
+    CodeBlock,
+    IntrinsicCall,
+    Node,
+    Reference,
+    Routine,
+    Schedule,
+)
+from psyclone.psyir.symbols import DataSymbol, RoutineSymbol, ScalarType
 from psyclone.psyir.transformations import (
-    ACCKernelsTrans, TransformationError, ACCUpdateTrans)
+    ACCKernelsTrans,
+    ACCUpdateTrans,
+    TransformationError,
+)
 from psyclone.transformations import ACCEnterDataTrans
 
 

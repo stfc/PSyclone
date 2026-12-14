@@ -8,15 +8,18 @@
 '''Module containing tests for the ArrayAccess2LoopTrans transformation.'''
 
 import os
+
 import pytest
 
-from psyclone.psyir.transformations import ArrayAccess2LoopTrans
 from psyclone.psyGen import Transformation
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import Assignment, ArrayReference, Literal, Node
-from psyclone.psyir.symbols import DataSymbol, ScalarType, ArrayType
-from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.nodes import ArrayReference, Assignment, Literal, Node
+from psyclone.psyir.symbols import ArrayType, DataSymbol, ScalarType
+from psyclone.psyir.transformations import (
+    ArrayAccess2LoopTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile
 
 # Constants

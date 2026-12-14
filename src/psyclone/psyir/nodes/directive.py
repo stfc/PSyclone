@@ -10,13 +10,14 @@
 
 import abc
 from collections import OrderedDict
-from typing import Tuple
 
 from psyclone.core import Signature
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes.array_of_structures_reference import (
-    ArrayOfStructuresReference)
+    ArrayOfStructuresReference,
+)
 from psyclone.psyir.nodes.clause import Clause
+from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.statement import Statement
@@ -205,7 +206,7 @@ class RegionDirective(Directive):
         return self.children[0]
 
     @property
-    def clauses(self) -> Tuple[Clause]:
+    def clauses(self) -> tuple[Clause]:
         '''
         :returns: the Clauses associated with this directive.
         :rtype: List of :py:class:`psyclone.psyir.nodes.Clause`
@@ -213,6 +214,28 @@ class RegionDirective(Directive):
         if len(self.children) > 1:
             return tuple(self.children[1:])
         return ()
+
+    def next_accesses(self) -> list[Node]:
+        '''
+        The next_accesses of a directive is the combined next_accesses
+        of the Nodes in the dir_body.
+
+        :returns: the nodes containing next accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        return self._get_next_accesses(self.dir_body.children[:])
+
+    def previous_accesses(self) -> list[Node]:
+        '''
+        The previous_accesses of a directive is the combined previous_accesses
+        of the Nodes in the dir_body.
+
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        return self._get_prev_accesses(self.dir_body.children[:])
 
 
 class StandaloneDirective(Directive):
@@ -244,11 +267,27 @@ class StandaloneDirective(Directive):
         return isinstance(child, Clause)
 
     @property
-    def clauses(self) -> Tuple[Clause]:
+    def clauses(self) -> tuple[Clause]:
         '''
         :returns: the Clauses associated with this directive.
         '''
         return tuple(self.children)
+
+    def next_accesses(self) -> list[Node]:
+        '''
+        Standalone Directives have no next_accesses.
+
+        :returns: an empty list.
+        '''
+        return []
+
+    def previous_accesses(self) -> list[Node]:
+        '''
+        Standalone Directives have no previous_accesses.
+
+        :returns: an empty list.
+        '''
+        return []
 
 
 # For automatic API documentation generation

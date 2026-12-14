@@ -11,25 +11,46 @@ support. Transforms an LFRic tangent linear kernel to its adjoint.
 '''
 import logging
 
-from psyclone.configuration import Config, LFRIC_API_NAMES
+from psyclone.configuration import LFRIC_API_NAMES, Config
 from psyclone.errors import InternalError
 from psyclone.psyad import AdjointVisitor
-from psyclone.psyad.domain.common import (find_container, create_adjoint_name,
-                                          create_real_comparison)
-from psyclone.psyad.domain.lfric import (generate_lfric_adjoint,
-                                         generate_lfric_adjoint_harness)
+from psyclone.psyad.domain.common import (
+    create_adjoint_name,
+    create_real_comparison,
+    find_container,
+)
+from psyclone.psyad.domain.lfric import (
+    generate_lfric_adjoint,
+    generate_lfric_adjoint_harness,
+)
 from psyclone.psyad.transformations.preprocess import preprocess_trans
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    ArrayReference, Assignment, BinaryOperation, Call, Container,
-    DataNode, IntrinsicCall, Literal, Range, Reference, Routine)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    DataNode,
+    IntrinsicCall,
+    Literal,
+    Range,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    SymbolTable, ImportInterface,
-    ContainerSymbol, ScalarType, ArrayType, RoutineSymbol, DataSymbol,
-    UnresolvedType, UnsupportedType)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedType,
+)
 from psyclone.psyir.transformations import TransformationError
-
 
 #: The extent we will allocate to each dimension of arrays used in the
 #: generated test-harness code.

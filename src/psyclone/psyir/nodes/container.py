@@ -7,13 +7,17 @@
 
 ''' This module contains the Container node implementation.'''
 
-from psyclone.psyir.nodes.scoping_node import ScopingNode
-from psyclone.psyir.nodes.routine import Routine
-from psyclone.psyir.nodes.codeblock import CodeBlock
-from psyclone.psyir.symbols import (GenericInterfaceSymbol, RoutineSymbol,
-                                    Symbol, SymbolTable)
 from psyclone.errors import GenerationError
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.nodes.codeblock import CodeBlock
+from psyclone.psyir.nodes.routine import Routine
+from psyclone.psyir.nodes.scoping_node import ScopingNode
+from psyclone.psyir.symbols import (
+    GenericInterfaceSymbol,
+    RoutineSymbol,
+    Symbol,
+    SymbolTable,
+)
 
 
 class Container(ScopingNode, CommentableMixin):

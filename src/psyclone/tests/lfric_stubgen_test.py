@@ -9,9 +9,9 @@
     pytest. '''
 
 import os
-import pytest
 
 import fparser
+import pytest
 from fparser import api as fpapi
 
 from psyclone.configuration import Config

@@ -8,9 +8,14 @@
 '''Utilities for the PSyclone Adjoint (PSyAD) functionality.
 
 '''
-from psyclone.psyir.nodes import Reference, Literal, UnaryOperation, \
-    BinaryOperation, Node
-from psyclone.psyir.symbols import ScalarType, DataSymbol
+from psyclone.psyir.nodes import (
+    BinaryOperation,
+    Literal,
+    Node,
+    Reference,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 
 def node_is_active(node, active_variables):

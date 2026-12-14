@@ -12,6 +12,7 @@ progress of the development tracked by issue #2905.
 '''
 
 import sys
+
 from psyclone.psyir.backend.fortran import FortranWriter
 
 

@@ -8,26 +8,42 @@
 ''' Performs py.test tests on the OpenACC PSyIR Directive nodes. '''
 
 import os
+
 import pytest
 
 from psyclone.core import Signature
 from psyclone.errors import GenerationError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
-from psyclone.psyir.nodes.acc_directives import ACCAsyncMixin
 from psyclone.psyir.nodes import (
-    ACCEnterDataDirective, ACCKernelsDirective, ACCLoopDirective,
-    ACCParallelDirective, ACCRegionDirective, ACCRoutineDirective,
-    ACCUpdateDirective, ACCAtomicDirective, ACCWaitDirective, Assignment,
-    BinaryOperation, Literal, Reference, Return, Routine, Schedule,
-    ACCDirective)
+    ACCAtomicDirective,
+    ACCDirective,
+    ACCEnterDataDirective,
+    ACCKernelsDirective,
+    ACCLoopDirective,
+    ACCParallelDirective,
+    ACCRegionDirective,
+    ACCRoutineDirective,
+    ACCUpdateDirective,
+    ACCWaitDirective,
+    Assignment,
+    BinaryOperation,
+    Literal,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+)
+from psyclone.psyir.nodes.acc_directives import ACCAsyncMixin
 from psyclone.psyir.nodes.loop import Loop
-from psyclone.psyir.symbols import (
-    Symbol, SymbolTable, DataSymbol, ScalarType)
+from psyclone.psyir.symbols import DataSymbol, ScalarType, Symbol, SymbolTable
 from psyclone.psyir.transformations import ACCKernelsTrans, ACCLoopTrans
 from psyclone.transformations import (
-    ACCDataTrans, ACCEnterDataTrans,
-    ACCParallelTrans, ACCRoutineTrans)
+    ACCDataTrans,
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    ACCRoutineTrans,
+)
 
 BASE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))), "test_files", "lfric")

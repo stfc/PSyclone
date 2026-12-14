@@ -8,6 +8,7 @@
 ''' This module contains the test for the UnknownDirective node.'''
 
 import pytest
+
 from psyclone.psyir.nodes import UnknownDirective
 
 

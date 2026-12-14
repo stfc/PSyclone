@@ -11,13 +11,13 @@
 '''
 
 import os
+
 import pytest
 
 from psyclone.psyGen import TransInfo
-from psyclone.psyir.nodes import ACCDataDirective, Schedule, Routine
-from psyclone.psyir.transformations import TransformationError, ACCKernelsTrans
+from psyclone.psyir.nodes import ACCDataDirective, Routine, Schedule
+from psyclone.psyir.transformations import ACCKernelsTrans, TransformationError
 from psyclone.tests.utilities import Compile
-
 
 # Location of the Fortran files associated with these tests
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),

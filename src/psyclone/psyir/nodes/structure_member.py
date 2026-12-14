@@ -10,7 +10,8 @@
 from psyclone.core import Signature
 from psyclone.psyir.nodes.member import Member
 from psyclone.psyir.nodes.structure_accessor_mixin import (
-    StructureAccessorMixin)
+    StructureAccessorMixin,
+)
 
 
 class StructureMember(StructureAccessorMixin, Member):
@@ -52,7 +53,7 @@ class StructureMember(StructureAccessorMixin, Member):
         return smem
 
     def __str__(self):
-        result = super(StructureMember, self).__str__()
+        result = super().__str__()
         if self._children:
             result += "\n" + str(self._children[0])
         return result

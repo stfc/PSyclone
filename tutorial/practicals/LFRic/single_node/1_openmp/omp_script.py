@@ -14,12 +14,15 @@ applied via the -s option in the psyclone command, it is not designed
 to be directly run from python.
 
 '''
-from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.transformations import LFRicOMPParallelLoopTrans, \
-    TransformationError, LFRicColourTrans, \
-    LFRicOMPLoopTrans
-from psyclone.psyGen import Loop
 from psyclone.domain.lfric.function_space import FunctionSpace
+from psyclone.psyGen import Loop
+from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.transformations import (
+    LFRicColourTrans,
+    LFRicOMPLoopTrans,
+    LFRicOMPParallelLoopTrans,
+    TransformationError,
+)
 
 
 def trans(psyir):

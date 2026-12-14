@@ -16,18 +16,31 @@ from typing import Any
 from psyclone.errors import LazyString
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
-    Assignment, Call, IntrinsicCall, Loop, Literal, Node, Range, Reference,
-    CodeBlock, Routine, BinaryOperation, ArrayConstructor)
+    ArrayConstructor,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    Range,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.nodes.structure_accessor_mixin import (
-    StructureAccessorMixin)
-from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, SymbolError)
-from psyclone.utils import transformation_documentation_wrapper
-from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    StructureAccessorMixin,
+)
+from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolError
 from psyclone.psyir.transformations.reference2arrayrange_trans import (
-    Reference2ArrayRangeTrans)
+    Reference2ArrayRangeTrans,
+)
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
+from psyclone.utils import transformation_documentation_wrapper
 
 
 @transformation_documentation_wrapper

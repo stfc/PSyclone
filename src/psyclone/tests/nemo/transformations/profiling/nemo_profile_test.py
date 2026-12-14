@@ -11,8 +11,8 @@
 '''
 
 import pytest
-from psyclone.psyir.transformations import ProfileTrans, TransformationError
 
+from psyclone.psyir.transformations import ProfileTrans, TransformationError
 
 # The transformation that most of these tests use
 PTRANS = ProfileTrans()
