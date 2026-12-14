@@ -242,6 +242,11 @@ class ModuleManager:
                                 f"string or Path as directory, got "
                                 f"'{directory}', which is "
                                 f"' of type '{type(directory).__name__}'.")
+            if isinstance(directory, str):
+                logging.getLogger(__name__).warning(
+                    f"Passing a string ('{directory}') to "
+                    f"ModuleManager.add_search_path is deprecated, please "
+                    f"use a Path instead.")
             directory = Path(directory)
             if not os.access(directory, os.R_OK):
                 raise IOError(f"Directory '{directory}' does not exist or "

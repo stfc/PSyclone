@@ -67,6 +67,22 @@ def test_mod_manager_properties():
 # ----------------------------------------------------------------------------
 @pytest.mark.usefixtures("change_into_tmpdir", "clear_module_manager_instance",
                          "mod_man_test_setup_directories")
+def test_mod_manager_add_search_path_str_deprecated(caplog) -> None:
+    '''Tests that a deprecation warning is logged if a string is passed
+    to add_search_path, but not if a Path is used.'''
+    mod_man = ModuleManager.get()
+    with caplog.at_level(logging.WARNING,
+                         logger="psyclone.parse.module_manager"):
+        mod_man.add_search_path(Path("d1"))
+        assert "deprecated" not in caplog.text
+        mod_man.add_search_path("d1")
+    assert ("Passing a string ('d1') to ModuleManager.add_search_path is "
+            "deprecated, please use a Path instead." in caplog.text)
+
+
+# ----------------------------------------------------------------------------
+@pytest.mark.usefixtures("change_into_tmpdir", "clear_module_manager_instance",
+                         "mod_man_test_setup_directories")
 def test_mod_manager_directory_reading() -> None:
     '''Tests that directories are read as expected. We use the standard
     directory and file setup (see mod_man_test_setup_directories).
