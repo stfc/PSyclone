@@ -33,7 +33,8 @@ from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.nodes.structure_accessor_mixin import (
     StructureAccessorMixin,
 )
-from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolError
+from psyclone.psyir.symbols import (
+    DataSymbol, ScalarType, SymbolError, UnsupportedFortranType)
 from psyclone.psyir.transformations.reference2arrayrange_trans import (
     Reference2ArrayRangeTrans,
 )
@@ -385,8 +386,11 @@ class ArrayAssignment2LoopsTrans(Transformation):
 
         # A Range applied to a scalar CHARACTER variable (e.g. str(1:1)) is a
         # substring, not an array section, so it cannot be expanded. This is
-        # rejected even when allow_strings is set.
+        # rejected even when allow_strings is set. For symbols of unsupported
+        # type the partial datatype is checked.
         lhs_type = node_copy.lhs.symbol.datatype
+        if isinstance(lhs_type, UnsupportedFortranType):
+            lhs_type = lhs_type.partial_datatype
         if (isinstance(lhs_type, ScalarType) and
                 lhs_type.intrinsic == ScalarType.Intrinsic.CHARACTER):
             raise TransformationError(LazyString(

@@ -1036,3 +1036,24 @@ def test_validate_substring_of_scalar_character(fortran_reader):
         trans.validate(assign, options={"allow_strings": True})
     assert ("is a substring of a scalar CHARACTER variable, which cannot be "
             "expanded to a loop" in str(info.value))
+
+
+def test_validate_substring_of_unsupported_character(fortran_reader):
+    '''Check that a substring assignment to a character variable of
+    unsupported type, e.g. one with the TARGET attribute, is rejected even
+    when allow_strings is True, as it is not an array section.'''
+
+    code = '''subroutine test()
+        character(len=100), target :: cdltmp
+        cdltmp(1:1) = 'a'
+    end subroutine test'''
+
+    psyir = fortran_reader.psyir_from_source(code)
+    assign = psyir.walk(Assignment)[0]
+
+    trans = ArrayAssignment2LoopsTrans()
+    with pytest.raises(TransformationError) as info:
+        trans.validate(assign, options={"allow_strings": True})
+    assert ("is a substring of a scalar CHARACTER variable, which cannot be "
+            "expanded to a loop" in str(info.value))
+
