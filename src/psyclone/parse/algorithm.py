@@ -270,8 +270,10 @@ class Parser():
         information about the invoke.
 
         :param statement: Parse tree of the invoke call.
+
         :returns: An InvokeCall object which contains relevant
             information about the invoke call.
+
         :raises ParseError: if more than one invoke argument contains
             'name=xxx'.
         :raises ParseError: if an unknown or unsupported invoke
@@ -353,8 +355,10 @@ class Parser():
         :param args: a list of 'Arg' instances containing the required
             information for the arguments being passed from the algorithm
             layer. The list order is the same as the argument order.
+
         :returns: a BuiltInCall instance with information specific to
             the API.
+
         :raises ParseError: if the builtin is specified in a use
             statement in the algorithm layer
 
@@ -383,8 +387,10 @@ class Parser():
         :param args: a list of 'Arg' instances containing the required
             information for the arguments being passed from the algorithm
             layer. The list order is the same as the argument order.
+
         :returns: a KernelCall instance with information specific to
             the API.
+
         :raises ParseError: if the kernel is not specified in a use
             statement in the algorithm layer
 
@@ -413,6 +419,7 @@ class Parser():
         specified in the 'only' list with the corresponding use name.
 
         :param statement: A use statement
+
         :raises InternalError: if the statement being passed is not an
             fparser use statement.
 
@@ -443,7 +450,9 @@ class Parser():
 
         :param argument: Parse tree of an invoke argument. This
             should contain a "name=xxx" argument.
+
         :returns: the label as a string.
+
         :raises ParseError: if this label has already been used by
             another invoke in this algorithm code.
 
@@ -505,14 +514,14 @@ def get_invoke_label(parse_tree: Actual_Arg_Spec, alg_filename: str,
 
     :returns: the label as a lower-cased string.
 
-    :except InternalError: if the form of the argument is not what was
+    :raises InternalError: if the form of the argument is not what was
         expected.
-    :except InternalError: if the number of items contained in the
+    :raises InternalError: if the number of items contained in the
         argument is not what was expected.
-    :except ParseError: if the name used for the named argument does
+    :raises ParseError: if the name used for the named argument does
         not match what was expected.
-    :except ParseError: if the label is not specified as a string.
-    :except ParseError: if the label is not a valid Fortran name.
+    :raises ParseError: if the label is not specified as a string.
+    :raises ParseError: if the label is not a valid Fortran name.
 
     '''
     if not isinstance(parse_tree, Actual_Arg_Spec):
@@ -968,7 +977,6 @@ class BuiltInCall(ParsedCall):
 
     :param ktype: information about this builtin. Provides
         access to the PSyclone description metadata.
-        :py:class:`psyclone.parse.kernel.KernelType`
     :param args: a list of Arg instances which capture the relevant
         information about the arguments associated with the call to the
         kernel or builtin
