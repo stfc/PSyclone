@@ -905,7 +905,7 @@ def add_builtins_use(fp2_tree: Fortran2003.Program,
 
     '''
     for node in fp2_tree.children:
-        if isinstance(node, (Fortran2003.Module, Fortran2003.Main_Program)):
+        if isinstance(node, Fortran2003.Module | Fortran2003.Main_Program):
             # add "use <name>" to the module or program
             if not isinstance(
                     node.children[1], Fortran2003.Specification_Part):
