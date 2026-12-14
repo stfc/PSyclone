@@ -2253,7 +2253,7 @@ class Fparser2Reader:
                                        initial_value=init_expr)
                 else:
                     if sym.is_intrinsic or sym.is_external:
-                        # We need to keep the old peroperty.
+                        # We need to keep the old properties but update the datatype.
                         if sym.is_external:
                             datatype.intrinsic_external_property = (
                                 DataType.IntrinsicExternalProperty.EXTERNAL
@@ -2305,9 +2305,8 @@ class Fparser2Reader:
                 sym.interface = StaticInterface()
             elif ((has_external_attr or has_intrinsic_attr)
                   and isinstance(sym, DataSymbol)):
-                # If we manage to create a DataSymbol but its an itnrinsic
-                # or interface, we need it
-                # to be a RoutineSymbol instead.
+                # If we manage to create a DataSymbol but its an intrinsic
+                # or external, we need it to be a RoutineSymbol instead.
                 new_sym = RoutineSymbol(sym_name, sym.datatype,
                                         visibility=visibility,
                                         interface=this_interface)
@@ -2928,6 +2927,11 @@ class Fparser2Reader:
             elif isinstance(node, (Fortran2003.Intrinsic_Stmt,
                                    Fortran2003.External_Stmt)):
                 for name in node.items[1].items:
+                    # Work out the appropriate datatype property.
+                    if isinstance(node, Fortran2003.Intrinsic_Stmt):
+                        datatype_prop = DataType.IntrinsicExternalProperty.INTRINSIC
+                    else:
+                        datatype_prop = DataType.IntrinsicExternalProperty.EXTERNAL
                     try:
                         sym = parent.symbol_table.lookup(str(name))
                         # The previous declaration can be a Symbol or
@@ -2941,15 +2945,7 @@ class Fparser2Reader:
                                 datatype=sym.datatype,
                                 visibility=sym.visibility
                             )
-                            # Work out the appropriate datatype property.
-                            if isinstance(node, Fortran2003.Intrinsic_Stmt):
-                                new_sym.datatype.intrinsic_external_property \
-                                    = DataType.IntrinsicExternalProperty.\
-                                    INTRINSIC
-                            else:
-                                new_sym.datatype.intrinsic_external_property \
-                                    = DataType.IntrinsicExternalProperty.\
-                                    EXTERNAL
+                            new_sym.datatype.intrinsic_external_property = datatype_prop
                             parent.symbol_table.swap(sym, new_sym)
                     except KeyError:
                         # If there is no existing symbol with the name then
@@ -2962,17 +2958,15 @@ class Fparser2Reader:
                                   else {"visibility": visibility})
                         # Work out the datatype property.
                         if isinstance(node, Fortran2003.Intrinsic_Stmt):
-                            prop = DataType.IntrinsicExternalProperty.INTRINSIC
                             base_type = "intrinsic"
                         else:
-                            prop = DataType.IntrinsicExternalProperty.EXTERNAL
                             base_type = "external"
                         parent.symbol_table.new_symbol(
                             root_name=str(name),
                             symbol_type=RoutineSymbol,
                             datatype=UnsupportedFortranType(
                                 f"{base_type} :: {str(name)}",
-                                intrinsic_external_property = prop
+                                intrinsic_external_property = datatype_prop
                             ),
                             **kwargs
                         )

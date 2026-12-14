@@ -1058,14 +1058,16 @@ class FortranWriter(LanguageWriter):
                 unresolved_symbols.append(sym)
                 all_symbols.remove(sym)
 
-        # We only look for psyclone internal interface when we're at the
-        # module scope level.
+        # We only look for psyclone internal interface outside of the current
+        # scope if we're at the module scope level. Otherwise we find the containing
+        # Routine or Module and only search for the _psyclone_internal_interface up
+        # to that node.
+        scope_limit = (None if (is_module_scope or symbol_table.node is None)
+                       else symbol_table.node.ancestor((Routine, Container),
+                                                       include_self=True))
         internal_interface_symbol = symbol_table.lookup(
             "_psyclone_internal_interface", otherwise=None,
-            scope_limit=(None if (is_module_scope
-                                  or symbol_table.node is None)
-                         else symbol_table.node.ancestor(
-                             (Routine, Container), include_self=True)))
+            scope_limit=scope_limit)
         if internal_interface_symbol and (internal_interface_symbol in
                                           all_symbols):
             # We will declare an abstract interface last.
@@ -1151,9 +1153,6 @@ class FortranWriter(LanguageWriter):
                         new_declns.append(self.gen_interfacedecl(symbol))
                     elif (isinstance(symbol.datatype, UnsupportedType) or
                           symbol.is_external or symbol.is_intrinsic):
-                        new_declns.append(self.gen_vardecl(
-                                symbol, include_visibility=is_module_scope))
-                    elif symbol.is_external or symbol.is_intrinsic:
                         new_declns.append(self.gen_vardecl(
                                 symbol, include_visibility=is_module_scope))
                     elif not (symbol.is_modulevar or symbol.is_automatic):
