@@ -622,7 +622,7 @@ class DefinitionUseChain:
         # Work out if it's read only or not.
         assign = reference.ancestor(Assignment)
         if assign is not None:
-            if reference.is_write:
+            if assign.lhs is reference:
                 # This is a write to the reference, so kill the previous
                 # defsout and set this to be the defsout.
                 if self._defsout[sig]:
@@ -675,7 +675,7 @@ class DefinitionUseChain:
         # to every signature of a Reference of an UnsupportedType.
         assign = reference.ancestor(Assignment)
         if assign is not None:
-            if reference.is_write:
+            if reference is assign.lhs:
                 for i, sig in enumerate(self._reference_signatures):
                     if not isinstance(
                         self._references[i].datatype,
@@ -1008,7 +1008,7 @@ class DefinitionUseChain:
         # assignment then we won't have a dependency to the value used from
         # the LHS.
         if assign is not None:
-            if reference.is_write:
+            if reference is assign.lhs:
                 # Check if the RHS contains the self._references. Can't use
                 # in since equality is not what we want here. We also only
                 # stop if the stop_point of the chain is in the assignment's
@@ -1080,7 +1080,7 @@ class DefinitionUseChain:
             # If the reference is on the lhs of an Assignment it can only be
             # in the definition use chains of other UnsupportedTypes inputs
             # that are not on the right hand side of this assignment.
-            if reference.is_write:
+            if reference is assign.lhs:
                 for i, sig in enumerate(self._reference_signatures):
                     if not isinstance(
                         self._references[i].datatype, UnsupportedType

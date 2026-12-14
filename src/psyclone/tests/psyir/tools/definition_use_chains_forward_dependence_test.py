@@ -530,7 +530,7 @@ end subroutine bar
     reaches = chains.find_forward_accesses()
     # 3 results:
     # b = C + d (Assignment 6)
-    # call bar(c, d) (The second Call)
+    # call bar(C, d) (The second Call, since C is intent in it doesn't kill the chain)
     # b = b + C (Assignment 7)
     assert len(reaches[c_sig]) == 3
     assert reaches[c_sig][0] is routine.walk(Assignment)[5].rhs.children[0]
