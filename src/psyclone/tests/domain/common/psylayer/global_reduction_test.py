@@ -138,6 +138,6 @@ def test_globalreduction_accesses():
     _, invoke = get_invoke("15.14.3_sum_setval_field_builtin.f90",
                            api="lfric", dist_mem=True, idx=0)
     schedule = invoke.schedule
-    global_sum = schedule.children[2]
+    global_sum = schedule.walk(GlobalReduction)[0]
     assert global_sum.next_accesses() == []
     assert global_sum.previous_accesses() == []

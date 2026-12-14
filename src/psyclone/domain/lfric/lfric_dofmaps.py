@@ -138,15 +138,18 @@ class LFRicDofmaps(LFRicCollection):
                         "base_name": fspace.cma_indirection_map_name,
                         "direction": "from"}
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self, _) -> int:
         '''
         Add code to initialise the entities being managed by this class.
 
-        :param cursor: position where to add the next initialisation
-            statements.
         :returns: Updated cursor value.
 
         '''
+        comment = "Look-up required column-banded dofmaps"
+
+        assigns = self._invoke.schedule.walk(Assignment)
+        cursor = self._get_cursor(assigns, comment=comment)
+
         first = True
         for dmap, field in self._unique_fs_maps.items():
             stmt = Assignment.create(
@@ -170,9 +173,7 @@ class LFRicDofmaps(LFRicCollection):
                          [f"column_banded_dofmap_{cma['direction']}"]),
                     is_pointer=True)
             if first:
-                stmt.preceding_comment = (
-                    "Look-up required column-banded dofmaps"
-                )
+                stmt.preceding_comment = comment
                 first = False
             self._invoke.schedule.addchild(stmt, cursor)
             cursor += 1

@@ -98,18 +98,32 @@ class LFRicCollection:
 
     def _get_cursor(self,
                     assigns: list[Assignment],
-                    cursor: int | None = None) -> int | None:
+                    cursor: int | None = None,
+                    comment: str | None = None) -> int | None:
         '''
+        :param assigns:
+        :param cursor:
+        :param comment:
+
         :returns: a suitable cursor (position in the InvokeSchedule) for
                   adding assignments.
 
         '''
-        if cursor is not None or not self._invoke:
+        if not self._invoke:
             return cursor
-        # No cursor supplied so find last assignment.
+
+        if comment:
+            for assign in assigns:
+                if assign.preceding_comment == comment:
+                    return assign.position
+
+        if cursor is not None:
+            return cursor
+        # No cursor or comment supplied so find last assignment.
         if assigns:
             indices = assigns[-1].path_from(self._invoke.schedule)
             return indices[0] + 1
+
         return 0
 
     @abc.abstractmethod

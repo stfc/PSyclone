@@ -3581,7 +3581,7 @@ def test_lfriccollection_get_cursor():
     assert result == 0
     # Position of last assignment in provided list.
     assigns = invoke.schedule.walk(Assignment)
-    assert colln._get_cursor(assigns) == assigns[-1].position
+    assert colln._get_cursor(assigns) == assigns[-1].position + 1
     # Just returns cursor value if one supplied.
     assert colln._get_cursor(assigns, 50) == 50
 

@@ -439,6 +439,8 @@ class LFRicMeshes(LFRicCollection):
         if not self._mesh_tag_names:
             return cursor
 
+        start_comment = "Look-up mesh objects and loop limits for inter-grid kernels"
+
         root_sched = self._invoke.schedule
         symtab = self._invoke.schedule.symbol_table
 
@@ -446,7 +448,7 @@ class LFRicMeshes(LFRicCollection):
         assignments = root_sched.walk(Assignment)
         assigned_symbols = {assign.lhs.symbol: assign for assign in assignments}
 
-        cursor = self._get_cursor(assignments, cursor)
+        cursor = self._get_cursor(assignments, cursor, start_comment)
 
         if len(self._mesh_tag_names) == 1:
             # We only require one mesh object which means that this invoke
@@ -766,8 +768,7 @@ class LFRicMeshes(LFRicCollection):
                 cursor = assigned_symbols[sym].position + 1
 
         if cursor != comment_cursor:
-            self._invoke.schedule[comment_cursor].preceding_comment = (
-                "Look-up mesh objects and loop limits for inter-grid kernels")
+            self._invoke.schedule[comment_cursor].preceding_comment = start_comment
 
         return cursor
 
