@@ -9,9 +9,9 @@
 functions.'''
 
 from __future__ import annotations
-from enum import Enum
-from typing import Any, cast, TYPE_CHECKING
 
+from enum import Enum
+from typing import TYPE_CHECKING, Any, cast
 
 from sympy import (
     Complexes,
@@ -26,7 +26,6 @@ from sympy import (
     simplify_logic,
     solvers,
 )
-
 from sympy.logic.boolalg import Boolean
 
 if TYPE_CHECKING:
@@ -384,7 +383,7 @@ class SymbolicMaths:
         from psyclone.psyir.nodes import Literal, Reference
 
         # variables and literals do not require expansion
-        if isinstance(expr, (Reference, Literal)):
+        if isinstance(expr, Reference | Literal):
             return
         # Convert the PSyIR expression to a sympy expression
         sympy_writer = SymPyWriter()

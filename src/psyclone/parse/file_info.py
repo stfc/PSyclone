@@ -11,12 +11,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 import copy
 import hashlib
 import logging
-from pathlib import Path
 import pickle
+from collections.abc import Iterable
+from pathlib import Path
 
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003

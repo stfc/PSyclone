@@ -11,9 +11,10 @@ PSyclone-conformant kernel code.
 '''
 
 from __future__ import annotations
+
 import os
-from pathlib import Path
 from collections.abc import Sequence
+from pathlib import Path
 from typing import TypedDict
 
 import fparser
@@ -187,7 +188,7 @@ class KernelTypeFactory:
         self._type = api
 
     def create(self, parse_tree: BeginSource,
-               name: str | None = None) -> "KernelType":
+               name: str | None = None) -> KernelType:
         '''Create API-specific information about the kernel metadata and a
         reference to its code. The API is set when the factory is
         created.
@@ -224,7 +225,7 @@ class BuiltInKernelTypeFactory(KernelTypeFactory):
     def create(  # type: ignore[override]
             self, builtin_names: Sequence[str],
             builtin_defs_file: str | Path,
-            name: str | None = None) -> "KernelType":
+            name: str | None = None) -> KernelType:
         '''Create API-specific information about the builtin metadata. This
         method finds and parses the metadata then makes use of the
         KernelTypeFactory parent class to return the api-specific

@@ -8,8 +8,8 @@
 
 '''Module containing tests for the ModuleInfo class.'''
 
-from pathlib import Path
 import os
+from pathlib import Path
 
 import pytest
 from fparser.two import Fortran2003
