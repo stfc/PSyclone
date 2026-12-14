@@ -14,16 +14,15 @@ constructor and the get_callees() method are tested.
 '''
 
 import os
-import pytest
 
+import pytest
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
 
 from psyclone.configuration import Config
 from psyclone.core import Signature
 from psyclone.errors import GenerationError, InternalError
-from psyclone.gocean1p0 import (
-    GOKern, GOKernelSchedule, GOKernCallFactory)
+from psyclone.gocean1p0 import GOKern, GOKernCallFactory, GOKernelSchedule
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.nodes import Schedule

@@ -8,6 +8,7 @@
 forward_accesses routine.'''
 
 import pytest
+
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import (
     ArrayReference,
@@ -16,19 +17,15 @@ from psyclone.psyir.nodes import (
     CodeBlock,
     IfBlock,
     Loop,
-    Reference,
-    Routine,
     Node,
     OMPParallelDirective,
+    Reference,
+    Routine,
     WhileLoop,
 )
-from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.psyir.symbols import (
-    DataSymbol,
-    ScalarType,
-    UnsupportedType
-)
+from psyclone.psyir.symbols import DataSymbol, ScalarType, UnsupportedType
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
+from psyclone.psyir.transformations import OMPParallelTrans
 
 
 def test_definition_use_chain_init_and_properties(fortran_reader):
@@ -131,6 +128,12 @@ def test_definition_use_chain_init_and_properties(fortran_reader):
     assert ("All references provided into a DefinitionUseChain "
             "must have the same parent in the ancestor Schedule."
             in str(excinfo.value))
+
+    # Check that we can create an empty DUC and the find_forward and
+    # find_backward accesses don't crash either.
+    duc = DefinitionUseChain([])
+    assert duc.find_forward_accesses() == {}
+    assert duc.find_backward_accesses() == {}
 
 
 def test_definition_use_chain_is_basic_block(fortran_reader):

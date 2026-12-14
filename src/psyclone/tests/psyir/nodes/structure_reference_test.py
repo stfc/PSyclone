@@ -11,7 +11,7 @@ import pytest
 
 from psyclone.core import Signature
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyir import symbols, nodes
+from psyclone.psyir import nodes, symbols
 from psyclone.psyir.symbols.datatypes import ArrayType, ScalarType
 from psyclone.tests.utilities import check_links
 

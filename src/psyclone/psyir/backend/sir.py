@@ -12,8 +12,15 @@ gen() method to generate Fortran.
 '''
 from psyclone.psyir.backend.visitor import PSyIRVisitor, VisitorError
 from psyclone.psyir.nodes import (
-    ArrayReference, BinaryOperation, CodeBlock, Literal, Loop,
-    Reference, UnaryOperation, IntrinsicCall)
+    ArrayReference,
+    BinaryOperation,
+    CodeBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Reference,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import ScalarType
 
 # Mapping from PSyIR data types to SIR types.

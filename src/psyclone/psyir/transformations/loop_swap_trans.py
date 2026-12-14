@@ -9,8 +9,9 @@
 
 from psyclone.psyir.nodes import Call, CodeBlock, Loop, Reference
 from psyclone.psyir.transformations.loop_trans import LoopTrans
-from psyclone.psyir.transformations.transformation_error import \
-        TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

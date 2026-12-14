@@ -5,9 +5,8 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-from psyclone.psyir.transformations import LoopTilingTrans
-from psyclone.psyir.transformations import OMPLoopTrans
 from psyclone.psyir.nodes import Loop, Routine
+from psyclone.psyir.transformations import LoopTilingTrans, OMPLoopTrans
 
 
 # Find the first loop in the subroutine "trans" (it is a doubly nested

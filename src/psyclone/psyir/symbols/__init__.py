@@ -7,23 +7,38 @@
 
 ''' Symbols package module '''
 
-from psyclone.psyir.symbols.datasymbol import DataSymbol
 from psyclone.psyir.symbols.containersymbol import ContainerSymbol
 from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
+from psyclone.psyir.symbols.datasymbol import DataSymbol
+from psyclone.psyir.symbols.datatypes import (
+    ArrayType,
+    DataType,
+    NoType,
+    ScalarType,
+    StructureType,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 from psyclone.psyir.symbols.generic_interface_symbol import (
-    GenericInterfaceSymbol)
+    GenericInterfaceSymbol,
+)
 from psyclone.psyir.symbols.interfaces import (
-     ArgumentInterface, AutomaticInterface, CommonBlockInterface,
-     DefaultModuleInterface, ImportInterface, PreprocessorInterface,
-     StaticInterface, UnknownInterface, UnresolvedInterface)
+    ArgumentInterface,
+    AutomaticInterface,
+    CommonBlockInterface,
+    DefaultModuleInterface,
+    ImportInterface,
+    PreprocessorInterface,
+    StaticInterface,
+    UnknownInterface,
+    UnresolvedInterface,
+)
 from psyclone.psyir.symbols.intrinsic_symbol import IntrinsicSymbol
 from psyclone.psyir.symbols.routinesymbol import RoutineSymbol
 from psyclone.psyir.symbols.symbol import Symbol, SymbolError
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 from psyclone.psyir.symbols.typed_symbol import TypedSymbol
-from psyclone.psyir.symbols.datatypes import (
-     ArrayType, NoType, ScalarType, StructureType, UnresolvedType,
-     UnsupportedType, UnsupportedFortranType, DataType)
 
 # For auto documentation generation.
 __all__ = ['ArgumentInterface',

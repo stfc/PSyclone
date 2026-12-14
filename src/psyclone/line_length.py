@@ -58,7 +58,7 @@ def find_break_point(line: str, max_index: int,
         f" for line '{line[:max_index]}' and keys '{str(key_list)}'")
 
 
-class FortLineLength():
+class FortLineLength:
     ''' This class take a free-format fortran code as a string and
     line wraps any lines that are larger than the specified line
     length

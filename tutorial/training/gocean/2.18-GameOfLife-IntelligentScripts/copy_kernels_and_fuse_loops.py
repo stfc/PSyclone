@@ -12,10 +12,10 @@ It should fuse all possible loops in all invokes.
 
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
-from psyclone.gocean1p0 import GOKern, GOLoop   # noqa: F401
+from psyclone.gocean1p0 import GOKern, GOLoop  # noqa: F401
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
-from psyclone.psyir.transformations import TransformationError   # noqa: F401
+from psyclone.psyir.transformations import TransformationError  # noqa: F401
 
 
 def trans(psyir: FileContainer) -> None:

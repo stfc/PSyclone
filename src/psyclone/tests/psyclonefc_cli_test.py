@@ -8,7 +8,9 @@
 ''' Test for the psyclonefc command '''
 
 import os
+
 import pytest
+
 from psyclone.psyclonefc_cli import compiler_wrapper
 
 

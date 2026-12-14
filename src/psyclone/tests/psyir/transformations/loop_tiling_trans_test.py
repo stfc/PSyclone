@@ -10,8 +10,7 @@
 import pytest
 
 from psyclone.psyir.nodes import Loop
-from psyclone.psyir.transformations import TransformationError, \
-    LoopTilingTrans
+from psyclone.psyir.transformations import LoopTilingTrans, TransformationError
 
 
 def test_loop_tiling_trans():

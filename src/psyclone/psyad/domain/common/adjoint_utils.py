@@ -10,11 +10,17 @@
 
 from psyclone.errors import InternalError
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import (IntrinsicCall, BinaryOperation,
-                                  Reference, Assignment, IfBlock,
-                                  Container, FileContainer, Node)
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    Container,
+    FileContainer,
+    IfBlock,
+    IntrinsicCall,
+    Node,
+    Reference,
+)
 from psyclone.psyir.symbols import DataSymbol
-
 
 #: The prefix we will prepend to routine, container and metadata
 #: names when generating the adjoint. If the original name contains

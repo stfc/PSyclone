@@ -8,13 +8,14 @@
 ''' This module contains the ComplexLiteral node implementation.'''
 
 from __future__ import annotations
-from psyclone.core import VariablesAccessMap, Signature, AccessType
+
+from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.psyir.nodes import Node
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.reference import Reference
+from psyclone.psyir.symbols.datatypes import ArrayType, DataType, ScalarType
 from psyclone.psyir.symbols.symbol import Symbol
-from psyclone.psyir.symbols.datatypes import ScalarType, ArrayType, DataType
 
 
 class ComplexLiteral(DataNode):
@@ -75,8 +76,9 @@ class ComplexLiteral(DataNode):
 
     @property
     def datatype(self) -> DataType:
-        from psyclone.psyir.tools.type_info_computation \
-            import compute_precision
+        from psyclone.psyir.tools.type_info_computation import (
+            compute_precision,
+        )
         precisions = []
         for child in self.children:
             if isinstance(child.datatype, (ScalarType, ArrayType)):

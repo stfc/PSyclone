@@ -14,7 +14,7 @@ from abc import ABC, abstractmethod
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory
-from fparser.two.utils import NoMatchError, FortranSyntaxError
+from fparser.two.utils import FortranSyntaxError, NoMatchError
 
 from psyclone.configuration import Config
 

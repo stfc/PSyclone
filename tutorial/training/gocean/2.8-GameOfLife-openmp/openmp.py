@@ -12,10 +12,10 @@ to the code.
 '''
 
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
-from psyclone.gocean1p0 import GOKern, GOLoop   # noqa: F401
-from psyclone.transformations import OMPParallelLoopTrans
+from psyclone.gocean1p0 import GOKern, GOLoop  # noqa: F401
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
+from psyclone.transformations import OMPParallelLoopTrans
 
 
 def trans(psyir: FileContainer) -> None:

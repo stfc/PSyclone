@@ -8,6 +8,7 @@
 ''' Module containing tests for generating monitoring hooks'''
 
 import re
+
 import pytest
 
 from psyclone.configuration import Config
@@ -16,16 +17,26 @@ from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.gocean1p0 import GOInvokeSchedule
 from psyclone.profiler import Profiler
 from psyclone.psyir.nodes import (
-    ProfileNode, Loop, Literal, Assignment, Return, Reference,
-    OMPDoDirective, KernelSchedule, Routine, Schedule)
-from psyclone.psyir.symbols import (
-    SymbolTable, DataSymbol, ScalarType)
+    Assignment,
+    KernelSchedule,
+    Literal,
+    Loop,
+    OMPDoDirective,
+    ProfileNode,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+)
+from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
 from psyclone.psyir.transformations import (
-    ACCKernelsTrans, ProfileTrans, TransformationError,
-    OMPParallelTrans)
+    ACCKernelsTrans,
+    OMPParallelTrans,
+    ProfileTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import get_invoke
-from psyclone.transformations import (
-    GOceanOMPLoopTrans, LFRicOMPLoopTrans)
+from psyclone.transformations import GOceanOMPLoopTrans, LFRicOMPLoopTrans
 from psyclone.utils import colored
 
 

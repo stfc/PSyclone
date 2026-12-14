@@ -9,11 +9,12 @@
 
 '''
 import pytest
-
 from fparser.two import Fortran2003
 
 from psyclone.domain.lfric.kernel import (
-    MetaRefElementMetadata, MetaRefElementArgMetadata)
+    MetaRefElementArgMetadata,
+    MetaRefElementMetadata,
+)
 
 
 def test_init():

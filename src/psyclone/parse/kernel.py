@@ -12,21 +12,19 @@ PSyclone-conformant kernel code.
 
 import os
 
+import fparser
+from fparser import api as fpapi
+from fparser import one as fparser1
+from fparser.one import parsefortran
+from fparser.two import Fortran2003
+from fparser.two.parser import ParserFactory
+from fparser.two.utils import walk
 from pyparsing import ParseException
 
-import fparser
-from fparser.two.parser import ParserFactory
-from fparser.two import Fortran2003
-from fparser.two.utils import walk
-
-from fparser import one as fparser1
-from fparser import api as fpapi
-from fparser.one import parsefortran
-
 import psyclone.expression as expr
+from psyclone.configuration import GOCEAN_API_NAMES, LFRIC_API_NAMES, Config
 from psyclone.errors import InternalError
-from psyclone.configuration import Config, LFRIC_API_NAMES, GOCEAN_API_NAMES
-from psyclone.parse.utils import check_api, check_line_length, ParseError
+from psyclone.parse.utils import ParseError, check_api, check_line_length
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 
 
@@ -170,7 +168,7 @@ def get_kernel_ast(module_name, alg_filename, kernel_paths, line_length):
 
 
 # pylint: disable=too-few-public-methods
-class KernelTypeFactory():
+class KernelTypeFactory:
     '''Factory to create the required API-specific information about
     coded-kernel metadata and a reference to its code.
 
@@ -408,7 +406,7 @@ def get_char_value(metadata: expr.NamedArg,
     return result
 
 
-class Descriptor():
+class Descriptor:
     '''
     A description of how a kernel argument is accessed, constructed from
     the kernel metadata.
@@ -502,7 +500,7 @@ class Descriptor():
                 f"{self.metadata_index})")
 
 
-class KernelProcedure():
+class KernelProcedure:
     '''
     Captures the parse tree and name of a kernel subroutine.
 
@@ -765,7 +763,7 @@ def getkerneldescriptors(name, ast, var_name='meta_args', var_type=None):
     return inits
 
 
-class KernelType():
+class KernelType:
     '''Base class for describing Kernel Metadata.
 
     This contains the name of the elemental procedure and metadata associated

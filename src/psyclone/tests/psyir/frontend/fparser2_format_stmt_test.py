@@ -9,7 +9,8 @@
 statements.'''
 
 from fparser.two import Fortran2003
-from psyclone.psyir.nodes import Container, Routine, CodeBlock
+
+from psyclone.psyir.nodes import CodeBlock, Container, Routine
 
 
 def test_format_handler(fortran_reader):

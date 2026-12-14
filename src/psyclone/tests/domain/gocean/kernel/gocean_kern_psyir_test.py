@@ -12,20 +12,18 @@ GOcean Kernel PSyIR to language-level PSyIR.
 
 '''
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.utils import walk
 
 from psyclone.configuration import Config
-from psyclone.domain.gocean.kernel import GOceanKernelMetadata, \
-    GOceanContainer
+from psyclone.domain.gocean.kernel import GOceanContainer, GOceanKernelMetadata
 from psyclone.domain.gocean.transformations import RaisePSyIR2GOceanKernTrans
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import Container
-from psyclone.psyir.symbols import SymbolTable, ScalarType
+from psyclone.psyir.symbols import ScalarType, SymbolTable
 
 METADATA = ("TYPE, EXTENDS(kernel_type) :: compute_cu\n"
             "  TYPE(go_arg), DIMENSION(4) :: meta_args = (/ &\n"

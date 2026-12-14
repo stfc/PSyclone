@@ -10,11 +10,10 @@ variable access information.
 '''
 
 from psyclone.core.access_sequence import AccessInfo, AccessSequence
-from psyclone.core.variables_access_map import VariablesAccessMap
 from psyclone.core.access_type import AccessType
 from psyclone.core.signature import Signature
 from psyclone.core.symbolic_maths import SymbolicMaths
-
+from psyclone.core.variables_access_map import VariablesAccessMap
 
 # The entities in the __all__ list are made available to import directly from
 # this package e.g. 'from psyclone.core import Signature'

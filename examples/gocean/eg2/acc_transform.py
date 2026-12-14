@@ -11,9 +11,12 @@ to have them compiled for an OpenACC accelerator. '''
 
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.psyir.nodes import Loop
-from psyclone.transformations import (
-    ACCParallelTrans, ACCEnterDataTrans, ACCRoutineTrans)
 from psyclone.psyir.transformations import ACCLoopTrans
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    ACCRoutineTrans,
+)
 
 
 def trans(psyir):

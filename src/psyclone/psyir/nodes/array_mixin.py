@@ -21,7 +21,11 @@ from psyclone.psyir.nodes.ranges import Range
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.symbols import DataSymbol, DataTypeSymbol
 from psyclone.psyir.symbols.datatypes import (
-    ArrayType, ScalarType, UnresolvedType, UnsupportedType)
+    ArrayType,
+    ScalarType,
+    UnresolvedType,
+    UnsupportedType,
+)
 
 
 class ArrayMixin(metaclass=abc.ABCMeta):
@@ -126,7 +130,8 @@ class ArrayMixin(metaclass=abc.ABCMeta):
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes.structure_accessor_mixin import (
-            StructureAccessorMixin)
+            StructureAccessorMixin,
+        )
         if (isinstance(expr, IntrinsicCall) and
                 expr.intrinsic == bound_operator):
             array = expr.arguments[0]
@@ -246,8 +251,10 @@ class ArrayMixin(metaclass=abc.ABCMeta):
                 cnames[-1] = cnames[-1][0]
             # Have to import here to avoid circular dependencies.
             # pylint: disable=import-outside-toplevel
-            from psyclone.psyir.nodes import (ArrayOfStructuresReference,
-                                              StructureReference)
+            from psyclone.psyir.nodes import (
+                ArrayOfStructuresReference,
+                StructureReference,
+            )
             if isinstance(root_ref, ArrayMixin):
                 new_indices = [idx.copy() for idx in root_ref.indices]
                 ref = ArrayOfStructuresReference.create(

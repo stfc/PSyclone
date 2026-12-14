@@ -12,16 +12,21 @@ created by OpenMP Taskloops.'''
 import warnings
 
 from psyclone.core import VariablesAccessMap
-from psyclone.errors import LazyString, InternalError
+from psyclone.errors import InternalError, LazyString
 from psyclone.psyGen import Transformation
 from psyclone.psyir import nodes
 from psyclone.psyir.nodes import (
-    Loop, Schedule,
-    OMPDoDirective, OMPTaskloopDirective, OMPSerialDirective,
-    OMPTaskwaitDirective, OMPSingleDirective, OMPParallelDirective
+    Loop,
+    OMPDoDirective,
+    OMPParallelDirective,
+    OMPSerialDirective,
+    OMPSingleDirective,
+    OMPTaskloopDirective,
+    OMPTaskwaitDirective,
+    Schedule,
 )
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError
+    TransformationError,
 )
 from psyclone.utils import transformation_documentation_wrapper
 

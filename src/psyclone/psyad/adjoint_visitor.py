@@ -13,12 +13,22 @@ transformations to tangent-linear PSyIR to return its PSyIR adjoint.
 import logging
 
 from psyclone.psyad.transformations import AssignmentTrans
-from psyclone.psyad.utils import node_is_passive, node_is_active, negate_expr
+from psyclone.psyad.utils import negate_expr, node_is_active, node_is_passive
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.backend.visitor import PSyIRVisitor, VisitorError
 from psyclone.psyir.nodes import (
-    Routine, Schedule, Reference, Node, Literal, BinaryOperation,
-    Assignment, CodeBlock, IfBlock, IntrinsicCall, Call)
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Node,
+    Reference,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import ArgumentInterface, GenericInterfaceSymbol
 from psyclone.psyir.tools.call_tree_utils import CallTreeUtils
 

@@ -7,8 +7,15 @@
 
 ''' Module containing pytest tests for the ReadOnlyVerifyNode. '''
 
-from psyclone.psyir.nodes import ReadOnlyVerifyNode, CodeBlock, Routine, \
-    Reference, Return, IfBlock, Schedule
+from psyclone.psyir.nodes import (
+    CodeBlock,
+    IfBlock,
+    ReadOnlyVerifyNode,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 

@@ -13,7 +13,7 @@ from psyclone.core.access_type import AccessType
 
 
 # pylint: disable=too-few-public-methods
-class GOceanConstants():
+class GOceanConstants:
     '''This class stores all GOcean constants. It stores all values in
     class variables (to avoid re-evaluating them).
 

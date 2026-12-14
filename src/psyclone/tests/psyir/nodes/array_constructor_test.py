@@ -8,12 +8,18 @@
 ''' Performs py.test tests on the ArrayConstructor PSyIR node. '''
 
 import pytest
+
+from psyclone.core import AccessType, Signature
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import (
-    ArrayConstructor, Literal, BinaryOperation, Assignment,
-    Reference, IfBlock)
-from psyclone.core import AccessType, Signature
-from psyclone.psyir.symbols import ScalarType, DataSymbol
+    ArrayConstructor,
+    Assignment,
+    BinaryOperation,
+    IfBlock,
+    Literal,
+    Reference,
+)
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.utils import colored
 
 

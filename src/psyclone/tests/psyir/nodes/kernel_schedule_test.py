@@ -7,11 +7,20 @@
 
 ''' Performs py.test tests on the KernelSchedule class. '''
 
-from psyclone.psyir.nodes import Assignment, Reference, Literal, \
-    KernelSchedule, Container
-from psyclone.psyir.symbols import SymbolTable, DataSymbol, ScalarType, \
-    RoutineSymbol
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import (
+    Assignment,
+    Container,
+    KernelSchedule,
+    Literal,
+    Reference,
+)
+from psyclone.psyir.symbols import (
+    DataSymbol,
+    RoutineSymbol,
+    ScalarType,
+    SymbolTable,
+)
 from psyclone.tests.utilities import check_links
 
 

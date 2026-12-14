@@ -13,16 +13,23 @@ import abc
 
 from psyclone import psyGen
 from psyclone.core import AccessType, Signature, VariablesAccessMap
+
 # The next three imports cannot be merged, since this would create
 # a circular dependency.
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.function_space import FunctionSpace
 from psyclone.domain.lfric.metadata_to_arguments_rules import (
-    MetadataToArgumentsRules)
+    MetadataToArgumentsRules,
+)
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import ArrayReference, Node, Reference
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, ScalarType, Symbol, SymbolTable)
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+)
 
 
 class ArgOrdering:

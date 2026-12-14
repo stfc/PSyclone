@@ -10,21 +10,29 @@ transformations.
 '''
 
 import re
-
 from pathlib import Path
 
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.gocean.transformations import GOceanExtractTrans
+from psyclone.domain.gocean.transformations import (
+    GOceanExtractTrans,
+    GOConstLoopBoundsTrans,
+)
 from psyclone.psyir.nodes import ExtractNode, Loop, OMPDirective
-from psyclone.psyir.transformations import (PSyDataTrans, TransformationError,
-                                            ACCLoopTrans, OMPParallelTrans)
-from psyclone.transformations import (ACCParallelTrans, ACCEnterDataTrans,
-                                      GOceanOMPLoopTrans,
-                                      GOceanOMPParallelLoopTrans)
-from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
+from psyclone.psyir.transformations import (
+    ACCLoopTrans,
+    OMPParallelTrans,
+    PSyDataTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import get_invoke
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    GOceanOMPLoopTrans,
+    GOceanOMPParallelLoopTrans,
+)
 
 # API names
 GOCEAN_API = "gocean"
@@ -478,7 +486,7 @@ def test_driver_loop_variables():
 
     assert driver.is_file()
 
-    with open(driver, "r", encoding="utf-8") as driver_file:
+    with open(driver, encoding="utf-8") as driver_file:
         driver_code = driver_file.read()
 
     # Loop variables are not be stored, so should not be read or compared:
@@ -526,7 +534,7 @@ def test_driver_scalars(fortran_writer):
     # ----------------------------
     driver_name = ("driver-psy_single_invoke_scalar_float_test-"
                    "invoke_0_bc_ssh-bc_ssh_code-r0.F90")
-    with open(str(driver_name), "r", encoding="utf-8") as driver_file:
+    with open(str(driver_name), encoding="utf-8") as driver_file:
         driver_code = driver_file.read()
 
     expected_lines = ["use read_kernel_data_mod, only : ReadKernelDataType",
@@ -585,7 +593,7 @@ def test_driver_grid_properties(fortran_writer):
     # ----------------------------
     driver_name = ("driver-psy_single_invoke_scalar_float_test-"
                    "invoke_0_bc_ssh-bc_ssh_code-r0.F90")
-    with open(str(driver_name), "r", encoding="utf-8") as driver_file:
+    with open(str(driver_name), encoding="utf-8") as driver_file:
         driver_code = driver_file.read()
 
     expected_lines = ['integer :: ssh_fld_grid_subdomain_internal_xstop',
@@ -631,7 +639,7 @@ def test_rename_region():
     # Now test if the created driver has the right name, and will open the
     # right file:
     driver_name = "driver-main-update.F90"
-    with open(driver_name, "r", encoding="utf-8") as driver_file:
+    with open(driver_name, encoding="utf-8") as driver_file:
         driver_code = driver_file.read()
     assert ("call extract_psy_data%OpenReadModuleRegion('main', 'update')"
             in driver_code)
@@ -668,7 +676,7 @@ def test_change_prefix(monkeypatch, dist_mem):
 
     # Now test if the created driver has the right prefix:
     driver_name = "driver-main-update.F90"
-    with open(str(driver_name), "r", encoding="utf-8") as driver_file:
+    with open(str(driver_name), encoding="utf-8") as driver_file:
         driver_code = driver_file.read()
     assert ("call NEW_psy_data%OpenReadModuleRegion('main', 'update')"
             in driver_code)
