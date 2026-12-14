@@ -25,6 +25,7 @@ from psyclone.psyir.nodes import (
     Return,
     Routine,
     Schedule,
+    SelectType,
     Statement,
     WhileLoop,
 )
@@ -873,7 +874,7 @@ class DefinitionUseChain:
                     basic_blocks.append(current_block)
                     control_flow_nodes.append(None)
                     current_block = []
-                if node.selection_expressions:
+                if node.selection_expressions and not isinstance(node, SelectType):
                     control_flow_nodes.append(None)
                     basic_blocks.append(list(node.selection_expressions))
                 branches = node.branches
