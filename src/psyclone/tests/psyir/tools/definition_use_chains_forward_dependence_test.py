@@ -21,6 +21,7 @@ from psyclone.psyir.nodes import (
     OMPParallelDirective,
     Reference,
     Routine,
+    SelectType,
     TypeGuard,
     WhileLoop,
 )
@@ -505,27 +506,33 @@ def test_definition_use_chains_select_type_basic_blocks(fortran_reader):
     # Find the basic blocks.
     cfn, blocks = duc._find_basic_blocks(routine.children[:])
     assigns = routine.walk(Assignment)
+    select_type = routine.walk(SelectType)[0]
     type_guards = routine.walk(TypeGuard)
-    assert len(blocks) == 4
+    assert len(blocks) == 5
     # First block is the i = 1 before the Select type.
     assert len(blocks[0]) == 1
     assert blocks[0][0] is assigns[0]
     assert cfn[0] is None
 
-    # Second block is the first TypeGuard's body (the single assignment).
+    # Second block is the SelectType selector expression.
     assert len(blocks[1]) == 1
-    assert blocks[1][0] is assigns[1]
-    assert cfn[1] is type_guards[0]
+    assert blocks[1][0] is select_type.selector
+    assert cfn[1] is None
 
-    # Third block is the second TypeGuard's body (the single assignment).
+    # Third block is the first TypeGuard's body (the single assignment).
     assert len(blocks[2]) == 1
-    assert blocks[2][0] is assigns[2]
-    assert cfn[2] is type_guards[1]
+    assert blocks[2][0] is assigns[1]
+    assert cfn[2] is type_guards[0]
+
+    # Fourth block is the second TypeGuard's body (the single assignment).
+    assert len(blocks[3]) == 1
+    assert blocks[3][0] is assigns[2]
+    assert cfn[3] is type_guards[1]
 
     # Last block is the i = 4 after the Select type.
-    assert len(blocks[3]) == 1
-    assert blocks[3][0] is assigns[3]
-    assert cfn[3] is None
+    assert len(blocks[4]) == 1
+    assert blocks[4][0] is assigns[3]
+    assert cfn[4] is None
 
 
 def test_definition_use_chain_find_forward_accesses_basic_example(
@@ -1647,6 +1654,25 @@ def test_forward_accesses_select_type(fortran_reader):
     next_accesses = references[2].next_accesses()
     assert len(next_accesses) == 1
     assert next_accesses[0] is references[4]
+
+    # Verify that an UnsupportedType selector in select type(a) is treated as
+    # an inquiry and not as a read/alias of another UnsupportedType variable.
+    code = """subroutine test(a, b)
+    class(*), allocatable :: a
+    integer, target :: b
+    integer :: i
+
+    b = 1
+    select type(a)
+        type is(integer)
+            i = 2
+    end select
+    b = 3
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    assigns = psyir.walk(Assignment)
+    assert assigns[0].lhs.next_accesses() == [assigns[2].lhs]
+    assert assigns[2].lhs.previous_accesses() == [assigns[0].lhs]
 
 
 def test_forward_accesses_select_type_inside_loop(fortran_reader):

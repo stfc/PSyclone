@@ -8,9 +8,14 @@
 '''This module tests the scalarisation transformation.
 '''
 
+import pytest
+
 from psyclone.core import Signature
 from psyclone.psyir.nodes import Loop, Routine
-from psyclone.psyir.transformations import ScalarisationTrans
+from psyclone.psyir.transformations import (
+    ScalarisationTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile
 
 
@@ -890,3 +895,28 @@ def test_scalarisation_trans_noscalarise(fortran_reader, fortran_writer):
     strans.apply(loops[1])
     out = fortran_writer(psyir)
     assert "arr_scalar" not in out
+
+
+def test_scalarisation_trans_rejects_select_type(fortran_reader):
+    '''Test that ScalarisationTrans rejects a loop containing a SelectType.'''
+    code = '''subroutine test(obj)
+    class(*) :: obj
+    integer :: i
+    real, dimension(10) :: arr
+
+    do i = 1, 10
+      select type(obj)
+        type is(integer)
+          arr(i) = 1.0
+      end select
+    end do
+    end subroutine test'''
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    strans = ScalarisationTrans()
+    with pytest.raises(
+        TransformationError,
+        match="Nodes of type 'SelectType' cannot be enclosed by a "
+              "ScalarisationTrans transformation.",
+    ):
+        strans.validate(loop)

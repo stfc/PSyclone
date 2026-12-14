@@ -63,3 +63,37 @@ def test_explicitly_private_symbols_attibute(fortran_reader):
     assert a_sym in new_directive.explicitly_private_symbols
     # Inner references are also updated because the method is recursive
     assert new_a_ref.symbol is a_sym
+
+
+def test_infer_sharing_attributes_select_type(fortran_reader):
+    '''Check that a conditional scalar write inside a SelectType is inferred
+    as firstprivate when the scalar has a prior value before the loop.'''
+    code = '''
+    subroutine test(obj)
+      class(*) :: obj
+      integer :: ji, tmp
+      integer :: a(10)
+
+      tmp = 0
+      do ji = 1, 10
+        select type(obj)
+          type is(integer)
+            tmp = ji
+        end select
+        a(ji) = tmp
+      end do
+    end subroutine test
+    '''
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    parent = loop.parent
+    pos = loop.position
+    directive = OMPParallelDoDirective(children=[loop.detach()])
+    parent.addchild(directive, pos)
+
+    private, fprivate, need_sync = directive.infer_sharing_attributes()
+    tmp_sym = psyir.children[0].symbol_table.lookup("tmp")
+    ji_sym = psyir.children[0].symbol_table.lookup("ji")
+    assert ji_sym in private
+    assert tmp_sym in fprivate
+    assert len(need_sync) == 0

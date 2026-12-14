@@ -484,3 +484,24 @@ def test_select_type_update_device(fortran_reader, fortran_writer):
       !$acc end kernels
   end select"""
     assert correct in code
+
+    # Also verify that a SelectType selector (inquiry-only) does not trigger
+    # a spurious update host directive even after a preceding compute call.
+    psyir = fortran_reader.psyir_from_source(
+        """subroutine test(a)
+        use some_mod, only: compute
+        INTEGER, PARAMETER :: jpi=2, jpj=2, jpk=2
+        class(*) :: a
+        REAL, DIMENSION(jpi,jpj,jpk) :: zftv
+
+        call compute()
+        select type(a)
+            type is(integer)
+              zftv(:,:,:) = 0.0d0
+        end select
+    end subroutine""")
+    schedule = psyir.children[0]
+    acc_kernels.apply(schedule[1].children[1].body[0])
+    acc_update.apply(schedule)
+    code = fortran_writer(schedule)
+    assert "host(a)" not in code

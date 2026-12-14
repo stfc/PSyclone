@@ -10,8 +10,8 @@
 import pytest
 
 from psyclone.core import AccessType
-from psyclone.errors import GenerationError
-from psyclone.psyir.nodes import Reference, SelectType
+from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir.nodes import Assignment, Reference, SelectType
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 
@@ -29,6 +29,15 @@ def test_select_type_create():
 
     assert len(selt.children) == 1
     assert selt.children[0] is ref
+
+    # Incomplete SelectType raises InternalError when accessing selector.
+    incomplete = SelectType()
+    with pytest.raises(
+        InternalError,
+        match="SelectType malformed or incomplete. It should have at least "
+              "1 child but found 0.",
+    ):
+        _ = incomplete.selector
 
 
 def test_select_type_str(fortran_reader):
@@ -79,7 +88,8 @@ def test_select_type_selector_and_typeguards(fortran_reader):
 
 
 def test_select_type_reference_accesses(fortran_reader):
-    '''Tests the reference_accesses method of the SelectType class.'''
+    '''Tests the reference_accesses method and selector inquiry semantics of
+    the SelectType class.'''
     code = """subroutine test(a)
     class(*), allocatable :: a
     integer :: i, j
@@ -99,6 +109,12 @@ def test_select_type_reference_accesses(fortran_reader):
     a_sig, _ = refs[0].get_signature_and_indices()
     i_sig, _ = refs[1].get_signature_and_indices()
     j_sig, _ = refs[2].get_signature_and_indices()
+    # Selector reference is inquiry-only (neither read nor write).
+    assert not selt.selector.is_read
+    assert not selt.selector.is_write
+    sel_accesses = selt.selector.reference_accesses()
+    assert sel_accesses[a_sig][0].access_type == AccessType.INQUIRY
+
     ref_accesses = selt.reference_accesses()
     assert len(ref_accesses) == 3
     assert ref_accesses[a_sig][0].access_type == AccessType.INQUIRY
@@ -106,3 +122,39 @@ def test_select_type_reference_accesses(fortran_reader):
     assert ref_accesses[i_sig].is_written()
     assert not ref_accesses[j_sig].is_read()
     assert ref_accesses[j_sig].is_written()
+
+
+def test_select_type_next_and_previous_accesses(fortran_reader):
+    '''Tests next_accesses and previous_accesses on SelectType, ensuring
+    branch accesses are tracked while the inquiry-only selector is ignored.'''
+    code = """subroutine test(a, b)
+    class(*), allocatable :: a, b
+    integer :: i, j
+
+    i = 0
+    j = 0
+    select type(a)
+        type is(integer)
+            i = 1
+        type is(real)
+            j = 2
+    end select
+    i = i + 1
+    j = j + 1
+    end subroutine test"""
+
+    psyir = fortran_reader.psyir_from_source(code)
+    selt = psyir.walk(SelectType)[0]
+    assigns = psyir.walk(Assignment)
+
+    next_acc = selt.next_accesses()
+    assert len(next_acc) == 4
+    assert assigns[4].lhs in next_acc
+    assert assigns[4].rhs.children[0] in next_acc
+    assert assigns[5].lhs in next_acc
+    assert assigns[5].rhs.children[0] in next_acc
+
+    prev_acc = selt.previous_accesses()
+    assert len(prev_acc) == 2
+    assert assigns[0].lhs in prev_acc
+    assert assigns[1].lhs in prev_acc

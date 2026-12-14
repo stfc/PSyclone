@@ -208,3 +208,28 @@ def test_omptask_apply_gocean():
         "      !$omp end task\n" +
         "      !$omp end single\n" +
         "      !$omp end parallel" in code)
+
+
+def test_omptask_rejects_select_type(fortran_reader):
+    '''Test that OMPTaskTrans rejects a loop containing a SelectType.'''
+    code = """subroutine test(obj)
+    class(*) :: obj
+    integer :: i
+    integer, dimension(10) :: a
+
+    do i = 1, 10
+        select type(obj)
+            type is(integer)
+                a(i) = i
+        end select
+    end do
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    trans = OMPTaskTrans()
+    with pytest.raises(
+        TransformationError,
+        match="Nodes of type 'SelectType' cannot be enclosed by a "
+              "OMPTaskTrans transformation.",
+    ):
+        trans.validate(loop)

@@ -12,25 +12,32 @@ from typing import Any
 
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir.commentable_mixin import CommentableMixin
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.schedule import Schedule
-from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.symbols import (
     DataType,
     DataTypeSymbol,
-    ScalarType,
     Symbol,
     SymbolTable,
 )
 
 
-class TypeGuard(Statement):
+class TypeGuard(Node, CommentableMixin):
     '''
-    Node representing an TypeGuard block within the PSyIR. It has a
-    Reference child followed by a Schedule child.
+    Node representing a TypeGuard clause within a
+    :py:class:`psyclone.psyir.nodes.SelectType` node. It has a single
+    :py:class:`psyclone.psyir.nodes.Schedule` child containing its body.
 
-    :param type_guard_type: The type of Type Guard Statement this represents.
-    :param comparison_type: The datatype that this TypeGuard compares to.
+    :param type_guard_type: the type of TypeGuard clause this represents.
+    :param comparison_type: the datatype that this TypeGuard compares to
+        (must be ``None`` for ``CLASS_DEFAULT`` and non-``None`` otherwise).
+
+    :raises TypeError: if ``type_guard_type`` is not a ``TypeGuardType``, or
+        ``comparison_type`` is not a ``DataTypeSymbol``, ``DataType``, or
+        ``None``.
+    :raises ValueError: if ``comparison_type`` is inconsistent with
+        ``type_guard_type``.
 
     '''
 
@@ -40,7 +47,7 @@ class TypeGuard(Statement):
     _colour = "red"
 
     class TypeGuardType(Enum):
-        '''Enum representing the possible types of a TypeGuard Statement.'''
+        '''Enum representing the possible types of a TypeGuard clause.'''
         TYPE_IS = 1
         CLASS_IS = 2
         CLASS_DEFAULT = 3
@@ -55,20 +62,25 @@ class TypeGuard(Statement):
                  comparison_type: DataTypeSymbol | DataType | None,
                  **kwargs):
         super().__init__(**kwargs)
-        # Use the setter to setup the type guard type.
-        self.type_guard_type = type_guard_type
+        if not isinstance(type_guard_type, TypeGuard.TypeGuardType):
+            raise TypeError(
+                f"A TypeGuard needs a TypeGuardType as the type_guard_type "
+                f"but '{type_guard_type}' was provided."
+            )
+        self._type_guard_type = type_guard_type
+        # Use the setter to validate comparison_type and its consistency with
+        # type_guard_type.
         self.comparison_type = comparison_type
 
     def __eq__(self, other: Any) -> bool:
         '''
-        Checks whether this typeguard is equal to other. Its equal if
+        Checks whether this typeguard is equal to other. It is equal if
         the super.__eq__ is true and the type_guard_type and comparison_type
         are the same.
 
-        :param object other: the object to check equality to.
+        :param other: the object to check equality to.
 
         :returns: whether other is equal to self.
-        :rtype: bool
         '''
         # The super class equal checks type equivalence.
         equal = super().__eq__(other)
@@ -76,14 +88,14 @@ class TypeGuard(Statement):
         equal = equal and self.type_guard_type == other.type_guard_type
         return equal
 
-    def _refine_copy(self, other: "TypeGuard"):
-        ''' Refine the object attributes when a shallow copy is not the most
+    def _refine_copy(self, other: "TypeGuard") -> None:
+        '''Refine the object attributes when a shallow copy is not the most
         appropriate operation during a call to the copy() method.
 
         :param other: object we are copying from.
 
         '''
-        if self.comparison_type is not None:
+        if isinstance(other.comparison_type, DataType):
             self.comparison_type = other.comparison_type.copy()
         super()._refine_copy(other)
 
@@ -99,17 +111,31 @@ class TypeGuard(Statement):
         self, comparison_type: DataTypeSymbol | DataType | None
     ) -> None:
         '''
-        Sets the datatype that this TypeGuard compares to
+        Sets the datatype that this TypeGuard compares to.
 
-        :param comparison_type: The datatype that this TypeGuard compares to.
+        :param comparison_type: the datatype that this TypeGuard compares to.
 
         :raises TypeError: if the comparison_type input is the wrong type.
+        :raises ValueError: if comparison_type is inconsistent with
+            type_guard_type.
         '''
         if (comparison_type is not None and
                 not isinstance(comparison_type, (DataTypeSymbol, DataType))):
             raise TypeError(f"A TypeGuard needs a DataTypeSymbol, DataType or "
                             f"None as the comparison type but "
                             f"'{comparison_type}' was provided.")
+        if (self._type_guard_type == TypeGuard.TypeGuardType.CLASS_DEFAULT
+                and comparison_type is not None):
+            raise ValueError(
+                f"A CLASS_DEFAULT TypeGuard must have a comparison_type of "
+                f"None, but '{comparison_type}' was provided."
+            )
+        if (self._type_guard_type != TypeGuard.TypeGuardType.CLASS_DEFAULT
+                and comparison_type is None):
+            raise ValueError(
+                f"A '{self._type_guard_type.name}' TypeGuard requires a "
+                f"DataTypeSymbol or DataType as comparison_type, not None."
+            )
         self._comparison_type = comparison_type
 
     @property
@@ -127,21 +153,35 @@ class TypeGuard(Statement):
         :param type_guard_type: the type of this TypeGuard node.
 
         :raises TypeError: if the type_guard_type input is the wrong type.
+        :raises ValueError: if type_guard_type is inconsistent with the current
+            comparison_type.
         '''
         if not isinstance(type_guard_type, TypeGuard.TypeGuardType):
             raise TypeError(f"A TypeGuard needs a TypeGuardType as the "
                             f"type_guard_type but '{type_guard_type}' was "
                             f"provided.")
+        if (type_guard_type == TypeGuard.TypeGuardType.CLASS_DEFAULT
+                and self._comparison_type is not None):
+            raise ValueError(
+                f"Cannot set type_guard_type to CLASS_DEFAULT when "
+                f"comparison_type is '{self._comparison_type}' "
+                f"(expected None)."
+            )
+        if (type_guard_type != TypeGuard.TypeGuardType.CLASS_DEFAULT
+                and self._comparison_type is None):
+            raise ValueError(
+                f"Cannot set type_guard_type to '{type_guard_type.name}' "
+                f"when comparison_type is None."
+            )
         self._type_guard_type = type_guard_type
 
     @staticmethod
     def _validate_child(position: int, child: Node) -> bool:
         '''
-        :param int position: the position to be validated.
+        :param position: the position to be validated.
         :param child: a child to be validated.
 
-        :return: whether the given child and position are valid for this node.
-        :rtype: bool
+        :returns: whether the given child and position are valid for this node.
 
         '''
         return position == 0 and isinstance(child, Schedule)
@@ -151,7 +191,7 @@ class TypeGuard(Statement):
         '''
         :returns: the Schedule containing the body of this TypeGuard.
 
-        :raises InternalError: If the TypeGuard node does not have the correct
+        :raises InternalError: if the TypeGuard node does not have the correct
             number of children.
         '''
         if len(self.children) != 1:
@@ -165,17 +205,17 @@ class TypeGuard(Statement):
                comparison_type: DataType | DataTypeSymbol | None,
                children: list[Node]) -> "TypeGuard":
         '''
-        Creates an TypeGuard given a condition and its children.
+        Creates a TypeGuard from its type-guard kind, comparison type, and
+        body statements.
 
-        :param type_guard_type: The type of Type Guard Statement this
-                                represents.
-        :param comparison_type: The datatype that this TypeGuard compares to.
+        :param type_guard_type: the type of TypeGuard clause this represents.
+        :param comparison_type: the datatype that this TypeGuard compares to.
         :param children: a list of Nodes contained in the body of the new
-                         TypeGuard.
+            TypeGuard.
+
+        :returns: a TypeGuard representing the inputs.
 
         :raises GenerationError: if children is not a list.
-
-        :returns: An TypeGuard representing the inputs.
         '''
         if not isinstance(children, list):
             raise GenerationError(
@@ -190,22 +230,16 @@ class TypeGuard(Statement):
 
     def __str__(self) -> str:
         '''
-        :returns the string representation of this node.
+        :returns: the string representation of this node.
         '''
         name = "TypeGuard"
         name += f"[{self._type_guard_mapping[self.type_guard_type]}]"
         comparison_type = (self.comparison_type if self.comparison_type is not
                            None else "")
         result = f"{name}[{comparison_type}]\n"
-        result += f"{str(self.children[0])}\n"
+        result += f"{str(self.body)}\n"
         result += "End TypeGuard"
         return result
-
-    def begin_str(self) -> str:
-        '''
-        :returns: the starting Fortran string of this node.
-        '''
-        return self._type_guard_mapping[self.type_guard_type]
 
     def reference_accesses(self) -> VariablesAccessMap:
         '''
@@ -218,7 +252,13 @@ class TypeGuard(Statement):
         var_accesses = VariablesAccessMap()
         # Find all the symbols in the comparison_type. They are CONSTANT
         # accesses.
-        if self.comparison_type:
+        if isinstance(self.comparison_type, DataTypeSymbol):
+            var_accesses.add_access(
+                Signature(self.comparison_type.name),
+                AccessType.CONSTANT,
+                self,
+            )
+        elif self.comparison_type is not None:
             for symbol in self.comparison_type.get_all_accessed_symbols():
                 var_accesses.add_access(
                     Signature(symbol.name), AccessType.CONSTANT, self
@@ -235,8 +275,8 @@ class TypeGuard(Statement):
     ) -> None:
         '''
         Replace Symbols referred to by this object's `comparison_type` with
-        those in the supplied SymbolTable (or just the supplied Symbol
-        instance) if they have matching names. If there is no match for a
+        those in the supplied SymbolTable (or dictionary mapping original
+        Symbols to replacements by identity). If there is no match for a
         given Symbol then it is left unchanged.
 
         :param mapping: the symbol table from which to get replacement
@@ -245,24 +285,11 @@ class TypeGuard(Statement):
 
         '''
         if isinstance(self.comparison_type, DataTypeSymbol):
-            if isinstance(mapping, dict):
-                new_sym = mapping.get(self.comparison_type, None)
-                if new_sym is not None:
-                    self.comparison_type = new_sym
-            else:
-                try:
-                    new_sym = mapping.lookup(
-                            self.comparison_type.name)
-                    self.comparison_type = new_sym
-                except KeyError:
-                    pass
-        # If we have a ScalarType comparison_type that contains a precision
-        # that is a DataNode we need to make sure we update those symbols as
-        # well.
-        elif isinstance(self.comparison_type, ScalarType):
-            self.comparison_type.replace_symbols_using(
+            self.comparison_type = self.comparison_type.get_replacement(
                 mapping
             )
+        elif self.comparison_type is not None:
+            self.comparison_type.replace_symbols_using(mapping)
 
         super().replace_symbols_using(mapping)
 
@@ -271,7 +298,9 @@ class TypeGuard(Statement):
         :returns: a set of all the symbols accessed inside this TypeGuard.
         '''
         symbols = super().get_all_accessed_symbols()
-        if self.comparison_type:
+        if isinstance(self.comparison_type, DataTypeSymbol):
+            symbols.add(self.comparison_type)
+        elif self.comparison_type is not None:
             symbols.update(self.comparison_type.get_all_accessed_symbols())
         return symbols
 

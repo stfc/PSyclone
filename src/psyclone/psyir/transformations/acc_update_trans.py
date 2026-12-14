@@ -184,9 +184,7 @@ class ACCUpdateTrans(Transformation):
                     # before the node.
                     self._add_update_directives([child])
                 elif isinstance(child, BranchingNode):
-                    if child.selection_expressions:
-                        self._add_update_directives(
-                            list(child.selection_expressions))
+                    self._add_update_directives([child.discriminant])
                     for branch in child.branches:
                         self._add_updates_to_schedule(branch)
                 elif isinstance(child, Loop):
@@ -401,6 +399,7 @@ class ACCUpdateTrans(Transformation):
         variables and access mode.
 
         :param sched: the schedule in which to add the directive.
+        :type sched: :py:class:`psyclone.psyir.nodes.Schedule`
         :param int update_pos: where to place the directive in the schedule.
         :param host_sig: the access signature(s) that need to be synchronised \
                          with the accelerator device.
