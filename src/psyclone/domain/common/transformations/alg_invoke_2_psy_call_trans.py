@@ -236,6 +236,3 @@ class AlgInvoke2PSyCallTrans(Transformation, abc.ABC):
         symbol_table = invoke_symbol.find_symbol_table(psy_call)
         if not symbol_table.node.walk(AlgorithmInvokeCall):
             symbol_table.remove(invoke_symbol)
-
-
-__all__ = ['AlgInvoke2PSyCallTrans']

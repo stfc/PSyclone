@@ -256,7 +256,3 @@ class HoistTrans(Transformation):
 
     def __str__(self):
         return "Hoist an assignment outside of its parent loop"
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["HoistTrans"]

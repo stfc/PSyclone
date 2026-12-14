@@ -440,7 +440,3 @@ class BinaryOperation(Operation):
         :returns: the operands of this BinaryOperation.
         '''
         return self.children[0], self.children[1]
-
-
-# For automatic API documentation generation
-__all__ = ["Operation", "UnaryOperation", "BinaryOperation"]

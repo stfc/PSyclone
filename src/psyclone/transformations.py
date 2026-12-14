@@ -2082,23 +2082,3 @@ class KernelImportsToArguments(Transformation, CalleeTransformationMixin):
             if kern.name == node.name:
                 for arg in new_kernel_args:
                     kern.arguments.append(arg[0], arg[1])
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = [
-   "ACCEnterDataTrans",
-   "ACCDataTrans",
-   "ACCParallelTrans",
-   "ACCRoutineTrans",
-   "ColourTrans",
-   "LFRicAsyncHaloExchangeTrans",
-   "LFRicColourTrans",
-   "LFRicKernelConstTrans",
-   "LFRicOMPLoopTrans",
-   "LFRicOMPParallelLoopTrans",
-   "GOceanOMPLoopTrans",
-   "GOceanOMPParallelLoopTrans",
-   "KernelImportsToArguments",
-   "OMPMasterTrans",
-   "OMPSingleTrans",
-]

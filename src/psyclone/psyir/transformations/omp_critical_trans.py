@@ -53,6 +53,3 @@ class OMPCriticalTrans(RegionTrans):
             parent=parent, children=[node.detach() for node in node_list]
         )
         parent.children.insert(start_index, directive)
-
-
-__all__ = ["OMPCriticalTrans"]

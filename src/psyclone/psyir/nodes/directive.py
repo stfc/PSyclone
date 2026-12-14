@@ -288,7 +288,3 @@ class StandaloneDirective(Directive):
         :returns: an empty list.
         '''
         return []
-
-
-# For automatic API documentation generation
-__all__ = ["Directive", "RegionDirective", "StandaloneDirective"]

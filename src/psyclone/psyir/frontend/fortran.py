@@ -174,7 +174,3 @@ class FortranReader:
         psyir = self._processor.generate_psyir(tree)
         psyir.name = str(file_path).rsplit('/', maxsplit=1)[-1]
         return psyir
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['FortranReader']

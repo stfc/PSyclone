@@ -319,11 +319,3 @@ class AccessSequence(list):
 
         # The index variable is not used in any index in any access:
         return False
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ["AccessInfo",
-           "AccessSequence"
-           ]

@@ -854,9 +854,3 @@ class LFRicArgDescriptor(Descriptor):
             raise InternalError(f"Expected a valid argument type but got "
                                 f"'{self._argument_type}'.")
         return res
-
-
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = [
-    'LFRicArgDescriptor']

@@ -72,6 +72,3 @@ class AlgTrans(Transformation):
             if call.routine.name.lower() == "invoke":
                 self._invoke_trans.apply(call, idx, options=options, **kwargs)
                 idx += 1
-
-
-__all__ = ['AlgTrans']

@@ -635,7 +635,7 @@ def get_literal_precision(
          | Fortran2003.Signed_Int_Literal_Constant),
         psyir_literal_parent: Node) -> ScalarType.Precision:
     '''Takes a Fortran2003 literal node as input and returns the appropriate
-     PSyIR precision type for that node. Adds a UnresolvedType DataSymbol in
+    PSyIR precision type for that node. Adds an UnresolvedType DataSymbol in
     the SymbolTable if the precision is given by an undefined symbol.
 
     :param fparser2_node: the fparser2 literal node.
@@ -6546,7 +6546,3 @@ class Fparser2Reader:
             parent=parent
         )
         return code_block
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["Fparser2Reader"]

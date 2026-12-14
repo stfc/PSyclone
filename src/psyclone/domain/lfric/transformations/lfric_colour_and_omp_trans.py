@@ -122,7 +122,3 @@ class LFRicColourAndOMPTrans(Transformation):
 
         self._colour_loops(node, **colour_kwargs)
         self._parallelise_loops(node, reprod=reprod, **par_kwargs)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["LFRicColourAndOMPTrans"]
