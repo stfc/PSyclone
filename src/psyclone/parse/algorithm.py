@@ -825,7 +825,7 @@ def create_var_name(
     if isinstance(tree, Data_Ref):
         component_names = []
         for item in tree.items:
-            if isinstance(item, (Data_Ref, Part_Ref)):
+            if isinstance(item, Data_Ref | Part_Ref):
                 component_names.append(str(item.items[0]))
             elif isinstance(item, Name):
                 component_names.append(str(item))
