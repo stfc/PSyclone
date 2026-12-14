@@ -12,6 +12,7 @@ for a kernel subroutine.
 from typing import TYPE_CHECKING
 
 from psyclone.core import VariablesAccessMap
+
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
 from psyclone.domain.lfric.arg_ordering import ArgOrdering

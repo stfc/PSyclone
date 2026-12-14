@@ -11,13 +11,19 @@
 import pytest
 
 from psyclone.psyir.nodes import (
-    Routine, Container, FileContainer, IntrinsicCall, Literal)
-from psyclone.psyir.symbols import ArrayType, Symbol, ScalarType
-from psyclone.psyir.transformations import (HoistLocalArraysTrans,
-                                            TransformationError)
+    Container,
+    FileContainer,
+    IntrinsicCall,
+    Literal,
+    Routine,
+)
+from psyclone.psyir.symbols import ArrayType, ScalarType, Symbol
+from psyclone.psyir.transformations import (
+    HoistLocalArraysTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile
 from psyclone.transformations import ACCRoutineTrans
-
 
 # init
 

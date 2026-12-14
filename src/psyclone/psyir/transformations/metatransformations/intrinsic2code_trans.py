@@ -7,32 +7,23 @@
 
 '''This module contains the Intrinsic2CodeTrans metatransformation.'''
 
-from typing import Any
 import logging
+from typing import Any
 
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import IntrinsicCall
-from psyclone.psyir.transformations.intrinsics.abs2code_trans\
-    import Abs2CodeTrans
-from psyclone.psyir.transformations.intrinsics.dotproduct2code_trans\
-    import DotProduct2CodeTrans
-from psyclone.psyir.transformations.intrinsics.matmul2code_trans\
-    import Matmul2CodeTrans
-from psyclone.psyir.transformations.intrinsics.max2code_trans\
-    import Max2CodeTrans
-from psyclone.psyir.transformations.intrinsics.maxval2loop_trans\
-    import Maxval2LoopTrans
-from psyclone.psyir.transformations.intrinsics.min2code_trans\
-    import Min2CodeTrans
-from psyclone.psyir.transformations.intrinsics.minval2loop_trans\
-    import Minval2LoopTrans
-from psyclone.psyir.transformations.intrinsics.product2loop_trans\
-    import Product2LoopTrans
-from psyclone.psyir.transformations.intrinsics.sign2code_trans\
-    import Sign2CodeTrans
-from psyclone.psyir.transformations.intrinsics.sum2loop_trans\
-    import Sum2LoopTrans
 from psyclone.utils import transformation_documentation_wrapper
+
+from ..intrinsics.abs2code_trans import Abs2CodeTrans
+from ..intrinsics.dotproduct2code_trans import DotProduct2CodeTrans
+from ..intrinsics.matmul2code_trans import Matmul2CodeTrans
+from ..intrinsics.max2code_trans import Max2CodeTrans
+from ..intrinsics.maxval2loop_trans import Maxval2LoopTrans
+from ..intrinsics.min2code_trans import Min2CodeTrans
+from ..intrinsics.minval2loop_trans import Minval2LoopTrans
+from ..intrinsics.product2loop_trans import Product2LoopTrans
+from ..intrinsics.sign2code_trans import Sign2CodeTrans
+from ..intrinsics.sum2loop_trans import Sum2LoopTrans
 
 
 @transformation_documentation_wrapper

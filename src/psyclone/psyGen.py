@@ -11,28 +11,51 @@
 
 
 from __future__ import annotations
-from dataclasses import dataclass
+
+import abc
 import inspect
 import os
 import sys
-from collections import OrderedDict
-import abc
-from typing import Any
 import warnings
+from collections import OrderedDict
+from dataclasses import dataclass
+from typing import Any
 
-
-from psyclone.configuration import Config, LFRIC_API_NAMES, GOCEAN_API_NAMES
+from psyclone.configuration import GOCEAN_API_NAMES, LFRIC_API_NAMES, Config
 from psyclone.core import AccessType
-from psyclone.errors import GenerationError, InternalError, FieldNotFoundError
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import BuiltInCall, KernelCall
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import (
-    ArrayReference, Call, Container, Literal, Loop, Node, OMPDoDirective,
-    Reference, Directive, Routine, Schedule, Statement, Assignment,
-    IntrinsicCall, BinaryOperation, FileContainer, OMPParallelDirective)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    Directive,
+    FileContainer,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    OMPDoDirective,
+    OMPParallelDirective,
+    Reference,
+    Routine,
+    Schedule,
+    Statement,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ContainerSymbol, DataSymbol, ScalarType,
-    Symbol, UnresolvedType, ImportInterface, RoutineSymbol)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    UnresolvedType,
+)
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 from psyclone.utils import stringify_annotation
 
@@ -100,7 +123,7 @@ def args_filter(arg_list, arg_types=None, arg_accesses=None, arg_meshes=None):
     return arguments
 
 
-class PSyFactory():
+class PSyFactory:
     '''
     Creates a specific version of the PSy.
 
@@ -156,7 +179,7 @@ class PSyFactory():
         return PSyClass(invoke_info)
 
 
-class PSy():
+class PSy:
     '''
     Base class to help manage and generate PSy code for a single
     algorithm file. Takes the invocation information output from the
@@ -246,7 +269,7 @@ class PSy():
         return result
 
 
-class Invokes():
+class Invokes:
     '''Manage the invoke calls.
 
     :param alg_calls: a list of invoke metadata extracted by the \
@@ -311,7 +334,7 @@ class Invokes():
                            f"in {list(self.names)}")
 
 
-class Invoke():
+class Invoke:
     r'''Manage an individual invoke call.
 
     :param alg_invocation: metadata from the parsed code capturing \
@@ -740,6 +763,22 @@ class HaloExchange(Statement):
                 f"type='{self._halo_type}', depth={self._halo_depth}, "
                 f"check_dirty={self._check_dirty}]")
 
+    def next_accesses(self) -> None:
+        '''
+        next_accesses on base HaloExchange class is NYI.
+
+        :raises NotImplementedError: if called.
+        '''
+        raise NotImplementedError()
+
+    def previous_accesses(self) -> None:
+        '''
+        previous_accesses on base HaloExchange class is NYI.
+
+        :raises NotImplementedError: if called.
+        '''
+        raise NotImplementedError()
+
 
 class Kern(Statement):
     '''Base class representing a call to a sub-program unit from within the
@@ -1148,6 +1187,22 @@ class Kern(Statement):
 
         return super().lower_to_language_level()
 
+    def next_accesses(self) -> None:
+        '''
+        next_accesses on base Kern class is NYI.
+
+        :raises NotImplementedError: if called.
+        '''
+        raise NotImplementedError()
+
+    def previous_accesses(self) -> None:
+        '''
+        previous_accesses on base Kern class is NYI.
+
+        :raises NotImplementedError: if called.
+        '''
+        raise NotImplementedError()
+
 
 class CodedKern(Kern):
     '''
@@ -1353,7 +1408,9 @@ class CodedKern(Kern):
             # uses CodedKern via CalleeTransformationMixin.
             # pylint: disable=import-outside-toplevel
             from psyclone.psyir.transformations import (
-                InlineTrans, TransformationError)
+                InlineTrans,
+                TransformationError,
+            )
 
             try:
                 # Argument matching often fails for LFRic kernels due to mixed
@@ -1516,10 +1573,10 @@ class BuiltIn(Kern):
     def load(self, call, arguments, parent=None):
         ''' Set-up the state of this BuiltIn call '''
         name = call.ktype.name
-        super(BuiltIn, self).__init__(parent, call, name, arguments)
+        super().__init__(parent, call, name, arguments)
 
 
-class Arguments():
+class Arguments:
     '''
     Arguments abstract base class.
 
@@ -1605,7 +1662,7 @@ class Arguments():
             "Arguments.append must be implemented in sub-class")
 
 
-class DataAccess():
+class DataAccess:
     '''A helper class to simplify the determination of dependencies due to
     overlapping accesses to data associated with instances of the
     Argument class.
@@ -1755,7 +1812,7 @@ class DataAccess():
         return self._covered
 
 
-class Argument():
+class Argument:
     '''
     Argument base class. Captures information on an argument that is passed
     to a Kernel from an Invoke.
@@ -2277,7 +2334,7 @@ class KernelArgument(Argument):
         return self._arg.metadata_index
 
 
-class TransInfo():
+class TransInfo:
     '''
     This class provides information about, and access to, the available
     transformations in this implementation of PSyclone. New transformations

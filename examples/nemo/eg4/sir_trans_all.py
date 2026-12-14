@@ -15,12 +15,19 @@ beforehand using transformations, as SIR does not support intrinsics.
 have the concept of implicit loops.
 
 '''
-from psyclone.psyir.backend.sir import SIRWriter
 from psyclone.psyir.backend.fortran import FortranWriter
-from psyclone.psyir.nodes import IntrinsicCall, Assignment, Loop, Routine
+from psyclone.psyir.backend.sir import SIRWriter
+from psyclone.psyir.nodes import Assignment, IntrinsicCall, Loop, Routine
 from psyclone.psyir.transformations import (
-    Abs2CodeTrans, Sign2CodeTrans, Min2CodeTrans, Max2CodeTrans, HoistTrans,
-    AllArrayAccess2LoopTrans, ArrayAssignment2LoopsTrans, TransformationError)
+    Abs2CodeTrans,
+    AllArrayAccess2LoopTrans,
+    ArrayAssignment2LoopsTrans,
+    HoistTrans,
+    Max2CodeTrans,
+    Min2CodeTrans,
+    Sign2CodeTrans,
+    TransformationError,
+)
 
 
 def trans(psyir):

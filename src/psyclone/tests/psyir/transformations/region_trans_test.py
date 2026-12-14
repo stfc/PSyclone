@@ -9,13 +9,18 @@
 
 import pytest
 
-from psyclone.psyir.transformations import TransformationError
-from psyclone.psyir.nodes import (
-    CodeBlock, IfBlock, IntrinsicCall, Node, Reference, Schedule)
-from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.psyir.transformations import RegionTrans
-from psyclone.tests.utilities import get_invoke
 from psyclone.gocean1p0 import GOLoop
+from psyclone.psyir.nodes import (
+    CodeBlock,
+    IfBlock,
+    IntrinsicCall,
+    Node,
+    Reference,
+    Schedule,
+)
+from psyclone.psyir.symbols import DataSymbol, ScalarType
+from psyclone.psyir.transformations import RegionTrans, TransformationError
+from psyclone.tests.utilities import get_invoke
 
 
 class MyRegionTrans(RegionTrans):

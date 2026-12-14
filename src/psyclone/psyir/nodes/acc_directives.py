@@ -9,24 +9,25 @@
 nodes.'''
 
 import abc
-from typing import Set
 
 from psyclone.core import Signature
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes.acc_clauses import (
-    ACCAsyncQueueClause, ACCCopyClause, ACCCopyInClause,
-    ACCCopyOutClause)
+    ACCAsyncQueueClause,
+    ACCCopyClause,
+    ACCCopyInClause,
+    ACCCopyOutClause,
+)
 from psyclone.psyir.nodes.acc_mixins import ACCAsyncMixin
 from psyclone.psyir.nodes.atomic_mixin import AtomicDirectiveMixin
 from psyclone.psyir.nodes.clause import Clause
 from psyclone.psyir.nodes.codeblock import CodeBlock
 from psyclone.psyir.nodes.datanode import DataNode
-from psyclone.psyir.nodes.directive import (StandaloneDirective,
-                                            RegionDirective)
+from psyclone.psyir.nodes.directive import RegionDirective, StandaloneDirective
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.psy_data_node import PSyDataNode
-from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.reference import Reference
+from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.schedule import Schedule
 
 
@@ -94,7 +95,7 @@ class ACCRegionDirective(ACCDirective, RegionDirective, metaclass=abc.ABCMeta):
     @property
     def signatures(
         self
-    ) -> tuple[Set[Signature]] | tuple[Set[Signature], Set[Signature]]:
+    ) -> tuple[set[Signature]] | tuple[set[Signature], set[Signature]]:
         '''
         Returns a 1-tuple or a 2-tuple of sets depending on the working API.
         If a 1-tuple, the set includes both input and output signatures
@@ -943,7 +944,7 @@ class ACCUpdateDirective(ACCStandaloneDirective, ACCAsyncMixin):
         return f"acc update {condition}{self._direction}({sym_list})"
 
 
-def _sig_set_to_string(sig_set: Set[Signature]) -> str:
+def _sig_set_to_string(sig_set: set[Signature]) -> str:
     '''
     Converts the provided set of signatures into a lexically sorted
     string of comma-separated signatures which also includes, for signatures

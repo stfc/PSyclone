@@ -11,9 +11,10 @@ generation functionality with the LFRic API.
 """
 
 import os
-from fparser import api as fpapi
-from psyclone.domain.lfric import LFRicKern, LFRicKernMetadata
 
+from fparser import api as fpapi
+
+from psyclone.domain.lfric import LFRicKern, LFRicKernMetadata
 
 # Constants
 BASE_PATH = os.path.join(

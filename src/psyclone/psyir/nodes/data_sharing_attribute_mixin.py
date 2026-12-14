@@ -9,14 +9,14 @@
 
 import abc
 
-from psyclone.core import AccessType, AccessSequence, Signature
+from psyclone.core import AccessSequence, AccessType, Signature
 from psyclone.psyir.nodes.codeblock import CodeBlock
 from psyclone.psyir.nodes.if_block import IfBlock
 from psyclone.psyir.nodes.loop import Loop
-from psyclone.psyir.nodes.while_loop import WhileLoop
 from psyclone.psyir.nodes.omp_clauses import OMPReductionClause
 from psyclone.psyir.nodes.operation import BinaryOperation
 from psyclone.psyir.nodes.reference import Reference
+from psyclone.psyir.nodes.while_loop import WhileLoop
 from psyclone.psyir.symbols import DataSymbol, Symbol, SymbolTable
 
 
@@ -298,10 +298,10 @@ class DataSharingAttributeMixin(metaclass=abc.ABCMeta):
             _, _, need_sync = self.infer_sharing_attributes()
 
         # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.nodes.omp_directives import MAP_REDUCTION_OP_TO_OMP
         from psyclone.psyir.tools.reduction_inference import (
-            ReductionInferenceTool)
-        from psyclone.psyir.nodes.omp_directives import (
-            MAP_REDUCTION_OP_TO_OMP)
+            ReductionInferenceTool,
+        )
 
         vam = self.children[0].reference_accesses()
         # Currently we only support *summation* reductions in DSL code. More

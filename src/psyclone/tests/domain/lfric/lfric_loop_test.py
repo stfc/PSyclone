@@ -9,22 +9,26 @@
     specific subclass of the Loop class. '''
 
 import os
-import pytest
 
+import pytest
 from fparser import api as fpapi
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType
 from psyclone.domain.lfric import (
-    LFRicConstants, LFRicKern, LFRicKernMetadata, LFRicLoop,
-    LFRicInvokeSchedule)
+    LFRicConstants,
+    LFRicInvokeSchedule,
+    LFRicKern,
+    LFRicKernMetadata,
+    LFRicLoop,
+)
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
-from psyclone.psyGen import PSyFactory, InvokeSchedule, Kern
+from psyclone.psyGen import InvokeSchedule, Kern, PSyFactory
 from psyclone.psyir.nodes import Call, Loop
 from psyclone.psyir.symbols import RoutineSymbol
 from psyclone.psyir.tools import DependencyTools
-from psyclone.psyir.tools.dependency_tools import Message, DTCode
+from psyclone.psyir.tools.dependency_tools import DTCode, Message
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import LFRicColourTrans

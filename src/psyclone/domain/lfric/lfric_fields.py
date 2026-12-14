@@ -19,8 +19,13 @@ from psyclone.domain.lfric import LFRicCollection, LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Reference
 from psyclone.psyir.symbols import (
-    ArgumentInterface, DataSymbol, ScalarType, ArrayType, UnresolvedType,
-    ImportInterface)
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+    UnresolvedType,
+)
 
 
 class LFRicFields(LFRicCollection):

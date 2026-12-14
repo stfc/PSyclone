@@ -18,10 +18,20 @@ from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
 from psyclone.errors import InternalError
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
-    Call, Routine, Literal, Reference, CodeBlock, UnaryOperation, Node,
-    Container)
-from psyclone.psyir.symbols import (ContainerSymbol,
-                                    ImportInterface, RoutineSymbol)
+    Call,
+    CodeBlock,
+    Container,
+    Literal,
+    Node,
+    Reference,
+    Routine,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    ImportInterface,
+    RoutineSymbol,
+)
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 

@@ -12,12 +12,29 @@ transformation.'''
 import pytest
 
 from psyclone.psyir.nodes import (
-    BinaryOperation, ArrayReference, Assignment, Literal, Loop,
-    Node, DataNode, CodeBlock, Range, Reference, Schedule)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    DataNode,
+    Literal,
+    Loop,
+    Node,
+    Range,
+    Reference,
+    Schedule,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, ScalarType, UnresolvedType)
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+    UnresolvedType,
+)
 from psyclone.psyir.transformations import (
-    ArrayAssignment2LoopsTrans, Reference2ArrayRangeTrans, TransformationError)
+    ArrayAssignment2LoopsTrans,
+    Reference2ArrayRangeTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile
 
 

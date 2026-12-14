@@ -10,11 +10,11 @@ the class Fparser2Reader. This handler deals with the translation of
 the fparser2 Module construct to PSyIR.'''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
-from psyclone.psyir.nodes import Container
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.psyir.nodes import Container
 
 # module no declarations
 MODULE1_IN = (

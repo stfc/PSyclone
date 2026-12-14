@@ -8,30 +8,38 @@
 ''' This module provides the ParallelLoopTrans transformation.'''
 
 import abc
-from collections.abc import Iterable
-import warnings
 import logging
+import warnings
+from collections.abc import Iterable
 
 from psyclone import psyGen
 from psyclone.core import Signature
 from psyclone.domain.common.psylayer import PSyLoop
 from psyclone.psyir import nodes
 from psyclone.psyir.nodes import (
-        Call, Loop, Reference, Routine, Assignment, IfBlock,
-        BinaryOperation, IntrinsicCall
+    Assignment,
+    BinaryOperation,
+    Call,
+    IfBlock,
+    IntrinsicCall,
+    Loop,
+    Reference,
+    Routine,
 )
 from psyclone.psyir.nodes.data_sharing_attribute_mixin import (
-    DataSharingAttributeMixin)
+    DataSharingAttributeMixin,
+)
 from psyclone.psyir.symbols import Symbol
 from psyclone.psyir.tools import (
-        DependencyTools, DTCode, ReductionInferenceTool
+    DependencyTools,
+    DTCode,
+    ReductionInferenceTool,
 )
+from psyclone.psyir.transformations.async_trans_mixin import AsyncTransMixin
 from psyclone.psyir.transformations.loop_trans import LoopTrans
-from psyclone.psyir.transformations.async_trans_mixin import \
-    AsyncTransMixin
-from psyclone.psyir.transformations.transformation_error import \
-    TransformationError
-
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

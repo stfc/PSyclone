@@ -11,6 +11,7 @@ and Fortran output of a Field Vector argument.
 
 '''
 from fparser.two import Fortran2003
+
 from psyclone.domain.lfric.kernel.field_arg_metadata import FieldArgMetadata
 
 

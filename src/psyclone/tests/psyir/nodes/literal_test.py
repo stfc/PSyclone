@@ -8,11 +8,16 @@
 ''' Performs py.test tests on the Literal PSyIR node. '''
 
 import pytest
+
 from psyclone.core import AccessType
+from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import Literal, Reference
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, ScalarType, SymbolTable)
-from psyclone.errors import GenerationError
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+)
 from psyclone.utils import colored
 
 

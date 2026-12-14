@@ -28,7 +28,6 @@ Invoke Schedule (the Nodes also need to be children of the same parent).
 
 from psyclone.domain.lfric.transformations import LFRicExtractTrans
 
-
 # Specify the name of the Invoke containing the Nodes to extract.
 # If the Invoke name does not correspond to PSy Invoke names in
 # the Algorithm file no Nodes will be extracted.

@@ -12,7 +12,6 @@ It makes use of the FileInfo class which is then used for caching.
 
 '''
 
-from __future__ import annotations
 from pathlib import Path
 from typing import cast
 
@@ -20,11 +19,10 @@ from fparser.two import Fortran2003
 from fparser.two.Fortran2003 import Program
 from fparser.two.utils import walk
 
-
 from psyclone.errors import InternalError, PSycloneError
+from psyclone.parse import FileInfo, FileInfoFParserError
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import Symbol
-from psyclone.parse import FileInfo, FileInfoFParserError
 
 
 class ModuleInfoError(PSycloneError):

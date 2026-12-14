@@ -19,12 +19,20 @@ LFRicDofmaps is used in the LFRicInvoke module.
 from collections import OrderedDict
 
 from psyclone import psyGen
-from psyclone.domain.lfric import LFRicCollection, LFRicTypes, LFRicConstants
+from psyclone.domain.lfric import LFRicCollection, LFRicConstants, LFRicTypes
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyir.nodes import (Assignment, IntrinsicCall, Reference,
-                                  StructureReference)
+from psyclone.psyir.nodes import (
+    Assignment,
+    IntrinsicCall,
+    Reference,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    UnsupportedFortranType, DataSymbol, ArgumentInterface, ArrayType)
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    UnsupportedFortranType,
+)
 
 
 class LFRicDofmaps(LFRicCollection):

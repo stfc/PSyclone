@@ -10,12 +10,12 @@ creation time will create callbacks according to the PSyData API.
 This is the base class for nodes that e.g. create kernel extraction
 or profiling. '''
 
-from typing import TYPE_CHECKING
 from collections import namedtuple
+from typing import TYPE_CHECKING
 
 from psyclone.configuration import Config
 from psyclone.core import Signature
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.codeblock import CodeBlock
 from psyclone.psyir.nodes.container import Container
 from psyclone.psyir.nodes.file_container import FileContainer
@@ -23,9 +23,16 @@ from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.statement import Statement
-from psyclone.psyir.symbols import (SymbolTable, DataTypeSymbol, DataSymbol,
-                                    ContainerSymbol, UnresolvedType, Symbol,
-                                    UnsupportedFortranType, ImportInterface)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 if TYPE_CHECKING:
     from fparser.two import Fortran2003
@@ -548,7 +555,7 @@ class PSyDataNode(Statement):
         def gen_type_bound_call(
             typename: str, methodname: str,
             argument_list: list[str] | None = None,
-            annotations: list[str] | None = None
+            annotations: list[object] | None = None
         ) -> CodeBlock:
             ''' Helper utility to generate type-bound calls. Since this is
             not directly supported in the PSyIR the call is inserted in a

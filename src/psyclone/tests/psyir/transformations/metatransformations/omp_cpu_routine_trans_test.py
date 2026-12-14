@@ -7,9 +7,7 @@
 
 '''Contains the tests for the OMPCPURoutineTrans metatransformation.'''
 
-from psyclone.psyir.transformations import (
-        OMPCPURoutineTrans
-)
+from psyclone.psyir.transformations import OMPCPURoutineTrans
 
 
 def test_ompcpuroutinetrans_validate():

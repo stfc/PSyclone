@@ -16,8 +16,8 @@ Once you have psyclone installed, this may be used by doing:
 
 '''
 
-from psyclone.psyir.transformations import ProfileTrans
 from psyclone.psyir.nodes import Routine
+from psyclone.psyir.transformations import ProfileTrans
 
 
 def trans(psyir):

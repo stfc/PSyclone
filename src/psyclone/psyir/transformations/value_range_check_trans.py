@@ -16,10 +16,11 @@
 from typing import Any
 
 from psyclone import psyGen
-from psyclone.psyir.nodes import Node, ValueRangeCheckNode
 from psyclone.psyir import nodes
-from psyclone.psyir.transformations.read_only_verify_trans \
-    import ReadOnlyVerifyTrans
+from psyclone.psyir.nodes import Node, ValueRangeCheckNode
+from psyclone.psyir.transformations.read_only_verify_trans import (
+    ReadOnlyVerifyTrans,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

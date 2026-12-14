@@ -10,18 +10,18 @@ the parser modules.
 
 '''
 
-import io
 
+from fparser.common.readfortran import FortranFileReader
 from fparser.two.Fortran2003 import Program
 from fparser.two.parser import ParserFactory
-from fparser.common.readfortran import FortranFileReader
 from fparser.two.utils import FortranSyntaxError
-from psyclone.configuration import Config
-from psyclone.line_length import FortLineLength
-from psyclone.errors import PSycloneError, InternalError
 
+from psyclone.configuration import Config
+from psyclone.errors import InternalError, PSycloneError
+from psyclone.line_length import FortLineLength
 
 # Exceptions
+
 
 class ParseError(PSycloneError):
     '''Provides a PSyclone-specific error class for the situation when
@@ -64,9 +64,9 @@ def check_line_length(filename: str) -> None:
     '''
     fll = FortLineLength()
     try:
-        with io.open(filename, "r", encoding='utf8') as myfile:
+        with open(filename, encoding='utf8') as myfile:
             code_str = myfile.read()
-    except IOError as excinfo:
+    except OSError as excinfo:
         raise InternalError(
             f"In utils.py:check_line_length: {excinfo}") from excinfo
 
@@ -94,7 +94,7 @@ def parse_fp2(filename: str, ignore_comments: bool = True) -> Program:
     try:
         reader = FortranFileReader(filename, include_dirs=config.include_paths,
                                    ignore_comments=ignore_comments)
-    except IOError as error:
+    except OSError as error:
         raise ParseError(
             f"algorithm.py:parse_fp2: Failed to parse file '{filename}'. "
             f"Error returned was ' {error} '.") from error

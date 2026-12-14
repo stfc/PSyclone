@@ -14,7 +14,7 @@ import re
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory
-from fparser.two.utils import walk, get_child
+from fparser.two.utils import get_child, walk
 
 from psyclone.configuration import Config
 from psyclone.domain.gocean import GOceanConstants
@@ -23,7 +23,11 @@ from psyclone.parse.utils import ParseError
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import (
-    DataTypeSymbol, StructureType, UnsupportedFortranType, SymbolTable)
+    DataTypeSymbol,
+    StructureType,
+    SymbolTable,
+    UnsupportedFortranType,
+)
 
 
 class GOceanContainer(Container):
@@ -102,7 +106,7 @@ class GOceanContainer(Container):
         return generic_container
 
 
-class GOceanKernelMetadata():
+class GOceanKernelMetadata:
     '''Contains GOcean kernel metadata. This class supports kernel
     metadata creation, modification, loading from a fortran string,
     writing to a fortran string, raising from existing language-level
@@ -519,7 +523,7 @@ class GOceanKernelMetadata():
                 f"'{value}'.") from err
         self._procedure_name = value
 
-    class GridArg():
+    class GridArg:
         '''Internal class to capture Kernel metadata argument information for
         a grid property.
 
@@ -631,7 +635,7 @@ class GOceanKernelMetadata():
             self._validate_name(value)
             self._name = value
 
-    class FieldArg():
+    class FieldArg:
         '''Internal class to capture Kernel metadata information for
         a field argument.
 
@@ -872,7 +876,7 @@ class GOceanKernelMetadata():
             if self._form.upper() != "GO_STENCIL":
                 self._form = "GO_STENCIL"
 
-    class ScalarArg():
+    class ScalarArg:
         '''Internal class to capture Kernel metadata information for
         a scalar argument.
 

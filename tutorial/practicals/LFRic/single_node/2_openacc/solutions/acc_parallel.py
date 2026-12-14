@@ -11,11 +11,15 @@ generically. This can be applied via the -s option in the psyclone
 command, it is not designed to be directly run from python.
 
 '''
+from psyclone.domain.lfric import LFRicConstants
 from psyclone.psyir.nodes import Routine
 from psyclone.psyir.transformations import ACCKernelsTrans
 from psyclone.transformations import (
-    ACCEnterDataTrans, ACCLoopTrans, ACCRoutineTrans, LFRicColourTrans)
-from psyclone.domain.lfric import LFRicConstants
+    ACCEnterDataTrans,
+    ACCLoopTrans,
+    ACCRoutineTrans,
+    LFRicColourTrans,
+)
 
 
 def trans(psyir):

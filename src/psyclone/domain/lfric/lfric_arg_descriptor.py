@@ -12,15 +12,20 @@ and properties.
 
 import os
 
+import psyclone.expression as expr
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
+
 # Importing from psyclone.domain.lfric only creates circular
 # import with __init__
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.errors import InternalError
-import psyclone.expression as expr
 from psyclone.parse.kernel import (
-    Descriptor, get_stencil, get_mesh, get_char_value)
+    Descriptor,
+    get_char_value,
+    get_mesh,
+    get_stencil,
+)
 from psyclone.parse.utils import ParseError
 
 # API configuration

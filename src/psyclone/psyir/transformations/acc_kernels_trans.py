@@ -7,22 +7,40 @@
 
 ''' This module provides the ACCKernelsTrans transformation. '''
 
-from typing import Any
 import warnings
+from typing import Any
 
 from psyclone import psyGen
-from psyclone.psyir.nodes.acc_mixins import ACCAsyncMixin
 from psyclone.psyir.nodes import (
-    ACCEnterDataDirective, ACCKernelsDirective, Assignment,
-    Call, CodeBlock, Literal, Loop, Node,
-    PSyDataNode, Reference, Return, Routine, Statement, WhileLoop)
+    ACCEnterDataDirective,
+    ACCKernelsDirective,
+    Assignment,
+    Call,
+    CodeBlock,
+    Literal,
+    Loop,
+    Node,
+    PSyDataNode,
+    Reference,
+    Return,
+    Routine,
+    Statement,
+    WhileLoop,
+)
+from psyclone.psyir.nodes.acc_mixins import ACCAsyncMixin
 from psyclone.psyir.symbols import (
-    ArrayType, DataTypeSymbol, ScalarType, UnsupportedFortranType)
+    ArrayType,
+    DataTypeSymbol,
+    ScalarType,
+    UnsupportedFortranType,
+)
 from psyclone.psyir.transformations.arrayassignment2loops_trans import (
-    ArrayAssignment2LoopsTrans)
+    ArrayAssignment2LoopsTrans,
+)
 from psyclone.psyir.transformations.region_trans import RegionTrans
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

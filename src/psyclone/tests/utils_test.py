@@ -6,27 +6,27 @@
 # -----------------------------------------------------------------------------
 
 '''This module implements tests for the generic utility functions.'''
-import psyclone
-import inspect
-import importlib
-import pkgutil
 import ast
-import textwrap
-
 import builtins
-import pytest
+import importlib
+import inspect
+import pkgutil
 import runpy
 import sys
-from typing import Union
+import textwrap
 
+import pytest
 
+import psyclone
 from psyclone import utils
 from psyclone.errors import InternalError
 from psyclone.transformations import Transformation
 from psyclone.utils import (
-    a_or_an, parse_kwargs,
+    a_or_an,
+    parse_kwargs,
+    stringify_annotation,
     transformation_documentation_wrapper,
-    stringify_annotation, within_virtual_env,
+    within_virtual_env,
 )
 
 
@@ -380,11 +380,9 @@ def test_stringify_annotation():
 
     # Basic type
     assert stringify_annotation(bool) == "bool"
-    # Compound type (depends of the Python version)
-    assert stringify_annotation(Union[bool, int]) in [
-        "typing.Union[bool, int]", "bool | int"
-    ]
-    # Type elipses (Python 3.9 truncates them)
+    # Union representations.
+    assert stringify_annotation(bool | int) == "bool | int"
+    # Type elipses (Python 3.10 truncates them)
     assert stringify_annotation(tuple[int, ...]) in [
         "tuple[int, ...]", "tuple"
     ]

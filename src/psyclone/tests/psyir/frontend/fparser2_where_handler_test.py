@@ -9,17 +9,30 @@
 construct in the PSyIR. '''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003, utils
 
 from psyclone.errors import InternalError
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    ArrayMember, ArrayReference, Assignment, BinaryOperation,
-    Call, CodeBlock, Container, IfBlock, IntrinsicCall, Literal, Loop, Range,
-    Reference, Routine, Schedule, UnaryOperation)
+    ArrayMember,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Container,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Range,
+    Reference,
+    Routine,
+    Schedule,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.tests.utilities import Compile
 

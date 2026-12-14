@@ -13,12 +13,18 @@ from typing import TYPE_CHECKING
 from psyclone.configuration import Config
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.lfric_loop import LFRicLoop
+from psyclone.domain.lfric.lfric_meshes import LFRicMeshes
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import InvokeCall
 from psyclone.psyGen import Invoke
-from psyclone.psyir.nodes import Assignment, Reference, Call, Literal
+from psyclone.psyir.nodes import Assignment, Call, Literal, Reference
 from psyclone.psyir.symbols import (
-    ContainerSymbol, RoutineSymbol, ImportInterface, DataSymbol, ScalarType)
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+)
 
 if TYPE_CHECKING:
     from psyclone.domain.common.psylayer import GlobalReduction
@@ -59,17 +65,27 @@ class LFRicInvoke(Invoke):
 
         # Import here to avoid circular dependency
         # pylint: disable=import-outside-toplevel
-        from psyclone.lfric import (LFRicFunctionSpaces,
-                                    LFRicLMAOperators,
-                                    LFRicReferenceElement,
-                                    LFRicCMAOperators, LFRicBasisFunctions,
-                                    LFRicMeshes, LFRicBoundaryConditions,
-                                    LFRicProxies, LFRicMeshProperties)
         from psyclone.domain.lfric import (
             LFRicCellIterators,
-            LFRicHaloDepths, LFRicLoopBounds, LFRicRunTimeChecks,
-            LFRicScalarArgs, LFRicScalarArrayArgs, LFRicFields, LFRicDofmaps,
-            LFRicStencils)
+            LFRicDofmaps,
+            LFRicFields,
+            LFRicHaloDepths,
+            LFRicLoopBounds,
+            LFRicRunTimeChecks,
+            LFRicScalarArgs,
+            LFRicScalarArrayArgs,
+            LFRicStencils,
+        )
+        from psyclone.lfric import (
+            LFRicBasisFunctions,
+            LFRicBoundaryConditions,
+            LFRicCMAOperators,
+            LFRicFunctionSpaces,
+            LFRicLMAOperators,
+            LFRicMeshProperties,
+            LFRicProxies,
+            LFRicReferenceElement,
+        )
 
         self.scalar_args = LFRicScalarArgs(self)
 
@@ -158,7 +174,10 @@ class LFRicInvoke(Invoke):
                 loop.create_halo_exchanges()
             # Global reductions
             from psyclone.domain.lfric.lfric_global_reductions import (
-                LFRicGlobalMax, LFRicGlobalMin, LFRicGlobalSum)
+                LFRicGlobalMax,
+                LFRicGlobalMin,
+                LFRicGlobalSum,
+            )
             for kern in self.schedule.walk(LFRicBuiltIn):
                 if not kern.is_reduction:
                     continue

@@ -11,11 +11,12 @@ LFRic kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
-from psyclone.domain.lfric.kernel.lfric_kernel_metadata import \
-    LFRicKernelMetadata
+from psyclone.domain.lfric.kernel.lfric_kernel_metadata import (
+    LFRicKernelMetadata,
+)
 from psyclone.domain.lfric.kernel.psyir import LFRicKernelContainer
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Container, ScopingNode, FileContainer
+from psyclone.psyir.nodes import Container, FileContainer, ScopingNode
 from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper

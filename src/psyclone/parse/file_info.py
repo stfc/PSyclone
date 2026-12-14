@@ -18,14 +18,14 @@ import logging
 from pathlib import Path
 import pickle
 
+from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory
-from fparser.common.readfortran import FortranStringReader
 
 from psyclone.configuration import Config
-from psyclone.psyir.nodes import FileContainer
 from psyclone.errors import PSycloneError
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.psyir.nodes import FileContainer
 
 
 class FileInfoFParserError(PSycloneError):
@@ -197,14 +197,14 @@ class FileInfo:
             return self._source_code
 
         logger = logging.getLogger(__name__)
-        logger.info(f"Source file '{self._filepath}': loading source code")
+        logger.info(f"Source file '{self.filepath}': loading source code")
 
         try:
             # Specifying errors='ignore' simply skips any characters that
             # result in decoding errors. (Comments in a code may contain all
             # sorts of weird things.)
             with open(
-                self._filepath, "r", encoding="utf-8", errors="ignore"
+                self.filepath, encoding="utf-8", errors="ignore"
             ) as file_in:
                 self._source_code = file_in.read()
         except FileNotFoundError as err:

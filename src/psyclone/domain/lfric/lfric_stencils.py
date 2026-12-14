@@ -17,12 +17,27 @@ from psyclone.domain.lfric.lfric_invoke import LFRicInvoke
 from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import (
-    Assignment, Reference, Call, StructureReference, IfBlock, BinaryOperation,
-    Literal, DataNode)
+    Assignment,
+    BinaryOperation,
+    Call,
+    DataNode,
+    IfBlock,
+    Literal,
+    Reference,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, UnsupportedFortranType, ScalarType, SymbolTable,
-    ArgumentInterface, UnresolvedType, ContainerSymbol,
-    ImportInterface, ArrayType, DataTypeSymbol)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument

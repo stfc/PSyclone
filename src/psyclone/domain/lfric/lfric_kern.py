@@ -14,21 +14,36 @@ from dataclasses import dataclass
 from psyclone.configuration import Config
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.domain.lfric.kern_call_arg_list import KernCallArgList
-from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.kern_stub_arg_list import KernStubArgList
 from psyclone.domain.lfric.kernel_interface import KernelInterface
+from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_types import LFRicTypes
-from psyclone.errors import GenerationError, InternalError, FieldNotFoundError
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import Arg, KernelCall
-from psyclone.psyGen import InvokeSchedule, CodedKern, args_filter
+from psyclone.psyGen import CodedKern, InvokeSchedule, args_filter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    Loop, Literal, Reference, KernelSchedule, Container, Routine)
+    Container,
+    KernelSchedule,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    GenericInterfaceSymbol, ImportInterface, SymbolTable,
-    UnresolvedType, ScalarType, UnsupportedFortranType)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 class LFRicKern(CodedKern):
@@ -260,7 +275,7 @@ class LFRicKern(CodedKern):
         '''
         # Import here to avoid circular dependency
         # pylint: disable=import-outside-toplevel
-        from psyclone.lfric import LFRicKernelArguments, FSDescriptors
+        from psyclone.lfric import FSDescriptors, LFRicKernelArguments
         super().__init__(LFRicKernelArguments,
                          KernelCall(module_name, ktype, args),
                          parent, check)
@@ -755,12 +770,22 @@ class LFRicKern(CodedKern):
         # Import here to avoid circular dependency
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.lfric import (
-            LFRicCellIterators, LFRicScalarArgs, LFRicScalarArrayArgs,
-            LFRicFields, LFRicDofmaps, LFRicStencils)
+            LFRicCellIterators,
+            LFRicDofmaps,
+            LFRicFields,
+            LFRicScalarArgs,
+            LFRicScalarArrayArgs,
+            LFRicStencils,
+        )
         from psyclone.lfric import (
-            LFRicFunctionSpaces, LFRicCMAOperators, LFRicBoundaryConditions,
-            LFRicLMAOperators, LFRicMeshProperties, LFRicBasisFunctions,
-            LFRicReferenceElement)
+            LFRicBasisFunctions,
+            LFRicBoundaryConditions,
+            LFRicCMAOperators,
+            LFRicFunctionSpaces,
+            LFRicLMAOperators,
+            LFRicMeshProperties,
+            LFRicReferenceElement,
+        )
         for entities in [LFRicCellIterators, LFRicDofmaps, LFRicFunctionSpaces,
                          LFRicCMAOperators, LFRicScalarArgs,
                          LFRicScalarArrayArgs, LFRicFields, LFRicLMAOperators,

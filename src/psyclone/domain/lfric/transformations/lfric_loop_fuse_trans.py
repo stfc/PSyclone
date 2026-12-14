@@ -8,14 +8,18 @@
 '''This module provides the LFRic-specific loop fusion transformation.
 '''
 
-from typing import Iterable
+from collections.abc import Iterable
 
 from psyclone.core.access_type import AccessType
-from psyclone.domain.lfric import LFRicConstants, LFRicLoop, FunctionSpace
-from psyclone.psyGen import args_filter, InvokeSchedule, Kern
+from psyclone.domain.lfric import FunctionSpace, LFRicConstants, LFRicLoop
+from psyclone.psyGen import InvokeSchedule, Kern, args_filter
 from psyclone.psyir.nodes import (
-    ArrayOfStructuresReference, BinaryOperation, Call, IfBlock,
-    StructureReference, Literal
+    ArrayOfStructuresReference,
+    BinaryOperation,
+    Call,
+    IfBlock,
+    Literal,
+    StructureReference,
 )
 from psyclone.psyir.symbols import ScalarType
 from psyclone.psyir.transformations import LoopFuseTrans, TransformationError

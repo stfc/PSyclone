@@ -12,10 +12,12 @@ import pytest
 from psyclone.configuration import Config
 from psyclone.domain.lfric import FunctionSpace, LFRicConstants
 from psyclone.domain.lfric.lfric_global_reductions import (
-    LFRicGlobalMax, LFRicGlobalSum)
+    LFRicGlobalMax,
+    LFRicGlobalSum,
+)
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import Loop
 from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.errors import GenerationError, InternalError
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import LFRicOMPLoopTrans

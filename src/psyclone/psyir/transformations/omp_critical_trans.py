@@ -8,8 +8,12 @@
 ''' This module contains the implementation of the OpenMP Critical
 transformation.'''
 
-from psyclone.psyir.nodes import (Node, OMPDirective,
-                                  OMPCriticalDirective, Schedule)
+from psyclone.psyir.nodes import (
+    Node,
+    OMPCriticalDirective,
+    OMPDirective,
+    Schedule,
+)
 from psyclone.psyir.transformations.region_trans import RegionTrans
 from psyclone.utils import transformation_documentation_wrapper
 

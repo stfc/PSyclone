@@ -8,12 +8,18 @@
 '''Performs pytest tests on the psyclond.psyir.backend.opencl module'''
 
 import pytest
-from psyclone.psyir.backend.visitor import VisitorError
+
 from psyclone.psyir.backend.opencl import OpenCLWriter
-from psyclone.psyir.nodes import Return, KernelSchedule, Literal
+from psyclone.psyir.backend.visitor import VisitorError
+from psyclone.psyir.nodes import KernelSchedule, Literal, Return
 from psyclone.psyir.symbols import (
-    DataSymbol, SymbolTable, ArgumentInterface, UnresolvedInterface, ArrayType,
-    ScalarType)
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+    UnresolvedInterface,
+)
 
 
 def test_oclw_initialization():

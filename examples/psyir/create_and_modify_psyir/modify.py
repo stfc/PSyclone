@@ -20,10 +20,11 @@ representation.
 '''
 # Different pylint configurations don't agree in the order of this imports
 # pylint: disable=wrong-import-order
-from psyclone.psyir.backend.fortran import FortranWriter
-from psyclone.psyir.symbols import Symbol, RoutineSymbol, NoType, ScalarType
-from psyclone.psyir.nodes import Reference, Literal
 from create import create_psyir_tree
+
+from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import Literal, Reference
+from psyclone.psyir.symbols import NoType, RoutineSymbol, ScalarType, Symbol
 
 
 def modify_psyir_tree():

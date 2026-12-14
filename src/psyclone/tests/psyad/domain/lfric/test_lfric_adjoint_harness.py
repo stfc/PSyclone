@@ -13,24 +13,34 @@ from fparser import api as fpapi
 
 from psyclone.domain.lfric import LFRicTypes
 from psyclone.domain.lfric.algorithm import (
-    LFRicBuiltinFunctor, LFRicAlg, LFRicBuiltinFunctorFactory,
-    LFRicKernelFunctor)
-from psyclone.errors import InternalError, GenerationError
+    LFRicAlg,
+    LFRicBuiltinFunctor,
+    LFRicBuiltinFunctorFactory,
+    LFRicKernelFunctor,
+)
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyad.domain.lfric import lfric_adjoint_harness
 from psyclone.psyad.domain.lfric.lfric_adjoint_harness import (
-    _compute_lfric_inner_products,
     _compute_field_inner_products,
+    _compute_lfric_inner_products,
     _init_fields_random,
     _init_operators_random,
     _init_scalar_value,
-    _validate_geom_arg,
     _lfric_create_real_comparison,
-    generate_lfric_adjoint_harness)
+    _validate_geom_arg,
+    generate_lfric_adjoint_harness,
+)
 from psyclone.psyir import nodes
 from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, ArrayType, DataTypeSymbol, UnresolvedType,
-    ContainerSymbol, ImportInterface, SymbolTable)
-
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+)
 
 # _compute_lfric_inner_products
 

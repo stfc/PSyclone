@@ -8,6 +8,7 @@
 ''' Module containing tests of loop swap transformation.'''
 
 import re
+
 import pytest
 
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans

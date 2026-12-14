@@ -12,11 +12,22 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, cast, TYPE_CHECKING
 
-from sympy import (Complexes, ConditionSet, core, EmptySet, expand,
-                   FiniteSet, ImageSet, simplify_logic, solvers,
-                   Union)
+
+from sympy import (
+    Complexes,
+    ConditionSet,
+    EmptySet,
+    FiniteSet,
+    ImageSet,
+    Union,
+    core,
+    expand,
+    simplify,
+    simplify_logic,
+    solvers,
+)
+
 from sympy.logic.boolalg import Boolean
-from sympy.simplify.simplify import simplify
 
 if TYPE_CHECKING:
     from sympy.core.basic import Basic
@@ -370,7 +381,7 @@ class SymbolicMaths:
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.backend.sympy_writer import SymPyWriter
         from psyclone.psyir.frontend.sympy_reader import SymPyReader
-        from psyclone.psyir.nodes import Reference, Literal
+        from psyclone.psyir.nodes import Literal, Reference
 
         # variables and literals do not require expansion
         if isinstance(expr, (Reference, Literal)):

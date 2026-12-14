@@ -14,12 +14,18 @@ PSyIR.
 import pytest
 
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicAlgorithmInvokeCall, LFRicKernelFunctor,
-    LFRicBuiltinFunctor)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctor,
+    LFRicKernelFunctor,
+)
 from psyclone.domain.lfric.transformations import LFRicAlgTrans
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.symbols import RoutineSymbol, DataTypeSymbol, \
-    StructureType, ScalarType
+from psyclone.psyir.symbols import (
+    DataTypeSymbol,
+    RoutineSymbol,
+    ScalarType,
+    StructureType,
+)
 
 
 def create_alg_psyir(code):

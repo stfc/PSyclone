@@ -9,9 +9,9 @@ node."""
 
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes.omp_clauses import (
-    OMPPrivateClause,
-    OMPFirstprivateClause,
     OMPDependClause,
+    OMPFirstprivateClause,
+    OMPPrivateClause,
     OMPSharedClause,
 )
 from psyclone.psyir.nodes.omp_directives import (

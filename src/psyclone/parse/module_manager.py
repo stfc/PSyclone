@@ -10,14 +10,15 @@ which module is contained in which file (including full location). '''
 
 
 from __future__ import annotations
-from collections import OrderedDict
-from collections.abc import Iterable
+
 import copy
-from difflib import SequenceMatcher
 import logging
 import os
-from pathlib import Path
 import re
+from collections import OrderedDict
+from collections.abc import Iterable
+from difflib import SequenceMatcher
+from pathlib import Path
 from typing import cast
 
 from psyclone.errors import InternalError
@@ -179,7 +180,7 @@ class ModuleManager:
 
         :raises TypeError: if the provided value is not bool or Iterable[str].
         '''
-        if not isinstance(value, (Iterable, bool)):
+        if not isinstance(value, Iterable | bool):
             raise TypeError(
                 f"'resolve_indirect_imports' must be a boolean or an Iterable,"
                 f" but found {type(value)}")
@@ -237,7 +238,7 @@ class ModuleManager:
             dir_list = directories
 
         for directory in dir_list:
-            if not isinstance(directory, (str, Path)):
+            if not isinstance(directory, str | Path):
                 raise TypeError(f"ModuleManager.add_search_path expects a "
                                 f"string or Path as directory, got "
                                 f"'{directory}', which is "
@@ -249,7 +250,7 @@ class ModuleManager:
                     f"use a Path instead.")
             directory = Path(directory)
             if not os.access(directory, os.R_OK):
-                raise IOError(f"Directory '{directory}' does not exist or "
+                raise OSError(f"Directory '{directory}' does not exist or "
                               f"cannot be read.")
             self._remaining_search_paths[directory] = 1
             self._original_search_paths.append(directory)
@@ -361,7 +362,7 @@ class ModuleManager:
         :param filepaths: Filename or list of filenames
         """
 
-        if isinstance(filepaths, (str, Path)):
+        if isinstance(filepaths, str | Path):
             filepaths = [filepaths]
 
         for filepath in filepaths:
