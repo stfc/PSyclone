@@ -116,7 +116,3 @@ class ArrayOfStructuresMixin(ArrayMixin,  StructureAccessorMixin,
         sub_sig, indices = self.children[0].get_signature_and_indices()
         sig = Signature(self.name)
         return (Signature(sig, sub_sig), [list(self.indices)]+indices)
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayOfStructuresMixin']

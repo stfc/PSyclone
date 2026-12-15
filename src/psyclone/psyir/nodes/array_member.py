@@ -59,7 +59,3 @@ class ArrayMember(ArrayMixin, Member):
         for child in indices:
             obj.addchild(child)
         return obj
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayMember']

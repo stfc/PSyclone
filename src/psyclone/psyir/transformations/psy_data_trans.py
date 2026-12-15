@@ -257,8 +257,3 @@ class PSyDataTrans(RegionTrans):
         parent_routine = node_list[0].ancestor(Routine)
         if parent_routine and parent_routine.symbol.is_pure:
             parent_routine.symbol.is_pure = False
-
-
-# =============================================================================
-# For AutoAPI documentation generation
-__all__ = ['PSyDataTrans']

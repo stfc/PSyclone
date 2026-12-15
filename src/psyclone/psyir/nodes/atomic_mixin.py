@@ -81,7 +81,3 @@ class AtomicDirectiveMixin(metaclass=ABCMeta):
                 return False
 
         return True
-
-
-# For automatic API documentation generation
-__all__ = ["AtomicDirectiveType", "AtomicDirectiveMixin"]

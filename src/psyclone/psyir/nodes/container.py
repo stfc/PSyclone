@@ -226,7 +226,3 @@ class Container(ScopingNode, CommentableMixin):
         raise TypeError(
             f"Expected '{name}' to correspond to a RoutineSymbol, a "
             f"GenericInterfaceSymbol or an imported Symbol but found: {rsym}")
-
-
-# For AutoAPI documentation generation
-__all__ = ['Container']
