@@ -136,6 +136,92 @@ def test_definition_use_chain_init_and_properties(fortran_reader):
     assert duc.find_backward_accesses() == {}
 
 
+def test_definition_use_chain_find_matching_signature(fortran_reader):
+    """Test the _find_matching_signature method gives the correct result
+    for various possibilities."""
+    code = """
+    subroutine test
+    use some_mod
+    integer :: a
+    type test_type
+        integer :: b
+        integer :: f
+    end type test_type
+    type(test_type) :: type1
+    type test_type2
+       type(test_type) :: c
+       integer :: d
+    end type test_type2
+    type(test_type2) :: type2
+
+    a = 1
+    call something(a)
+
+    type1%b = 1
+    call something(type1%b)
+    call something(type1)
+    call something(type1%f)
+
+    type2%c%d = 1
+    call something(type2%c%d)
+    call something(type2%c)
+    call something(type2)
+    call something(type2%c%f)
+    end subroutine test
+    """
+    psyir = fortran_reader.psyir_from_source(code)
+
+    assigns = psyir.walk(Assignment)
+    calls = psyir.walk(Call)
+
+    # First a should match the second a.
+    a_sig = assigns[0].lhs.get_signature_and_indices()[0]
+    match_asig = calls[0].children[1].get_signature_and_indices()[0]
+
+    assert (DefinitionUseChain._find_matching_signature(a_sig, [match_asig])
+            is match_asig)
+
+    # Access to type1%b should match type1%b and type1 but not type1%f
+    type1_b = assigns[1].lhs.get_signature_and_indices()[0]
+    match_t1b = calls[1].children[1].get_signature_and_indices()[0]
+    match_t1 = calls[2].children[1].get_signature_and_indices()[0]
+    match_t1f = calls[3].children[1].get_signature_and_indices()[0]
+
+    assert (DefinitionUseChain._find_matching_signature(
+        type1_b, [match_t1b]) is match_t1b)
+    assert (DefinitionUseChain._find_matching_signature(
+        type1_b, [match_t1]) is match_t1)
+    assert (DefinitionUseChain._find_matching_signature(
+            type1_b, [match_t1f]) is None)
+
+    # Access to type2%c%d should match type2%c%d, type2, type2%c
+    type2_cd = assigns[2].lhs.get_signature_and_indices()[0]
+    match_t2cd = calls[4].children[1].get_signature_and_indices()[0]
+    match_t2c = calls[5].children[1].get_signature_and_indices()[0]
+    match_t2 = calls[6].children[1].get_signature_and_indices()[0]
+    match_t2cf = calls[7].children[1].get_signature_and_indices()[0]
+
+    assert (DefinitionUseChain._find_matching_signature(
+        type2_cd, [match_t2cd]) is match_t2cd)
+    assert (DefinitionUseChain._find_matching_signature(
+        type2_cd, [match_t2c]) is match_t2c)
+    assert (DefinitionUseChain._find_matching_signature(
+        type2_cd, [match_t2]) is match_t2)
+    assert (DefinitionUseChain._find_matching_signature(
+        type2_cd, [match_t2cf]) is None)
+
+    # Finally check we find the correct result with a larger list of inputs.
+    assert DefinitionUseChain._find_matching_signature(
+        a_sig, [match_t2, match_t1f, match_asig]
+    ) is match_asig
+    assert DefinitionUseChain._find_matching_signature(
+        a_sig, [match_t2, match_t1f, match_t2cf]
+    ) is None
+    assert DefinitionUseChain._find_matching_signature(
+        type2_cd, [match_asig, match_t1f, match_t2cd]
+    ) is match_t2cd
+
+
 def test_definition_use_chain_is_basic_block(fortran_reader):
     """Test the is_basic_block property gives the correct result
     for various blocks."""
@@ -528,12 +614,14 @@ end subroutine bar
     c_sig = ref.get_signature_and_indices()[0]
     chains = DefinitionUseChain(ref, [routine])
     reaches = chains.find_forward_accesses()
-    # 2 results:
+    # 3 results:
     # b = C + d (Assignment 6)
     # call bar(c, d) (The second Call)
-    assert len(reaches[c_sig]) == 2
+    # b = b + C (Assignment 7)
+    assert len(reaches[c_sig]) == 3
     assert reaches[c_sig][0] is routine.walk(Assignment)[5].rhs.children[0]
     assert reaches[c_sig][1] is routine.walk(Call)[1].arguments[0]
+    assert reaches[c_sig][2] is routine.walk(Assignment)[6].rhs.children[1]
 
 
 def test_definition_use_chain_find_forward_accesses_assignment(
@@ -1633,3 +1721,30 @@ def test_forward_accesses_loop_declarations_order(fortran_reader):
     assert reaches[1] is loop.stop_expr
     assert reaches[2] is loop.step_expr
     assert reaches[3] is loop.variable_reference
+
+
+def test_forward_accesses_structures(fortran_reader):
+    ''' Test that the DUCs do forward accesses correctly with respect to
+    structure accesses.'''
+    psyir = fortran_reader.psyir_from_source("""
+
+    subroutine test
+    use some_mod
+    type(some_type) :: abc
+    integer :: a
+
+    abc%a = 1
+    a = 2
+    abc%b = 1
+    call something(abc)
+    end subroutine test""")
+    routine = psyir.walk(Routine)[0]
+    assign = routine.walk(Assignment)[0]
+    lhs = assign.lhs
+    abca_sig = lhs.get_signature_and_indices()[0]
+    chains = DefinitionUseChain([lhs])
+
+    reaches = chains.find_forward_accesses()[abca_sig]
+    # The DUCs should find the following access to the base abc structure.
+    assert len(reaches) == 1
+    assert reaches[0] is routine.walk(Call)[0].children[1]

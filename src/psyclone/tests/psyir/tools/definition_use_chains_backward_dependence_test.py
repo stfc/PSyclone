@@ -1291,3 +1291,29 @@ def test_backward_access_call_argument_in_assignment(fortran_reader):
     assert len(reaches) == 1
     assert reaches[0] is assigns[0].lhs
     reaches = chains.find_backward_accesses
+
+
+def test_backward_accesses_structures(fortran_reader):
+    ''' Test that the DUCs do forward accesses correctly with respect to
+    structure accesses.'''
+    psyir = fortran_reader.psyir_from_source("""
+
+    subroutine test
+    use some_mod
+    type(some_type) :: abc
+    integer :: a
+
+    abc%a = 1
+    a = abc%b
+    call something(abc)
+    end subroutine test""")
+    routine = psyir.walk(Routine)[0]
+    start = routine.walk(Call)[0].children[1]
+    abc_sig = start.get_signature_and_indices()[0]
+    chains = DefinitionUseChain([start])
+
+    reaches = chains.find_backward_accesses()[abc_sig]
+    # The DUCs should find the access to abc%b and abc%a
+    assert len(reaches) == 2
+    assert reaches[0] is routine.walk(Assignment)[1].rhs
+    assert reaches[1] is routine.walk(Assignment)[0].lhs
