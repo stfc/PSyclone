@@ -1,3 +1,6 @@
+   47) #3636 towards #3634. Adds PSyIR and backend support for associating
+   Directives with Symbols.
+ 
    46) #3698 for #3697. Replace use of `os` module with `Path`. Improve
    typehinting.
  

@@ -228,7 +228,6 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         '''
         super().replace_symbols_using(mapping)
 
-        from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
         # Only update stored state. Subclasses may compute their datatype
         # from other symbols and leave _datatype unset.
         if isinstance(self._datatype, DataTypeSymbol):
@@ -251,3 +250,7 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         else:
             symbols.update(self.datatype.get_all_accessed_symbols())
         return symbols
+
+
+# For Sphinx AutoAPI documentation generation
+__all__ = ["TypedSymbol"]
