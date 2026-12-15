@@ -9,12 +9,20 @@
 
 import pytest
 
-from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.backend.sir import gen_stencil, SIRWriter
+from psyclone.psyir.backend.sir import SIRWriter, gen_stencil
 from psyclone.psyir.backend.visitor import VisitorError
+from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Assignment, BinaryOperation, IfBlock, Literal, Routine, Loop,
-    Schedule, UnaryOperation, ScopingNode)
+    Assignment,
+    BinaryOperation,
+    IfBlock,
+    Literal,
+    Loop,
+    Routine,
+    Schedule,
+    ScopingNode,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import ScalarType
 
 

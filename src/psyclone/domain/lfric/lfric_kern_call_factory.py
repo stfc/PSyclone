@@ -12,18 +12,17 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 # Imports
 from psyclone.domain.lfric import LFRicKern, LFRicLoop
-
-
-from typing import Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from psyclone.parse.algorithm import KernelCall
     from psyclone.psyir.nodes import Schedule
 
 
-class LFRicKernCallFactory():
+class LFRicKernCallFactory:
     ''' Create the necessary framework for an LFRic kernel call.
     This consists of a Loop over cells containing a call to the
     user-supplied kernel routine.
@@ -33,7 +32,7 @@ class LFRicKernCallFactory():
     @staticmethod
     def create(
             call: KernelCall,
-            parent: Optional[Schedule] = None) -> LFRicLoop:
+            parent: Schedule | None = None) -> LFRicLoop:
         """Create the objects needed for a call to the kernel
         described in the call object.
 
@@ -69,9 +68,3 @@ class LFRicKernCallFactory():
         # Set-up the loop now we have the kernel object
         cloop.load(kern)
         return cloop
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicKernCallFactory']

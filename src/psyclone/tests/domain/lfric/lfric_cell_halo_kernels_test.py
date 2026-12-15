@@ -11,6 +11,7 @@
 '''
 
 import pytest
+
 from psyclone.domain.lfric import LFRicKern
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Loop

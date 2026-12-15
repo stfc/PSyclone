@@ -10,13 +10,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.domain.common.kernel.metadata import KernelMetadata
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import Container, FileContainer, Node, Routine
 from psyclone.psyir.symbols import (
-    DataTypeSymbol, GenericInterfaceSymbol, StructureType, SymbolTable)
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    StructureType,
+    SymbolTable,
+)
 
 
 @dataclass(frozen=True)
@@ -28,7 +32,7 @@ class Kernel:
 
     metadata: KernelMetadata
     procedure_name: str
-    psyir: Optional[Node] = None
+    psyir: Node | None = None
     procedures: tuple[Routine, ...] = ()
 
     def __post_init__(self) -> None:
@@ -273,6 +277,3 @@ class KernelContainer(Container):
             self.name, self.symbol_table.detach(), children)
         self.replace_with(generic_container)
         return generic_container
-
-
-__all__ = ["Kernel", "KernelContainer"]

@@ -14,20 +14,38 @@ from dataclasses import replace
 import pytest
 
 from psyclone.domain.common.kernel import KernelContainer
-from psyclone.domain.gocean.kernel import (
-    GOceanFieldArgMetadata, GOceanKernelMetadata)
+from psyclone.domain.gocean.kernel import GOceanFieldArgMetadata, GOceanKernelMetadata
 from psyclone.domain.lfric.algorithm import (
-    LFRicAlgorithmInvokeCall, LFRicFunctor, LFRicBuiltinFunctorFactory)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctorFactory,
+    LFRicFunctor,
+)
 from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata, FieldArgMetadata, MetaFuncsArgMetadata)
+    FieldArgMetadata,
+    LFRicKernelMetadata,
+    MetaFuncsArgMetadata,
+)
 from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.domain.lfric.transformations import (
-    LFRicAlgTrans, LFRicAlgInvoke2PSyCallTrans)
+    LFRicAlgInvoke2PSyCallTrans,
+    LFRicAlgTrans,
+)
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import (
-    Call, Routine, Reference, Container, FileContainer, Literal)
+    Call,
+    Container,
+    FileContainer,
+    Literal,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    RoutineSymbol, DataTypeSymbol, ScalarType, Symbol, SymbolTable)
+    DataTypeSymbol,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+)
 from psyclone.psyir.transformations import TransformationError
 
 

@@ -11,6 +11,7 @@ of the LFRic API.
 '''
 
 import pytest
+
 from psyclone.configuration import Config
 from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric.kernel import LFRicKernelMetadata

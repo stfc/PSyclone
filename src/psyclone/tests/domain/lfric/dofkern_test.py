@@ -11,8 +11,8 @@ user-supplied kernels operating on degrees of freedom (dofs)
 """
 
 import os
-import pytest
 
+import pytest
 
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicLoop

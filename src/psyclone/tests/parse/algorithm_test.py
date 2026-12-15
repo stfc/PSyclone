@@ -12,21 +12,35 @@ tests for code that is not covered there.'''
 import os
 
 import pytest
-
-from fparser.two.Fortran2003 import Part_Ref, Structure_Constructor, \
-    Data_Ref, Proc_Component_Ref, Name, Call_Stmt, Use_Stmt, \
-    Actual_Arg_Spec, Program
+from fparser.two.Fortran2003 import (
+    Actual_Arg_Spec,
+    Call_Stmt,
+    Data_Ref,
+    Name,
+    Part_Ref,
+    Proc_Component_Ref,
+    Program,
+    Structure_Constructor,
+    Use_Stmt,
+)
 from fparser.two.parser import ParserFactory
-from psyclone.parse.algorithm import Parser, get_invoke_label, \
-    get_kernel, create_var_name, KernelCall, BuiltInCall, Arg, \
-    parse, AlgFileInfo
-from psyclone.configuration import Config
-from psyclone.parse.utils import ParseError, parse_fp2
-from psyclone.errors import InternalError
-from psyclone.domain.common.kernel import Kernel
-from psyclone.domain.lfric.kernel import (
-    FieldArgMetadata, LFRicKernelMetadata)
 
+from psyclone.configuration import Config
+from psyclone.domain.common.kernel import Kernel
+from psyclone.domain.lfric.kernel import FieldArgMetadata, LFRicKernelMetadata
+from psyclone.errors import InternalError
+from psyclone.parse.algorithm import (
+    AlgFileInfo,
+    Arg,
+    BuiltInCall,
+    KernelCall,
+    Parser,
+    create_var_name,
+    get_invoke_label,
+    get_kernel,
+    parse,
+)
+from psyclone.parse.utils import ParseError, parse_fp2
 
 LFRIC_BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                os.path.pardir, "test_files", "lfric")
@@ -112,7 +126,7 @@ def test_parser_parse():
 
     '''
     parser = Parser(api="lfric")
-    assert parser._alg_filename is None
+    assert parser._alg_filename == ""
     res1, res2 = parser.parse(os.path.join(
         LFRIC_BASE_PATH, "1_single_invoke.f90"))
     assert "1_single_invoke.f90" in parser._alg_filename
@@ -372,7 +386,7 @@ def test_parser_createinvokecall_error():
         _ = tmp.create_invoke_call(statement)
     assert (
         "Expecting argument to be of the form 'name=xxx' or a Kernel call "
-        "but found '0.0' in file 'None'.") in str(excinfo.value)
+        "but found '0.0' in file ''.") in str(excinfo.value)
 
 # create_coded_kernel_call tests
 

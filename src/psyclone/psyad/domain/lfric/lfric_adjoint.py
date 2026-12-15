@@ -16,26 +16,30 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 
-from psyclone.domain.lfric import ArgIndexToMetadataIndex, LFRicConstants
-from psyclone.domain.lfric.kernel import (
-    ScalarArgMetadata, FieldArgMetadata, OperatorArgMetadata,
-    ColumnwiseOperatorArgMetadata, FieldVectorArgMetadata)
-from psyclone.domain.lfric.kernel.metadata import (
-    defer_adjoint_access_validation)
-from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
-from psyclone.domain.lfric.utils import (
-    find_container)
-from psyclone.errors import InternalError, GenerationError
-from psyclone.psyad import AdjointVisitor
-from psyclone.psyad.domain.common import create_adjoint_name
-from psyclone.psyir.nodes import Routine, Node
-from psyclone.psyir.symbols import ContainerSymbol, StructureType
-from psyclone.psyir.symbols.symbol import (
-    ArgumentInterface, ImportInterface, UnresolvedInterface)
-
-
 # pylint: disable=too-many-locals
 from typing import TYPE_CHECKING
+
+from psyclone.domain.lfric import ArgIndexToMetadataIndex, LFRicConstants
+from psyclone.domain.lfric.kernel import (
+    ColumnwiseOperatorArgMetadata,
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+)
+from psyclone.domain.lfric.kernel.metadata import defer_adjoint_access_validation
+from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
+from psyclone.domain.lfric.utils import find_container
+from psyclone.errors import GenerationError, InternalError
+from psyclone.psyad import AdjointVisitor
+from psyclone.psyad.domain.common import create_adjoint_name
+from psyclone.psyir.nodes import Node, Routine
+from psyclone.psyir.symbols import ContainerSymbol, StructureType
+from psyclone.psyir.symbols.symbol import (
+    ArgumentInterface,
+    ImportInterface,
+    UnresolvedInterface,
+)
 
 if TYPE_CHECKING:
     from psyclone.domain.lfric.kernel import LFRicKernelMetadata

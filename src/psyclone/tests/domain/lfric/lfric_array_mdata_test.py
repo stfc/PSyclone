@@ -11,8 +11,10 @@ functionality (e.g. metadata, parsing, invoke calls).
 '''
 
 import os
-import pytest
+
 import fparser
+import pytest
+
 from psyclone.parse.utils import ParseError
 from psyclone.tests.utilities import create_lfric_metadata
 

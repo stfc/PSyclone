@@ -12,14 +12,13 @@
 
 from __future__ import annotations
 
-from __future__ import print_function
 import os
 
+from psyclone.configuration import LFRIC_API_NAMES, Config
 from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import LFRicKern, LFRicKernelMetadata
 from psyclone.errors import GenerationError
 from psyclone.parse.utils import ParseError
-from psyclone.configuration import Config, LFRIC_API_NAMES
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 
@@ -53,7 +52,7 @@ def generate(filename: str, api: str = '') -> str:
     Config.get().api = api
 
     if not os.path.isfile(filename):
-        raise IOError(f"Kernel stub generator: File '{filename}' not found.")
+        raise OSError(f"Kernel stub generator: File '{filename}' not found.")
 
     try:
         psyir = FortranReader().psyir_from_file(filename)

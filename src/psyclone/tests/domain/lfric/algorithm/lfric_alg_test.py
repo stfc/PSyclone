@@ -8,6 +8,7 @@
 ''' pytest tests for the LFRic-specific algorithm-generation functionality. '''
 
 import os
+
 import pytest
 
 from psyclone.configuration import Config
@@ -18,8 +19,14 @@ from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Container, Routine
 from psyclone.psyir.symbols import (
-    ContainerSymbol, DataSymbol, UnresolvedType, DataTypeSymbol,
-    ImportInterface, ArrayType, ScalarType)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    UnresolvedType,
+)
 
 # Constants
 BASE_PATH = os.path.join(

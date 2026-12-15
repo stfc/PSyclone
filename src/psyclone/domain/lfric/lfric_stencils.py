@@ -19,12 +19,27 @@ from psyclone.domain.lfric.lfric_invoke import LFRicInvoke
 from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import (
-    Assignment, Reference, Call, StructureReference, IfBlock, BinaryOperation,
-    Literal, DataNode)
+    Assignment,
+    BinaryOperation,
+    Call,
+    DataNode,
+    IfBlock,
+    Literal,
+    Reference,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, UnsupportedFortranType, ScalarType, SymbolTable,
-    ArgumentInterface, UnresolvedType, ContainerSymbol,
-    ImportInterface, ArrayType, DataTypeSymbol)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
@@ -41,7 +56,7 @@ class LFRicStencils(LFRicCollection):
                              direction.
 
     '''
-    def __init__(self, node: "LFRicInvoke | LFRicKern"):
+    def __init__(self, node: LFRicInvoke | LFRicKern):
         # pylint: disable=too-many-branches
         super().__init__(node)
 
@@ -97,7 +112,7 @@ class LFRicStencils(LFRicCollection):
                     if not arg.stencil.extent:
                         self._kern_args.append(arg)
 
-    def extent_value(self, arg: "LFRicKernelArgument") -> DataNode:
+    def extent_value(self, arg: LFRicKernelArgument) -> DataNode:
         '''
         Returns the content of the stencil extent which may be a literal
         value (a number) or a variable name. This function simplifies this
@@ -143,7 +158,7 @@ class LFRicStencils(LFRicCollection):
             unique += arg.stencil.direction_arg.text.lower()
         return unique
 
-    def map_name(self, arg: "LFRicKernelArgument") -> str:
+    def map_name(self, arg: LFRicKernelArgument) -> str:
         '''
         Creates and registers a name for the stencil map associated with the
         supplied kernel argument.
@@ -158,7 +173,7 @@ class LFRicStencils(LFRicCollection):
 
     @staticmethod
     def dofmap_symbol(symtab: SymbolTable,
-                      arg: "LFRicKernelArgument") -> DataSymbol:
+                      arg: LFRicKernelArgument) -> DataSymbol:
         '''
         Creates and registers a symbol for the stencil dofmap associated with
         the supplied kernel argument.
@@ -180,7 +195,7 @@ class LFRicStencils(LFRicCollection):
 
     @staticmethod
     def dofmap_size_symbol(symtab: SymbolTable,
-                           arg: "LFRicKernelArgument") -> DataSymbol:
+                           arg: LFRicKernelArgument) -> DataSymbol:
         '''
         Create a valid symbol for the size (in cells) of a stencil
         dofmap in the PSy layer.
@@ -202,7 +217,7 @@ class LFRicStencils(LFRicCollection):
 
     @staticmethod
     def max_branch_length(symtab: SymbolTable,
-                          arg: "LFRicKernelArgument") -> DataSymbol:
+                          arg: LFRicKernelArgument) -> DataSymbol:
         '''
         Create a valid unique name for the maximum length of a stencil branch
         (in cells) of a 2D stencil dofmap in the PSy layer. This is required
@@ -223,7 +238,7 @@ class LFRicStencils(LFRicCollection):
                 datatype=LFRicTypes("LFRicIntegerScalarDataType")())
 
     @staticmethod
-    def direction_name(symtab: SymbolTable, arg: "LFRicKernelArgument") -> str:
+    def direction_name(symtab: SymbolTable, arg: LFRicKernelArgument) -> str:
         '''
         Creates a Fortran variable name to hold the direction of the stencil
         associated with the supplied kernel argument.
@@ -626,9 +641,3 @@ class LFRicStencils(LFRicCollection):
             symbol.interface = ArgumentInterface(
                         ArgumentInterface.Access.READ)
             symtab.append_argument(symbol)
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicStencils']

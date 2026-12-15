@@ -11,9 +11,8 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from psyclone.domain.common.kernel import KernelContainer
-from psyclone.domain.common.kernel import Kernel
 from psyclone.configuration import Config
+from psyclone.domain.common.kernel import Kernel, KernelContainer
 from psyclone.domain.gocean.kernel import (
     GOceanArgumentMetadata,
     GOceanFieldArgMetadata,
@@ -28,8 +27,11 @@ from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import (
-    DataTypeSymbol, ScalarType, StructureType, SymbolTable)
-
+    DataTypeSymbol,
+    ScalarType,
+    StructureType,
+    SymbolTable,
+)
 
 METADATA = """\
 type, extends(kernel_type) :: compute_cu

@@ -11,9 +11,10 @@ for a kernel subroutine.
 
 from __future__ import annotations
 
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.core import VariablesAccessMap
+
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
 from psyclone.domain.lfric.arg_ordering import ArgOrdering
@@ -145,7 +146,7 @@ class KernStubArgList(ArgOrdering):
         self.extend(_local_args, var_accesses)
 
     def scalar(self,
-               scalar_arg: 'LFRicKernelArgument',
+               scalar_arg: LFRicKernelArgument,
                var_accesses: VariablesAccessMap | None = None):
         '''Add the name associated with the scalar argument to the argument
         list and optionally add this scalar to the variable access
@@ -173,7 +174,7 @@ class KernStubArgList(ArgOrdering):
             self.append(scalar_arg.name, var_accesses)
 
     def field_vector(self,
-                     argvect: "LFRicKernelArgument",
+                     argvect: LFRicKernelArgument,
                      var_accesses: VariablesAccessMap | None = None):
         '''Add the field vector associated with the argument 'argvect' to the
         argument list. If supplied it also stores these accesses to the
@@ -192,7 +193,7 @@ class KernStubArgList(ArgOrdering):
             self.append(self._symtab.create_valid_name(text), var_accesses)
 
     def field(self,
-              arg: "LFRicKernelArgument",
+              arg: LFRicKernelArgument,
               var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add the field array associated with the argument 'arg' to the
         argument list. If supplied it also stores this access in var_accesses.
@@ -507,7 +508,7 @@ class KernStubArgList(ArgOrdering):
 
     def mesh_properties(
             self,
-            var_accesses: Optional[VariablesAccessMap] = None,
+            var_accesses: VariablesAccessMap | None = None,
     ) -> None:
         '''Provide the kernel arguments required for the mesh properties
         specified in the kernel metadata. If supplied it also stores this
@@ -567,8 +568,3 @@ class KernStubArgList(ArgOrdering):
                 f"A CMA operator (gh_columnwise_operator) must "
                 f"be supplied but got '{operator.argument_type}'.")
         super().indirection_dofmap(function_space, operator, var_accesses)
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["KernStubArgList"]

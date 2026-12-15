@@ -9,9 +9,10 @@
     pytest. '''
 
 import os
-import pytest
 
 import fparser
+import pytest
+
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicConstants, LFRicKern
 from psyclone.errors import GenerationError

@@ -11,10 +11,15 @@ LFRic scalar arguments.
 """
 
 import os
+
 import pytest
 
-from psyclone.domain.lfric import (LFRicConstants, LFRicKern, LFRicScalarArgs,
-                                   LFRicScalarArrayArgs)
+from psyclone.domain.lfric import (
+    LFRicConstants,
+    LFRicKern,
+    LFRicScalarArgs,
+    LFRicScalarArrayArgs,
+)
 from psyclone.errors import InternalError
 from psyclone.gen_kernel_stub import generate
 from psyclone.parse.utils import ParseError

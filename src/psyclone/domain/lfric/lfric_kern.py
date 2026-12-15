@@ -12,26 +12,41 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import List, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.configuration import Config
-from psyclone.domain.common.kernel import Kernel
 from psyclone.core import AccessType, VariablesAccessMap
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric.kern_call_arg_list import KernCallArgList
-from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.kern_stub_arg_list import KernStubArgList
 from psyclone.domain.lfric.kernel_interface import KernelInterface
+from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_types import LFRicTypes
-from psyclone.errors import GenerationError, InternalError, FieldNotFoundError
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import Arg, KernelCall
-from psyclone.psyGen import InvokeSchedule, CodedKern, args_filter
+from psyclone.psyGen import CodedKern, InvokeSchedule, args_filter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Loop, Literal, Reference, KernelSchedule, Container, Routine)
+    Container,
+    KernelSchedule,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    GenericInterfaceSymbol, ImportInterface, SymbolTable,
-    UnresolvedType, ScalarType, UnsupportedFortranType)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 if TYPE_CHECKING:
     from psyclone.domain.lfric.kernel import LFRicKernelMetadata
@@ -132,7 +147,7 @@ class LFRicKern(CodedKern):
         var_accesses.update(super().reference_accesses())
         return var_accesses
 
-    def load(self, call: KernelCall, parent: Optional[Node] = None) -> None:
+    def load(self, call: KernelCall, parent: Node | None = None) -> None:
         '''
         Sets up kernel information with the call object which is
         created by the parser. This object includes information about
@@ -246,8 +261,8 @@ class LFRicKern(CodedKern):
     def _setup(self,
                kernel: Kernel,
                module_name: str,
-               args: List[Arg],
-               parent: Optional[Node],
+               args: list[Arg],
+               parent: Node | None,
                check: bool = True) -> None:
         # pylint: disable=too-many-arguments
         # pylint: disable=too-many-branches, too-many-locals
@@ -770,12 +785,22 @@ class LFRicKern(CodedKern):
         # Import here to avoid circular dependency
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.lfric import (
-            LFRicCellIterators, LFRicScalarArgs, LFRicScalarArrayArgs,
-            LFRicFields, LFRicDofmaps, LFRicStencils)
+            LFRicCellIterators,
+            LFRicDofmaps,
+            LFRicFields,
+            LFRicScalarArgs,
+            LFRicScalarArrayArgs,
+            LFRicStencils,
+        )
         from psyclone.lfric import (
-            LFRicFunctionSpaces, LFRicCMAOperators, LFRicBoundaryConditions,
-            LFRicLMAOperators, LFRicMeshProperties, LFRicBasisFunctions,
-            LFRicReferenceElement)
+            LFRicBasisFunctions,
+            LFRicBoundaryConditions,
+            LFRicCMAOperators,
+            LFRicFunctionSpaces,
+            LFRicLMAOperators,
+            LFRicMeshProperties,
+            LFRicReferenceElement,
+        )
         for entities in [LFRicCellIterators, LFRicDofmaps, LFRicFunctionSpaces,
                          LFRicCMAOperators, LFRicScalarArgs,
                          LFRicScalarArrayArgs, LFRicFields, LFRicLMAOperators,
@@ -1109,9 +1134,3 @@ class LFRicKern(CodedKern):
                     pass
 
         super().validate_global_constraints()
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicKern']

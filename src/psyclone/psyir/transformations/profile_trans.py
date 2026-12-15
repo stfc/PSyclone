@@ -10,8 +10,8 @@
 
 from typing import Any
 
-from psyclone.psyir.transformations import TransformationError
 from psyclone.psyir.nodes import CodeBlock, Node, ProfileNode, Return, Routine
+from psyclone.psyir.transformations import TransformationError
 from psyclone.psyir.transformations.psy_data_trans import PSyDataTrans
 from psyclone.utils import transformation_documentation_wrapper
 

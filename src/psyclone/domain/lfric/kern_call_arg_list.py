@@ -13,23 +13,29 @@ should be removed as we migrate to use PSyIR in LFRic.
 '''
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from psyclone import psyGen
-from typing import Optional
-
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.domain.lfric.arg_ordering import ArgOrdering
 from psyclone.domain.lfric.function_space import FunctionSpace
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyir.nodes import (
-    ArrayReference, Reference, StructureReference)
+from psyclone.psyir.nodes import ArrayReference, Reference, StructureReference
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    ImportInterface, ScalarType, Symbol, UnresolvedType)
+    ArgumentInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    Symbol,
+    UnresolvedType,
+)
+
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
 
@@ -377,7 +383,7 @@ class KernCallArgList(ArgOrdering):
                         metadata_posn=arg.metadata_index)
 
     def field_vector(self,
-                     argvect: "LFRicKernelArgument",
+                     argvect: LFRicKernelArgument,
                      var_accesses: VariablesAccessMap | None = None
                      ) -> None:
         '''Add the field vector associated with the argument 'argvect' to the
@@ -424,7 +430,7 @@ class KernCallArgList(ArgOrdering):
                                     self._kern)
 
     def field(self,
-              arg: "LFRicKernelArgument",
+              arg: LFRicKernelArgument,
               var_accesses: VariablesAccessMap | None = None
               ) -> None:
         '''Add the field array associated with the argument 'arg' to the
@@ -883,7 +889,7 @@ class KernCallArgList(ArgOrdering):
 
     def mesh_properties(
             self,
-            var_accesses: Optional[VariablesAccessMap] = None,
+            var_accesses: VariablesAccessMap | None = None,
     ) -> None:
         '''Provide the kernel arguments required for the mesh properties
         specified in the kernel metadata. If supplied it also stores this
@@ -1072,8 +1078,3 @@ class KernCallArgList(ArgOrdering):
             return (array_ref.debug_string(), array_ref)
 
         return (cell_sym.name, Reference(cell_sym))
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["KernCallArgList"]

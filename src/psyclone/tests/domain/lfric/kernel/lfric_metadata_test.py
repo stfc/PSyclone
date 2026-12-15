@@ -5,18 +5,17 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from psyclone.domain.common.kernel import KernelContainer
 from psyclone.configuration import Config
+from psyclone.domain.common.kernel import Kernel, KernelContainer
 from psyclone.domain.lfric import LFRicConstants
-from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.domain.lfric.kernel import (
     ColumnwiseOperatorArgMetadata,
     FieldArgMetadata,
     FieldVectorArgMetadata,
     InterGridArgMetadata,
     InterGridVectorArgMetadata,
-    LFRicKernelMetadata,
     LFRicArgumentMetadata,
+    LFRicKernelMetadata,
     MetaFuncsArgMetadata,
     MetaMeshArgMetadata,
     MetaRefElementArgMetadata,
@@ -24,16 +23,14 @@ from psyclone.domain.lfric.kernel import (
     ScalarArgMetadata,
     ScalarArrayArgMetadata,
 )
-from psyclone.domain.common.kernel import Kernel
-from psyclone.domain.lfric.kernel.metadata import (
-    defer_adjoint_access_validation)
+from psyclone.domain.lfric.kernel.metadata import defer_adjoint_access_validation
+from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Container
-from psyclone.psyir.symbols import (
-    DataTypeSymbol, ScalarType, SymbolTable)
+from psyclone.psyir.symbols import DataTypeSymbol, ScalarType, SymbolTable
 
 
 def test_deferred_adjoint_access_validation():

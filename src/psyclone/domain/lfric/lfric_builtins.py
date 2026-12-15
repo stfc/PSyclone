@@ -17,30 +17,37 @@ from __future__ import annotations
 import abc
 from enum import Enum, auto
 
-from psyclone.configuration import Config
-from psyclone.core import AccessType, Signature, VariablesAccessMap
-from psyclone.domain.lfric import LFRicConstants
-from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata, FieldArgMetadata, ScalarArgMetadata,
-    FieldVectorArgMetadata)
-from psyclone.domain.lfric.lfric_types import LFRicTypes
-from psyclone.errors import GenerationError, InternalError
-from psyclone.parse.utils import ParseError
-from psyclone.psyGen import BuiltIn
-from psyclone.psyir.nodes import (ArrayReference, Assignment, BinaryOperation,
-                                  IntrinsicCall, Literal, Reference,
-                                  UnaryOperation)
-from psyclone.psyir.nodes.node import Node
-from psyclone.psyir.symbols import DataSymbol, Symbol, UnsupportedFortranType
-from psyclone.utils import a_or_an
-
 # Function to return the built-in operations that we support for this API.
 # Each built-in class supplies its metadata using its ``metadata()`` method.
 # The built-in operations F90 capitalised names are dictionary keys and need
 # to be converted to lower case for invoke-generation purpose.
+from typing import TYPE_CHECKING
 
-
-from typing import Optional, TYPE_CHECKING
+from psyclone.configuration import Config
+from psyclone.core import AccessType, Signature, VariablesAccessMap
+from psyclone.domain.lfric import LFRicConstants
+from psyclone.domain.lfric.kernel import (
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    LFRicKernelMetadata,
+    ScalarArgMetadata,
+)
+from psyclone.domain.lfric.lfric_types import LFRicTypes
+from psyclone.errors import GenerationError, InternalError
+from psyclone.parse.utils import ParseError
+from psyclone.psyGen import BuiltIn
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    UnaryOperation,
+)
+from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.symbols import DataSymbol, Symbol, UnsupportedFortranType
+from psyclone.utils import a_or_an
 
 if TYPE_CHECKING:
     from psyclone.domain.lfric import LFRicLoop
@@ -69,7 +76,7 @@ def get_lowercase_builtin_map(builtin_map_capitalised_dict):
     return builtin_map_dict
 
 
-class LFRicBuiltInCallFactory():
+class LFRicBuiltInCallFactory:
     '''Creates the necessary framework for a call to an LFRic built-in,
     This consists of the operation itself and the loop over unique
     DoFs.
@@ -82,7 +89,7 @@ class LFRicBuiltInCallFactory():
     @staticmethod
     def create(
             call: BuiltInCall,
-            parent: Optional[Schedule] = None,
+            parent: Schedule | None = None,
     ) -> LFRicLoop:
         """Create the objects needed for a call to the built-in described in
         the call (BuiltInCall) object.
@@ -261,7 +268,7 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
         var_accesses.update(written)
         return var_accesses
 
-    def load(self, call: BuiltInCall, parent: Optional[Node] = None) -> None:
+    def load(self, call: BuiltInCall, parent: Node | None = None) -> None:
         '''
         Populate the state of this object using the supplied call object.
 
@@ -3459,76 +3466,3 @@ BUILTIN_MAP_CAPITALISED.update(INT_BUILTIN_MAP_CAPITALISED)
 #: comparison purposes. This does not enforce case sensitivity to Fortran
 #: built-in names.
 BUILTIN_MAP = get_lowercase_builtin_map(BUILTIN_MAP_CAPITALISED)
-
-
-# For AutoAPI documentation generation.
-__all__ = ['LFRicBuiltInCallFactory',
-           'LFRicBuiltIn',
-           'LFRicXPlusYKern',
-           'LFRicIncXPlusYKern',
-           'LFRicAPlusXKern',
-           'LFRicIncAPlusXKern',
-           'LFRicAXPlusYKern',
-           'LFRicIncAXPlusYKern',
-           'LFRicIncXPlusBYKern',
-           'LFRicAXPlusBYKern',
-           'LFRicIncAXPlusBYKern',
-           'LFRicAXPlusAYKern',
-           'LFRicXMinusYKern',
-           'LFRicIncXMinusYKern',
-           'LFRicAMinusXKern',
-           'LFRicIncAMinusXKern',
-           'LFRicXMinusAKern',
-           'LFRicIncXMinusAKern',
-           'LFRicAXMinusYKern',
-           'LFRicXMinusBYKern',
-           'LFRicIncXMinusBYKern',
-           'LFRicAXMinusBYKern',
-           'LFRicXTimesYKern',
-           'LFRicIncXTimesYKern',
-           'LFRicIncAXTimesYKern',
-           'LFRicATimesXKern',
-           'LFRicIncATimesXKern',
-           'LFRicXDividebyYKern',
-           'LFRicIncXDividebyYKern',
-           'LFRicXDividebyAKern',
-           'LFRicIncXDividebyAKern',
-           'LFRicADividebyXKern',
-           'LFRicIncADividebyXKern',
-           'LFRicIncXPowrealAKern',
-           'LFRicIncXPowintNKern',
-           'LFRicSetvalCKern',
-           'LFRicSetvalXKern',
-           'LFRicSetvalRandomKern',
-           'LFRicXInnerproductYKern',
-           'LFRicXInnerproductXKern',
-           'LFRicSumXKern',
-           'LFRicSignXKern',
-           'LFRicMaxAXKern',
-           'LFRicIncMaxAXKern',
-           'LFRicMinAXKern',
-           'LFRicIncMinAXKern',
-           'LFRicRealToIntXKern',
-           'LFRicRealToRealXKern',
-           'LFRicIntXPlusYKern',
-           'LFRicIntIncXPlusYKern',
-           'LFRicIntAPlusXKern',
-           'LFRicIntIncAPlusXKern',
-           'LFRicIntXMinusYKern',
-           'LFRicIntIncXMinusYKern',
-           'LFRicIntAMinusXKern',
-           'LFRicIntIncAMinusXKern',
-           'LFRicIntXMinusAKern',
-           'LFRicIntIncXMinusAKern',
-           'LFRicIntXTimesYKern',
-           'LFRicIntIncXTimesYKern',
-           'LFRicIntATimesXKern',
-           'LFRicIntIncATimesXKern',
-           'LFRicIntSetvalCKern',
-           'LFRicIntSetvalXKern',
-           'LFRicIntSignXKern',
-           'LFRicIntMaxAXKern',
-           'LFRicIntIncMaxAXKern',
-           'LFRicIntMinAXKern',
-           'LFRicIntIncMinAXKern',
-           'LFRicIntToRealXKern']

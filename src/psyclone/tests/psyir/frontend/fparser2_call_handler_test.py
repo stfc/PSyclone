@@ -12,16 +12,26 @@
 '''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    CodeBlock, Schedule, Call, Reference, StructureReference,
-    ArrayOfStructuresReference, Routine, Assignment)
+    ArrayOfStructuresReference,
+    Assignment,
+    Call,
+    CodeBlock,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    RoutineSymbol, UnresolvedInterface, ImportInterface, NoType)
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    UnresolvedInterface,
+)
 
 
 @pytest.mark.usefixtures("f2008_parser")

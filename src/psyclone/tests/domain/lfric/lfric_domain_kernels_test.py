@@ -10,7 +10,9 @@
     the 'domain'. '''
 
 import os
+
 import pytest
+
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory

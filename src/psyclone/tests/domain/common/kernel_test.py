@@ -9,16 +9,12 @@
 
 import pytest
 
-from psyclone.domain.common.kernel import (
-    Kernel, KernelContainer, KernelMetadata)
-from psyclone.domain.gocean.kernel import (
-    GOceanKernelMetadata)
-from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata)
+from psyclone.domain.common.kernel import Kernel, KernelContainer, KernelMetadata
+from psyclone.domain.gocean.kernel import GOceanKernelMetadata
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import Container, FileContainer, Literal, Routine
 from psyclone.psyir.symbols import ArrayType, DataSymbol, ScalarType
-
 
 GOCEAN_SOURCE = """
 module demo_mod

@@ -9,13 +9,17 @@
 
 import logging
 
-from psyclone.core import (AccessSequence, Signature)
+from psyclone.core import AccessSequence, Signature
 from psyclone.psyir.nodes import (
-        Node, Reference, BinaryOperation, IntrinsicCall, Assignment
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Node,
+    Reference,
 )
 
 
-class ReductionInferenceTool():
+class ReductionInferenceTool:
     '''
     Instances of this class are initialsied with a set of allowed
     reduction operators. When inferring reduction clauses, only

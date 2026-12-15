@@ -10,15 +10,28 @@ of the fparser2 frontend. '''
 
 
 import os
+
 import pytest
+
 from psyclone.psyGen import Kern
 from psyclone.psyir.frontend.fparser2 import _find_or_create_unresolved_symbol
 from psyclone.psyir.nodes import (
-    Reference, Container, Assignment, Literal, KernelSchedule,
-    BinaryOperation)
+    Assignment,
+    BinaryOperation,
+    Container,
+    KernelSchedule,
+    Literal,
+    Reference,
+)
 from psyclone.psyir.symbols import (
-    Symbol, DataSymbol, SymbolTable, ScalarType,
-    UnresolvedInterface, RoutineSymbol, UnresolvedType)
+    DataSymbol,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 from psyclone.tests.utilities import get_invoke
 
 

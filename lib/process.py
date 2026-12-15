@@ -19,6 +19,7 @@ used to add a prefix to static functions defined in the template.
 '''
 import argparse
 import sys
+
 from jinja2 import Environment
 
 # Pylint does not like lower case names here, so disable it globally
@@ -120,7 +121,7 @@ if __name__ == '__main__':
 
     dims = [int(dim) for dim in dims]
     # ---------------------------------------------------------
-    with open(args.template_name, "r", encoding='utf-8') as file:
+    with open(args.template_name, encoding='utf-8') as file:
         template_string = "".join(file.readlines())
 
     env = Environment(trim_blocks=True, lstrip_blocks=True)

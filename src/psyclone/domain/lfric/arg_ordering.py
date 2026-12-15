@@ -12,20 +12,26 @@ kernel calls.
 from __future__ import annotations
 
 import abc
-from typing import Optional
 
 from psyclone import psyGen
 from psyclone.core import AccessType, Signature, VariablesAccessMap
+
 # The next three imports cannot be merged, since this would create
 # a circular dependency.
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.function_space import FunctionSpace
 from psyclone.domain.lfric.metadata_to_arguments_rules import (
-    MetadataToArgumentsRules)
+    MetadataToArgumentsRules,
+)
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import ArrayReference, Node, Reference
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, ScalarType, Symbol, SymbolTable)
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+)
 
 
 class ArgOrdering:
@@ -326,7 +332,7 @@ class ArgOrdering:
 
     def generate(
             self,
-            var_accesses: Optional[VariablesAccessMap] = None,
+            var_accesses: VariablesAccessMap | None = None,
     ) -> None:
         # pylint: disable=too-many-statements, too-many-branches
         '''
@@ -948,7 +954,7 @@ class ArgOrdering:
 
     def ref_element_properties(
             self,
-            var_accesses: Optional[VariablesAccessMap] = None,
+            var_accesses: VariablesAccessMap | None = None,
     ) -> None:
         '''Add kernel arguments relating to properties of the reference
         element. If supplied it also stores this access in var_accesses.
@@ -983,8 +989,3 @@ class ArgOrdering:
             :py:class:`psyclone.core.VariablesAccessMap`
 
         '''
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["ArgOrdering"]

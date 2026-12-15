@@ -11,15 +11,16 @@ functionality (e.g. metadata, parsing, invoke calls).
 '''
 
 import os
-import pytest
-from psyclone.domain.lfric import LFRicConstants, LFRicFields
-from psyclone.parse.algorithm import parse
-from psyclone.psyGen import PSyFactory
-from psyclone.parse.utils import ParseError
-from psyclone.configuration import Config
-from psyclone.errors import InternalError
-from psyclone.tests.utilities import create_lfric_metadata
 
+import pytest
+
+from psyclone.configuration import Config
+from psyclone.domain.lfric import LFRicConstants, LFRicFields
+from psyclone.errors import InternalError
+from psyclone.parse.algorithm import parse
+from psyclone.parse.utils import ParseError
+from psyclone.psyGen import PSyFactory
+from psyclone.tests.utilities import create_lfric_metadata
 
 # Constants
 BASE_PATH = os.path.join(

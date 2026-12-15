@@ -14,9 +14,10 @@ classes.
 import pytest
 
 from psyclone.domain.common.kernel import KernelContainer
-from psyclone.domain.lfric.transformations.raise_psyir_2_lfric_kern_trans \
-    import RaisePSyIR2LFRicKernTrans
-from psyclone.psyir.nodes import FileContainer, Container
+from psyclone.domain.lfric.transformations.raise_psyir_2_lfric_kern_trans import (
+    RaisePSyIR2LFRicKernTrans,
+)
+from psyclone.psyir.nodes import Container, FileContainer
 from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
 

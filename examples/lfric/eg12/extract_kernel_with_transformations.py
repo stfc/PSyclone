@@ -33,7 +33,6 @@ be found using the 'find_kernel.py' script.
 from psyclone.domain.lfric.transformations import LFRicExtractTrans
 from psyclone.psyGen import InvokeSchedule
 
-
 # Specify the Kernel name as it appears in the Kernel calls
 # (ending with "_code")
 KERNEL_NAME = "dg_matrix_vector_code"

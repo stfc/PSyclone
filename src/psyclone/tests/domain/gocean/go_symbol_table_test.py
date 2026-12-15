@@ -13,8 +13,13 @@ from psyclone.errors import GenerationError
 from psyclone.gocean1p0 import GOSymbolTable
 from psyclone.psyir.nodes import Schedule
 from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, UnresolvedType,
-    ArgumentInterface, SymbolTable, Symbol)
+    ArgumentInterface,
+    DataSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+)
 
 
 def test_gosymboltable_conformity_check():

@@ -9,10 +9,10 @@
 the LFRic API using pytest. '''
 
 import os
-import pytest
-import fparser
 
-from psyclone.tests.lfric_build import LFRicBuild
+import fparser
+import pytest
+
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
 from psyclone.domain.lfric import LFRicConstants
@@ -21,6 +21,7 @@ from psyclone.gen_kernel_stub import generate
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
+from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import create_lfric_metadata
 
 # Constants

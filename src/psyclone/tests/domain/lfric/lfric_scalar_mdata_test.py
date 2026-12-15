@@ -11,12 +11,17 @@ functionality (e.g. metadata, parsing, invoke calls).
 '''
 
 import os
-import pytest
-import fparser
 
-from psyclone.domain.lfric import (LFRicConstants, LFRicKern,
-                                   LFRicScalarArgs, LFRicScalarArrayArgs)
-from psyclone.errors import InternalError, GenerationError
+import fparser
+import pytest
+
+from psyclone.domain.lfric import (
+    LFRicConstants,
+    LFRicKern,
+    LFRicScalarArgs,
+    LFRicScalarArrayArgs,
+)
+from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory

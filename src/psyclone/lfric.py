@@ -12,34 +12,70 @@
     Argument). '''
 
 from __future__ import annotations
-from enum import Enum
+
 from collections import OrderedDict, namedtuple
 from dataclasses import dataclass
-from typing import Any, Optional, TYPE_CHECKING, Union
+from enum import Enum
+from typing import TYPE_CHECKING, Any
 
 from psyclone import psyGen
 from psyclone.configuration import Config
 from psyclone.core import AccessType, Signature, SymbolicMaths
-from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric import (
-    FunctionSpace, KernCallAccArgList, KernCallArgList, LFRicCollection,
-    LFRicConstants, LFRicKern, LFRicTypes, LFRicLoop)
+    FunctionSpace,
+    KernCallAccArgList,
+    KernCallArgList,
+    LFRicCollection,
+    LFRicConstants,
+    LFRicKern,
+    LFRicLoop,
+    LFRicTypes,
+)
+from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.lfric_invoke_schedule import LFRicInvokeSchedule
-from psyclone.errors import GenerationError, InternalError, FieldNotFoundError
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import Arg, KernelCall
-from psyclone.psyGen import (Arguments, DataAccess, InvokeSchedule, Kern,
-                             KernelArgument, HaloExchange)
+from psyclone.psyGen import (
+    Arguments,
+    DataAccess,
+    HaloExchange,
+    InvokeSchedule,
+    Kern,
+    KernelArgument,
+)
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Reference, ACCEnterDataDirective, ArrayOfStructuresReference,
-    StructureReference, Literal, IfBlock, Call, BinaryOperation, IntrinsicCall,
-    Assignment, ArrayReference, Loop, Container, DataNode, Schedule, Node)
+    ACCEnterDataDirective,
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    DataNode,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    Reference,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, DataType, DataTypeSymbol,
-    ScalarType, UnresolvedType, ContainerSymbol, ImportInterface,
-    StructureType, SymbolTable, ArrayType, UnsupportedFortranType,
-    ArgumentInterface)
-
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    StructureType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 # pylint: disable=too-many-lines
 # --------------------------------------------------------------------------- #
@@ -153,7 +189,7 @@ class LFRicMeshProperties(LFRicCollection):
 
     '''
 
-    def __init__(self, node: Union[LFRicKern, LFRicInvoke]) -> None:
+    def __init__(self, node: LFRicKern | LFRicInvoke) -> None:
         super().__init__(node)
 
         # The (ordered) list of mesh properties required by this invoke or
@@ -200,8 +236,8 @@ class LFRicMeshProperties(LFRicCollection):
     def kern_args(
             self,
             stub: bool = False,
-            var_accesses: Optional[VariablesAccessMap] = None,
-            kern_call_arg_list: Optional[KernCallArgList] = None,
+            var_accesses: VariablesAccessMap | None = None,
+            kern_call_arg_list: KernCallArgList | None = None,
     ) -> list[str]:
         # pylint: disable=too-many-locals, too-many-branches
         '''
@@ -536,7 +572,7 @@ class LFRicReferenceElement(LFRicCollection):
     '''
 
     # pylint: disable=too-many-instance-attributes
-    def __init__(self, node: Union[LFRicKern, LFRicInvoke]) -> None:
+    def __init__(self, node: LFRicKern | LFRicInvoke) -> None:
         # pylint: disable=too-many-branches, too-many-statements
         super().__init__(node)
 
@@ -1682,7 +1718,7 @@ class LFRicCMAOperators(LFRicCollection):
             symtab.append_argument(op)
 
 
-class LFRicInterGrid():
+class LFRicInterGrid:
     '''
     Holds information on quantities required by an inter-grid kernel.
 
@@ -2920,7 +2956,8 @@ class LFRicBoundaryConditions(LFRicCollection):
         # the kernel name.
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.lfric.metadata_to_arguments_rules import (
-            MetadataToArgumentsRules)
+            MetadataToArgumentsRules,
+        )
         for call in self.kernel_calls:
             if MetadataToArgumentsRules.bc_kern_regex.match(call.name):
                 bc_fs = None
@@ -3684,7 +3721,7 @@ class LFRicHaloExchangeEnd(LFRicHaloExchange):
         self._halo_exchange_name = "halo_exchange_finish"
 
 
-class HaloDepth():
+class HaloDepth:
     '''Determines how much of the halo a read to a field accesses (the
     halo depth).
 
@@ -4653,7 +4690,7 @@ class LFRicKernelArgument(KernelArgument):
                  arg_info: Arg,
                  call: LFRicKern,
                  metadata_index: int,
-                 check: Optional[bool] = True) -> None:
+                 check: bool | None = True) -> None:
         # Keep a reference to LFRicKernelArguments object that contains
         # this argument. This permits us to manage name-mangling for
         # any-space function spaces.
@@ -4680,9 +4717,9 @@ class LFRicKernelArgument(KernelArgument):
         else:
             self._mesh = None
         # The number of vertical layers (for a field/operator)
-        self._nlayers: Optional[str] = getattr(arg_meta_data, "nlayers", "")
+        self._nlayers: str | None = getattr(arg_meta_data, "nlayers", "")
         # The number of data values associated with each DoF of a field
-        self._ndata: Optional[str] = getattr(arg_meta_data, "ndata", "1")
+        self._ndata: str | None = getattr(arg_meta_data, "ndata", "1")
 
         # The list of function-space objects for this argument. Each
         # object can be queried for its original name and for the
@@ -4808,7 +4845,7 @@ class LFRicKernelArgument(KernelArgument):
         return StructureReference.create(
             symbol, [self.ref_name(function_space)])
 
-    def ref_name(self, function_space: Optional[FunctionSpace] = None) -> str:
+    def ref_name(self, function_space: FunctionSpace | None = None) -> str:
         '''
         Returns the name used to dereference this type of argument (depends
         on whether it is a field or operator and, if the latter, whether it
@@ -5160,7 +5197,7 @@ class LFRicKernelArgument(KernelArgument):
         return self._argument_type in const.VALID_OPERATOR_NAMES
 
     @property
-    def metadata_stencil(self) -> Optional[dict[str, Union[str, int]]]:
+    def metadata_stencil(self) -> dict[str, str | int] | None:
         """:returns: stencil information from the metadata record."""
         return self._metadata_stencil
 
@@ -5590,26 +5627,3 @@ class LFRicACCEnterDataDirective(ACCEnterDataDirective):
 
         '''
         return None
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = [
-    'LFRicFunctionSpaces',
-    'LFRicProxies',
-    'LFRicLMAOperators',
-    'LFRicCMAOperators',
-    'LFRicInterGrid',
-    'LFRicBasisFunctions',
-    'LFRicBoundaryConditions',
-    'LFRicHaloExchange',
-    'LFRicHaloExchangeStart',
-    'LFRicHaloExchangeEnd',
-    'HaloDepth',
-    'HaloWriteAccess',
-    'HaloReadAccess',
-    'LFRicArgStencil',
-    'LFRicKernelArguments',
-    'LFRicKernelArgument',
-    'LFRicACCEnterDataDirective']

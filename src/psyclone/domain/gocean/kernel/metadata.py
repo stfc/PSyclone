@@ -37,9 +37,9 @@ dataclasses:
 
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-import re
 from typing import ClassVar
 
 from psyclone.configuration import Config
@@ -47,8 +47,7 @@ from psyclone.core.access_type import AccessType
 from psyclone.domain.common.kernel.metadata import KernelMetadata
 from psyclone.domain.gocean.gocean_constants import GOceanConstants
 from psyclone.parse.utils import ParseError
-from psyclone.psyir.nodes import (
-    ArrayConstructor, Call, Node)
+from psyclone.psyir.nodes import ArrayConstructor, Call, Node
 from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
 
 
@@ -459,7 +458,7 @@ class GOceanKernelMetadata(KernelMetadata):
     @classmethod
     def create_from_psyir(
         cls, psyir: DataTypeSymbol
-    ) -> "GOceanKernelMetadata":
+    ) -> GOceanKernelMetadata:
         """Create metadata from a PSyIR type symbol.
 
         :param psyir: PSyIR symbol containing the metadata declaration.

@@ -9,27 +9,27 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 import difflib
 import os
-from pathlib import Path
-from pprint import pprint
 import subprocess
 import sys
-from typing import Optional, TYPE_CHECKING
+from contextlib import contextmanager
+from pathlib import Path
+from pprint import pprint
+from typing import TYPE_CHECKING
 
 import pytest
 
-from psyclone.domain.common.kernel import Kernel
 from psyclone.configuration import Config
+from psyclone.domain.common.kernel import Kernel
+from psyclone.errors import PSycloneError
 from psyclone.line_length import FortLineLength
-from psyclone.parse import ModuleInfo, FileInfo, ModuleManager
+from psyclone.parse import FileInfo, ModuleInfo, ModuleManager
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
-from psyclone.psyir.nodes.node import Node
-from psyclone.psyGen import Invoke, PSyFactory, PSy
-from psyclone.errors import PSycloneError
+from psyclone.psyGen import Invoke, PSy, PSyFactory
 from psyclone.psyir.nodes import ScopingNode
+from psyclone.psyir.nodes.node import Node
 
 # The various file suffixes we recognise as being Fortran
 
@@ -128,7 +128,7 @@ def change_dir(new_dir):
         os.chdir(prev_dir)
 
 
-class Compile():
+class Compile:
     '''This class provides compile functionality to the testing framework.
     It stores the name of the compiler, compiler flags, and a temporary
     directory used for test compiles (defaults to the current working
@@ -260,7 +260,7 @@ class Compile():
                 if os.path.isfile(str(name)+"."+suffix):
                     name += "." + suffix
                     return name
-        raise IOError(f"Cannot find a Fortran file '{base_name}' with "
+        raise OSError(f"Cannot find a Fortran file '{base_name}' with "
                       f"suffix in {FORTRAN_SUFFIXES}")
 
     def compile_file(self, filename: str, link: bool = False) -> None:
@@ -399,7 +399,7 @@ class Compile():
                                                    str(self._tmpdir)],
                                                   fort_file)
                     self.compile_file(name)
-                except IOError:
+                except OSError:
                     # Not all modules need to be found, for example API
                     # infrastructure modules will be provided already built.
                     print(f"File '{fort_file}' not found for compilation.")
@@ -621,7 +621,7 @@ def get_examples_path(relative_path: str):
 
 def create_lfric_metadata(
         psyir: Node,
-        name: Optional[str] = None,
+        name: str | None = None,
 ) -> LFRicKernelMetadata:
     """Create and validate LFRic metadata from PSyIR.
 

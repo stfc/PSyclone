@@ -11,29 +11,43 @@ import copy
 import os
 from dataclasses import FrozenInstanceError, replace
 from types import SimpleNamespace
+
 import pytest
 
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
-from psyclone.domain.lfric import (FunctionSpace,
-                                   LFRicConstants, LFRicKern,
-                                   LFRicLoop)
-from psyclone.lfric import (
-    LFRicACCEnterDataDirective, LFRicBoundaryConditions,
-    LFRicKernelArgument, LFRicKernelArguments, LFRicProxies, HaloDepth,
-    HaloReadAccess,
-    KernCallArgList)
+from psyclone.domain.lfric import FunctionSpace, LFRicConstants, LFRicKern, LFRicLoop
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.gen_kernel_stub import generate
+from psyclone.lfric import (
+    HaloDepth,
+    HaloReadAccess,
+    KernCallArgList,
+    LFRicACCEnterDataDirective,
+    LFRicBoundaryConditions,
+    LFRicKernelArgument,
+    LFRicKernelArguments,
+    LFRicProxies,
+)
 from psyclone.parse.algorithm import Arg, parse
 from psyclone.parse.utils import ParseError
-from psyclone.psyGen import PSyFactory, InvokeSchedule, HaloExchange, BuiltIn
-from psyclone.psyir.nodes import (BinaryOperation, UnaryOperation,
-                                  Reference, Routine, Container, Schedule)
-from psyclone.psyir.symbols import (ArrayType, ScalarType, DataTypeSymbol,
-                                    UnsupportedFortranType)
+from psyclone.psyGen import BuiltIn, HaloExchange, InvokeSchedule, PSyFactory
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.nodes import (
+    BinaryOperation,
+    Container,
+    Reference,
+    Routine,
+    Schedule,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataTypeSymbol,
+    ScalarType,
+    UnsupportedFortranType,
+)
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import create_lfric_metadata, get_invoke
 from psyclone.utils import colored

@@ -11,11 +11,12 @@ functionality for the LFRic fields.
 """
 
 import os
+
 import pytest
-from psyclone.domain.lfric import LFRicConstants, LFRicKern, LFRicFields
+
+from psyclone.domain.lfric import LFRicConstants, LFRicFields, LFRicKern
 from psyclone.errors import InternalError
 from psyclone.tests.utilities import create_lfric_metadata
-
 
 # Constants
 BASE_PATH = os.path.join(

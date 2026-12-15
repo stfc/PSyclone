@@ -10,8 +10,10 @@ function. '''
 
 
 import os
+
 import pytest
-from psyclone.parse.algorithm import parse, ParseError
+
+from psyclone.parse.algorithm import ParseError, parse
 
 TEST_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
                          "test_files", "lfric")

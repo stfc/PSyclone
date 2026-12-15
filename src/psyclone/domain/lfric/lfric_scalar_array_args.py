@@ -16,15 +16,29 @@ from __future__ import annotations
 # Imports
 from collections import Counter
 
-from psyclone.psyir.frontend.fparser2 import INTENT_MAPPING
-from psyclone.domain.lfric import (LFRicCollection, LFRicConstants, LFRicTypes,
-                                   LFRicKern, LFRicInvoke)
+from psyclone.domain.lfric import (
+    LFRicCollection,
+    LFRicConstants,
+    LFRicInvoke,
+    LFRicKern,
+    LFRicTypes,
+)
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyGen import FORTRAN_INTENT_NAMES
+from psyclone.psyir.frontend.fparser2 import INTENT_MAPPING
 from psyclone.psyir.nodes import (
-    ArrayReference, Assignment, IntrinsicCall, Literal, Reference)
-from psyclone.psyir.symbols import (DataSymbol, ArrayType,
-                                    ScalarType, ArgumentInterface)
+    ArrayReference,
+    Assignment,
+    IntrinsicCall,
+    Literal,
+    Reference,
+)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+)
 
 # pylint: disable=too-many-branches
 
@@ -229,9 +243,3 @@ class LFRicScalarArrayArgs(LFRicCollection):
                 cursor += 1
 
         return cursor
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicScalarArrayArgs']

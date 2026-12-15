@@ -16,14 +16,20 @@ from psyclone.domain.common.kernel import KernelContainer
 from psyclone.domain.common.transformations import AlgInvoke2PSyCallTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicAlgorithmInvokeCall, LFRicBuiltinFunctor)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctor,
+)
 from psyclone.domain.lfric.kernel import (
-    FieldArgMetadata, FieldVectorArgMetadata, InterGridArgMetadata,
-    InterGridVectorArgMetadata, LFRicKernelMetadata)
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    InterGridArgMetadata,
+    InterGridVectorArgMetadata,
+    LFRicKernelMetadata,
+)
 from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.errors import GenerationError
+from psyclone.psyir.nodes import Container, Literal, Node
 from psyclone.psyir.transformations import TransformationError
-from psyclone.psyir.nodes import Literal, Container, Node
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -302,6 +308,3 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
                 # DataTypeSymbol so remove it manually.
                 # pylint: disable=protected-access
                 del table._symbols[sym.name]
-
-
-__all__ = ['LFRicAlgInvoke2PSyCallTrans']

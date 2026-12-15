@@ -11,8 +11,13 @@ class.
 '''
 from psyclone.domain.lfric import ArgIndexToMetadataIndex
 from psyclone.domain.lfric.kernel import (
-    ScalarArgMetadata, FieldArgMetadata, FieldVectorArgMetadata,
-    OperatorArgMetadata, ColumnwiseOperatorArgMetadata, LFRicKernelMetadata)
+    ColumnwiseOperatorArgMetadata,
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    LFRicKernelMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+)
 
 
 def call_method(method_name, meta_arg, metadata):

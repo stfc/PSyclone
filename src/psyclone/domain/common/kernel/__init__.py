@@ -10,11 +10,4 @@
 from psyclone.domain.common.kernel.metadata import (
     KernelMetadata,
 )
-
 from psyclone.domain.common.kernel.psyir import Kernel, KernelContainer
-
-__all__ = [
-    "Kernel",
-    "KernelContainer",
-    "KernelMetadata",
-]

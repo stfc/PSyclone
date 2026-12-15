@@ -87,7 +87,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import ClassVar, Optional, TYPE_CHECKING, Union
+from typing import TYPE_CHECKING, ClassVar
 
 from psyclone.domain.common.kernel.metadata import KernelMetadata
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
@@ -299,9 +299,9 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
     function_space: str
     # The optional fields are keyword-only so that subclasses can add required
     # positional fields without violating dataclass argument ordering.
-    stencil: Optional[str] = field(default=None, kw_only=True)
-    nlayers: Optional[str] = field(default="", kw_only=True)
-    ndata: Optional[str] = field(default="1", kw_only=True)
+    stencil: str | None = field(default=None, kw_only=True)
+    nlayers: str | None = field(default="", kw_only=True)
+    ndata: str | None = field(default="1", kw_only=True)
     label: ClassVar[str] = "gh_field"
 
     @classmethod
@@ -1018,14 +1018,14 @@ class LFRicKernelMetadata(KernelMetadata):
     """LFRic metadata associated to an LFRic kernel."""
 
     name: str
-    operates_on: Optional[str] = None
+    operates_on: str | None = None
     shapes: tuple[str, ...] = ()
     evaluator_targets: tuple[str, ...] = ()
     meta_args: tuple[LFRicArgumentMetadata, ...] = ()
     meta_funcs: tuple[MetaFuncsArgMetadata, ...] = ()
     meta_ref_element: tuple[MetaRefElementArgMetadata, ...] = ()
     meta_mesh: tuple[MetaMeshArgMetadata, ...] = ()
-    procedure_name: Optional[str] = None
+    procedure_name: str | None = None
     _kernel_type: str = field(init=False, repr=False, compare=False)
 
     @property
@@ -1034,7 +1034,7 @@ class LFRicKernelMetadata(KernelMetadata):
         return len(self.meta_args)
 
     @property
-    def iterates_over(self) -> Optional[str]:
+    def iterates_over(self) -> str | None:
         """:returns: the iteration space consumed by the PSy layer."""
         return self.operates_on
 
@@ -1056,7 +1056,7 @@ class LFRicKernelMetadata(KernelMetadata):
         return tuple(targets)
 
     @property
-    def cma_operation(self) -> Optional[str]:
+    def cma_operation(self) -> str | None:
         """:returns: the CMA operation, if this is a CMA kernel."""
         category = self._kernel_type
         return (category.removeprefix("cma-")
@@ -1558,7 +1558,7 @@ class LFRicKernelMetadata(KernelMetadata):
     @classmethod
     def create_from_psyir(
         cls, symbol: DataTypeSymbol
-    ) -> "LFRicKernelMetadata":
+    ) -> LFRicKernelMetadata:
         """Create metadata object from a PSyIR derived type declaration.
 
         :param symbol: PSyIR symbol containing the metadata declaration.
@@ -1698,7 +1698,7 @@ class LFRicKernelMetadata(KernelMetadata):
         return self._kernel_type
 
     def meta_args_get(
-        self, types: Union[type, list[type]]
+        self, types: type | list[type]
     ) -> list[LFRicArgumentMetadata]:
         """Return meta_args entries whose concrete types match.
 
@@ -1712,7 +1712,7 @@ class LFRicKernelMetadata(KernelMetadata):
         ]
 
     def field_meta_args_on_fs(
-        self, types: Union[type, list[type]], function_space: str
+        self, types: type | list[type], function_space: str
     ) -> list[LFRicArgumentMetadata]:
         """Return field arguments of the requested types on a space.
 
@@ -1730,7 +1730,7 @@ class LFRicKernelMetadata(KernelMetadata):
         ]
 
     def operator_meta_args_on_fs(
-        self, types: Union[type, list[type]], function_space: str
+        self, types: type | list[type], function_space: str
     ) -> list[LFRicArgumentMetadata]:
         """Return operators connected to the supplied function space.
 

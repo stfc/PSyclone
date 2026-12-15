@@ -7,12 +7,11 @@
 
 '''This module contains the FoldConditionalReturnExpressionsTrans. '''
 
-from psyclone.psyir.nodes import (Routine, IfBlock, Return,
-                                  UnaryOperation)
 from psyclone.psyGen import Transformation
-from psyclone.psyir.transformations.transformation_error import \
-        TransformationError
-
+from psyclone.psyir.nodes import IfBlock, Return, Routine, UnaryOperation
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -120,7 +119,3 @@ class FoldConditionalReturnExpressionsTrans(Transformation):
                 while len(statement.parent.children) > statement.position + 1:
                     move = statement.parent.children.pop()
                     statement.if_body.children.insert(0, move)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['FoldConditionalReturnExpressionsTrans']

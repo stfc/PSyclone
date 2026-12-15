@@ -11,16 +11,17 @@ of the LFRic API.
 '''
 
 import os
-import pytest
+
 import fparser
-from psyclone.lfric import LFRicMeshProperties
+import pytest
+
 from psyclone.errors import InternalError
+from psyclone.lfric import LFRicMeshProperties
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
-from psyclone.psyGen import PSyFactory, Kern
+from psyclone.psyGen import Kern, PSyFactory
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import create_lfric_metadata
-
 
 # Constants
 BASE_PATH = os.path.join(

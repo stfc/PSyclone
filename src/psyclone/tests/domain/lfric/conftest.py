@@ -8,8 +8,9 @@
 ''' Module containing pytest fixtures for the LFRic-specific tests. '''
 
 import pytest
-from psyclone.domain.common.kernel import Kernel
+
 from psyclone.configuration import Config
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.psyir.frontend.fortran import FortranReader

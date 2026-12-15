@@ -10,7 +10,8 @@
 
 # The order here is not alphabetical, but important because
 # there are various dependencies between the modules (e.g.
-# KernCallAccArgList imports KernCallArgList and ArgOrdering.
+# KernCallAccArgList imports KernCallArgList and ArgOrdering).
+# ruff: noqa: I001
 from psyclone.domain.lfric.function_space import FunctionSpace
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.kernel import LFRicKernelMetadata

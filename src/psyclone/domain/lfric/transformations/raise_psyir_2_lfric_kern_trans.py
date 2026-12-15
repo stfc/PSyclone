@@ -11,10 +11,8 @@ LFRic kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
-from psyclone.domain.common.kernel import KernelContainer
-from psyclone.domain.common.kernel import Kernel
-from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata)
+from psyclone.domain.common.kernel import Kernel, KernelContainer
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Container
@@ -170,8 +168,3 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
             container.name, metadata, container.symbol_table.detach(),
             children)
         container.replace_with(lfric_container)
-
-
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['RaisePSyIR2LFRicKernTrans']

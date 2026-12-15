@@ -15,8 +15,8 @@ import inspect
 
 from psyclone.configuration import Config
 from psyclone.errors import PSycloneError
-from psyclone.psyir.nodes import Node, Schedule, Container
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.nodes import Container, Node, Schedule
 
 
 class VisitorError(PSycloneError):
@@ -31,7 +31,7 @@ class VisitorError(PSycloneError):
         self.value = "Visitor Error: "+str(value)
 
 
-class PSyIRVisitor():
+class PSyIRVisitor:
     '''A generic PSyIR visitor. This is designed to be specialised by
     a particular back end. By default, global constraints are enforced by
     calling the `validate_global_constraints()` method of each Node visited.
@@ -311,7 +311,3 @@ class PSyIRVisitor():
         raise VisitorError(
             f"Unsupported node '{type(node).__name__}' found: method names "
             f"attempted were {possible_method_names}.")
-
-
-# For AutoAPI documentation generation
-__all__ = ['VisitorError', 'PSyIRVisitor']

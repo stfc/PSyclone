@@ -9,28 +9,71 @@
 
 
 from collections import OrderedDict
+
 import pytest
+
 from psyclone.configuration import Config
-from psyclone.psyir.backend.visitor import VisitorError
+from psyclone.errors import InternalError
 from psyclone.psyir.backend.fortran import (
-        gen_intent,  FortranWriter, precedence
+    FortranWriter,
+    gen_intent,
+    precedence,
 )
+from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    ACCEnterDataDirective, Assignment, Node, CodeBlock, Container, Literal,
-    UnaryOperation, BinaryOperation, Reference, Call, KernelSchedule,
-    ArrayReference, ArrayOfStructuresReference, Range, StructureReference,
-    Schedule, Routine, Return, FileContainer, IfBlock, OMPTaskloopDirective,
-    OMPMasterDirective, OMPParallelDirective, Loop, OMPNumTasksClause,
-    OMPDependClause, IntrinsicCall, OMPReductionClause, UnknownDirective,
-    ArrayConstructor, ComplexLiteral)
+    ACCEnterDataDirective,
+    ArrayConstructor,
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    ComplexLiteral,
+    Container,
+    FileContainer,
+    IfBlock,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Loop,
+    Node,
+    OMPDependClause,
+    OMPMasterDirective,
+    OMPNumTasksClause,
+    OMPParallelDirective,
+    OMPReductionClause,
+    OMPTaskloopDirective,
+    Range,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    StructureReference,
+    UnaryOperation,
+    UnknownDirective,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ContainerSymbol, DataSymbol, GenericInterfaceSymbol,
-    ImportInterface, RoutineSymbol, StaticInterface, Symbol, SymbolTable,
-    UnresolvedInterface, ScalarType, ArrayType, UnresolvedType,
-    UnsupportedType, UnsupportedFortranType, DataTypeSymbol, StructureType)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 from psyclone.psyir.transformations import ACCKernelsTrans
-from psyclone.errors import InternalError
 from psyclone.tests.utilities import Compile
 
 

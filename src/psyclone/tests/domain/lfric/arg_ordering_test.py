@@ -9,11 +9,17 @@
 
 import os
 import re
+
 import pytest
 
-from psyclone.core import AccessType, VariablesAccessMap, Signature
-from psyclone.domain.lfric import (KernCallArgList, KernStubArgList,
-                                   LFRicConstants, LFRicKern, LFRicLoop)
+from psyclone.core import AccessType, Signature, VariablesAccessMap
+from psyclone.domain.lfric import (
+    KernCallArgList,
+    KernStubArgList,
+    LFRicConstants,
+    LFRicKern,
+    LFRicLoop,
+)
 from psyclone.domain.lfric.arg_ordering import ArgOrdering
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
@@ -21,8 +27,7 @@ from psyclone.psyGen import PSyFactory
 from psyclone.psyir.nodes import ArrayReference, Literal, Reference
 from psyclone.psyir.symbols import ScalarType
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import (
-    create_lfric_metadata, get_base_path, get_invoke)
+from psyclone.tests.utilities import create_lfric_metadata, get_base_path, get_invoke
 
 TEST_API = "lfric"
 

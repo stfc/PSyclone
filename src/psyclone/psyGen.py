@@ -11,28 +11,52 @@
 
 
 from __future__ import annotations
-from dataclasses import dataclass
+
+import abc
 import inspect
 import os
 import sys
-from collections import OrderedDict
-import abc
-from typing import Any, Optional, Sequence, TYPE_CHECKING, Union
 import warnings
+from collections import OrderedDict
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
-
-from psyclone.configuration import Config, LFRIC_API_NAMES, GOCEAN_API_NAMES
+from psyclone.configuration import GOCEAN_API_NAMES, LFRIC_API_NAMES, Config
 from psyclone.core import AccessType
-from psyclone.errors import GenerationError, InternalError, FieldNotFoundError
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import BuiltInCall, KernelCall
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.nodes import (
-    ArrayReference, Call, Container, Literal, Loop, Node, OMPDoDirective,
-    Reference, Directive, Routine, Schedule, Statement, Assignment,
-    IntrinsicCall, BinaryOperation, FileContainer, OMPParallelDirective)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    Directive,
+    FileContainer,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    OMPDoDirective,
+    OMPParallelDirective,
+    Reference,
+    Routine,
+    Schedule,
+    Statement,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ContainerSymbol, DataSymbol, ScalarType,
-    Symbol, UnresolvedType, ImportInterface, RoutineSymbol)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    UnresolvedType,
+)
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 from psyclone.utils import stringify_annotation
 
@@ -41,9 +65,12 @@ from psyclone.utils import stringify_annotation
 
 if TYPE_CHECKING:
     from fparser.two.Fortran2003 import Program
+
     from psyclone.domain.gocean.kernel.metadata import (
-        GOceanArgumentMetadata, GOceanPointwiseMetadata,
-        GOceanStencilMetadata)
+        GOceanArgumentMetadata,
+        GOceanPointwiseMetadata,
+        GOceanStencilMetadata,
+    )
     from psyclone.domain.lfric.kernel.metadata import LFRicArgumentMetadata
     from psyclone.parse.algorithm import Arg, InvokeCall, ParsedCall
 
@@ -77,9 +104,9 @@ def object_index(alist, item):
 
 def args_filter(
         arg_list: list[KernelArgument],
-        arg_types: Optional[list[str]] = None,
-        arg_accesses: Optional[list[AccessType]] = None,
-        arg_meshes: Optional[list[str]] = None,
+        arg_types: list[str] | None = None,
+        arg_accesses: list[AccessType] | None = None,
+        arg_meshes: list[str] | None = None,
 ) -> list[KernelArgument]:
     '''
     Return all arguments in the supplied list that are of type
@@ -115,7 +142,7 @@ def args_filter(
     return arguments
 
 
-class PSyFactory():
+class PSyFactory:
     '''
     Creates a specific version of the PSy.
 
@@ -171,7 +198,7 @@ class PSyFactory():
         return PSyClass(invoke_info)
 
 
-class PSy():
+class PSy:
     '''
     Base class to help manage and generate PSy code for a single
     algorithm file. Takes the invocation information output from the
@@ -261,7 +288,7 @@ class PSy():
         return result
 
 
-class Invokes():
+class Invokes:
     '''Manage the invoke calls.
 
     :param alg_calls: a list of invoke metadata extracted by the \
@@ -326,7 +353,7 @@ class Invokes():
                            f"in {list(self.names)}")
 
 
-class Invoke():
+class Invoke:
     r'''Manage an individual invoke call.
 
     :param alg_invocation: metadata from the parsed code capturing \
@@ -344,8 +371,8 @@ class Invoke():
 
     def __init__(
             self,
-            alg_invocation: Optional[InvokeCall],
-            idx: Optional[int],
+            alg_invocation: InvokeCall | None,
+            idx: int | None,
             schedule_class: type[InvokeSchedule],
             invokes: Invokes,
     ) -> None:
@@ -761,6 +788,22 @@ class HaloExchange(Statement):
                 f"type='{self._halo_type}', depth={self._halo_depth}, "
                 f"check_dirty={self._check_dirty}]")
 
+    def next_accesses(self) -> None:
+        '''
+        next_accesses on base HaloExchange class is NYI.
+
+        :raises NotImplementedError: if called.
+        '''
+        raise NotImplementedError()
+
+    def previous_accesses(self) -> None:
+        '''
+        previous_accesses on base HaloExchange class is NYI.
+
+        :raises NotImplementedError: if called.
+        '''
+        raise NotImplementedError()
+
 
 class Kern(Statement):
     '''Base class representing a call to a sub-program unit from within the
@@ -787,7 +830,7 @@ class Kern(Statement):
 
     def __init__(
             self,
-            parent: Optional[Node],
+            parent: Node | None,
             call: ParsedCall,
             name: str,
             ArgumentsClass: type[Arguments],
@@ -1091,8 +1134,7 @@ class Kern(Statement):
     @property
     def arg_metadata(
             self,
-    ) -> Optional[Sequence[
-            Union[LFRicArgumentMetadata, GOceanArgumentMetadata]]]:
+    ) -> Sequence[LFRicArgumentMetadata | GOceanArgumentMetadata] | None:
         """:returns: the typed metadata for this kernel's arguments."""
         return self._arg_metadata
 
@@ -1100,7 +1142,7 @@ class Kern(Statement):
     def arg_metadata(
             self,
             obj: Sequence[
-                Union[LFRicArgumentMetadata, GOceanArgumentMetadata]],
+                LFRicArgumentMetadata | GOceanArgumentMetadata],
     ) -> None:
         """:param obj: the typed metadata records for the kernel arguments.
         """
@@ -1183,6 +1225,22 @@ class Kern(Statement):
 
         return super().lower_to_language_level()
 
+    def next_accesses(self) -> None:
+        '''
+        next_accesses on base Kern class is NYI.
+
+        :raises NotImplementedError: if called.
+        '''
+        raise NotImplementedError()
+
+    def previous_accesses(self) -> None:
+        '''
+        previous_accesses on base Kern class is NYI.
+
+        :raises NotImplementedError: if called.
+        '''
+        raise NotImplementedError()
+
 
 class CodedKern(Kern):
     '''
@@ -1204,8 +1262,8 @@ class CodedKern(Kern):
     def __init__(self,
                  KernelArguments: type,
                  call: KernelCall,
-                 parent: Optional[Node] = None,
-                 check: Optional[bool] = True) -> None:
+                 parent: Node | None = None,
+                 check: bool | None = True) -> None:
         # Set module_name first in case there is an error when
         # processing arguments, as we can then return the module_name
         # from where it happened.
@@ -1389,7 +1447,9 @@ class CodedKern(Kern):
             # uses CodedKern via CalleeTransformationMixin.
             # pylint: disable=import-outside-toplevel
             from psyclone.psyir.transformations import (
-                InlineTrans, TransformationError)
+                InlineTrans,
+                TransformationError,
+            )
 
             try:
                 # Argument matching often fails for LFRic kernels due to mixed
@@ -1557,7 +1617,7 @@ class BuiltIn(Kern):
             self,
             call: BuiltInCall,
             arguments: type[Arguments],
-            parent: Optional[Node] = None,
+            parent: Node | None = None,
     ) -> None:
         """Set-up the state of this BuiltIn call
 
@@ -1566,10 +1626,10 @@ class BuiltIn(Kern):
         :param parent: optional parent node for the built-in call.
         """
         name = call.kernel.metadata.name
-        super(BuiltIn, self).__init__(parent, call, name, arguments)
+        super().__init__(parent, call, name, arguments)
 
 
-class Arguments():
+class Arguments:
     '''
     Arguments abstract base class.
 
@@ -1655,7 +1715,7 @@ class Arguments():
             "Arguments.append must be implemented in sub-class")
 
 
-class DataAccess():
+class DataAccess:
     '''A helper class to simplify the determination of dependencies due to
     overlapping accesses to data associated with instances of the
     Argument class.
@@ -1805,7 +1865,7 @@ class DataAccess():
         return self._covered
 
 
-class Argument():
+class Argument:
     '''
     Argument base class. Captures information on an argument that is passed
     to a Kernel from an Invoke.
@@ -2301,10 +2361,10 @@ class KernelArgument(Argument):
     """
     def __init__(
             self,
-            arg: Union[LFRicArgumentMetadata, GOceanArgumentMetadata],
+            arg: LFRicArgumentMetadata | GOceanArgumentMetadata,
             arg_info: Arg,
             call: Kern,
-            metadata_index: Optional[int] = None,
+            metadata_index: int | None = None,
     ) -> None:
         self._arg = arg
         self._metadata_index = metadata_index
@@ -2323,9 +2383,7 @@ class KernelArgument(Argument):
     @property
     def stencil(
             self,
-    ) -> Optional[Union[
-        str, GOceanPointwiseMetadata, GOceanStencilMetadata
-    ]]:
+    ) -> str | GOceanPointwiseMetadata | GOceanStencilMetadata | None:
         """
         :returns: the field-access metadata, or ``None`` for a non-field.
         """
@@ -2349,7 +2407,7 @@ class KernelArgument(Argument):
         return self._arg.metadata_index
 
 
-class TransInfo():
+class TransInfo:
     '''
     This class provides information about, and access to, the available
     transformations in this implementation of PSyclone. New transformations
@@ -2721,10 +2779,3 @@ class Transformation(metaclass=abc.ABCMeta):
                             f"the wrong types:\n{wrong_types_list}\n"
                             f"Please see the documentation and check the "
                             f"provided types.")
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['PSyFactory', 'PSy', 'Invokes', 'Invoke', 'InvokeSchedule',
-           'HaloExchange', 'Kern', 'CodedKern', 'InlinedKern',
-           'BuiltIn', 'Arguments', 'DataAccess', 'Argument', 'KernelArgument',
-           'TransInfo', 'Transformation']

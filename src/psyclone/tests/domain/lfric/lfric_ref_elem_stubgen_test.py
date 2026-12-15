@@ -11,9 +11,9 @@ functionality of the LFRic API.
 """
 
 import os
+
 from psyclone.domain.lfric import LFRicKern
 from psyclone.tests.utilities import create_lfric_metadata
-
 
 # Constants
 BASE_PATH = os.path.join(

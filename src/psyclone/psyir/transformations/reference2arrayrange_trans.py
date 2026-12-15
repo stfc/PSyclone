@@ -12,20 +12,36 @@
    as transforming to explicit loops.
 
 '''
-from psyclone.errors import LazyString, InternalError
+from psyclone.errors import InternalError, LazyString
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
-    ArrayReference, Call, Reference, Member, StructureReference,
-    ArrayOfStructuresMember, ArrayOfStructuresReference, ArrayMember,
-    StructureMember, Assignment, Range)
-from psyclone.psyir.nodes.structure_accessor_mixin import (
-    StructureAccessorMixin)
+    ArrayMember,
+    ArrayOfStructuresMember,
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    Call,
+    Member,
+    Range,
+    Reference,
+    StructureMember,
+    StructureReference,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
+from psyclone.psyir.nodes.structure_accessor_mixin import (
+    StructureAccessorMixin,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, UnresolvedType, UnsupportedType, DataTypeSymbol,
-    ArrayType, StructureType)
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    StructureType,
+    UnresolvedType,
+    UnsupportedType,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

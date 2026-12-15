@@ -12,16 +12,19 @@ import os
 import pytest
 
 from psyclone.domain.common.kernel import Kernel
-from psyclone.domain.lfric import (LFRicConstants, LFRicKern,
-                                   LFRicKernelMetadata, LFRicStencils)
-from psyclone.lfric import LFRicKernelArguments
+from psyclone.domain.lfric import (
+    LFRicConstants,
+    LFRicKern,
+    LFRicKernelMetadata,
+    LFRicStencils,
+)
 from psyclone.errors import GenerationError, InternalError
+from psyclone.lfric import LFRicKernelArguments
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import create_lfric_metadata
-
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),

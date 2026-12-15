@@ -12,25 +12,44 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from psyclone.domain.common.kernel import Kernel
-from psyclone.domain.lfric import (KernCallInvokeArgList, LFRicConstants,
-                                   LFRicTypes)
+from psyclone.domain.lfric import (
+    KernCallInvokeArgList,
+    LFRicConstants,
+    LFRicKern,
+    LFRicTypes,
+)
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicAlgorithmInvokeCall, LFRicBuiltinFunctorFactory, LFRicKernelFunctor)
-from psyclone.domain.lfric import LFRicKern
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctorFactory,
+    LFRicKernelFunctor,
+)
 from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Assignment, Container, FileContainer, Literal, Reference, Routine)
+    Assignment,
+    Container,
+    FileContainer,
+    Literal,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    UnresolvedType, UnsupportedFortranType, DataTypeSymbol, DataSymbol,
-    ArrayType, ImportInterface, ContainerSymbol, RoutineSymbol, ScalarType,
-    ArgumentInterface)
-
-
-from typing import TYPE_CHECKING
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 if TYPE_CHECKING:
     from psyclone.psyir.nodes import Node
@@ -466,7 +485,3 @@ class LFRicAlg:
             self.initialise_quadrature(prog, qr_sym, shape)
 
         return kern_args
-
-
-# For automatic API documentation.
-__all__ = ["LFRicAlg"]

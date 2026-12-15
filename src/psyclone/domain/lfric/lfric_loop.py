@@ -14,19 +14,34 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from psyclone.configuration import Config
-from psyclone.core import AccessType, VariablesAccessMap, Signature
+from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.domain.common.psylayer import PSyLoop
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyGen import InvokeSchedule, HaloExchange
+from psyclone.psyGen import HaloExchange, InvokeSchedule
 from psyclone.psyir.nodes import (
-    Loop, Literal, Schedule, Reference, ArrayReference, StructureReference,
-    Call, BinaryOperation, ArrayOfStructuresReference, Directive, DataNode,
-    Node, Routine)
+    ArrayOfStructuresReference,
+    ArrayReference,
+    BinaryOperation,
+    Call,
+    DataNode,
+    Directive,
+    Literal,
+    Loop,
+    Node,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    AutomaticInterface, DataSymbol, ScalarType, UnresolvedType)
+    AutomaticInterface,
+    DataSymbol,
+    ScalarType,
+    UnresolvedType,
+)
 
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
@@ -1114,9 +1129,3 @@ class LFRicLoop(PSyLoop):
         for child in self.loop_body.children:
             var_accesses.update(child.reference_accesses())
         return var_accesses
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicLoop']

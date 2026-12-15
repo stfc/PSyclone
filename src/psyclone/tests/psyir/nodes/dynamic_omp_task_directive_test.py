@@ -8,16 +8,24 @@
 ''' Performs py.test tests on the OpenMP PSyIR Task Directive nodes. '''
 
 import os
+
 import pytest
+
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
-from psyclone.psyir.nodes import Assignment, BinaryOperation, \
-        DynamicOMPTaskDirective, Literal, Loop, Reference
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    DynamicOMPTaskDirective,
+    Literal,
+    Loop,
+    Reference,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
+from psyclone.psyir.transformations import OMPParallelTrans
 from psyclone.tests.utilities import Compile
 from psyclone.transformations import OMPSingleTrans
-from psyclone.psyir.transformations import OMPParallelTrans
 
 GOCEAN_BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 os.pardir, os.pardir, "test_files",

@@ -10,14 +10,13 @@
 GOcean 1.0 API.'''
 
 import os
+
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.gocean.kernel import (
-    GOceanPointwiseMetadata, GOceanStencilMetadata)
+from psyclone.domain.gocean.kernel import GOceanPointwiseMetadata, GOceanStencilMetadata
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
-
 from psyclone.tests.gocean_build import GOceanBuild
 
 API = "gocean"

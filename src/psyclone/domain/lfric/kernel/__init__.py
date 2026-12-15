@@ -20,19 +20,3 @@ from psyclone.domain.lfric.kernel.metadata import (
     ScalarArgMetadata,
     ScalarArrayArgMetadata,
 )
-
-__all__ = [
-    "ColumnwiseOperatorArgMetadata",
-    "FieldArgMetadata",
-    "FieldVectorArgMetadata",
-    "InterGridArgMetadata",
-    "InterGridVectorArgMetadata",
-    "LFRicArgumentMetadata",
-    "LFRicKernelMetadata",
-    "MetaFuncsArgMetadata",
-    "MetaMeshArgMetadata",
-    "MetaRefElementArgMetadata",
-    "OperatorArgMetadata",
-    "ScalarArgMetadata",
-    "ScalarArrayArgMetadata",
-]

@@ -11,12 +11,12 @@ them."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Iterable, TYPE_CHECKING
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import Literal, Node, Reference
-from psyclone.psyir.symbols import (
-    ArrayType, DataTypeSymbol, StructureType)
+from psyclone.psyir.symbols import ArrayType, DataTypeSymbol, StructureType
 
 if TYPE_CHECKING:
     from psyclone.psyir.symbols import DataSymbol
@@ -195,6 +195,3 @@ class KernelMetadata(ABC):
                 f"but found '{result}'."
             )
         return result
-
-
-__all__ = ["KernelMetadata"]

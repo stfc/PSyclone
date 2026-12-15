@@ -9,10 +9,12 @@
 
 import pytest
 
-from psyclone.psyir.nodes import Reference, Literal
-from psyclone.psyir.symbols import ScalarType, DataSymbol
+from psyclone.psyir.nodes import Literal, Reference
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations import (
-    Minval2LoopTrans, TransformationError)
+    Minval2LoopTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile
 
 

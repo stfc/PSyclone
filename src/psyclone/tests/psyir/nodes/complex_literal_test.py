@@ -9,11 +9,17 @@
 '''Tests complex literals'''
 
 import pytest
+
+from psyclone.core import AccessType, Signature
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import (
-    Literal, ComplexLiteral, Assignment, BinaryOperation, Reference)
-from psyclone.psyir.symbols import ScalarType, DataSymbol, SymbolTable
-from psyclone.core import Signature, AccessType
+    Assignment,
+    BinaryOperation,
+    ComplexLiteral,
+    Literal,
+    Reference,
+)
+from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
 from psyclone.utils import colored
 
 

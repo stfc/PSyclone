@@ -18,17 +18,21 @@ import pytest
 
 from psyclone.domain.lfric import ArgIndexToMetadataIndex
 from psyclone.domain.lfric.kernel import (
-    LFRicKernelMetadata, FieldArgMetadata, ScalarArgMetadata,
-    OperatorArgMetadata)
-from psyclone.errors import InternalError, GenerationError
+    FieldArgMetadata,
+    LFRicKernelMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+)
+from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.utils import ParseError
 from psyclone.psyad.domain.lfric import generate_lfric_adjoint
 from psyclone.psyad.domain.lfric.lfric_adjoint import (
-    _update_access_metadata, _check_or_add_access_symbol)
+    _check_or_add_access_symbol,
+    _update_access_metadata,
+)
 from psyclone.psyad.tl2ad import generate_adjoint_str
 from psyclone.psyir.nodes import Container, FileContainer
-from psyclone.psyir.symbols import (
-    DataSymbol, ArgumentInterface, ScalarType)
+from psyclone.psyir.symbols import ArgumentInterface, DataSymbol, ScalarType
 from psyclone.tests.utilities import get_examples_path
 
 

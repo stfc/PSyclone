@@ -7,18 +7,30 @@
 
 ''' Perform py.test tests on the psyclone.psyir.symbols.symbol_table file '''
 
-import re
 import logging
+import re
 from collections import OrderedDict
+
 import pytest
 
 from psyclone.configuration import Config
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes import (
-    BinaryOperation, CodeBlock, Container, IntrinsicCall, KernelSchedule,
-    Literal, Reference, Assignment, Routine, Schedule, IfBlock, Loop,
-    OMPParallelDirective)
 from psyclone.psyir import symbols
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    Container,
+    IfBlock,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Loop,
+    OMPParallelDirective,
+    Reference,
+    Routine,
+    Schedule,
+)
 from psyclone.tests.utilities import make_external_module
 
 
