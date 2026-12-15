@@ -33,7 +33,7 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
     '''
     def __init__(self, name, datatype, **kwargs):
         self._datatype = None
-        super(TypedSymbol, self).__init__(name)
+        super().__init__(name)
         self._process_arguments(datatype=datatype, **kwargs)
 
     def _process_arguments(self, **kwargs):
@@ -56,7 +56,7 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
             raise AttributeError(f"Missing mandatory 'datatype' attribute for "
                                  f"symbol '{self.name}'.")
 
-        super(TypedSymbol, self)._process_arguments(**kwargs)
+        super()._process_arguments(**kwargs)
 
     @abc.abstractmethod
     def __str__(self):
@@ -224,7 +224,6 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         '''
         super().replace_symbols_using(mapping)
 
-        from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
         # Only update stored state. Subclasses may compute their datatype
         # from other symbols and leave _datatype unset.
         if isinstance(self._datatype, DataTypeSymbol):

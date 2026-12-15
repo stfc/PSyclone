@@ -55,7 +55,7 @@ class SymbolDirective:
 
         :param symbol: the Symbol with which this directive is associated.
 
-        :raises TypeError: if symbol is not None but not a Symbol.
+        :raises TypeError: if symbol is not None but not a DataSymbol.
         '''
         # Import locally to avoid a circular dependency.
         # pylint: disable=import-outside-toplevel

@@ -641,7 +641,8 @@ class FortranWriter(LanguageWriter):
                                f"{symbol.inline_comment}")
                 result += "\n"
                 if isinstance(symbol, DataSymbol):
-                    for directive in symbol.directive:
+                    # Add any directives that apply to this DataSymbol.
+                    for directive in symbol.directives:
                         result += self._visit(directive)
                 return result
             # The Fortran backend only handles UnsupportedFortranType
@@ -706,7 +707,8 @@ class FortranWriter(LanguageWriter):
 
         result += "\n"
         if isinstance(symbol, DataSymbol):
-            for directive in symbol.directive:
+            # Add any directives that apply to this DataSymbol.
+            for directive in symbol.directives:
                 result += self._visit(directive)
         return result
 
