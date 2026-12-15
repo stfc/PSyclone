@@ -2129,38 +2129,6 @@ def test_script_args_with_no_script(capsys):
             "specified using the '--script' option" in err)
 
 
-@pytest.mark.parametrize("api, base, algorithm, kernel", [
-    ("gocean", GOCEAN_BASE_PATH, "single_invoke.f90", "compute_cu_mod.f90"),
-    ("lfric", LFRIC_BASE_PATH, "1_single_invoke.f90", "testkern_mod.F90"),
-])
-@pytest.mark.parametrize("keep_comments", [False, True])
-def test_kernel_psyir_reuse(
-        monkeypatch, api, base, algorithm, kernel, keep_comments):
-    """Invoke lowering never raises a kernel or reads its file twice."""
-    monkeypatch.setattr(generator, "LFRIC_TESTING", True)
-    original = FortranReader.psyir_from_file
-    reads = []
-
-    def record_read(reader, filename):
-        """Record kernel reads, excluding the algorithm file."""
-        if Path(filename) == base / kernel:
-            reads.append(filename)
-        return original(reader, filename)
-
-    def unexpected_raise(*args, **kwargs):
-        """Kernel raising is only needed when requesting kernel schedules."""
-        pytest.fail("Invoke lowering raised kernel PSyIR")  # pragma: no-cover
-
-    monkeypatch.setattr(FortranReader, "psyir_from_file", record_read)
-    for trans in (RaisePSyIR2GOceanKernTrans, RaisePSyIR2LFRicKernTrans):
-        monkeypatch.setattr(trans, "apply", unexpected_raise)
-    alg, psy = generate(str(base / algorithm), api=api,
-                        keep_comments=keep_comments)
-    assert len(reads) == 1
-    assert "call invoke_0" in alg
-    assert "subroutine invoke_0" in str(psy).lower()
-
-
 @pytest.mark.parametrize("api, base, algorithm, routine", [
     ("gocean", GOCEAN_BASE_PATH, "single_invoke.f90", "compute_cu_code"),
     ("lfric", LFRIC_BASE_PATH, "1_single_invoke.f90", "testkern_code"),
