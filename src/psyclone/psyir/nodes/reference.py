@@ -433,7 +433,3 @@ class Reference(DataNode):
             returns `((i,),(j,k+1))`.
         '''
         return tuple(tuple())
-
-
-# For AutoAPI documentation generation
-__all__ = ['Reference']

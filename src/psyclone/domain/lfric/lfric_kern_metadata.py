@@ -745,9 +745,3 @@ class LFRicKernMetadata(KernelType):
         :rtype: bool
         '''
         return self._is_intergrid
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicKernMetadata']

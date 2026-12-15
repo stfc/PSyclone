@@ -66,10 +66,8 @@ from psyclone.psyir.nodes.structure_member import StructureMember
 from psyclone.psyir.nodes.call import Call, CallMatchingArgumentsNotFound
 from psyclone.psyir.nodes.file_container import FileContainer
 from psyclone.psyir.nodes.directive import (
-    Directive,
-    RegionDirective,
-    StandaloneDirective,
-)
+    Directive, StandaloneDirective, RegionDirective)
+from psyclone.psyir.nodes.symbol_directive import SymbolDirective
 from psyclone.psyir.nodes.dynamic_omp_task_directive import (
     DynamicOMPTaskDirective,
 )
@@ -92,6 +90,7 @@ from psyclone.psyir.nodes.omp_directives import (
     OMPBarrierDirective,
     OMPCriticalDirective,
     OMPDeclareTargetDirective,
+    OMPDeclareTargetVariable,
     OMPDirective,
     OMPDoDirective,
     OMPLoopDirective,
@@ -126,107 +125,3 @@ from psyclone.psyir.nodes.omp_clauses import (
 )
 from psyclone.psyir.nodes.omp_task_directive import OMPTaskDirective
 from psyclone.psyir.nodes.while_loop import WhileLoop
-
-# The entities in the __all__ list are made available to import directly from
-# this package e.g. 'from psyclone.psyir.nodes import Literal'
-__all__ = [
-        'ArrayConstructor',
-        'ArrayMember',
-        'ArrayReference',
-        'ArrayOfStructuresMember',
-        'ArrayOfStructuresReference',
-        'Assignment',
-        'AtomicDirectiveType',
-        'AtomicDirectiveMixin',
-        'BinaryOperation',
-        'Call',
-        'CallMatchingArgumentsNotFound',
-        'Clause',
-        'ComplexLiteral',
-        'Container',
-        'DataNode',
-        'FileContainer',
-        'IfBlock',
-        'IntrinsicCall',
-        'Literal',
-        'Loop',
-        'Member',
-        'Node',
-        'OperatorClause',
-        'Operation',
-        'Range',
-        'Reference',
-        'Return',
-        'Routine',
-        'Schedule',
-        'Statement',
-        'StructureMember',
-        'StructureReference',
-        'UnaryOperation',
-        'ScopingNode',
-        'WhileLoop',
-        # PSyclone-specific nodes
-        'KernelSchedule',
-        # PSyData Nodes
-        'PSyDataNode',
-        'ExtractNode',
-        'ProfileNode',
-        'ReadOnlyVerifyNode',
-        'ValueRangeCheckNode',
-        # Directive Nodes
-        'Directive',
-        'RegionDirective',
-        'StandaloneDirective',
-        # OpenACC Directive Nodes
-        'ACCAtomicDirective',
-        'ACCDirective',
-        'ACCRegionDirective',
-        'ACCStandaloneDirective',
-        'ACCDataDirective',
-        'ACCEnterDataDirective',
-        'ACCParallelDirective',
-        'ACCLoopDirective',
-        'ACCKernelsDirective',
-        'ACCUpdateDirective',
-        'ACCRoutineDirective',
-        # OpenACC Clause Nodes
-        'ACCCopyClause',
-        'ACCCopyInClause',
-        'ACCCopyOutClause',
-        # OpenMP Directive Nodes
-        'OMPAtomicDirective',
-        'OMPBarrierDirective',
-        'OMPDirective',
-        'OMPRegionDirective',
-        'OMPStandaloneDirective',
-        'OMPParallelDirective',
-        'OMPSerialDirective',
-        'OMPSingleDirective',
-        'OMPMasterDirective',
-        'OMPTaskloopDirective',
-        'OMPTaskDirective',
-        'DynamicOMPTaskDirective',
-        'OMPDoDirective',
-        'OMPParallelDoDirective',
-        'OMPTaskwaitDirective',
-        'OMPTargetDirective',
-        'OMPLoopDirective',
-        'OMPDeclareTargetDirective',
-        'OMPSimdDirective',
-        'OMPTeamsDistributeParallelDoDirective',
-        'OMPTeamsLoopDirective',
-        'UnknownDirective',
-        'OMPCriticalDirective',
-        # OMP Clause Nodes
-        'OMPGrainsizeClause',
-        'OMPNogroupClause',
-        'OMPNowaitClause',
-        'OMPNumTasksClause',
-        'OMPPrivateClause',
-        'OMPDefaultClause',
-        'OMPReductionClause',
-        'OMPScheduleClause',
-        'OMPFirstprivateClause',
-        'OMPSharedClause',
-        'OMPDependClause',
-        ]

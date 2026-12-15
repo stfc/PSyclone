@@ -83,8 +83,3 @@ class ValueRangeCheckTrans(ReadOnlyVerifyTrans):
 
         '''
         super().apply(nodes, options=options, **kwargs)
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["ValueRangeCheckTrans"]

@@ -23,6 +23,3 @@ class ColumnwiseOperatorArgMetadata(OperatorArgMetadata):
     form = "gh_columnwise_operator"
     # The name to use for any exceptions.
     check_name = "columnwise-operator"
-
-
-__all__ = ["ColumnwiseOperatorArgMetadata"]

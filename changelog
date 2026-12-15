@@ -1,3 +1,11 @@
+   47) #3636 towards #3634. Adds PSyIR and backend support for associating
+   Directives with Symbols.
+ 
+   46) #3698 for #3697. Replace use of `os` module with `Path`. Improve
+   typehinting.
+ 
+   45) #3717 for #3680. Remove all `__all__` entries.
+ 
    44) #3719 for #3718. Adds an 'all' target for installation.
  
    43) #3650 for #3367. All PSyIR statements have next/previous_access methods
