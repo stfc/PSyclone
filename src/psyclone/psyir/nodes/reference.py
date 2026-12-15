@@ -332,11 +332,10 @@ class Reference(DataNode):
             from psyclone.psyir.nodes.array_mixin import ArrayMixin
             if isinstance(self, ArrayMixin):
                 if not self.is_full_range():
-                    # Some array elements still hold the scope values.
+                    # Some elements still hold the scope values.
                     return True
                 if self.is_write and not self.is_read:
-                    # The whole array is overwritten so the previous values
-                    # do not escape.
+                    # Whole array overwritten: previous values do not escape.
                     return False
                 return True
             # If following the recursive calls through next_accesses()

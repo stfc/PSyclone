@@ -62,9 +62,8 @@ class Signature:
 
     # ------------------------------------------------------------------------
     def is_prefix_of(self, other: Signature) -> bool:
-        '''Check whether this signature is a prefix of (or equal to) another
-        signature. For example, ``a%b`` is a prefix of ``a%b%c`` and of
-        itself, but not of ``a%d``.
+        '''Return whether this signature is a prefix of (or equal to) ``other``
+        (e.g. ``a%b`` is a prefix of ``a%b%c`` but not of ``a%d``).
 
         :param other: the signature to compare against.
 

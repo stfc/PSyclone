@@ -134,44 +134,34 @@ description of the ``ACCDataTrans`` transformation in the
 
 OpenACC also provides ``create`` and ``delete`` clauses, represented in the
 PSyIR by ``ACCCreateClause`` and ``ACCDeleteClause``. Unlike ``copyin``,
-``copyout`` and ``copy``, these clauses move no data: ``create`` allocates
-memory on the device and ``delete`` releases it. They are therefore useful for
-device-only scratch arrays. For example, an ``ACCEnterDataDirective`` with an
-``ACCCreateClause`` for variable ``a`` generates:
+``copyout`` and ``copy``, these move no data: ``create`` allocates device
+memory and ``delete`` releases it. For example:
 
 .. code-block:: fortran
 
     !$acc enter data create(a)
 
-All of the OpenACC data clauses share a common base class and record their
-direct reference children as ``INQUIRY`` accesses in
-``reference_accesses()``. Consequently, the clause itself is not mistaken for
-a data access when dependence or deep-copy analysis is performed (variables
-appearing in index expressions are still recorded as normal reads).
+The OpenACC data clauses share a base class whose ``reference_accesses()``
+records direct references as non-data (``INQUIRY``) accesses; index
+expressions are still recorded normally.
 
-``ACCEnterDataDirective`` uses ``Clause`` children uniformly. When it is
-lowered, the data required by the parallel and kernels constructs in the
-enclosing routine is captured in an auto-generated ``ACCCopyInClause`` (with
-the same lexicographic structure-prefix ordering as before) unless an explicit
-``copyin`` clause is already present. Symbols covered by an explicit ``create``
-clause are excluded from the generated ``copyin`` clause. The clauses are
-ordered ``copyin``, ``create``, ``async``.
+``ACCEnterDataDirective`` uses ``Clause`` children uniformly. On lowering it
+adds an ``ACCCopyInClause`` for the compute constructs in the routine (with
+the same lexicographic structure-prefix ordering as before), unless an
+explicit ``copyin`` clause is present; symbols covered by an explicit
+``create`` clause are omitted. Clauses are ordered ``copyin``, ``create``,
+``async``.
 
-When the data-movement clauses of an ``ACCDataDirective`` are regenerated,
-dependence analysis is used to classify accesses automatically. For local
-automatic variables whose final write does not escape the region, a write-only
-access is emitted as ``create`` and a read-write access as ``copyin`` (rather
-than ``copyout`` and ``copy``). Module, global, dummy, static and unresolved
-symbols are handled conservatively and retain ``copyout``/``copy`` behaviour.
-An explicit ``create`` clause added to an ``ACCDataDirective`` is retained as a
-caller override: the symbols it covers are excluded from all auto-generated
-copy and create clauses, and repeated updates do not duplicate or misclassify
-it. Auto-generated ``create`` clauses are removed and recomputed whenever the
-region body changes. If a structure root is accessed through both read and
-write components, its root reference is emitted once using the read/write
-classification (``copy`` or ``copyin``) rather than in conflicting clauses.
-``ACCDeleteClause`` is the counterpart of ``ACCCreateClause`` for use with an
-OpenACC ``exit data`` directive.
+``ACCDataDirective`` regenerates its clauses from dependence analysis. For
+local automatic variables whose final write does not escape the region, a
+write-only access becomes ``create`` and a read-write access becomes
+``copyin``; other symbols are handled conservatively. An explicit ``create``
+clause is retained as a caller override (its symbols are excluded from the
+generated clauses), while auto-generated ``create`` clauses are recomputed
+when the region body changes. A structure root shared by read and write
+components is emitted once using the read/write classification.
+``ACCDeleteClause`` is the counterpart of ``ACCCreateClause`` for ``exit
+data``.
 
 .. _opencl_dev:
 

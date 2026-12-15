@@ -1,8 +1,7 @@
-   48) #3732 for #3731. Adds ACCCreateClause and ACCDeleteClause for the
-   OpenACC create and delete data clauses. Reworks ACCEnterDataDirective to
-   use Clause children and automatically classifies local automatic accesses
-   in ACCDataDirective (including create where the final write does not
-   escape), with explicit create clauses acting as overrides.
+   48) #3732 for #3731. Adds ACCCreateClause and ACCDeleteClause. Reworks
+   ACCEnterDataDirective to use Clause children and derives ACCDataDirective
+   clauses automatically (using create for non-escaping local writes);
+   explicit create clauses override.
 
    47) #3636 towards #3634. Adds PSyIR and backend support for associating
    Directives with Symbols.

@@ -70,10 +70,8 @@ class _ACCDataClause(Clause):
 
     def reference_accesses(self) -> VariablesAccessMap:
         '''
-        :returns: a map of all the symbols accessed in this clause. The
-            direct references are recorded as INQUIRY accesses because the
-            clause itself does not read or write their data, while variables
-            used in index expressions are recorded normally.
+        :returns: the clause's accesses. Direct references are INQUIRY
+            (non-data); index expressions are recorded normally.
 
         '''
         var_accesses = VariablesAccessMap()

@@ -1868,8 +1868,7 @@ class FortranWriter(LanguageWriter):
         clause_list = []
         for clause in node.clauses:
             val = self._visit(clause)
-            # Some clauses return empty strings if they should not
-            # generate any output (e.g. private clause with no children).
+            # Skip clauses that produce no output (e.g. empty private).
             if val != "":
                 clause_list.append(val)
         # Add a space only if there are clauses
