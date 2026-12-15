@@ -167,8 +167,11 @@ An explicit ``create`` clause added to an ``ACCDataDirective`` is retained as a
 caller override: the symbols it covers are excluded from all auto-generated
 copy and create clauses, and repeated updates do not duplicate or misclassify
 it. Auto-generated ``create`` clauses are removed and recomputed whenever the
-region body changes. ``ACCDeleteClause`` is the counterpart of
-``ACCCreateClause`` for use with an OpenACC ``exit data`` directive.
+region body changes. If a structure root is accessed through both read and
+write components, its root reference is emitted once using the read/write
+classification (``copy`` or ``copyin``) rather than in conflicting clauses.
+``ACCDeleteClause`` is the counterpart of ``ACCCreateClause`` for use with an
+OpenACC ``exit data`` directive.
 
 .. _opencl_dev:
 

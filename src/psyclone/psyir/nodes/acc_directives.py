@@ -272,6 +272,13 @@ class ACCEnterDataDirective(ACCStandaloneDirective, ACCAsyncMixin):
         :returns: the lowered version of this node.
 
         '''
+        # Drop empty data clauses as they have no effect and would otherwise
+        # be emitted as invalid empty clause syntax.
+        for clause in self.clauses[:]:
+            if (isinstance(clause, (ACCCopyInClause, ACCCreateClause))
+                    and not clause.children):
+                self.children.remove(clause)
+
         # We must generate a list of all of the fields accessed within OpenACC
         # compute constructs (i.e. OpenACC parallel and kernels directives)
         # 1. Find all parallel and kernels directives. We store this list
@@ -308,7 +315,12 @@ class ACCEnterDataDirective(ACCStandaloneDirective, ACCAsyncMixin):
                         for i in range(len(sig))}
             refs = []
             for sig in sorted(all_sigs, key=str):
-                symbol = self.scope.symbol_table.lookup(sig.var_name)
+                symbol = self.scope.symbol_table.lookup(
+                    sig.var_name, otherwise=None)
+                if symbol is None:
+                    raise GenerationError(
+                        f"ACCEnterData directive could not find a symbol for "
+                        f"'{sig}' in the symbol table.")
                 if sig.is_structure:
                     refs.append(StructureReference.create(
                         symbol, list(sig[1:])))
@@ -338,7 +350,7 @@ class ACCEnterDataDirective(ACCStandaloneDirective, ACCAsyncMixin):
             # to change RegionTrans.validate() so that it always uses
             # Node.debug_string() rather than only for CodeBlocks.
             raise GenerationError(
-                "ACCEnterData directive did not find any data to copyin. "
+                "ACCEnterData directive did not find any data clauses. "
                 "Perhaps there are no ACCParallel or ACCKernels directives "
                 "within the region?")
         return "acc enter data"
@@ -814,22 +826,28 @@ class ACCDataDirective(ACCRegionDirective):
         '''
         return "acc end data"
 
-    def update_parent_symbol_table(self, new_parent):
+    def update_parent_symbol_table(self, new_parent: Node | None) -> None:
         '''
         Ensure that the data-movement clauses are regenerated once this
         directive has been inserted into its parent tree (the dependence
         analysis requires access to statements outside the region).
+
+        If the new parent has tree updates disabled (because it is being
+        constructed or copied) then its tree is incomplete and the existing
+        clauses are left untouched. In that case the caller is responsible
+        for ensuring that the clauses are already up-to-date.
 
         :param new_parent: the new parent of this node.
 
         '''
         super().update_parent_symbol_table(new_parent)
         # If the new parent is being copied then its tree is incomplete and
-        # the copied clauses must be left untouched. Otherwise, make sure
-        # the parent link is available to the dependence analysis before
-        # regenerating the clauses.
+        # the copied clauses must be left untouched. The same applies while a
+        # parent is being constructed. Otherwise, make sure the parent link is
+        # available to the dependence analysis before regenerating the
+        # clauses.
+        # pylint: disable-next=protected-access
         if new_parent is not None and not new_parent._disable_tree_update:
-            # pylint: disable=protected-access
             self._parent = new_parent
             self.update_signal()
 
@@ -916,14 +934,16 @@ class ACCDataDirective(ACCRegionDirective):
                     not getattr(child, "_auto_generated", False)):
                 created_sigs.update(_clause_inquiry_signatures(child))
 
-        # Remove the clauses we regenerate and any auto-generated create
-        # clauses. Explicit create clauses are retained.
+        # Remove the clauses we regenerate, any auto-generated create
+        # clauses and any empty data clauses. Non-empty explicit create
+        # clauses are retained.
         for child in self.children[:]:
             if isinstance(child,
                           (ACCCopyInClause, ACCCopyOutClause, ACCCopyClause)):
                 self.children.remove(child)
             elif (isinstance(child, ACCCreateClause) and
-                  getattr(child, "_auto_generated", False)):
+                  (getattr(child, "_auto_generated", False) or
+                   not child.children)):
                 self.children.remove(child)
 
         # Use dependence analysis to identify the variables that are read,
@@ -959,6 +979,24 @@ class ACCDataDirective(ACCRegionDirective):
                 copyout[sig] = ref
             else:
                 create[sig] = ref
+
+        # A structure root is added to the dictionary of each component
+        # access, so the same signature can appear in more than one
+        # classification. Emit each signature in only one clause, preferring
+        # the read/write classification for shared roots. A root present in
+        # both copyin and copyout must be copied in and out, while a root
+        # present in copyin and create only needs to be copied in.
+        for sig in list(copy):
+            copyin.pop(sig, None)
+            copyout.pop(sig, None)
+            create.pop(sig, None)
+        for sig in [sig for sig in copyin if sig in copyout]:
+            copy[sig] = copyin[sig]
+            del copyin[sig]
+            del copyout[sig]
+        for sig in list(create):
+            if sig in copyin or sig in copyout or sig in copy:
+                del create[sig]
 
         if copyin:
             self.addchild(ACCCopyInClause(children=list(copyin.values())))

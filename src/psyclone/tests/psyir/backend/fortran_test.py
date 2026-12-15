@@ -22,6 +22,7 @@ from psyclone.psyir.backend.fortran import (
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
+    ACCCreateClause,
     ACCEnterDataDirective,
     ArrayConstructor,
     ArrayOfStructuresReference,
@@ -2376,6 +2377,11 @@ def test_fw_standalonedirective(fortran_reader, fortran_writer):
     edir = ACCEnterDataDirective(async_queue=1)
     rt0.addchild(edir, index=0)
     output = fortran_writer(psyir)
+    assert "!$acc enter data copyin(a,i,n) async(1)\n" in output
+    # An empty data clause must not produce any output.
+    edir.addchild(ACCCreateClause())
+    output = fortran_writer(psyir)
+    assert "create()" not in output
     assert "!$acc enter data copyin(a,i,n) async(1)\n" in output
 
 

@@ -94,8 +94,8 @@ end module test''')
     dtrans = ACCDataTrans()
     dtrans.apply(sched)
     gen = fortran_writer(sched)
-    assert ("  !$acc data copyin(grid,grid%flag,b) "
-            "copyout(grid,grid%data,grid%weights)\n"
+    assert ("  !$acc data copyin(grid%flag,b) "
+            "copyout(grid%data,grid%weights) copy(grid)\n"
             "  do i = 1, 20, 2\n"
             "    b(i) = b(i) + i + grid%flag\n"
             "    grid%data(i) = i\n"

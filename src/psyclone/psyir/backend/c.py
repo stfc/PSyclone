@@ -497,9 +497,8 @@ class CWriter(LanguageWriter):
         return "".join(result_list)
 
     def standalonedirective_node(self, node):
-        '''This method is called when an StandaloneDirective instance is
-        found in the PSyIR tree. It returns the opening and closing directives,
-        and the statements in between as a string.
+        '''This method is called when a StandaloneDirective instance is
+        found in the PSyIR tree. It returns the directive as a string.
 
         :param node: a StandaloneDirective PSyIR node.
         :type node: :py:class:`psyclone.psyir.nodes.StandaloneDirective`
@@ -508,7 +507,20 @@ class CWriter(LanguageWriter):
         :rtype: str
 
         '''
-        result_list = [f"{self._nindent}#pragma {node.begin_string()}\n"]
+        result_list = [f"{self._nindent}#pragma {node.begin_string()}"]
+
+        clause_list = []
+        for clause in node.clauses:
+            val = self._visit(clause)
+            # Some clauses return empty strings if they should not
+            # generate any output (e.g. private clause with no children).
+            if val != "":
+                clause_list.append(val)
+        # Add a space only if there are clauses.
+        if clause_list:
+            result_list.append(" ")
+        result_list.append(", ".join(clause_list))
+        result_list.append("\n")
         return "".join(result_list)
 
     def filecontainer_node(self, node):

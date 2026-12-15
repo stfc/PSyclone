@@ -12,6 +12,9 @@ import pytest
 from psyclone.psyir.backend.c import CWriter
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import (
+    ACCCopyInClause,
+    ACCCreateClause,
+    ACCEnterDataDirective,
     ArrayReference,
     Assignment,
     BinaryOperation,
@@ -579,3 +582,29 @@ def test_cw_directive_with_clause(fortran_reader):
   }
 }
 ''' == cwriter(schedule.children[0])
+
+
+def test_cw_acc_enter_data(fortran_reader):
+    '''Test that a standalone OpenACC enter data directive includes its
+    clauses in the generated C code.'''
+    cwriter = CWriter()
+    code = (
+        "program test\n"
+        "  integer, parameter :: n=20\n"
+        "  integer :: i\n"
+        "  real :: a(n), b(n)\n"
+        "  do i=1,n\n"
+        "    a(i) = 0.0\n"
+        "    b(i) = 0.0\n"
+        "  end do\n"
+        "end program test")
+    container = fortran_reader.psyir_from_source(code)
+    schedule = container.children[0]
+    sym_a = schedule.symbol_table.lookup("a")
+    sym_b = schedule.symbol_table.lookup("b")
+    directive = ACCEnterDataDirective(children=[
+        ACCCopyInClause(children=[Reference(sym_a)]),
+        ACCCreateClause(children=[Reference(sym_b)])])
+    schedule.addchild(directive, 0)
+    assert ("#pragma acc enter data copyin(a), create(b)\n"
+            in cwriter(schedule.children[0]))
