@@ -582,7 +582,3 @@ class TreeSitterCodeBlock(CodeBlock):
         '''
         # TODO #3083: Treesitter support is incomplete
         raise NotImplementedError("Treesitter support is incomplete.")
-
-
-# For AutoAPI documentation generation.
-__all__ = ["CodeBlock", "Fparser2CodeBlock", "TreeSitterCodeBlock"]

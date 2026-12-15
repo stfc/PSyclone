@@ -52,6 +52,7 @@ from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.schedule import Schedule
 from psyclone.psyir.nodes.structure_reference import StructureReference
+from psyclone.psyir.nodes.symbol_directive import SymbolDirective
 from psyclone.psyir.symbols import (
     ContainerSymbol,
     DataSymbol,
@@ -150,6 +151,52 @@ class OMPDeclareTargetDirective(OMPStandaloneDirective):
                 f"{type(self.parent).__name__}.")
 
         super().validate_global_constraints()
+
+
+class OMPDeclareTargetVariable(SymbolDirective, OMPStandaloneDirective):
+    '''Class representing an OpenMP Declare Target directive for a variable.
+    Note that it is not based on `OMPDeclareTargetDirective`, because the
+    latter has validation that it is at the beginning of the implementation of
+    a routine, while this version of the directive is only allowed in the
+    declaration.
+
+    The symbol of this directive is set when the directive is attached to
+    a symbol. Conceptually, the symbol indicates more the 'parent' of this
+    directive (and while this directive as a PSyIR node has a parent, a
+    parent must be a PSyIR node, which a symbol is not).
+
+    '''
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.parent_symbol = None
+
+    def begin_string(self) -> str:
+        '''
+        :returns: the opening string statement of this directive.
+
+        :raises ValueError: if the symbol is not set. This function is called
+            during code creation time, so at this stage there must be a symbol
+            set.
+        '''
+        if not self.parent_symbol:
+            raise ValueError("OMPDeclareTargetVariable must have a symbol")
+        return f"omp declare target({self.parent_symbol.name})"
+
+    def node_str(self, colour: bool = True) -> str:
+        '''
+        Returns a text description of this node. Since this function is mostly
+        used for debugging/visualisation of PSyIR, it will not raise an error
+        if the symbol is not set, but will return "NONE" in the description.
+
+        :param colour: whether or not to include control codes for
+            coloured output.
+
+        :returns: a text description of this node.
+        '''
+        if not self.parent_symbol:
+            return f"{self.coloured_name(colour)}[NONE]"
+        return f"{self.coloured_name(colour)}[{self.parent_symbol.name}]"
 
 
 class OMPTaskwaitDirective(OMPStandaloneDirective):
@@ -2470,13 +2517,3 @@ class OMPCriticalDirective(OMPRegionDirective):
         :returns: the ending string statement of this directive.
         '''
         return "omp end critical"
-
-
-# For automatic API documentation generation
-__all__ = ["OMPRegionDirective", "OMPParallelDirective", "OMPSingleDirective",
-           "OMPMasterDirective", "OMPDoDirective", "OMPParallelDoDirective",
-           "OMPSerialDirective", "OMPTaskloopDirective", "OMPTargetDirective",
-           "OMPTaskwaitDirective", "OMPDirective", "OMPStandaloneDirective",
-           "OMPLoopDirective", "OMPDeclareTargetDirective",
-           "OMPAtomicDirective", "OMPSimdDirective", "OMPBarrierDirective",
-           "OMPCriticalDirective"]
