@@ -41,13 +41,14 @@ class DataType(metaclass=abc.ABCMeta):
         INTRINSIC = 3
 
     def __init__(self, intrinsic_external_property:
-                 IntrinsicExternalProperty = IntrinsicExternalProperty.NONE):
+                 DataType.IntrinsicExternalProperty =
+                 IntrinsicExternalProperty.NONE):
         super().__init__()
         self.intrinsic_external_property = intrinsic_external_property
 
 
     @property
-    def intrinsic_external_property(self) -> IntrinsicExternalProperty:
+    def intrinsic_external_property(self) -> DataType.IntrinsicExternalProperty:
         '''
         :returns: whether this DataType is Intrinsic, External or neither.
         '''
@@ -55,7 +56,7 @@ class DataType(metaclass=abc.ABCMeta):
 
     @intrinsic_external_property.setter
     def intrinsic_external_property(
-        self, prop: IntrinsicExternalProperty
+        self, prop: DataType.IntrinsicExternalProperty
     ) -> None:
         '''
         :param prop: whether this DataType is Intrinsic, External or neither.
