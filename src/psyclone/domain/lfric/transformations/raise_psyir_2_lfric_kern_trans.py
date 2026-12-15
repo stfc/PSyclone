@@ -11,12 +11,11 @@ LFRic kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
-from psyclone.domain.common.kernel import Kernel, KernelContainer
+from psyclone.domain.common.kernel import KernelContainer
 from psyclone.domain.lfric.kernel import LFRicKernelMetadata
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Container
-from psyclone.psyir.symbols import SymbolTable
+from psyclone.psyir.nodes import Container, FileContainer
+from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -58,13 +57,19 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
     def __init__(self):
         super().__init__()
 
-    def validate(self, node: Container,
-                 options: dict[str, str] | None = None,
-                 **kwargs: Any) -> None:
+    def validate(
+            self, node: Container, options: dict[str, str] | None = None,
+            *, metadata: LFRicKernelMetadata | None = None,
+            **kwargs: Any,
+    ) -> tuple[Container, DataTypeSymbol, LFRicKernelMetadata]:
         '''Validate the supplied PSyIR tree.
 
         :param node: a PSyIR node that is the root of a PSyIR tree.
         :param options: a dictionary with options for transformations.
+        :param metadata: metadata already parsed from the source of this copy.
+        :param kwargs: additional transformation options.
+
+        :returns: the module, declaration and parsed metadata.
 
         :raises TransformationError: if the supplied node is not a
             Container.
@@ -114,22 +119,33 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
                 f"containing the metadata to be set to a "
                 f"valid Fortran name, but found '{metadata_name}'.") from err
 
+        container = node
         try:
-            container = Kernel.find_container(node)
+            if isinstance(node, FileContainer):
+                container, = (child for child in node.children
+                              if isinstance(child, Container)
+                              and not isinstance(child, FileContainer))
             metadata_symbol = container.symbol_table.lookup(
                 metadata_name, scope_limit=container)
-        except (KeyError, ParseError) as err:
+        except (ValueError, KeyError) as err:
             raise TransformationError(
                 f"Error in {self.name} transformation. The metadata name "
                 f"'{metadata_name}' provided to the transformation "
                 f"does not correspond to a symbol in the supplied PSyIR."
             ) from err
 
-        # Check that the metadata can be generated without any errors.
-        _ = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
+        if metadata is not None and (
+                not isinstance(metadata, LFRicKernelMetadata) or
+                metadata.name.lower() != metadata_name.lower()):
+            raise TransformationError(
+                f"Expected LFRic metadata for '{metadata_name}'.")
+        if metadata is None:
+            metadata = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
+        return container, metadata_symbol, metadata
 
     def apply(self, node: Container,
               options: dict[str, str] | None = None,
+              *, metadata: LFRicKernelMetadata | None = None,
               **kwargs: Any) -> None:
         '''Raise the supplied language-level kernel to LFRic-specific kernel
         PSyIR. Specialises the kernel container to an LFRic-specific
@@ -140,17 +156,12 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
 
         :param node: a kernel represented in generic PSyIR.
         :param options: a dictionary with options for transformations.
+        :param metadata: metadata already parsed from the source of this copy.
+        :param kwargs: additional transformation options.
 
         '''
-        self.validate(node, options=options, **kwargs)
-
-        # Validation has checked the module and the requested declaration.
-        container = Kernel.find_container(node)
-        metadata_symbol = container.symbol_table.lookup(
-            options["metadata_name"], scope_limit=container)
-
-        # Create the metadata.
-        metadata = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
+        container, metadata_symbol, metadata = self.validate(
+            node, options=options, metadata=metadata, **kwargs)
 
         # Remove metadata symbol.
         # TODO issue #898: support needs to be added for removing a

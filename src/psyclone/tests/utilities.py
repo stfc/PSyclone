@@ -634,12 +634,13 @@ def create_lfric_metadata(
     # test utilities does not initialise an API-specific domain package.
     # pylint: disable-next=import-outside-toplevel
     from psyclone.domain.lfric import LFRicKernelMetadata
+    from psyclone.domain.lfric.utils import find_container
 
     if name is None:
         return Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     # Metadata unit tests select a declaration directly; they need not obey
     # the standalone kernel tools' module naming convention.
-    container = Kernel.find_container(psyir)
+    container = find_container(psyir)
     symbol = container.symbol_table.lookup(name, scope_limit=container)
     try:
         return LFRicKernelMetadata.create_from_psyir(symbol)

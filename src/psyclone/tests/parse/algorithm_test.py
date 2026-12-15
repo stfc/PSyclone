@@ -922,3 +922,36 @@ def test_parser_registered_api_without_metadata(monkeypatch):
     parser = Parser("custom")
     assert parser._metadata_type is None
     assert parser._builtin_name_map == {}
+
+
+def test_parser_explicit_kernel_symbol(tmp_path):
+    """An explicit import overrides the conventional metadata name."""
+    kernel = tmp_path / "example_mod.f90"
+    kernel.write_text("""
+module example_mod
+  type, extends(kernel_type) :: example_type
+  end type
+  type, extends(kernel_type) :: imported
+    type(go_arg), dimension(1) :: meta_args = (/ &
+      go_arg(go_read, go_ct, go_pointwise) /)
+    integer :: iterates_over = go_all_pts
+    integer :: index_offset = go_offset_ne
+  contains
+    procedure, nopass :: code => compute
+  end type
+contains
+  subroutine compute()
+  end subroutine
+end module
+""", encoding="utf-8")
+    parser = Parser("gocean", kernel_paths=[str(tmp_path)])
+    parser.update_arg_to_module_map(
+        Use_Stmt("use example_mod, only: imported, missing"))
+    call = parser.create_coded_kernel_call("imported", [Arg("variable", "f")])
+    assert call.kernel.container is call.kernel.psyir.children[0]
+    assert call.kernel.metadata.name == "imported"
+    assert call.kernel.procedures[0].name == "compute"
+    with pytest.raises(ParseError, match=(
+        r"Kernel type 'missing' does not exist in module 'example_mod'\."
+    )):
+        parser.create_coded_kernel_call("missing", [])

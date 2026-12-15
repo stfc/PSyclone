@@ -454,24 +454,8 @@ class Parser:
             raise ParseError(
                 f"Failed to parse kernel code '{file_path}'. "
                 f"Is the Fortran correct?\nError:\n'{err}'.") from err
-        # The algorithm's USE statement identifies the metadata explicitly.
-        # Module-name inference is only needed by standalone kernel tools.
-        container = Kernel.find_container(psyir)
-        try:
-            symbol = container.symbol_table.lookup(
-                kernel_name, scope_limit=container)
-        except KeyError as err:
-            raise ParseError(
-                f"Kernel type '{kernel_name}' does not exist in "
-                f"module '{container.name}'.") from err
-        try:
-            metadata = self._metadata_type.create_from_psyir(symbol)
-        except (TypeError, ValueError) as err:
-            raise ParseError(
-                f"Invalid kernel metadata in '{symbol.name}': {err}") from err
-        procedure_name, procedures = Kernel.resolve_procedures(
-            container, metadata)
-        kernel = Kernel(metadata, procedure_name, psyir, procedures)
+        kernel = Kernel.create_from_psyir(
+            self._metadata_type, psyir, metadata_name=kernel_name)
         return KernelCall(module_name, kernel, args)
 
     def update_arg_to_module_map(self, statement: Use_Stmt) -> None:

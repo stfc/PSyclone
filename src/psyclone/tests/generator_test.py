@@ -2122,9 +2122,27 @@ def test_script_args_with_no_script(capsys):
             "specified using the '--script' option" in err)
 
 
+def test_kernel_psyir_reuse(monkeypatch):
+    """Default generation reads a kernel once and raises a separate copy."""
+    original = FortranReader.psyir_from_file
+    sources = []
+
+    def record_read(reader, filename):
+        """Keep the source trees so we can check their declarations."""
+        tree = original(reader, filename)
+        if Path(filename) == GOCEAN_BASE_PATH / "compute_cu_mod.f90":
+            sources.append(tree)
+        return tree
+
+    monkeypatch.setattr(FortranReader, "psyir_from_file", record_read)
+    generate(str(GOCEAN_BASE_PATH / "single_invoke.f90"), api="gocean")
+    assert len(sources) == 1
+    assert sources[0].children[0].symbol_table.lookup("compute_cu")
+
+
 @pytest.mark.parametrize("error_type", [InternalError, ValueError, IOError])
 def test_kernel_psyir_creation_error(error_type, monkeypatch, caplog, capsys):
-    """Errors reading kernel PSyIR after metadata parsing are reported."""
+    """A reread with comment preservation reports frontend failures."""
     original = FortranReader.psyir_from_file
     kernel_reads = 0
     kernel_file = GOCEAN_BASE_PATH / "compute_cu_mod.f90"
@@ -2142,7 +2160,8 @@ def test_kernel_psyir_creation_error(error_type, monkeypatch, caplog, capsys):
                         fail_second_kernel_read)
     with caplog.at_level(logging.ERROR, logger="psyclone.generator"):
         with pytest.raises(SystemExit) as err:
-            generate(str(GOCEAN_BASE_PATH / "single_invoke.f90"), api="gocean")
+            generate(str(GOCEAN_BASE_PATH / "single_invoke.f90"),
+                     api="gocean", keep_comments=True)
     assert err.value.code == 1
     assert kernel_reads == 2
     assert "Kernel PSyIR creation failed" in caplog.text

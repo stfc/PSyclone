@@ -27,13 +27,13 @@ from psyclone.domain.lfric.algorithm.psyir import (
     LFRicKernelFunctor,
 )
 from psyclone.domain.lfric.kernel import LFRicKernelMetadata
-from psyclone.errors import InternalError
+from psyclone.domain.lfric.utils import find_container
+from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
     Assignment,
     Container,
-    FileContainer,
     Literal,
     Reference,
     Routine,
@@ -62,9 +62,9 @@ class LFRicAlg:
 
     '''
     def create_from_kernel(self, name: str, kernel_path: str) -> Container:
-        """Generates LFRic algorithm PSyIR that calls the supplied kernel
-        through
-        an 'invoke'. All of the arguments required by the kernel are
+        """Generate an LFRic algorithm calling the kernel in an invoke.
+
+        All of the arguments required by the kernel are
         constructed and initialised appropriately. Fields and scalars are all
         set to unity.
 
@@ -77,6 +77,7 @@ class LFRicAlg:
             follow the LFRic naming convention by having a module with a name
             ending in '_mod'.
         :raises ParseError: if the source does not contain exactly one module.
+        :raises ValueError: if the kernel metadata cannot be loaded.
         """
         # pylint: disable=too-many-locals
 
@@ -87,24 +88,31 @@ class LFRicAlg:
 
         kernel_psyir = FortranReader().psyir_from_file(kernel_path)
 
-        # Get the name of the module that contains the kernel and create a
-        # ContainerSymbol for it.
-        modules = [
-            node for node in kernel_psyir.walk(Container)
-            if not isinstance(node, FileContainer)
-        ]
-        if len(modules) != 1:
-            raise ParseError(
-                f"The supplied kernel ({kernel_path}) must contain exactly "
-                f"one module.")
-        kernel_mod_name = modules[0].name
-
-        if not kernel_mod_name.endswith("_mod"):
-            raise NotImplementedError(
-                f"The supplied kernel ({kernel_path}) contains a module named "
-                f"'{kernel_mod_name}' which does not follow the LFRic naming "
-                f"convention of ending in '_mod'.")
-        kernel_name = kernel_mod_name[:-4] + "_type"
+        try:
+            kernel = Kernel.create_from_psyir(
+                LFRicKernelMetadata, kernel_psyir)
+        except ParseError as err:
+            # The algorithm generator also supports metadata-only sources.
+            # Preserve its file-specific diagnostics for invalid modules.
+            try:
+                module = find_container(kernel_psyir)
+            except (GenerationError, InternalError) as module_error:
+                raise ParseError(
+                    f"The supplied kernel ({kernel_path}) must contain "
+                    f"exactly one module.") from module_error
+            kernel_mod_name = module.name
+            if not kernel_mod_name.lower().endswith("_mod"):
+                raise NotImplementedError(
+                    f"The supplied kernel ({kernel_path}) contains a module "
+                    f"named '{kernel_mod_name}' which does not follow the "
+                    f"LFRic naming convention of ending in '_mod'.") from err
+            kernel_name = kernel_mod_name[:-4] + "_type"
+            kern = self.kernel_from_metadata(module, kernel_name)
+        else:
+            kernel_mod_name = kernel.container.name
+            kernel_name = kernel.metadata.name
+            kern = LFRicKern()
+            kern.load_meta(kernel.metadata)
 
         kernel_mod = table.new_symbol(kernel_mod_name,
                                       symbol_type=ContainerSymbol)
@@ -113,8 +121,6 @@ class LFRicAlg:
             symbol_type=DataTypeSymbol,
             datatype=UnresolvedType(),
             interface=ImportInterface(kernel_mod))
-
-        kern = self.kernel_from_metadata(kernel_psyir, kernel_name)
 
         # Declare and initialise the data structures required by the kernel
         # arguments. Appropriate symbols are added to the symbol table
@@ -427,11 +433,12 @@ class LFRicAlg:
             be found in the supplied parse tree.
         '''
         try:
-            container = Kernel.find_container(psyir)
+            container = find_container(psyir)
             symbol = container.symbol_table.lookup(
                 kernel_name, scope_limit=container)
             ktype = LFRicKernelMetadata.create_from_psyir(symbol)
-        except (KeyError, ParseError, TypeError, ValueError) as err:
+        except (GenerationError, InternalError, KeyError, ParseError,
+                TypeError, ValueError) as err:
             raise ValueError(
                 f"Failed to find kernel '{kernel_name}' in supplied "
                 f"PSyIR: '{psyir}'. Is it a valid LFRic kernel? Original "

@@ -11,14 +11,13 @@ PSyclone kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
-from psyclone.domain.common.kernel import Kernel, KernelContainer
+from psyclone.domain.common.kernel import KernelContainer
 from psyclone.domain.gocean.kernel import GOceanKernelMetadata
 from psyclone.errors import PSycloneError
 from psyclone.gocean1p0 import GOKernelSchedule, GOSymbolTable
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Container, Routine
-from psyclone.psyir.symbols import SymbolTable
+from psyclone.psyir.nodes import Container, FileContainer, Routine
+from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -77,13 +76,20 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         # The name of the PSyIR symbol containing the metadata
         self._metadata_name = metadata_name
 
-    def validate(self, node: Container,
-                 options: dict[str, str] | None = None,
-                 **kwargs: Any) -> None:
+    def validate(
+            self, node: Container, options: dict[str, str] | None = None,
+            *, metadata: GOceanKernelMetadata | None = None,
+            **kwargs: Any,
+    ) -> tuple[Container, DataTypeSymbol, GOceanKernelMetadata, Routine]:
         '''Validate the supplied PSyIR tree.
 
         :param node: a PSyIR node that is the root of a PSyIR tree.
         :param options: a dictionary with options for transformations.
+        :param metadata: metadata already parsed from the source of this copy.
+        :param kwargs: additional transformation options.
+
+        :returns: the module, declaration and parsed metadata with the
+            implementing routine.
 
         :raises TransformationError: if the metadata name has not been
             set or does not exist in the code.
@@ -112,39 +118,49 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
                 f"should be the root of a PSyIR tree but this node has a "
                 f"parent ({type(node.parent).__name__}).")
 
+        container = node
         try:
-            container = Kernel.find_container(node)
+            if isinstance(node, FileContainer):
+                container, = (child for child in node.children
+                              if isinstance(child, Container)
+                              and not isinstance(child, FileContainer))
             metadata_symbol = container.symbol_table.lookup(
                 self._metadata_name, scope_limit=container)
-        except (KeyError, ParseError) as err:
+        except (ValueError, KeyError) as err:
             raise TransformationError(
                 f"Error in {self.name} transformation. The metadata name "
                 f"({self._metadata_name}) provided to the transformation "
                 f"does not correspond to a symbol in the supplied PSyIR."
             ) from err
 
-        # Check that the metadata can be generated without any errors.
-        try:
-            mdata = GOceanKernelMetadata.create_from_psyir(metadata_symbol)
-        except PSycloneError as err:
+        if metadata is not None and (
+                not isinstance(metadata, GOceanKernelMetadata) or
+                metadata.name.lower() != self._metadata_name.lower()):
             raise TransformationError(
-                f"Error in {self.name} transformation. Failed to create "
-                f"metadata for kernel '{metadata_symbol.name}' from PSyIR. "
-                f"Error was:\n{err.value}") from err
+                f"Expected GOcean metadata for '{self._metadata_name}'.")
+        if metadata is None:
+            try:
+                metadata = GOceanKernelMetadata.create_from_psyir(
+                    metadata_symbol)
+            except PSycloneError as err:
+                raise TransformationError(
+                    f"Error in {self.name} transformation. Failed to create "
+                    f"metadata for kernel '{metadata_symbol.name}' from "
+                    f"PSyIR. Error was:\n{err.value}") from err
 
-        proc_name = mdata.procedure_name.lower()
+        proc_name = metadata.procedure_name.lower()
         for routine in container.walk(Routine):
             if routine.name.lower() == proc_name:
-                break
-        else:
-            raise TransformationError(
-                f"Error in {self.name} transformation. The Container in which"
-                f" the metadata symbol resides does not contain the routine "
-                f"that it names as implementing the kernel ('{proc_name}').")
-        # TODO #288: Validate kernel arguments against metadata.
+                # TODO #288: Validate kernel arguments against metadata.
+                return container, metadata_symbol, metadata, routine
+        raise TransformationError(
+            f"Error in {self.name} transformation. The Container in which"
+            f" the metadata symbol resides does not contain the routine "
+            f"that it names as implementing the kernel ('{proc_name}').")
 
     def apply(self, node: Container,
               options: dict[str, str] | None = None,
+              *, metadata: GOceanKernelMetadata | None = None,
               **kwargs: Any) -> None:
         '''Raise the supplied language-level GOcean kernel PSyIR to
         GOcean-specific kernel PSyIR. Specialises the kernel container
@@ -155,17 +171,12 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
 
         :param node: a kernel represented in generic PSyIR.
         :param options: a dictionary with options for transformations.
+        :param metadata: metadata already parsed from the source of this copy.
+        :param kwargs: additional transformation options.
 
         '''
-        self.validate(node, options=options, **kwargs)
-
-        # Validation has checked the module and the requested declaration.
-        container = Kernel.find_container(node)
-        metadata_symbol = container.symbol_table.lookup(
-            self._metadata_name, scope_limit=container)
-
-        # Create metadata.
-        metadata = GOceanKernelMetadata.create_from_psyir(metadata_symbol)
+        container, metadata_symbol, metadata, routine = self.validate(
+            node, options=options, metadata=metadata, **kwargs)
 
         # Remove metadata symbol.
         # TODO #898: support needs to be added for removing a DataSymbol from
@@ -183,14 +194,6 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
             children)
         container.replace_with(gocean_container)
 
-        # Replace the Routine with a GOcean Kernel Schedule. The validate()
-        # method has checked that the routine exists.
-        for routine in gocean_container.walk(Routine):
-            if routine.name == metadata.procedure_name:
-                break
-
-        # The validate() method has already checked that the routine exists.
-        # pylint: disable=undefined-loop-variable
         gotable = GOSymbolTable.create_from_table(routine.symbol_table)
         gokernsched = GOKernelSchedule(routine.symbol,
                                        symbol_table=gotable.detach())

@@ -18,7 +18,6 @@ from psyclone.psyir.nodes import Container, FileContainer, Node, Routine
 from psyclone.psyir.symbols import (
     DataTypeSymbol,
     GenericInterfaceSymbol,
-    StructureType,
     SymbolTable,
 )
 
@@ -32,6 +31,7 @@ class Kernel:
         interface.
     :param psyir: the PSyIR containing the kernel definition, if available.
     :param procedures: the routines implementing the kernel.
+    :param container: the module in the source PSyIR defining the kernel.
 
     :raises TypeError: if metadata or procedures have unsupported types.
     :raises TypeError: if the procedure name is not a string.
@@ -42,6 +42,7 @@ class Kernel:
     procedure_name: str
     psyir: Node | None = None
     procedures: tuple[Routine, ...] = ()
+    container: Container | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.metadata, KernelMetadata):
@@ -68,25 +69,50 @@ class Kernel:
             cls,
             metadata_type: type[KernelMetadata],
             psyir: Node,
+            metadata_name: str | None = None,
     ) -> Kernel:
         """Assemble metadata and implementation from complete kernel PSyIR.
 
         :param metadata_type: the KernelMetadata subclass to construct.
         :param psyir: the kernel module or a FileContainer containing
             one module.
+        :param metadata_name: the imported type name. If omitted, infer
+            the declaration from the module name.
 
         :returns: the metadata, source PSyIR and resolved implementations.
 
         :raises TypeError: if the PSyIR or metadata class is unsupported.
-        :raises ParseError: if metadata validation or procedure resolution
-            fails.
+        :raises ParseError: if the kernel module or declaration cannot be
+            identified, metadata validation fails or procedures are missing.
         """
         if (not isinstance(metadata_type, type) or
                 not issubclass(metadata_type, KernelMetadata)):
             raise TypeError(
                 f"Expected a KernelMetadata subclass but found "
                 f"'{metadata_type}'.")
-        container, symbol = cls.find_symbol(psyir)
+        if not isinstance(psyir, Node):
+            raise TypeError(
+                f"Expected PSyIR Node but found '{type(psyir).__name__}'.")
+
+        # A kernel file may also contain standalone routines.
+        nodes = psyir.children if isinstance(psyir, FileContainer) else [psyir]
+        modules = [node for node in nodes if isinstance(node, Container)
+                   and not isinstance(node, FileContainer)]
+        if len(modules) != 1:
+            raise ParseError("Expected exactly one kernel module.")
+        container = modules[0]
+
+        if metadata_name is None:
+            symbol = cls.find_metadata_symbol(container)
+        else:
+            try:
+                symbol = container.symbol_table.lookup(
+                    metadata_name, scope_limit=container)
+            except KeyError as err:
+                raise ParseError(
+                    f"Kernel type '{metadata_name}' does not exist in "
+                    f"module '{container.name}'.") from err
+
         try:
             metadata = metadata_type.create_from_psyir(symbol)
         except (TypeError, ValueError) as err:
@@ -95,49 +121,28 @@ class Kernel:
         procedure_name, implementations = cls.resolve_procedures(
             container, metadata)
         return cls(metadata, procedure_name=procedure_name, psyir=psyir,
-                   procedures=implementations)
+                   procedures=implementations, container=container)
 
     @staticmethod
-    def find_container(psyir: Node) -> Container:
-        """Return the sole kernel module without interpreting its name.
-
-        :param psyir: a module or a FileContainer containing one module.
-
-        :returns: the kernel module.
-
-        :raises TypeError: if psyir is not a PSyIR node.
-        :raises ParseError: if there is not exactly one module.
-        """
-        if not isinstance(psyir, Node):
-            raise TypeError(
-                f"Expected PSyIR Node but found '{type(psyir).__name__}'.")
-        nodes = psyir.children if isinstance(psyir, FileContainer) else [psyir]
-        containers = [node for node in nodes
-                      if isinstance(node, Container)
-                      and not isinstance(node, FileContainer)]
-        if len(containers) != 1:
-            raise ParseError("Expected exactly one kernel module.")
-        return containers[0]
-
-    @staticmethod
-    def find_symbol(
-            psyir: Node,
-    ) -> tuple[Container, DataTypeSymbol]:
-        """ Find kernel metadata using the PSyKAl naming convention.
+    def find_metadata_symbol(container: Container) -> DataTypeSymbol:
+        """Find kernel metadata using the PSyKAl naming convention.
 
         For a module named ``example_mod``, look for ``example_type`` first,
         then ``example``. The declaration must extend ``kernel_type``.
 
-        :param psyir: the kernel module or a FileContainer containing
-            one module.
+        :param container: the kernel module.
 
-        :returns: the containing module and metadata symbol.
+        :returns: the metadata symbol.
 
-        :raises TypeError: if psyir is not a PSyIR node.
-        :raises ParseError: if there is not exactly one module, its name does
-            not end in ``_mod``, or the metadata declaration is not found.
+        :raises TypeError: if the argument is not a module.
+        :raises ParseError: if the module name does not end in ``_mod``
+            or the metadata declaration is not found.
         """
-        container = Kernel.find_container(psyir)
+        if (not isinstance(container, Container) or
+                isinstance(container, FileContainer)):
+            raise TypeError(
+                f"Expected a kernel module but found "
+                f"'{type(container).__name__}'.")
         if not container.name.lower().endswith("_mod"):
             raise ParseError(
                 f"Module name '{container.name}' does not have '_mod' as "
@@ -146,11 +151,11 @@ class Kernel:
         for name in (basename + "_type", basename):
             symbol = container.symbol_table.lookup(
                 name, scope_limit=container, otherwise=None)
-            if (isinstance(symbol, DataTypeSymbol)
-                    and isinstance(symbol.datatype, StructureType)
-                    and symbol.datatype.extends
-                    and symbol.datatype.extends.name.lower() == "kernel_type"):
-                return container, symbol
+            try:
+                KernelMetadata.get_structure(symbol)
+            except (TypeError, ParseError):
+                continue
+            return symbol
         raise ParseError(
             f"Kernel metadata '{basename}_type' or '{basename}' does not exist"
             f" or does not extend 'kernel_type'.")

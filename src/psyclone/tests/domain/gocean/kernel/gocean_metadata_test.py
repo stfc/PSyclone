@@ -65,7 +65,7 @@ def _expression(source):
 def _create_metadata(psyir):
     """Create GOcean metadata from the sole declaration in a PSyIR tree."""
     return GOceanKernelMetadata.create_from_psyir(
-        Kernel.find_symbol(psyir)[1])
+        Kernel.find_metadata_symbol(psyir.children[0]))
 
 
 def test_metadata_from_psyir(fortran_reader):
@@ -341,7 +341,7 @@ def test_kernel_missing_routine():
         Kernel.create_from_psyir(GOceanKernelMetadata, root)
 
 
-def test_find_symbol_discovery_errors(fortran_reader):
+def test_find_metadata_symbol_discovery_errors(fortran_reader):
     """Test invalid metadata discovery from complete PSyIR."""
     no_metadata = fortran_reader.psyir_from_source(
         "module compute_cu_mod\ninteger :: value\nend module compute_cu_mod")
@@ -349,12 +349,13 @@ def test_find_symbol_discovery_errors(fortran_reader):
         r"Kernel metadata 'compute_cu_type' or 'compute_cu' does not exist"
         r" or does not extend 'kernel_type'\."
     )):
-        Kernel.find_symbol(no_metadata)
+        Kernel.find_metadata_symbol(no_metadata.children[0])
 
     two_metadata = fortran_reader.psyir_from_source(
         "module compute_cu_mod\n" + METADATA + METADATA.replace(
             "compute_cu", "compute_cv") + "\nend module compute_cu_mod")
-    assert Kernel.find_symbol(two_metadata)[1].name == "compute_cu"
+    symbol = Kernel.find_metadata_symbol(two_metadata.children[0])
+    assert symbol.name == "compute_cu"
 
 
 @pytest.mark.parametrize("expression, error, message", [

@@ -413,3 +413,15 @@ def test_create_from_kernel_with_vector(fortran_writer):
             "setval_c(field_3, 1.0_r_def), "
             "testkern_coord_w0_type(field_1, field_2, field_3))\n"
             in code)
+
+
+def test_create_from_metadata_only(tmp_path, fortran_writer):
+    """Algorithm generation only needs the declaration of the kernel."""
+    with open(os.path.join(BASE_PATH, "testkern_mod.F90"),
+              encoding="utf-8") as source:
+        declaration = source.read().split("\ncontains\n")[0]
+    kernel = tmp_path / "testkern_mod.f90"
+    kernel.write_text(declaration + "\nend module testkern_mod\n",
+                      encoding="utf-8")
+    alg = LFRicAlg().create_from_kernel("test_alg", str(kernel))
+    assert "call invoke(" in fortran_writer(alg)

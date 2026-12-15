@@ -353,6 +353,19 @@ def generate(filename: str,
             # TODO #3514: proper cleanup using with
             del sys.path[0]
 
+        # The algorithm script may reorder calls or introduce new kernels.
+        # Match imports by name and only reuse trees read with the same
+        # Fortran frontend settings as the algorithm parser.
+        parsed_kernels = {}
+        if (free_form and not keep_comments and not keep_directives and
+                not keep_conditional_openmp_statements):
+            parsed_kernels = {
+                (call.module_name.lower(), call.kernel.metadata.name.lower()):
+                    call.kernel
+                for parsed_invoke in invoke_info.calls
+                for call in parsed_invoke.kcalls if call.module_name
+            }
+
         # For each kernel called from the algorithm layer
         kernels: dict[int, dict[int, Node]] = {}
         for invoke in psyir.walk(AlgorithmInvokeCall):
@@ -384,27 +397,36 @@ def generate(filename: str,
                     raise GenerationError(message)
                 container_symbol = kern.symbol.interface.container_symbol
 
-                filepath = ModuleManager.find_kernel_file(
-                    container_symbol.name, kernel_paths, filename)
+                kernel = parsed_kernels.get(
+                    (container_symbol.name.lower(), kern.symbol.name.lower()))
+                if kernel is not None:
+                    # Raising changes the tree. Keep the source intact for
+                    # the PSy layer and other calls to the same kernel.
+                    kernel_psyir = kernel.psyir.copy()
+                    metadata = kernel.metadata
+                else:
+                    metadata = None
+                    filepath = ModuleManager.find_kernel_file(
+                        container_symbol.name, kernel_paths, filename)
 
-                try:
-                    # Create language-level PSyIR from the kernel file
-                    kernel_psyir = reader.psyir_from_file(filepath)
-                except (OSError, InternalError, ValueError) as info:
-                    print(f"Failed to create PSyIR from kernel file "
-                          f"'{filepath}'", file=sys.stderr)
-                    logger.error(info, exc_info=True)
-                    sys.exit(1)
+                    try:
+                        # Create language-level PSyIR from the kernel file
+                        kernel_psyir = reader.psyir_from_file(filepath)
+                    except (OSError, InternalError, ValueError) as info:
+                        print(f"Failed to create PSyIR from kernel file "
+                              f"'{filepath}'", file=sys.stderr)
+                        logger.error(info, exc_info=True)
+                        sys.exit(1)
 
                 # Raise to Kernel PSyIR
                 kern_trans: Transformation
                 if api in GOCEAN_API_NAMES:
                     kern_trans = RaisePSyIR2GOceanKernTrans(kern.symbol.name)
-                    kern_trans.apply(kernel_psyir)
+                    kern_trans.apply(kernel_psyir, metadata=metadata)
                 else:  # api in LFRIC_API_NAMES
                     kern_trans = RaisePSyIR2LFRicKernTrans()
                     kern_trans.apply(
-                        kernel_psyir,
+                        kernel_psyir, metadata=metadata,
                         options={"metadata_name": kern.symbol.name})
 
                 kernels[id(invoke)][id(kern)] = kernel_psyir

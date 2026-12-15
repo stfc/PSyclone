@@ -178,7 +178,7 @@ def test_apply_validate(fortran_reader, monkeypatch):
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM)
     kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
 
-    def dummy(_, options=None):
+    def dummy(_, options=None, **kwargs):
         '''Dummy method used to check that the validate method is called from
         the apply method.
 
@@ -215,5 +215,34 @@ def test_apply_ok(fortran_reader):
     source = f"module compute_cu_mod\n{METADATA}\nend module compute_cu_mod\n"
     psyir = fortran_reader.psyir_from_source(source)
     expected = GOceanKernelMetadata.create_from_psyir(
-        Kernel.find_symbol(psyir)[1])
+        Kernel.find_metadata_symbol(psyir.children[0]))
     assert container.metadata == expected
+
+
+def test_apply_metadata_reuse(fortran_reader, monkeypatch):
+    """Parse once during raising and reuse metadata on another copy."""
+    source = fortran_reader.psyir_from_source(PROGRAM)
+    trans = RaisePSyIR2GOceanKernTrans("compute_cu")
+    original = GOceanKernelMetadata.create_from_psyir
+    parsed = []
+
+    def record_parse(symbol):
+        """Record metadata creation for each declaration."""
+        parsed.append(original(symbol))
+        return parsed[-1]
+
+    monkeypatch.setattr(
+        GOceanKernelMetadata, "create_from_psyir", record_parse)
+    first = source.copy()
+    trans.apply(first)
+    assert len(parsed) == 1
+    assert first.children[0].metadata is parsed[0]
+    second = source.copy()
+    trans.apply(second, metadata=parsed[0])
+    assert len(parsed) == 1
+    assert second.children[0].metadata is parsed[0]
+    assert source.children[0].symbol_table.lookup("compute_cu")
+    with pytest.raises(TransformationError, match=(
+        r"Expected GOcean metadata for 'compute_cu'\."
+    )):
+        trans.apply(source, metadata=object())
