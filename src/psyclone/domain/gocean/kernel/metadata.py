@@ -143,14 +143,16 @@ class GOceanArgumentMetadata(ABC):
     def create_from_psyir(
         cls, node: Node,
     ) -> GOceanArgumentMetadata:
-        """Convert one go_arg PSyIR constructor to metadata.
+        """ Convert one go_arg PSyIR constructor to metadata. This abstract
+        implementation behaves as a factory, it will first perform common
+        validation and figure out the subtype, then it will dispatch the
+        subtype `create_from_psyir` for argument type-specific validations.
 
         :param node: the ``go_arg`` constructor to convert.
 
         :returns: the typed metadata for the argument.
 
-        :raises ParseError: if the constructor structure is invalid or its
-            argument kind does not match the requested class.
+        :raises ParseError: if the constructor structure is invalid.
         :raises ValueError: if a field access form is invalid.
         """
         # In PSyIR go_args are represented as function calls because:
@@ -191,23 +193,7 @@ class GOceanArgumentMetadata(ABC):
                 f"but found '{second}'"
                 f" in '{node.debug_string()}'."
             )
-        if not issubclass(metadata_type, cls):
-            raise ParseError(
-                f"Expected {cls.__name__} but found {metadata_type.__name__}"
-                f" in '{node.debug_string()}'.")
-        # Dispatch to the implementation of this interface.
-        # pylint: disable=protected-access
-        return metadata_type._from_psyir(node)
-
-    @classmethod
-    @abstractmethod
-    def _from_psyir(cls, node: Call) -> GOceanArgumentMetadata:
-        """Parse a constructor after its argument kind has been identified.
-
-        :param node: the validated ``go_arg`` constructor.
-
-        :returns: the concrete argument metadata.
-        """
+        return metadata_type.create_from_psyir(node)
 
 
 @dataclass(frozen=True)
@@ -230,14 +216,15 @@ class GOceanFieldArgMetadata(GOceanArgumentMetadata):
     )
 
     @classmethod
-    def _from_psyir(cls, node: Call) -> GOceanFieldArgMetadata:
-        """Parse a validated field constructor.
+    def create_from_psyir(cls, node: Call) -> GOceanFieldArgMetadata:
+        """Parse a field constructor.
 
-        :param node: the ``go_arg`` constructor.
+        :param node: the ``go_arg`` constructor validated by
+            GOceanArgumentMetadata.
 
         :returns: the field metadata.
 
-        :raises ParseError: if the stencil constructor is unrecognised.
+        :raises ParseError: if the argument values or structure are invalid.
         :raises ValueError: if the field access form is invalid.
         """
         arguments = tuple(node.arguments)
@@ -325,13 +312,15 @@ class GOceanScalarArgMetadata(GOceanArgumentMetadata):
     label: ClassVar[str] = "go_pointwise"
 
     @classmethod
-    def _from_psyir(cls, node: Call) -> GOceanScalarArgMetadata:
-        """Parse a validated scalar constructor.
+    def create_from_psyir(cls, node: Call) -> GOceanScalarArgMetadata:
+        """Parse a scalar constructor.
 
-        :param node: the ``go_arg`` constructor.
+        :param node: the ``go_arg`` constructor validated by
+            GOceanArgumentMetadata.
 
         :returns: the scalar metadata.
 
+        :raises ParseError: if the argument values or structure are invalid.
         :raises ValueError: if the scalar access is not pointwise.
         """
         arguments = tuple(node.arguments)
@@ -381,12 +370,15 @@ class GOceanGridPropertyArgMetadata(GOceanArgumentMetadata):
     name: str
 
     @classmethod
-    def _from_psyir(cls, node: Call) -> GOceanGridPropertyArgMetadata:
-        """Parse a validated grid-property constructor.
+    def create_from_psyir(cls, node: Call) -> GOceanGridPropertyArgMetadata:
+        """Parse a grid-property constructor.
 
-        :param node: the ``go_arg`` constructor.
+        :param node: the ``go_arg`` constructor validated by
+            GOceanArgumentMetadata.
 
         :returns: the grid-property metadata.
+
+        :raises ParseError: if the argument values or structure are invalid.
         """
         arguments = tuple(node.arguments)
         access = KernelMetadata.get_value(arguments[0])

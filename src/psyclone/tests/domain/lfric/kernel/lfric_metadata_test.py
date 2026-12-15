@@ -270,7 +270,7 @@ def test_split_w1_function_spaces(space):
     """Parse and round-trip metadata using the split W1 function spaces."""
     for expression, metadata_type in [
         (f"arg_type(gh_operator, gh_real, gh_read, {space}, {space})",
-         OperatorArgMetadata),
+         LFRicArgumentMetadata),
         (f"func_type({space}, gh_basis, gh_diff_basis)",
          MetaFuncsArgMetadata),
     ]:
@@ -802,8 +802,6 @@ def test_argument_create_from_psyir_variants():
         argument = LFRicArgumentMetadata.create_from_psyir(
             _expression(expression))
         assert isinstance(argument, expected_type)
-        assert expected_type.create_from_psyir(
-            _expression(expression)) == argument
         assert isinstance(argument, LFRicArgumentMetadata)
         assert str(argument.access_type) == "READ"
         reparsed = LFRicArgumentMetadata.create_from_psyir(
@@ -1142,22 +1140,6 @@ def test_stencil_access_direct_construction(metadata_type, options, access):
     assert argument.stencil == "x1d"
 
 
-@pytest.mark.parametrize("metadata_type, expression", [
-    (ScalarArgMetadata, "arg_type(gh_field, gh_real, gh_read, w0)"),
-    (FieldVectorArgMetadata, "arg_type(gh_field, gh_real, gh_read, w0)"),
-    (InterGridArgMetadata, "arg_type(gh_field, gh_real, gh_read, w0)"),
-    (ColumnwiseOperatorArgMetadata,
-     "arg_type(gh_operator, gh_real, gh_read, w0, w1)"),
-])
-def test_concrete_argument_parser_rejects_wrong_kind(
-        metadata_type, expression):
-    """A concrete parser must reject an unrelated argument kind."""
-    with pytest.raises(ParseError, match=(
-        rf"Expected {metadata_type.__name__} but found .* in '"
-    )):
-        metadata_type.create_from_psyir(_expression(expression))
-
-
 @pytest.mark.parametrize("operators, basis, diff_basis", [
     ("gh_basis", True, False),
     ("gh_diff_basis", False, True),
@@ -1190,7 +1172,7 @@ def test_read_only_space_direct_construction(metadata_type, options, access):
         metadata_type("GH_REAL", access.upper(), "WCHI", **options)
     argument = metadata_type("GH_REAL", "GH_READ", "WCHI", **options)
     assert argument.function_space == "wchi"
-    assert metadata_type.create_from_psyir(
+    assert LFRicArgumentMetadata.create_from_psyir(
         _expression(argument.fortran_string())) == argument
 
 

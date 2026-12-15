@@ -418,8 +418,7 @@ def test_argument_create_from_psyir_variants():
         argument = GOceanArgumentMetadata.create_from_psyir(
             _expression(expression))
         assert isinstance(argument, expected)
-        assert expected.create_from_psyir(_expression(expression)) == argument
-        assert expected.create_from_psyir(
+        assert GOceanArgumentMetadata.create_from_psyir(
             _expression(argument.fortran_string())) == argument
 
 
@@ -498,20 +497,6 @@ def test_kernel_discovery_errors():
         r"Module name 'both' does not have '_mod' as an extension\."
     )):
         Kernel.create_from_psyir(GOceanKernelMetadata, root)
-
-
-@pytest.mark.parametrize("metadata_type, expression", [
-    (GOceanFieldArgMetadata, "go_arg(go_read, go_r_scalar, go_pointwise)"),
-    (GOceanScalarArgMetadata, "go_arg(go_read, go_grid_area_t)"),
-    (GOceanGridPropertyArgMetadata, "go_arg(go_read, go_cu, go_pointwise)"),
-])
-def test_concrete_argument_parser_rejects_wrong_kind(
-        metadata_type, expression):
-    """A concrete parser must not silently return a different argument kind."""
-    with pytest.raises(ParseError, match=(
-        rf"Expected {metadata_type.__name__} but found .* in '"
-    )):
-        metadata_type.create_from_psyir(_expression(expression))
 
 
 def test_constructor_error_contains_fortran():

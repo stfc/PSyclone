@@ -158,13 +158,15 @@ class LFRicArgumentMetadata(ABC):
         cls, node: Node,
     ) -> LFRicArgumentMetadata:
         """Convert one PSyIR ``arg_type`` constructor into argument metadata.
+        This abstract implementation behaves as a factory, it will first perform common
+        validation and figure out the subtype, then it will dispatch the
+        subtype `create_from_psyir` for argument type-specific validations.
 
         :param node: the ``arg_type`` constructor to convert.
 
         :returns: the metadata for the argument.
 
-        :raises ParseError: if the constructor structure is invalid or its
-            argument kind does not match the requested class.
+        :raises ParseError: if the constructor structure is invalid.
         :raises NotImplementedError: if it specifies a fixed stencil extent.
         :raises ValueError: if a scalar-array dimension is not an integer.
         """
@@ -241,23 +243,7 @@ class LFRicArgumentMetadata(ABC):
                     f"The first argument of arg_type must be one of "
                     f"{const.VALID_ARG_TYPE_NAMES}, but found '{label}'"
                     f" in '{node.debug_string()}'.")
-        if not issubclass(metadata_type, cls):
-            raise ParseError(
-                f"Expected {cls.__name__} but found {metadata_type.__name__}"
-                f" in '{node.debug_string()}'.")
-        # Dispatch to the implementation of this interface.
-        # pylint: disable=protected-access
-        return metadata_type._from_psyir(node)
-
-    @classmethod
-    @abstractmethod
-    def _from_psyir(cls, node: Call) -> LFRicArgumentMetadata:
-        """Parse a constructor after its argument kind has been identified.
-
-        :param node: the validated ``arg_type`` constructor.
-
-        :returns: the concrete argument metadata.
-        """
+        return metadata_type.create_from_psyir(node)
 
 
 def _normalise_label(value: object, description: str, default: str) -> str:
@@ -320,14 +306,15 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
     label: ClassVar[str] = "gh_field"
 
     @classmethod
-    def _from_psyir(cls, node: Call) -> _FieldArgMetadataBase:
+    def create_from_psyir(cls, node: Call) -> _FieldArgMetadataBase:
         """Parse the shared field grammar and subclass-specific values.
 
-        :param node: the validated ``arg_type`` constructor.
+        :param node: the ``arg_type`` constructor validated by
+            LFRicArgumentMetadata.
 
         :returns: the concrete field metadata.
 
-        :raises ParseError: if the field syntax is invalid.
+        :raises ParseError: if the argument values or structure are invalid.
         :raises NotImplementedError: for fixed stencil extents.
         """
         arguments = tuple(node.arguments)
@@ -531,14 +518,15 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
     label: ClassVar[str] = "gh_scalar"
 
     @classmethod
-    def _from_psyir(cls, node: Call) -> ScalarArgMetadata:
-        """Parse a validated constructor for this argument kind.
+    def create_from_psyir(cls, node: Call) -> ScalarArgMetadata:
+        """Parse a scalar constructor.
 
-        :param node: the ``arg_type`` constructor.
+        :param node: the ``arg_type`` constructor validated by
+            LFRicArgumentMetadata.
 
         :returns: the concrete argument metadata.
 
-        :raises ParseError: if the number of arguments is invalid.
+        :raises ParseError: if the argument values or structure are invalid.
         """
         arguments = tuple(node.arguments)
         if len(arguments) != 3:
@@ -597,22 +585,25 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
     label: ClassVar[str] = "gh_scalar_array"
 
     @classmethod
-    def _from_psyir(cls, node: Call) -> ScalarArrayArgMetadata:
-        """Parse a validated constructor for this argument kind.
+    def create_from_psyir(cls, node: Call) -> ScalarArrayArgMetadata:
+        """Parse a scalar-array constructor.
 
-        :param node: the ``arg_type`` constructor.
+        :param node: the ``arg_type`` constructor validated by
+            LFRicArgumentMetadata.
 
         :returns: the concrete argument metadata.
 
-        :raises ParseError: if the number of arguments is invalid.
+        :raises ParseError: if the argument values or structure are invalid.
+        :raises ValueError: if the array dimension is not an integer.
         """
         arguments = tuple(node.arguments)
         if len(arguments) != 4:
             raise ParseError(f"Scalar-array metadata must have four arguments."
                              f" Found: '{node.debug_string()}'.")
         value_name = KernelMetadata.get_value
-        return cls(value_name(arguments[1]), value_name(arguments[2]),
-                   int(value_name(arguments[3])))
+        return cls(
+            value_name(arguments[1]), value_name(arguments[2]),
+            int(value_name(arguments[3])))
 
     def __post_init__(self) -> None:
         const = LFRicConstants()
@@ -850,22 +841,24 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
     label: ClassVar[str] = "gh_operator"
 
     @classmethod
-    def _from_psyir(cls, node: Call) -> OperatorArgMetadata:
-        """Parse a validated constructor for this argument kind.
+    def create_from_psyir(cls, node: Call) -> OperatorArgMetadata:
+        """Parse an operator constructor.
 
-        :param node: the ``arg_type`` constructor.
+        :param node: the ``arg_type`` constructor validated by
+            LFRicArgumentMetadata.
 
         :returns: the concrete argument metadata.
 
-        :raises ParseError: if the number of arguments is invalid.
+        :raises ParseError: if the argument values or structure are invalid.
         """
         arguments = tuple(node.arguments)
         if len(arguments) != 5:
             raise ParseError(f"Operator metadata must have five arguments."
                              f" Found: '{node.debug_string()}'.")
         value_name = KernelMetadata.get_value
-        return cls(value_name(arguments[1]), value_name(arguments[2]),
-                   value_name(arguments[3]), value_name(arguments[4]))
+        return cls(
+            value_name(arguments[1]), value_name(arguments[2]),
+            value_name(arguments[3]), value_name(arguments[4]))
 
     def __post_init__(self) -> None:
         const = LFRicConstants()
