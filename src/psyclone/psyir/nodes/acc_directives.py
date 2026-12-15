@@ -1067,11 +1067,3 @@ class ACCAtomicDirective(ACCRegionDirective, AtomicDirectiveMixin):
             raise GenerationError(
                 f"Statement '{self.children[0].debug_string()}' is not a "
                 f"valid OpenACC Atomic statement.")
-
-
-# For automatic API documentation generation
-__all__ = ["ACCRegionDirective", "ACCEnterDataDirective",
-           "ACCParallelDirective", "ACCLoopDirective", "ACCKernelsDirective",
-           "ACCDataDirective", "ACCUpdateDirective", "ACCStandaloneDirective",
-           "ACCDirective", "ACCRoutineDirective", "ACCAtomicDirective",
-           "ACCWaitDirective"]

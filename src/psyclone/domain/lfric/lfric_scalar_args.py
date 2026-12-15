@@ -199,9 +199,3 @@ class LFRicScalarArgs(LFRicCollection):
                     symbol.interface = ArgumentInterface(
                                         INTENT_MAPPING[intent])
                     self.symtab.append_argument(symbol)
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicScalarArgs']

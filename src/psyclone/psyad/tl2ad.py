@@ -712,9 +712,3 @@ def _create_array_inner_product(result, array1, array2, table):
         Reference(result),
         BinaryOperation.create(BinaryOperation.Operator.ADD,
                                Reference(result), inner))
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ["generate_adjoint_str", "generate_adjoint", "generate_adjoint_test"]
