@@ -63,7 +63,8 @@ explicitly listed may be assumed to be unsupported):
 |                      |DIMENSION           |Assumed-size arrays |
 +----------------------+--------------------+--------------------+
 |                      |INTENT, PARAMETER,  |VOLATILE, VALUE,    |
-|                      |SAVE                |POINTER             |
+|                      |SAVE, INTRINSIC,    |POINTER             |
+|                      |EXTERNAL            |                    |
 +----------------------+--------------------+--------------------+
 |                      |KIND=param, REAL*8  |                    |
 |                      |etc.                |                    |
