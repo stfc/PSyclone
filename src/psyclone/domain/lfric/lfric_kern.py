@@ -183,41 +183,41 @@ class LFRicKern(CodedKern):
         # Create a name for each argument
         args = []
         const = LFRicConstants()
-        for idx, descriptor in enumerate(ktype.meta_args):
+        for idx, meta_arg in enumerate(ktype.meta_args):
             pre = None
-            if descriptor.label == "gh_operator":
+            if meta_arg.label == "gh_operator":
                 pre = "op_"
-            elif descriptor.label == "gh_columnwise_operator":
+            elif meta_arg.label == "gh_columnwise_operator":
                 pre = "cma_op_"
-            elif descriptor.label == "gh_field":
+            elif meta_arg.label == "gh_field":
                 pre = "field_"
-            elif (descriptor.label in
+            elif (meta_arg.label in
                   (const.VALID_SCALAR_NAMES +
                    const.VALID_ARRAY_NAMES)):
-                if descriptor.datatype == "gh_real":
+                if meta_arg.datatype == "gh_real":
                     pre = "rscalar_"
-                elif descriptor.datatype == "gh_integer":
+                elif meta_arg.datatype == "gh_integer":
                     pre = "iscalar_"
-                elif descriptor.datatype == "gh_logical":
+                elif meta_arg.datatype == "gh_logical":
                     pre = "lscalar_"
                 else:
                     raise InternalError(
                         f"Expected one of {const.VALID_SCALAR_DATA_TYPES} "
                         f"data types for a scalar argument but found "
-                        f"'{descriptor.datatype}'.")
-                if (descriptor.label in
+                        f"'{meta_arg.datatype}'.")
+                if (meta_arg.label in
                         const.VALID_ARRAY_NAMES):
                     pre += "array_"
             else:
                 raise GenerationError(
                     f"LFRicKern.load_meta() expected one of "
                     f"{const.VALID_ARG_TYPE_NAMES} but found "
-                    f"'{descriptor.label}'")
+                    f"'{meta_arg.label}'")
             args.append(Arg("variable", pre+str(idx+1)))
 
-            stencil = getattr(descriptor, "stencil", None)
+            stencil = getattr(meta_arg, "stencil", None)
             if stencil:
-                if not getattr(descriptor, "stencil_extent", None):
+                if not getattr(meta_arg, "stencil_extent", None):
                     # Stencil size (in cells) is passed in
                     args.append(Arg("variable",
                                     pre+str(idx+1)+"_stencil_size"))
@@ -251,8 +251,8 @@ class LFRicKern(CodedKern):
 
         :param kmetadata: the kernel metadata object produced by the parser.
         '''
-        for descriptor in kmetadata.meta_funcs:
-            if descriptor.basis_function or descriptor.diff_basis_function:
+        for meta_func in kmetadata.meta_funcs:
+            if meta_func.basis_function or meta_func.diff_basis_function:
                 self._basis_required = True
                 self._eval_shapes = list(kmetadata.eval_shapes)
                 break
