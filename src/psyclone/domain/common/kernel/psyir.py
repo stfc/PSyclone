@@ -201,7 +201,8 @@ class Kernel:
                 f"Kernel '{metadata.name}' requires exactly one generic "
                 f"interface when it has no type-bound procedure."
             )
-        # And return as implementations all the interface implementations
+
+        # If it has one interface, resolve all its implementations
         interface = interfaces[0]
         names = {
             info.symbol.name.lower()

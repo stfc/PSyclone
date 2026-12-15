@@ -190,7 +190,14 @@ def test_validate_ok(fortran_reader):
     '''Test that the validate method accepts valid psyir.'''
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM)
     kern_trans = RaisePSyIR2LFRicKernTrans()
-    kern_trans.validate(kernel_psyir, {"metadata_name": "testkern_type"})
+    assert kern_trans.validate(
+        kernel_psyir, {"metadata_name": "testkern_type"}) is None
+    assert kern_trans._cached_kernel[0] is kernel_psyir.children[0]
+
+    # Failed validation must discard the previous kernel.
+    with pytest.raises(TransformationError, match="should be a Container"):
+        kern_trans.validate(None, {"metadata_name": "testkern_type"})
+    assert kern_trans._cached_kernel is None
 
 
 def test_validate_multi_ok(fortran_reader):
@@ -298,3 +305,8 @@ def test_apply_parses_metadata_once(fortran_reader, monkeypatch):
     trans.apply(source, {"metadata_name": "testkern_type"})
     assert len(parsed) == 1
     assert source.children[0].metadata is parsed[0]
+
+    other = fortran_reader.psyir_from_source(PROGRAM)
+    trans.apply(other, {"metadata_name": "testkern_type"})
+    assert len(parsed) == 2
+    assert other.children[0].metadata is parsed[1]

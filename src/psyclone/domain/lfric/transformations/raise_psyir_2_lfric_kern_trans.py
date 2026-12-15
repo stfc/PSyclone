@@ -54,20 +54,22 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
     >>> trans.apply(kernel_container, {"metadata_name": "compute_cu"})
 
     '''
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
+
+        # Pass the parsed kernel to apply without parsing the metadata twice.
+        self._cached_kernel: tuple[
+            Container, DataTypeSymbol, LFRicKernelMetadata] | None = None
 
     def validate(
             self, node: Container, options: dict[str, str] | None = None,
             **kwargs: Any,
-    ) -> tuple[Container, DataTypeSymbol, LFRicKernelMetadata]:
+    ) -> None:
         '''Validate the supplied PSyIR tree.
 
         :param node: a PSyIR node that is the root of a PSyIR tree.
         :param options: a dictionary with options for transformations.
         :param kwargs: additional transformation options.
-
-        :returns: the module, declaration and parsed metadata.
 
         :raises TransformationError: if the supplied node is not a
             Container.
@@ -81,6 +83,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
             reside in a Container (as opposed to a FileContainer).
 
         '''
+        self._cached_kernel = None
         super().validate(node, options=options, **kwargs)
 
         if not options:
@@ -133,7 +136,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
             ) from err
 
         metadata = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
-        return container, metadata_symbol, metadata
+        self._cached_kernel = (container, metadata_symbol, metadata)
 
     def apply(self, node: Container,
               options: dict[str, str] | None = None,
@@ -150,8 +153,8 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
         :param kwargs: additional transformation options.
 
         '''
-        container, metadata_symbol, metadata = self.validate(
-            node, options=options, **kwargs)
+        self.validate(node, options=options, **kwargs)
+        container, metadata_symbol, metadata = self._cached_kernel
 
         # Remove metadata symbol.
         # TODO issue #898: support needs to be added for removing a

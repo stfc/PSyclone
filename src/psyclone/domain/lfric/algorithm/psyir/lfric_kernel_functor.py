@@ -52,7 +52,11 @@ class LFRicBuiltinFunctor(LFRicFunctor):
     @classmethod
     def create(cls, table: SymbolTable,
                arguments: list[DataNode]) -> "LFRicBuiltinFunctor":
-        """Create a built-in functor and add its symbol if needed.
+        '''
+        An appropriate DataTypeSymbol is created and added to the supplied
+        symbol table (if it does not already contain one). This is then
+        passed to the create() method in the base class to create an instance
+        of an LFRic builtin call with the supplied list of arguments.
 
         :param table: the symbol table for this built-in.
         :param arguments: the arguments to add as children of the functor.
@@ -61,7 +65,8 @@ class LFRicBuiltinFunctor(LFRicFunctor):
 
         :raises InternalError: if a symbol is found that has the same name as \
             a built-in but does not have the correct properties.
-        """
+
+        '''
         # We can't use find_or_create() here as that raises an Exception if
         # the symbol that is found is not of the correct type and we want to
         # allow for the case where an unresolved Symbol of the right name

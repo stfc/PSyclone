@@ -2149,7 +2149,7 @@ def test_kernel_psyir_reuse(
 
     def unexpected_raise(*args, **kwargs):
         """Kernel raising is only needed when requesting kernel schedules."""
-        pytest.fail("Invoke lowering raised kernel PSyIR")
+        pytest.fail("Invoke lowering raised kernel PSyIR")  # pragma: no-cover
 
     monkeypatch.setattr(FortranReader, "psyir_from_file", record_read)
     for trans in (RaisePSyIR2GOceanKernTrans, RaisePSyIR2LFRicKernTrans):

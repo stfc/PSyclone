@@ -198,7 +198,7 @@ class KernelMetadata(ABC):
             )
         result = value.lower()
         if allow_positive_integer and result.isdecimal():
-            if int(result) == 0:
+            if int(result) <= 0:
                 raise ValueError(
                     f"Expected {description} to be greater than zero.")
         else:

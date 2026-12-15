@@ -184,7 +184,6 @@ class LFRicArgumentMetadata(ABC):
                 f" Found: '{node.debug_string()}'."
             )
         arguments = tuple(node.arguments)
-        value_name = KernelMetadata.get_value
         names = tuple(node.argument_names)
         if len(arguments) < 3:
             raise ParseError(
@@ -204,9 +203,9 @@ class LFRicArgumentMetadata(ABC):
                 raise ParseError(
                     f"Field vectors must use multiplication syntax."
                     f" Found: '{node.debug_string()}'.")
-            label = value_name(label_node.children[0])
+            label = KernelMetadata.get_value(label_node.children[0])
         else:
-            label = value_name(label_node)
+            label = KernelMetadata.get_value(label_node)
         if is_vector and label != "gh_field":
             raise ParseError(
                 f"Vector notation is only supported for gh_field metadata but "
@@ -287,22 +286,21 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         """
         arguments = tuple(node.arguments)
         names = tuple(node.argument_names)
-        value_name = KernelMetadata.get_value
-        named = {name.lower(): argument
-                 for name, argument in zip(names, arguments)
-                 if name is not None}
-        positional = [
+        positional_args = [
             argument
             for name, argument in zip(names, arguments)
             if name is None
         ]
+        named_args = {name.lower(): argument
+                      for name, argument in zip(names, arguments)
+                      if name is not None}
         stencil = None
-        if len(positional) > 4:
-            if len(positional) > 5:
+        if len(positional_args) > 4:
+            if len(positional_args) > 5:
                 raise ParseError(
                     f"Unexpected positional field metadata argument."
                     f" Found: '{node.debug_string()}'.")
-            stencil_node = positional[4]
+            stencil_node = positional_args[4]
             if (not isinstance(stencil_node, Call) or
                     stencil_node.routine.symbol.name.lower() != "stencil"):
                 raise ParseError(f"Expected stencil(type) metadata."
@@ -312,7 +310,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
                     f"Expected stencil(type[, extent]) metadata."
                     f" Found: '{node.debug_string()}'.")
             stencil = KernelMetadata.get_label(
-                value_name(stencil_node.arguments[0]), "stencil type",
+                KernelMetadata.get_value(stencil_node.arguments[0]), "stencil type",
                 LFRicConstants().VALID_STENCIL_TYPES)
             if len(stencil_node.arguments) == 2:
                 extent = stencil_node.arguments[1]
@@ -326,18 +324,20 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
                 raise NotImplementedError(
                     "Kernels with fixed stencil extents are not currently "
                     "supported.")
-        nlayers = value_name(named["nlayers"]) if "nlayers" in named else ""
-        ndata = value_name(named["ndata"]) if "ndata" in named else "1"
+        nlayers = (KernelMetadata.get_value(named_args["nlayers"])
+           if "nlayers" in named_args else "")
+        ndata = (KernelMetadata.get_value(named_args["ndata"])
+         if "ndata" in named_args else "1")
 
-        if len(positional) < 4:
+        if len(positional_args) < 4:
             raise ParseError(f"Field metadata must have a function space."
                              f" Found: '{node.debug_string()}'.")
         return cls(
-            datatype=value_name(arguments[1]),
-            access=value_name(arguments[2]),
-            function_space=value_name(positional[3]),
+            datatype=KernelMetadata.get_value(arguments[1]),
+            access=KernelMetadata.get_value(arguments[2]),
+            function_space=KernelMetadata.get_value(positional_args[3]),
             stencil=stencil, nlayers=nlayers, ndata=ndata,
-            **cls._parse_field_options(node, named))
+            **cls._parse_field_options(node, named_args))
 
     @classmethod
     def _parse_field_options(cls, node: Call, named: dict) -> dict:
@@ -503,8 +503,9 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
         if len(arguments) != 3:
             raise ParseError(f"Scalar metadata must have three arguments."
                              f" Found: '{node.debug_string()}'.")
-        value_name = KernelMetadata.get_value
-        return cls(value_name(arguments[1]), value_name(arguments[2]))
+        return cls(
+            KernelMetadata.get_value(arguments[1]),
+            KernelMetadata.get_value(arguments[2]))
 
     def __post_init__(self) -> None:
         const = LFRicConstants()
@@ -571,10 +572,10 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
         if len(arguments) != 4:
             raise ParseError(f"Scalar-array metadata must have four arguments."
                              f" Found: '{node.debug_string()}'.")
-        value_name = KernelMetadata.get_value
         return cls(
-            value_name(arguments[1]), value_name(arguments[2]),
-            int(value_name(arguments[3])))
+            KernelMetadata.get_value(arguments[1]),
+            KernelMetadata.get_value(arguments[2]),
+            int(KernelMetadata.get_value(arguments[3])))
 
     def __post_init__(self) -> None:
         const = LFRicConstants()
@@ -826,10 +827,11 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
         if len(arguments) != 5:
             raise ParseError(f"Operator metadata must have five arguments."
                              f" Found: '{node.debug_string()}'.")
-        value_name = KernelMetadata.get_value
         return cls(
-            value_name(arguments[1]), value_name(arguments[2]),
-            value_name(arguments[3]), value_name(arguments[4]))
+            KernelMetadata.get_value(arguments[1]),
+            KernelMetadata.get_value(arguments[2]),
+            KernelMetadata.get_value(arguments[3]),
+            KernelMetadata.get_value(arguments[4]))
 
     def __post_init__(self) -> None:
         const = LFRicConstants()

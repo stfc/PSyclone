@@ -62,7 +62,9 @@ class LFRicAlg:
 
     '''
     def create_from_kernel(self, name: str, kernel_path: str) -> Container:
-        """Generate an LFRic algorithm calling the kernel in an invoke.
+        '''
+        Generate LFRic algorithm PSyIR that calls the supplied kernel through
+        an invoke. The source must include the kernel implementation.
 
         All of the arguments required by the kernel are
         constructed and initialised appropriately. Fields and scalars are all
@@ -73,12 +75,12 @@ class LFRicAlg:
 
         :returns: the LFRic algorithm PSyIR.
 
-        :raises NotImplementedError: if the specified kernel file does not
-            follow the LFRic naming convention by having a module with a name
-            ending in '_mod'.
         :raises ParseError: if the source does not contain exactly one module.
-        :raises ValueError: if the kernel metadata cannot be loaded.
-        """
+        :raises ParseError: if the module name does not end in ``_mod``.
+        :raises ParseError: if the kernel metadata or implementation
+            cannot be resolved.
+        '''
+
         # pylint: disable=too-many-locals
 
         # Create PSyIR for an algorithm routine.
@@ -87,32 +89,12 @@ class LFRicAlg:
         table = sub.symbol_table
 
         kernel_psyir = FortranReader().psyir_from_file(kernel_path)
-
-        try:
-            kernel = Kernel.create_from_psyir(
-                LFRicKernelMetadata, kernel_psyir)
-        except ParseError as err:
-            # The algorithm generator also supports metadata-only sources.
-            # Preserve its file-specific diagnostics for invalid modules.
-            try:
-                module = find_container(kernel_psyir)
-            except (GenerationError, InternalError) as module_error:
-                raise ParseError(
-                    f"The supplied kernel ({kernel_path}) must contain "
-                    f"exactly one module.") from module_error
-            kernel_mod_name = module.name
-            if not kernel_mod_name.lower().endswith("_mod"):
-                raise NotImplementedError(
-                    f"The supplied kernel ({kernel_path}) contains a module "
-                    f"named '{kernel_mod_name}' which does not follow the "
-                    f"LFRic naming convention of ending in '_mod'.") from err
-            kernel_name = kernel_mod_name[:-4] + "_type"
-            kern = self.kernel_from_metadata(module, kernel_name)
-        else:
-            kernel_mod_name = kernel.container.name
-            kernel_name = kernel.metadata.name
-            kern = LFRicKern()
-            kern.load_meta(kernel.metadata)
+        # The Kernel constructor already checks that the Kernel layout is valid
+        kernel = Kernel.create_from_psyir(LFRicKernelMetadata, kernel_psyir)
+        kernel_mod_name = kernel.container.name
+        kernel_name = kernel.metadata.name
+        kern = LFRicKern()
+        kern.load_meta(kernel.metadata)
 
         kernel_mod = table.new_symbol(kernel_mod_name,
                                       symbol_type=ContainerSymbol)

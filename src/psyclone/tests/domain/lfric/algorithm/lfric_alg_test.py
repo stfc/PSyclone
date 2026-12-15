@@ -70,7 +70,8 @@ def test_create_from_kernel_module_count(tmp_path, source):
     """Algorithm generation requires exactly one kernel module."""
     kernel = tmp_path / "kernel.f90"
     kernel.write_text(source, encoding="utf-8")
-    with pytest.raises(ParseError, match="must contain exactly one module"):
+    with pytest.raises(ParseError,
+                       match=r"Expected exactly one kernel module\."):
         LFRicAlg().create_from_kernel("test_alg", str(kernel))
 
 
@@ -328,18 +329,15 @@ def test_construct_kernel_args(prog, lfrickern, fortran_writer):
     # TODO #284 - test for compilation.
 
 
-def test_create_from_kernel_invalid_kernel(tmpdir):
-    ''' Check that the create_from_kernel() function raises
-    NotImplementedError if the supplied kernel file does not follow LFRic
-    naming conventions. '''
-    kern_file = os.path.join(tmpdir, "fake_kern.f90")
-    with open(kern_file, "w", encoding='utf-8') as ffile:
-        print('''module my_mod_wrong
-end module my_mod_wrong''', file=ffile)
-    with pytest.raises(NotImplementedError) as err:
-        LFRicAlg().create_from_kernel("test", kern_file)
-    assert ("fake_kern.f90) contains a module named 'my_mod_wrong' which does "
-            "not follow " in str(err.value))
+def test_create_from_kernel_invalid_kernel(tmp_path):
+    """Report the common parser error for an invalid kernel module name."""
+    kernel = tmp_path / "fake_kern.f90"
+    kernel.write_text("module my_mod_wrong\nend module my_mod_wrong\n",
+                      encoding="utf-8")
+    with pytest.raises(ParseError, match=(
+        r"Module name 'my_mod_wrong' does not have '_mod' as an extension\."
+    )):
+        LFRicAlg().create_from_kernel("test", str(kernel))
 
 
 def test_create_from_kernel_invalid_field_type(monkeypatch):
@@ -415,13 +413,15 @@ def test_create_from_kernel_with_vector(fortran_writer):
             in code)
 
 
-def test_create_from_metadata_only(tmp_path, fortran_writer):
-    """Algorithm generation only needs the declaration of the kernel."""
+def test_reject_metadata_only(tmp_path):
+    """Algorithm generation requires the named kernel implementation."""
     with open(os.path.join(BASE_PATH, "testkern_mod.F90"),
               encoding="utf-8") as source:
         declaration = source.read().split("\ncontains\n")[0]
     kernel = tmp_path / "testkern_mod.f90"
     kernel.write_text(declaration + "\nend module testkern_mod\n",
                       encoding="utf-8")
-    alg = LFRicAlg().create_from_kernel("test_alg", str(kernel))
-    assert "call invoke(" in fortran_writer(alg)
+    with pytest.raises(ParseError, match=(
+        r"Kernel subroutine 'testkern_code' not found\."
+    )):
+        LFRicAlg().create_from_kernel("test_alg", str(kernel))

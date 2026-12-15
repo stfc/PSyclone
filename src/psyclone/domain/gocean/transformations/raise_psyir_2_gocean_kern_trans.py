@@ -76,18 +76,20 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         # The name of the PSyIR symbol containing the metadata
         self._metadata_name = metadata_name
 
+        # Pass the parsed kernel to apply without parsing the metadata twice.
+        self._cached_kernel: tuple[
+            Container, DataTypeSymbol, GOceanKernelMetadata, Routine
+        ] | None = None
+
     def validate(
             self, node: Container, options: dict[str, str] | None = None,
             **kwargs: Any,
-    ) -> tuple[Container, DataTypeSymbol, GOceanKernelMetadata, Routine]:
+    ) -> None:
         '''Validate the supplied PSyIR tree.
 
         :param node: a PSyIR node that is the root of a PSyIR tree.
         :param options: a dictionary with options for transformations.
         :param kwargs: additional transformation options.
-
-        :returns: the module, declaration and parsed metadata with the
-            implementing routine.
 
         :raises TransformationError: if the metadata name has not been
             set or does not exist in the code.
@@ -100,6 +102,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
 
         '''
 
+        self._cached_kernel = None
         super().validate(node, options=options, **kwargs)
         # TODO #2668: Deprecate options dict.
         if not options:
@@ -143,7 +146,9 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         for routine in container.walk(Routine):
             if routine.name.lower() == proc_name:
                 # TODO #288: Validate kernel arguments against metadata.
-                return container, metadata_symbol, metadata, routine
+                self._cached_kernel = (
+                    container, metadata_symbol, metadata, routine)
+                return
         raise TransformationError(
             f"Error in {self.name} transformation. The Container in which"
             f" the metadata symbol resides does not contain the routine "
@@ -164,8 +169,9 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         :param kwargs: additional transformation options.
 
         '''
-        container, metadata_symbol, metadata, routine = self.validate(
-            node, options=options, **kwargs)
+        self.validate(node, options=options, **kwargs)
+        # After a successful validate, we can populate this values
+        container, metadata_symbol, metadata, routine = self._cached_kernel
 
         # Remove metadata symbol.
         # TODO #898: support needs to be added for removing a DataSymbol from
