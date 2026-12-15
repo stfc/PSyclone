@@ -863,11 +863,9 @@ class LFRicKern(CodedKern):
                 if rt_psyir:
                     routines.append(rt_psyir)
 
-        # Otherwise, get the PSyIR Kernel Schedule(s) from the original
-        # parse tree.
+        # Otherwise, search the kernel module code
         if not routines:
-            orig_psyir = self._module_code.copy()
-            for container in orig_psyir.walk(Container):
+            for container in self._module_code.walk(Container):
                 names = container.resolve_routine(self.name)
                 routines = []
                 can_be_private = len(names) > 1

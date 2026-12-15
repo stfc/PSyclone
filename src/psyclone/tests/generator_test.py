@@ -26,11 +26,9 @@ from fparser.two.parser import ParserFactory
 from psyclone import generator
 from psyclone.alg_gen import NoInvokesError
 from psyclone.configuration import Config, ConfigurationError
-from psyclone.domain.gocean.transformations import RaisePSyIR2GOceanKernTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.transformations import (
     LFRicLoopFuseTrans,
-    RaisePSyIR2LFRicKernTrans,
 )
 from psyclone.errors import GenerationError
 from psyclone.generator import (
