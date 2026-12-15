@@ -8,7 +8,7 @@
 '''This module contains the SymbolDirective implementation.'''
 
 from __future__ import annotations
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from psyclone.psyir.symbols import Symbol
@@ -27,7 +27,7 @@ class SymbolDirective:
 
     def __init__(self):
         super().__init__()
-        self._parent_symbol: Optional[Symbol] = None
+        self._parent_symbol: Symbol | None = None
 
     def copy(self) -> SymbolDirective:
         '''Create a copy of this node. The parent_symbol is not copied as it
@@ -43,14 +43,14 @@ class SymbolDirective:
         return new_node
 
     @property
-    def parent_symbol(self) -> Optional[Symbol]:
+    def parent_symbol(self) -> Symbol | None:
         '''
         :returns: the Symbol with which this directive is associated.
         '''
         return self._parent_symbol
 
     @parent_symbol.setter
-    def parent_symbol(self, symbol: Optional[Symbol]):
+    def parent_symbol(self, symbol: Symbol | None):
         '''Set the Symbol associated with this node.
 
         :param symbol: the Symbol with which this directive is associated.

@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 from enum import Enum
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.errors import PSycloneError, InternalError
 from psyclone.psyir.symbols.interfaces import (
@@ -72,7 +72,7 @@ class Symbol(CommentableMixin):
 
     def __init__(self, name: str,
                  visibility: Symbol.Visibility = DEFAULT_VISIBILITY,
-                 interface: Optional[SymbolInterface] = None):
+                 interface: SymbolInterface | None = None):
 
         if not isinstance(name, str):
             raise TypeError(
@@ -88,8 +88,8 @@ class Symbol(CommentableMixin):
         self._process_arguments(visibility=visibility, interface=interface)
 
     def _process_arguments(self,
-                           visibility: Optional[Symbol.Visibility] = None,
-                           interface: Optional[SymbolInterface] = None):
+                           visibility: Symbol.Visibility | None = None,
+                           interface: SymbolInterface | None = None):
         ''' Process the visibility and interface arguments of the constructor
         and the specialise methods.
 
