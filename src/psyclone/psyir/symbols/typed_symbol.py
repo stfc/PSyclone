@@ -228,7 +228,6 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         '''
         super().replace_symbols_using(mapping)
 
-        from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
         # Only update stored state. Subclasses may compute their datatype
         # from other symbols and leave _datatype unset.
         if isinstance(self._datatype, DataTypeSymbol):
@@ -265,4 +264,3 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         :returns: whether the Symbol has an IntrinsicInterface.
         '''
         return self.datatype.is_intrinsic
-
