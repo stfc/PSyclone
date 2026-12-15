@@ -22,6 +22,7 @@ from psyclone.psyir.backend.fortran import (
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
+    ACCCreateClause,
     ACCEnterDataDirective,
     ArrayConstructor,
     ArrayOfStructuresReference,
@@ -44,8 +45,10 @@ from psyclone.psyir.nodes import (
     OMPMasterDirective,
     OMPNumTasksClause,
     OMPParallelDirective,
+    OMPPrivateClause,
     OMPReductionClause,
     OMPTaskloopDirective,
+    OMPTaskwaitDirective,
     Range,
     Reference,
     Return,
@@ -2377,6 +2380,17 @@ def test_fw_standalonedirective(fortran_reader, fortran_writer):
     rt0.addchild(edir, index=0)
     output = fortran_writer(psyir)
     assert "!$acc enter data copyin(a,i,n) async(1)\n" in output
+    # An empty data clause must not produce any output.
+    edir.addchild(ACCCreateClause())
+    output = fortran_writer(psyir)
+    assert "create()" not in output
+    assert "!$acc enter data copyin(a,i,n) async(1)\n" in output
+
+
+def test_fw_standalonedirective_empty_clause(fortran_writer):
+    '''Check that an empty clause on a standalone directive is omitted.'''
+    directive = OMPTaskwaitDirective(children=[OMPPrivateClause()])
+    assert fortran_writer(directive) == "!$omp taskwait\n"
 
 
 def test_fw_clause(fortran_writer):

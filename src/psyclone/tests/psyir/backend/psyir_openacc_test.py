@@ -52,7 +52,7 @@ def test_acc_data_region(fortran_reader, fortran_writer):
     dtrans = ACCDataTrans()
     dtrans.apply(sched)
     result = fortran_writer(sched)
-    assert ("  !$acc data copyin(d) copyout(c) copy(b)\n"
+    assert ("  !$acc data copyin(d,b) create(c)\n"
             "  do i = 1, 20, 2\n" in result)
     assert ("  enddo\n"
             "  !$acc end data\n" in result)
@@ -60,12 +60,12 @@ def test_acc_data_region(fortran_reader, fortran_writer):
     # Remove the read from array 'd'
     assigns[0].detach()
     result = fortran_writer(sched)
-    assert ("  !$acc data copyout(c) copy(b)\n"
+    assert ("  !$acc data copyin(b) create(c)\n"
             "  do i = 1, 20, 2\n" in result)
     # Remove the readwrite of array 'b'
     assigns[2].detach()
     result = fortran_writer(sched)
-    assert ("  !$acc data copyout(c)\n"
+    assert ("  !$acc data create(c)\n"
             "  do i = 1, 20, 2\n" in result)
 
 
@@ -94,15 +94,35 @@ end module test''')
     dtrans = ACCDataTrans()
     dtrans.apply(sched)
     gen = fortran_writer(sched)
-    assert ("  !$acc data copyin(grid,grid%flag) "
-            "copyout(grid,grid%data,grid%weights) "
-            "copy(b)\n"
+    assert ("  !$acc data copyin(grid%flag,b) "
+            "copyout(grid%data,grid%weights) copy(grid)\n"
             "  do i = 1, 20, 2\n"
             "    b(i) = b(i) + i + grid%flag\n"
             "    grid%data(i) = i\n"
             "    grid%weights(i) = 1.0\n"
             "  enddo\n"
             "  !$acc end data\n" in gen)
+
+
+def test_acc_data_region_clause_order(fortran_reader, fortran_writer):
+    '''Test that generated data clauses are emitted in the order copyin,
+    copyout, copy.'''
+    psyir = fortran_reader.psyir_from_source('''
+module test
+  real :: a(10), b(10), c(10)
+contains
+  subroutine tmp()
+    integer :: i
+    do i = 1, 10
+      b(i) = a(i)
+      c(i) = c(i) + 1.0
+    end do
+  end subroutine tmp
+end module test''')
+    sched = psyir.walk(Schedule)[0]
+    ACCDataTrans().apply(sched)
+    result = fortran_writer(sched)
+    assert "  !$acc data copyin(a) copyout(b) copy(c)\n" in result
 
 
 @pytest.mark.parametrize("default_present, expected",

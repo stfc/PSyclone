@@ -15,6 +15,8 @@ from psyclone.psyir.nodes.acc_clauses import (
     ACCCopyClause,
     ACCCopyInClause,
     ACCCopyOutClause,
+    ACCCreateClause,
+    ACCDeleteClause,
 )
 from psyclone.psyir.nodes.array_reference import ArrayReference
 from psyclone.psyir.nodes.array_of_structures_reference import (

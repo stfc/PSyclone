@@ -1,3 +1,8 @@
+   48) #3732 for #3731. Adds ACCCreateClause and ACCDeleteClause. Reworks
+   ACCEnterDataDirective to use Clause children and derives ACCDataDirective
+   clauses automatically (using create for non-escaping local writes);
+   explicit create clauses override.
+
    47) #3636 towards #3634. Adds PSyIR and backend support for associating
    Directives with Symbols.
  

@@ -10,13 +10,14 @@ nodes.'''
 
 import abc
 
-from psyclone.core import Signature
+from psyclone.core import Signature, VariablesAccessMap
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes.acc_clauses import (
     ACCAsyncQueueClause,
     ACCCopyClause,
     ACCCopyInClause,
     ACCCopyOutClause,
+    ACCCreateClause,
 )
 from psyclone.psyir.nodes.acc_mixins import ACCAsyncMixin
 from psyclone.psyir.nodes.atomic_mixin import AtomicDirectiveMixin
@@ -29,6 +30,21 @@ from psyclone.psyir.nodes.psy_data_node import PSyDataNode
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.schedule import Schedule
+from psyclone.psyir.nodes.structure_reference import StructureReference
+from psyclone.psyir.symbols import AutomaticInterface
+
+
+def _clause_inquiry_signatures(clause: Clause) -> set[Signature]:
+    '''Return the non-data (inquiry) signatures recorded by ``clause``.
+
+    :param clause: the clause to examine.
+
+    :returns: the clause's inquiry signatures.
+
+    '''
+    accesses = clause.reference_accesses()
+    return {sig for sig in accesses.all_signatures
+            if not accesses[sig].has_data_access()}
 
 
 class ACCDirective(metaclass=abc.ABCMeta):
@@ -227,16 +243,37 @@ class ACCEnterDataDirective(ACCStandaloneDirective, ACCAsyncMixin):
         ACCAsyncMixin.__init__(self, async_queue)
         self._acc_dirs = None  # List of parallel directives
 
-        self._sig_set = set()
+    @staticmethod
+    def _validate_child(position: int, child: Node) -> bool:
+        '''
+        :param position: the position to be validated.
+        :param child: a child to be validated.
+
+        :returns: whether the given child and position are valid.
+
+        '''
+        if not StandaloneDirective._validate_child(position, child):
+            return False
+        return isinstance(child, (ACCCopyInClause, ACCCreateClause,
+                                  ACCAsyncQueueClause))
 
     def lower_to_language_level(self) -> Node:
         '''
         In-place replacement of this directive concept into language level
         PSyIR constructs.
 
+        Adds a ``copyin`` clause for the compute constructs in the enclosing
+        routine unless one is present, excluding symbols covered by ``create``.
+
         :returns: the lowered version of this node.
 
         '''
+        # Drop empty data clauses, which would emit invalid empty syntax.
+        for clause in self.clauses[:]:
+            if (isinstance(clause, (ACCCopyInClause, ACCCreateClause))
+                    and not clause.children):
+                self.children.remove(clause)
+
         # We must generate a list of all of the fields accessed within OpenACC
         # compute constructs (i.e. OpenACC parallel and kernels directives)
         # 1. Find all parallel and kernels directives. We store this list
@@ -247,40 +284,67 @@ class ACCEnterDataDirective(ACCStandaloneDirective, ACCAsyncMixin):
         # contains (as given by signatures) and add it to our set.
         # TODO GOcean grid properties are duplicated in this set under
         # different names (the OpenACC deep copy support should spot this).
+        signatures: set[Signature] = set()
         for pdir in self._acc_dirs:
-            self._sig_set.update(*pdir.signatures)
+            signatures.update(*pdir.signatures)
+
+        # Exclude symbols covered by an explicit create clause.
+        created_sigs = set()
+        for clause in self.clauses:
+            if isinstance(clause, ACCCreateClause):
+                created_sigs.update(_clause_inquiry_signatures(clause))
+
+        remaining = {sig for sig in signatures
+                     if not any(csig.is_prefix_of(sig)
+                                for csig in created_sigs)}
+
+        # Keep an explicit copyin clause as-is.
+        has_copyin = any(isinstance(clause, ACCCopyInClause)
+                         for clause in self.clauses)
+        if not has_copyin and remaining:
+            # Preserve legacy order: sorted signatures plus all prefixes.
+            all_sigs = {sig[:i+1] for sig in remaining
+                        for i in range(len(sig))}
+            refs = []
+            for sig in sorted(all_sigs, key=str):
+                symbol = self.scope.symbol_table.lookup(
+                    sig.var_name, otherwise=None)
+                if symbol is None:
+                    raise GenerationError(
+                        f"ACCEnterData directive could not find a symbol for "
+                        f"'{sig}' in the symbol table.")
+                if sig.is_structure:
+                    refs.append(StructureReference.create(
+                        symbol, list(sig[1:])))
+                else:
+                    refs.append(Reference(symbol))
+            self.addchild(ACCCopyInClause(children=refs), index=0)
 
         return super().lower_to_language_level()
 
-    def begin_string(self):
-        '''Returns the beginning statement of this directive. The visitor is
-        responsible for adding the correct directive beginning (e.g. "!$").
+    def begin_string(self) -> str:
+        '''Return the opening statement of this directive. The visitor adds
+        the directive prefix (e.g. "!$") and any Clause children.
 
         :returns: the opening statement of this directive.
-        :rtype: str
 
-        :raises GenerationError: if there are no variables to copy to
-                                 the device.
+        :raises GenerationError: if there are no data clauses.
+
         '''
-        if not self._sig_set:
-            # There should be at least one variable to copyin.
+        # Require at least one non-empty data clause (async provides none).
+        has_data_clause = any(
+            isinstance(clause, (ACCCopyInClause, ACCCreateClause)) and
+            clause.children for clause in self.clauses)
+        if not has_data_clause:
             # TODO #1872: this directive needs reimplementing using the Clause
             # class and proper lowering. When this is fixed it may be possible
             # to change RegionTrans.validate() so that it always uses
             # Node.debug_string() rather than only for CodeBlocks.
             raise GenerationError(
-                "ACCEnterData directive did not find any data to copyin. "
+                "ACCEnterData directive did not find any data clauses. "
                 "Perhaps there are no ACCParallel or ACCKernels directives "
                 "within the region?")
-
-        # Variables need lexicographic sorting since sets guarantee no ordering
-        # and members of composite variables must appear later in deep copies.
-        sym_list = _sig_set_to_string(self._sig_set)
-
-        # options
-        options = f" copyin({sym_list})"
-
-        return f"acc enter data{options}"
+        return "acc enter data"
 
     def data_on_device(self, parent: Node):
         '''
@@ -737,7 +801,7 @@ class ACCDataDirective(ACCRegionDirective):
         if position == 0:
             return isinstance(child, Schedule)
         return isinstance(child, (ACCCopyClause, ACCCopyInClause,
-                                  ACCCopyOutClause))
+                                  ACCCopyOutClause, ACCCreateClause))
 
     def begin_string(self) -> str:
         '''
@@ -753,6 +817,24 @@ class ACCDataDirective(ACCRegionDirective):
         '''
         return "acc end data"
 
+    def update_parent_symbol_table(self, new_parent: Node | None) -> None:
+        '''
+        Regenerate the data-movement clauses once inserted into a parent tree.
+
+        If the new parent has tree updates disabled (construction or copy),
+        leave the clauses untouched.
+
+        :param new_parent: the new parent of this node.
+
+        '''
+        super().update_parent_symbol_table(new_parent)
+        # Skip while the parent tree is being built/copied; otherwise set the
+        # parent link before regenerating.
+        # pylint: disable-next=protected-access
+        if new_parent is not None and not new_parent._disable_tree_update:
+            self._parent = new_parent
+            self.update_signal()
+
     def _update_node(self):
         '''
         Called whenever there is a change in the PSyIR tree below this node.
@@ -763,32 +845,138 @@ class ACCDataDirective(ACCRegionDirective):
         super()._update_node()
         self._update_data_movement_clauses()
 
+    def _signature_needs_out(
+        self,
+        sig: Signature,
+        access_dict: dict[Signature, Reference],
+        body_accesses: VariablesAccessMap,
+    ) -> bool:
+        '''
+        Return whether the value written for ``sig`` must be copied out.
+
+        Only local automatic symbols whose final write does not escape the
+        region can avoid a copy-out; all others are conservative.
+
+        :param sig: the signature to classify.
+        :param access_dict: signatures being classified (for structure roots).
+        :param body_accesses: access information for the region body.
+
+        :returns: whether a copy-out is required.
+
+        '''
+        root_sym = self.scope.symbol_table.lookup(sig.var_name, otherwise=None)
+        if root_sym is None or not isinstance(root_sym.interface,
+                                               AutomaticInterface):
+            return True
+        if sig in body_accesses:
+            write_accesses = body_accesses[sig].all_write_accesses
+            if not write_accesses:
+                return True
+            last_write = write_accesses[-1].node
+            if not isinstance(last_write, Reference):
+                return True
+            return last_write.escapes_scope(self)
+        descendants = [leaf for leaf in access_dict
+                       if leaf != sig and sig.is_prefix_of(leaf)]
+        if not descendants:
+            return True
+        return any(self._signature_needs_out(leaf, access_dict, body_accesses)
+                   for leaf in descendants)
+
     def _update_data_movement_clauses(self):
         '''
-        Updates the data-movement clauses on this directive.
+        Regenerate the data-movement clauses from dependence analysis.
 
-        First removes any such clauses and then regenerates them using
-        dependence analysis to determine which variables (if any) need moving.
+        For local automatic symbols whose final write does not escape the
+        region, a write-only access becomes ``create`` and a read-write access
+        becomes ``copyin``; all other symbols are conservative. Explicit
+        ``create`` clauses are retained as overrides; auto-generated ones are
+        recomputed.
 
         '''
-        # Remove the clauses that we will update.
+        if not self.children or not isinstance(self.children[0], Schedule):
+            return
+        # Defer until attached: the analysis needs the full parent tree.
+        if (self.parent is not None and
+                not any(child is self for child in self.parent.children)):
+            return
+
+        # Signatures covered by an explicit create clause are not copied.
+        created_sigs = set()
+        for child in self.children:
+            if (isinstance(child, ACCCreateClause) and
+                    not getattr(child, "_auto_generated", False)):
+                created_sigs.update(_clause_inquiry_signatures(child))
+
+        # Remove generated clauses and auto-generated/empty creates; retain
+        # non-empty explicit creates.
         for child in self.children[:]:
             if isinstance(child,
                           (ACCCopyInClause, ACCCopyOutClause, ACCCopyClause)):
                 self.children.remove(child)
+            elif (isinstance(child, ACCCreateClause) and
+                  (getattr(child, "_auto_generated", False) or
+                   not child.children)):
+                self.children.remove(child)
 
-        # Use dependence analysis to identify the variables that are read,
-        # written and read+written within the tree below this node.
+        # Classify body accesses.
         reads, writes, readwrites = self.create_data_movement_deep_copy_refs()
 
-        if reads:
-            self.addchild(ACCCopyInClause(children=list(reads.values())))
+        reads = {sig: ref for sig, ref in reads.items()
+                 if not any(csig.is_prefix_of(sig)
+                            for csig in created_sigs)}
+        writes = {sig: ref for sig, ref in writes.items()
+                  if not any(csig.is_prefix_of(sig)
+                             for csig in created_sigs)}
+        readwrites = {sig: ref for sig, ref in readwrites.items()
+                      if not any(csig.is_prefix_of(sig)
+                                 for csig in created_sigs)}
 
-        if writes:
-            self.addchild(ACCCopyOutClause(children=list(writes.values())))
+        body_accesses = self.dir_body.reference_accesses()
 
-        if readwrites:
-            self.addchild(ACCCopyClause(children=list(readwrites.values())))
+        copyin: dict[Signature, Reference] = {}
+        copyout: dict[Signature, Reference] = {}
+        copy: dict[Signature, Reference] = {}
+        create: dict[Signature, Reference] = {}
+
+        for sig, ref in reads.items():
+            copyin[sig] = ref
+        for sig, ref in readwrites.items():
+            if self._signature_needs_out(sig, readwrites, body_accesses):
+                copy[sig] = ref
+            else:
+                copyin[sig] = ref
+        for sig, ref in writes.items():
+            if self._signature_needs_out(sig, writes, body_accesses):
+                copyout[sig] = ref
+            else:
+                create[sig] = ref
+
+        # A structure root may appear in several classifications. Emit it once,
+        # preferring read/write over create; a root in both copyin and copyout
+        # becomes copy.
+        for sig in list(copy):
+            copyin.pop(sig, None)
+            copyout.pop(sig, None)
+            create.pop(sig, None)
+        for sig in [sig for sig in copyin if sig in copyout]:
+            copy[sig] = copyin[sig]
+            del copyin[sig]
+            del copyout[sig]
+        for sig in list(create):
+            if sig in copyin or sig in copyout or sig in copy:
+                del create[sig]
+
+        if copyin:
+            self.addchild(ACCCopyInClause(children=list(copyin.values())))
+        if copyout:
+            self.addchild(ACCCopyOutClause(children=list(copyout.values())))
+        if copy:
+            self.addchild(ACCCopyClause(children=list(copy.values())))
+        if create:
+            clause = ACCCreateClause(children=list(create.values()))
+            clause._auto_generated = True  # pylint: disable=protected-access
+            self.addchild(clause)
 
 
 class ACCUpdateDirective(ACCStandaloneDirective, ACCAsyncMixin):

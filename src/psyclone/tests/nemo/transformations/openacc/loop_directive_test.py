@@ -72,7 +72,7 @@ def test_explicit_loop(fortran_reader, fortran_writer):
             "  real, dimension(jpj) :: sto_tmp\n"
             "  real, dimension(jpj) :: sto_tmp2\n"
             "\n"
-            "  !$acc data copyout(sto_tmp,sto_tmp2)\n"
+            "  !$acc data create(sto_tmp,sto_tmp2)\n"
             "  !$acc parallel default(present)\n"
             "  !$acc loop independent\n"
             "  do ji = 1, jpj, 1\n"

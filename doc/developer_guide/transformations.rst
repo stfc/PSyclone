@@ -132,6 +132,37 @@ that creates a statically-scoped data region. See the
 description of the ``ACCDataTrans`` transformation in the
 :ref:`sec_transformations_available` section for more details.
 
+OpenACC also provides ``create`` and ``delete`` clauses, represented in the
+PSyIR by ``ACCCreateClause`` and ``ACCDeleteClause``. Unlike ``copyin``,
+``copyout`` and ``copy``, these move no data: ``create`` allocates device
+memory and ``delete`` releases it. For example:
+
+.. code-block:: fortran
+
+    !$acc enter data create(a)
+
+The OpenACC data clauses share a base class whose ``reference_accesses()``
+records direct references as non-data (``INQUIRY``) accesses; index
+expressions are still recorded normally.
+
+``ACCEnterDataDirective`` uses ``Clause`` children uniformly. On lowering it
+adds an ``ACCCopyInClause`` for the compute constructs in the routine (with
+the same lexicographic structure-prefix ordering as before), unless an
+explicit ``copyin`` clause is present; symbols covered by an explicit
+``create`` clause are omitted. Clauses are ordered ``copyin``, ``create``,
+``async``.
+
+``ACCDataDirective`` regenerates its clauses from dependence analysis. For
+local automatic variables whose final write does not escape the region, a
+write-only access becomes ``create`` and a read-write access becomes
+``copyin``; other symbols are handled conservatively. An explicit ``create``
+clause is retained as a caller override (its symbols are excluded from the
+generated clauses), while auto-generated ``create`` clauses are recomputed
+when the region body changes. A structure root shared by read and write
+components is emitted once using the read/write classification.
+``ACCDeleteClause`` is the counterpart of ``ACCCreateClause`` for ``exit
+data``.
+
 .. _opencl_dev:
 
 OpenCL

@@ -42,7 +42,7 @@ def test_parallel_single_loop(fortran_reader, fortran_writer, tmpdir):
             "  integer, parameter :: jpj = 128\n"
             "  real, dimension(jpj) :: sto_tmp\n"
             "\n"
-            "  !$acc data copyout(sto_tmp)\n"
+            "  !$acc data create(sto_tmp)\n"
             "  !$acc parallel default(present)\n"
             "  do ji = 1, jpj, 1\n"
             "    sto_tmp(ji) = 1.0d0\n"
@@ -111,7 +111,7 @@ def test_parallel_two_loops(fortran_reader, fortran_writer, tmpdir):
             "  real, dimension(jpi) :: sto_tmp\n"
             "  real, dimension(jpi) :: sto_tmp2\n"
             "\n"
-            "  !$acc data copyout(sto_tmp,sto_tmp2)\n"
+            "  !$acc data create(sto_tmp,sto_tmp2)\n"
             "  !$acc parallel default(present)\n"
             "  do ji = 1, jpi, 1\n"
             "    sto_tmp(ji) = 1.0d0\n"
@@ -150,7 +150,7 @@ def test_parallel_if_block(fortran_reader, fortran_writer, tmpdir):
     acc_trans.apply(schedule[0:1])
     data_trans.apply(schedule[0])
     code = fortran_writer(psyir).lower()
-    assert ("  !$acc data copyout(sto_tmp,sto_tmp2)\n"
+    assert ("  !$acc data create(sto_tmp,sto_tmp2)\n"
             "  !$acc parallel default(present)\n"
             "  if (init) then\n"
             "    do ji = 1, jpi, 1\n" in code)

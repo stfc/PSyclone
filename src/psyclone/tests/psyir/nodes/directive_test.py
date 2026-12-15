@@ -12,7 +12,7 @@ from collections import OrderedDict
 
 import pytest
 
-from psyclone.core import Signature
+from psyclone.core import AccessType, Signature
 from psyclone.errors import GenerationError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
@@ -214,3 +214,35 @@ def test_directive_accesses():
     x = nodes.StandaloneDirective()
     assert x.next_accesses() == []
     assert x.previous_accesses() == []
+
+
+def test_region_directive_clause_inquiry(fortran_reader, fortran_writer):
+    '''Test that a clause on a RegionDirective is reported as an INQUIRY
+    access and is not treated as a data-movement reference.'''
+    psyir = fortran_reader.psyir_from_source(
+        "program test\n"
+        "  real :: a(10), b(10), c(10)\n"
+        "  integer :: i\n"
+        "  do i = 1, 10\n"
+        "    b(i) = a(i)\n"
+        "  end do\n"
+        "end program test\n")
+    loop = psyir.walk(nodes.Loop)[0]
+    ACCDataTrans().apply(loop)
+    directive = psyir.walk(nodes.ACCDataDirective)[0]
+    sym_c = directive.scope.symbol_table.lookup("c")
+    directive.addchild(nodes.ACCCreateClause(
+        children=[nodes.Reference(sym_c)]))
+    accesses = directive.reference_accesses()
+    sig_c = Signature("c")
+    assert sig_c in accesses
+    assert all(info.access_type == AccessType.INQUIRY
+               for info in accesses[sig_c])
+    assert not accesses[sig_c].has_data_access()
+    reads, writes, readwrites = (
+        directive.create_data_movement_deep_copy_refs())
+    assert sig_c not in reads
+    assert sig_c not in writes
+    assert sig_c not in readwrites
+    # The explicit create clause is preserved in the generated code.
+    assert "create(c)" in fortran_writer(psyir)
