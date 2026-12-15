@@ -512,7 +512,3 @@ ubound(a, dim=2) /= n) then
             for child in allocate_stmt.arguments:
                 if child == ref:
                     child.detach()
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["HoistLocalArraysTrans"]

@@ -1674,8 +1674,3 @@ class StructureType(DataType):
         if self.extends:
             symbols.add(self.extends)
         return symbols
-
-
-# For automatic documentation generation
-__all__ = ["UnsupportedType", "UnsupportedFortranType", "UnresolvedType",
-           "ScalarType", "ArrayType", "StructureType"]

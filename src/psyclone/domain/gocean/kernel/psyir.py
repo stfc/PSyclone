@@ -1030,6 +1030,3 @@ class GOceanKernelMetadata:
             '''
             self._validate_form(value)
             self._form = value
-
-
-__all__ = ['GOceanContainer', 'GOceanKernelMetadata']

@@ -66,7 +66,3 @@ class ArrayOfStructuresMember(ArrayOfStructuresMixin, StructureMember):
         for child in indices:
             obj.addchild(child)
         return obj
-
-
-# For AutoAPI automatic documentation generation
-__all__ = ['ArrayOfStructuresMember']

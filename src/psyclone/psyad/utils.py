@@ -113,9 +113,3 @@ def negate_expr(orig_expr):
         BinaryOperation.Operator.MUL,
         Literal("-1", ScalarType.integer_type()),
         expr)
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ["node_is_active", "node_is_passive", "negate_expr"]
