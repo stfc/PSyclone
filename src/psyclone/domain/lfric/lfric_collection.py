@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from psyclone.errors import InternalError
 from psyclone.psyGen import Kern
-from psyclone.psyir.nodes import Assignment
+from psyclone.psyir.nodes import Assignment, Call
 from psyclone.psyir.symbols import SymbolTable
 
 if TYPE_CHECKING:
@@ -97,17 +97,25 @@ class LFRicCollection:
         '''
 
     def _get_cursor(self,
-                    assigns: list[Assignment],
+                    assigns: list[Assignment | Call],
                     cursor: int | None = None,
                     comment: str | None = None) -> int | None:
         '''
-        :param assigns:
-        :param cursor:
-        :param comment:
+        Method to determine where in a Schedule to insert the initialisation
+        statements required by this Collection.
+
+        If a comment string is provided and matches with an existing
+        Assignment then the position of the following statement is returned.
+        Otherwise, if cursor is not None, it is returned unmodified.
+        If cursor is None, the position following the last Assignment in
+        the Schedule is returned.
+
+        :param assigns: the existing Assignments in the Schedule.
+        :param cursor: suggested cursor value (if any).
+        :param comment: anchor comment to search for (if any).
 
         :returns: a suitable cursor (position in the InvokeSchedule) for
                   adding assignments.
-
         '''
         if not self._invoke:
             return cursor
@@ -115,12 +123,15 @@ class LFRicCollection:
         if comment:
             for assign in assigns:
                 if assign.preceding_comment == comment:
-                    return assign.position
+                    return assign.position + 1
 
         if cursor is not None:
             return cursor
+
         # No cursor or comment supplied so find last assignment.
         if assigns:
+            # Allow for case where last node is not immediate child
+            # of schedule.
             indices = assigns[-1].path_from(self._invoke.schedule)
             return indices[0] + 1
 

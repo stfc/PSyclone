@@ -2486,8 +2486,8 @@ def test_halo_exchange_inc(annexed):
         "    end if\n"
         "    if (e_proxy(3)%is_dirty(depth=1)) then\n"
         "      call e_proxy(3)%halo_exchange(depth=1)\n"
-        "    end if\n\n"
-        "    ! Set-up all of the loop bounds\n")
+        "    end if\n"
+        "    do cell = 1, loop0_stop, 1\n")
     output2 = (
         "    if (f_proxy%is_dirty(depth=1)) then\n"
         "      call f_proxy%halo_exchange(depth=1)\n"
@@ -2569,8 +2569,8 @@ def test_halo_exchange_vectors_1(annexed, tmpdir):
         assert "loop0_stop = mesh%get_last_halo_cell(1)\n" in result
         expected = ("    if (f1_proxy(3)%is_dirty(depth=1)) then\n"
                     "      call f1_proxy(3)%halo_exchange(depth=1)\n"
-                    "    end if\n\n"
-                    "    ! Set-up all of the loop bounds\n")
+                    "    end if\n"
+                    "    do cell = 1, loop0_stop, 1\n")
         assert expected in result
 
 
@@ -2597,8 +2597,8 @@ def test_halo_exchange_vectors(annexed):
                 "depth=f2_extent + 1)" in result)
     expected = ("    if (f2_proxy(4)%is_dirty(depth=f2_extent + 1)) then\n"
                 "      call f2_proxy(4)%halo_exchange(depth=f2_extent + 1)\n"
-                "    end if\n\n"
-                "    ! Set-up all of the loop bounds\n")
+                "    end if\n"
+                "    do cell = 1, loop0_stop, 1\n")
     assert expected in result
 
 
@@ -2623,8 +2623,8 @@ def test_halo_exchange_depths(tmpdir):
                 "    end if\n"
                 "    if (f4_proxy%is_dirty(depth=extent)) then\n"
                 "      call f4_proxy%halo_exchange(depth=extent)\n"
-                "    end if\n\n"
-                "    ! Set-up all of the loop bounds\n")
+                "    end if\n"
+                "    do cell = 1, loop0_stop, 1\n")
     assert expected in result
 
     assert LFRicBuild(tmpdir).code_compiles(psy)
@@ -2657,8 +2657,8 @@ def test_halo_exchange_depths_gh_inc(tmpdir, annexed):
         "    end if\n"
         "    if (f4_proxy%is_dirty(depth=f4_extent + 1)) then\n"
         "      call f4_proxy%halo_exchange(depth=f4_extent + 1)\n"
-        "    end if\n\n"
-        "    ! Set-up all of the loop bounds\n")
+        "    end if\n"
+        "    do cell = 1, loop0_stop, 1\n")
     if not annexed:
         assert expected1 in result
     assert expected2 in result
@@ -2681,13 +2681,13 @@ def test_halo_exchange_view():
     assert (sched + "[invoke='invoke_0_testkern_stencil_type', dm=True]\n"
             in result)
     expected = (
-        "    23: " + exch + "[field='f1', type='region', depth=1, "
+        "    24: " + exch + "[field='f1', type='region', depth=1, "
         "check_dirty=True]\n"
-        "    24: " + exch + "[field='f2', type='region', depth=f2_extent + 1, "
+        "    25: " + exch + "[field='f2', type='region', depth=f2_extent + 1, "
         "check_dirty=True]\n"
-        "    25: " + exch + "[field='f3', type='region', depth=1, "
+        "    26: " + exch + "[field='f3', type='region', depth=1, "
         "check_dirty=True]\n"
-        "    26: " + exch + "[field='f4', type='region', depth=1, "
+        "    27: " + exch + "[field='f4', type='region', depth=1, "
         "check_dirty=True]\n")
     assert expected in result
 
@@ -3008,6 +3008,9 @@ def test_multi_anyw2(dist_mem, tmpdir):
             "    ndf_any_w2 = f1_proxy%vspace%get_ndf()\n"
             "    undf_any_w2 = f1_proxy%vspace%get_undf()\n"
             "\n"
+            "    ! Set-up all of the loop bounds\n"
+            "    loop0_stop = mesh%get_last_halo_cell(1)\n"
+            "\n"
             "    ! Call kernels and communication routines\n"
             "    if (f1_proxy%is_dirty(depth=1)) then\n"
             "      call f1_proxy%halo_exchange(depth=1)\n"
@@ -3018,9 +3021,6 @@ def test_multi_anyw2(dist_mem, tmpdir):
             "    if (f3_proxy%is_dirty(depth=1)) then\n"
             "      call f3_proxy%halo_exchange(depth=1)\n"
             "    end if\n"
-            "\n"
-            "    ! Set-up all of the loop bounds\n"
-            "    loop0_stop = mesh%get_last_halo_cell(1)\n"
             "    do cell = 1, loop0_stop, 1\n"
             "      call testkern_multi_anyw2_code(nlayers_f1, "
             "f1_data, f2_data, f3_data, ndf_any_w2, "
@@ -3584,6 +3584,10 @@ def test_lfriccollection_get_cursor():
     assert colln._get_cursor(assigns) == assigns[-1].position + 1
     # Just returns cursor value if one supplied.
     assert colln._get_cursor(assigns, 50) == 50
+    # Put a comment on the 2nd assignment and use that as anchor.
+    assigns[1].append_preceding_comment("a match")
+    assert colln._get_cursor(assigns, comment="a match") == 2
+
 
 # tests for class kerncallarglist position methods
 

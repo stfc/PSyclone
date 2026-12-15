@@ -9,10 +9,8 @@
     required for specifying loop limits within an LFRic PSy-layer routine.'''
 
 from psyclone.domain.lfric import LFRicCollection, LFRicLoop, LFRicTypes
-from psyclone.errors import InternalError
-from psyclone.psyGen import Kern
-from psyclone.psyir.nodes import Assignment, Literal, Reference
-from psyclone.psyir.symbols import DataSymbol, Symbol
+from psyclone.psyir.nodes import Assignment, Call, Literal, Reference
+from psyclone.psyir.symbols import DataSymbol
 
 
 class LFRicLoopBounds(LFRicCollection):
@@ -31,19 +29,16 @@ class LFRicLoopBounds(LFRicCollection):
         :raises InternalError: if no Kernels exist in the invoke schedule.
 
         '''
-        assigns = self._invoke.schedule.walk(Assignment)
-        assign_map: dict[Symbol, Assignment] = {}
-        for assign in assigns:
-            assign_map[assign.lhs.symbol] = assign
+        assigns_calls = self._invoke.schedule.walk((Assignment, Call))
+        assign_map: dict[DataSymbol, Assignment] = {}
+        for node in assigns_calls:
+            if not isinstance(node, Assignment):
+                continue
+            assign_map[node.lhs.symbol] = node
 
         # Loop bounds go just before the first kernel and after any existing
-        # assignments (cheap way of ensuring dependencies satisfied).
-        kernels = self._invoke.schedule.walk(Kern)
-        if not kernels:
-            raise InternalError("Cannot initialise loop bounds until Kernels "
-                                "have been added to Schedule")
-        indices = kernels[0].path_from(self._invoke.schedule)
-        cursor = indices[0]
+        # assignments or calls (cheap way of ensuring dependencies satisfied).
+        cursor = self._get_cursor(assigns_calls)
 
         loops = self._invoke.schedule.walk(LFRicLoop)
         first = True

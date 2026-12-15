@@ -790,7 +790,7 @@ def test_dag_names():
     # Some classes have their own specialisation of the dag_name
     assert schedule.dag_name == "routine_invoke_0_testkern_type_0"
     assert (schedule.walk(LFRicHaloExchange)[0].dag_name ==
-            "checkHaloExchange(f1)_20")
+            "checkHaloExchange(f1)_21")
     loop1 = schedule.walk(LFRicLoop)[0]
     assert loop1.dag_name == "loop_118"
     loop1.loop_type = "cells_in_colour"

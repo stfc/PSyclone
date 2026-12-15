@@ -268,12 +268,12 @@ class LFRicRedundantComputationTrans(LoopTrans):
 
         # Update the initialisation of the upper bound.
         if isinstance(loop.stop_expr, ArrayReference):
-            # If it needs a color look-up, it has to be in-place
+            # If it needs a colour look-up, it has to be in-place
             loop.stop_expr = loop.upper_bound_psyir()
         else:
-            # For a loop over cells in a colour, the upper bound is
-            # an array lookup. We do not want to change the initial
-            # assignment of the array as it's only the array access
+            # For a loop over cells in a colour, the upper bound is the result
+            # of an array lookup. We do not want to change the initial
+            # assignment of the array - it's only the array access
             # that must be changed.
 
             # Update the upper loop bound.

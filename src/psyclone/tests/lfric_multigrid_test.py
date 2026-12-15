@@ -332,9 +332,7 @@ def test_field_prolong(tmpdir, dist_mem):
         expected = (
             "    if (field2_proxy%is_dirty(depth=1)) then\n"
             "      call field2_proxy%halo_exchange(depth=1)\n"
-            "    end if\n\n"
-            "    ! Set-up all of the loop bounds\n"
-            "    loop0_stop = mesh_field2%get_last_halo_cell(1)\n"
+            "    end if\n"
             "    do cell = 1, loop0_stop, 1\n")
         assert expected in code
     else:
@@ -457,15 +455,15 @@ def test_field_restrict(tmpdir, dist_mem, monkeypatch, annexed):
                 "    end if\n"
                 "    if (field2_proxy%is_dirty(depth=2)) then\n"
                 "      call field2_proxy%halo_exchange(depth=2)\n"
-                "    end if\n\n"
-                "    ! Set-up all of the loop bounds\n")
+                "    end if\n"
+                "    do cell = 1, loop0_stop, 1\n")
         else:
             halo_exchs = (
                 "    ! Call kernels and communication routines\n"
                 "    if (field2_proxy%is_dirty(depth=2)) then\n"
                 "      call field2_proxy%halo_exchange(depth=2)\n"
-                "    end if\n\n"
-                "    ! Set-up all of the loop bounds\n")
+                "    end if\n"
+                "    do cell = 1, loop0_stop, 1\n")
         assert halo_exchs in output
 
     # We pass the whole dofmap for the fine mesh (we are reading from).
@@ -593,8 +591,8 @@ def test_restrict_prolong_chain(tmpdir, dist_mem):
             "    end if\n"
             "    if (cmap_fld_c_proxy%is_dirty(depth=1)) then\n"
             "      call cmap_fld_c_proxy%halo_exchange(depth=1)\n"
-            "    end if\n\n"
-            "    ! Set-up all of the loop bounds\n")
+            "    end if\n"
+            "    do cell = 1, loop0_stop, 1\n")
         assert expected in output
         assert "loop0_stop = mesh_cmap_fld_c%get_last_halo_cell(1)\n" in output
         # Since we loop into L1 halo of the coarse mesh, the L1 halo

@@ -339,11 +339,9 @@ class LFRicInvoke(Invoke):
 
         # Add the comment.
         if Config.get().distributed_memory:
-            first_node.preceding_comment = (
-                "Call kernels and communication routines")
+            first_node.preceding_comment = "Call kernels and communication routines"
         else:
-            first_node.preceding_comment = (
-                "Call kernels")
+            first_node.preceding_comment = "Call kernels"
 
         # Deallocate any basis arrays
         self.evaluators.deallocate()

@@ -10,10 +10,7 @@ class. '''
 
 import os
 
-import pytest
-
-from psyclone.domain.lfric import LFRicInvokeSchedule, LFRicLoopBounds
-from psyclone.errors import InternalError
+from psyclone.domain.lfric import LFRicLoopBounds
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir import symbols
@@ -66,13 +63,6 @@ def test_lbounds_initialise(monkeypatch, fortran_writer):
     # Symbols representing loop bounds should be unaffected.
     assert table.lookup("loop0_stop") is stop_sym
 
-    # If there are no kernels then we should get an error.
-    invoke.schedule = LFRicInvokeSchedule(symbols.RoutineSymbol("test"))
-    lbounds = LFRicLoopBounds(invoke)
-    with pytest.raises(InternalError,
-                       match="Cannot initialise loop bounds until Kernels"):
-        lbounds.initialise(0)
-
 
 def test_lower_bound_expression(tmp_path):
     '''
@@ -85,8 +75,8 @@ def test_lower_bound_expression(tmp_path):
     code = str(psy.gen).lower()
 
     assert ("    loop0_start = mesh%get_last_edge_cell() + 1\n"
-            "    loop0_stop = mesh%get_last_halo_cell(hdepth)\n"
-            "    do cell = loop0_start, loop0_stop, 1" in code)
+            "    loop0_stop = mesh%get_last_halo_cell(hdepth)\n\n"
+            "    ! call kernels and communication routines\n" in code)
 
     # Check that a repeated call to loop initialisation does not change
     # anything.
@@ -94,7 +84,7 @@ def test_lower_bound_expression(tmp_path):
     new_code = str(psy.gen).lower()
 
     assert ("    loop0_start = mesh%get_last_edge_cell() + 1\n"
-            "    loop0_stop = mesh%get_last_halo_cell(hdepth)\n"
-            "    do cell = loop0_start, loop0_stop, 1" in new_code)
+            "    loop0_stop = mesh%get_last_halo_cell(hdepth)\n\n"
+            "    ! call kernels and communication routines\n" in new_code)
 
     assert LFRicBuild(tmp_path).code_compiles(psy)

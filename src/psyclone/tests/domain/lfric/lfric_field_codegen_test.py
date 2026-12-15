@@ -227,8 +227,9 @@ def test_field_deref(tmpdir, dist_mem):
     )
     assert output in generated_code
     if dist_mem:
-        assert "loop0_stop = mesh%get_last_halo_cell(1)\n" in generated_code
         output = (
+            "    ! Set-up all of the loop bounds\n"
+            "    loop0_stop = mesh%get_last_halo_cell(1)\n\n"
             "    ! Call kernels and communication routines\n"
             "    if (f1_proxy%is_dirty(depth=1)) then\n"
             "      call f1_proxy%halo_exchange(depth=1)\n"
@@ -241,8 +242,7 @@ def test_field_deref(tmpdir, dist_mem):
             "    end if\n"
             "    if (est_m2_proxy%is_dirty(depth=1)) then\n"
             "      call est_m2_proxy%halo_exchange(depth=1)\n"
-            "    end if\n\n"
-            "    ! Set-up all of the loop bounds\n"
+            "    end if\n"
         )
         assert output in generated_code
     else:
@@ -482,6 +482,9 @@ f6, m5, m6, m7)
         "    ndf_any_w2 = m7_proxy%vspace%get_ndf()\n"
         "    undf_any_w2 = m7_proxy%vspace%get_undf()\n"
         "\n"
+        "    ! Set-up all of the loop bounds\n"
+        "    loop0_stop = mesh%get_last_halo_cell(1)\n"
+        "\n"
         "    ! Call kernels and communication routines\n"
         "    if (f1_proxy%is_dirty(depth=1)) then\n"
         "      call f1_proxy%halo_exchange(depth=1)\n"
@@ -519,9 +522,6 @@ f6, m5, m6, m7)
         "    if (m7_proxy%is_dirty(depth=1)) then\n"
         "      call m7_proxy%halo_exchange(depth=1)\n"
         "    end if\n"
-        "\n"
-        "    ! Set-up all of the loop bounds\n"
-        "    loop0_stop = mesh%get_last_halo_cell(1)\n"
         "    do cell = 1, loop0_stop, 1\n"
         "      call testkern_fs_code(nlayers_f1, f1_data, f2_data, "
         "m1_data, m2_data, f3_data, f4_data, "

@@ -449,6 +449,7 @@ class LFRicMeshes(LFRicCollection):
         assigned_symbols = {assign.lhs.symbol: assign for assign in assignments}
 
         cursor = self._get_cursor(assignments, cursor, start_comment)
+        had_comment = root_sched[cursor-1].preceding_comment == start_comment
 
         if len(self._mesh_tag_names) == 1:
             # We only require one mesh object which means that this invoke
@@ -767,7 +768,7 @@ class LFRicMeshes(LFRicCollection):
                     root_sched.addchild(assignment, cursor)
                 cursor = assigned_symbols[sym].position + 1
 
-        if cursor != comment_cursor:
+        if cursor != comment_cursor and not had_comment:
             self._invoke.schedule[comment_cursor].preceding_comment = start_comment
 
         return cursor
