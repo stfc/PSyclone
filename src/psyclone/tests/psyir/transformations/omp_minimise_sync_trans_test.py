@@ -778,10 +778,12 @@ def test_if_else_dependencies(fortran_reader, fortran_writer):
     assert isinstance(routine.children[1], OMPTaskwaitDirective)
 
 
-def test_select_type_dependencies(fortran_reader, fortran_writer):
-    '''Test the behaviour when there is a SelectType node in the tree.'''
+def test_select_type_dependencies(fortran_reader):
+    '''Test that OMPMinimiseSyncTrans keeps a required outer taskwait before
+    a SelectType even when one branch of the SelectType contains its own
+    taskwait.'''
     code = """
-    subroutine test
+    subroutine test(some_obj)
     class(*) :: some_obj
     integer, dimension(100) :: a
     integer, dimension(100) :: b
@@ -793,9 +795,15 @@ def test_select_type_dependencies(fortran_reader, fortran_writer):
 
     select type(some_obj)
         type is(integer)
-            a(:) = 0
+            do j = 1, 100
+                b(j) = j
+            end do
+            do j = 1, 100
+                b(j) = j
+                a(j) = j
+            end do
         type is(real)
-            b(:) = 1
+            a(:) = 0
     end select
 
     do j = 1, 100
@@ -808,6 +816,10 @@ def test_select_type_dependencies(fortran_reader, fortran_writer):
     loops = psyir.walk(Loop)
     targettrans.apply(loops[0], nowait=True)
     targettrans.apply(loops[1], nowait=True)
-    # Should have a taskwait before the select type and at the end.
+    targettrans.apply(loops[2], nowait=True)
+
+    rtrans = OMPMinimiseSyncTrans()
+    rtrans.apply(routine)
+    # We must keep the omp taskwait before the SelectType because the inner
+    # taskwait only executes on one branch.
     assert isinstance(routine.children[1], OMPTaskwaitDirective)
-    assert isinstance(routine.children[4], OMPTaskwaitDirective)

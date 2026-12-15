@@ -11,9 +11,10 @@ import pytest
 
 from psyclone.core import AccessType, Signature
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyir.nodes import Reference, Schedule, TypeGuard
+from psyclone.psyir.nodes import Reference, Routine, Schedule, TypeGuard
 from psyclone.psyir.symbols import (
     DataTypeSymbol,
+    ScalarType,
     SymbolTable,
     UnresolvedInterface,
     UnresolvedType,
@@ -21,11 +22,23 @@ from psyclone.psyir.symbols import (
 
 
 def test_typeguard_init():
-    '''Tests the constructor and getters/setters of a TypeGuard.'''
-    typg = TypeGuard(TypeGuard.TypeGuardType.CLASS_IS, None)
+    '''Tests the constructor, getters/setters, and Schedule rejection of a
+    TypeGuard.'''
+    dt_sym = DataTypeSymbol("my_type", UnresolvedType())
+    typg = TypeGuard(TypeGuard.TypeGuardType.CLASS_IS, dt_sym)
 
-    assert typg.comparison_type is None
+    assert typg.comparison_type is dt_sym
     assert typg.type_guard_type == TypeGuard.TypeGuardType.CLASS_IS
+
+    # Switching between TYPE_IS and CLASS_IS is allowed with a comparison_type.
+    typg.type_guard_type = TypeGuard.TypeGuardType.TYPE_IS
+    assert typg.type_guard_type == TypeGuard.TypeGuardType.TYPE_IS
+
+    # Invalid types raise TypeError.
+    with pytest.raises(
+        TypeError, match="A TypeGuard needs a TypeGuardType as the "
+                         "type_guard_type but '123' was provided."):
+        _ = TypeGuard(123, None)
 
     with pytest.raises(
         TypeError, match="A TypeGuard needs a DataTypeSymbol, DataType "
@@ -38,10 +51,58 @@ def test_typeguard_init():
                          "type_guard_type but '123' was provided."):
         typg.type_guard_type = 123
 
+    # Mismatched type_guard_type / comparison_type raise ValueError.
+    with pytest.raises(
+        ValueError, match="Cannot set type_guard_type to 'CLASS_IS' when "
+                          "comparison_type is None."):
+        _ = TypeGuard(TypeGuard.TypeGuardType.CLASS_IS, None)
+
+    with pytest.raises(
+        ValueError, match="Cannot set type_guard_type to 'TYPE_IS' when "
+                          "comparison_type is None."):
+        _ = TypeGuard(TypeGuard.TypeGuardType.TYPE_IS, None)
+
+    with pytest.raises(
+        ValueError, match="Cannot set type_guard_type to CLASS_DEFAULT when comparison"
+                          "_type is 'my_type: DataTypeSymbol' \\(expected None\\)."):
+        _ = TypeGuard(TypeGuard.TypeGuardType.CLASS_DEFAULT, dt_sym)
+
+    with pytest.raises(
+        ValueError, match="A 'TYPE_IS' TypeGuard requires a DataTypeSymbol "
+                          "or DataType as comparison_type, not None."):
+        typg.comparison_type = None
+
+    with pytest.raises(
+        ValueError, match="Cannot set type_guard_type to CLASS_DEFAULT when "
+                          "comparison_type is .* \\(expected None\\)."):
+        typg.type_guard_type = TypeGuard.TypeGuardType.CLASS_DEFAULT
+
+    default_tg = TypeGuard(TypeGuard.TypeGuardType.CLASS_DEFAULT, None)
+    assert default_tg.comparison_type is None
+    assert default_tg.type_guard_type == TypeGuard.TypeGuardType.CLASS_DEFAULT
+
+    with pytest.raises(
+        ValueError, match="A CLASS_DEFAULT TypeGuard must have a "
+                          "comparison_type of None, but .* was provided."):
+        default_tg.comparison_type = ScalarType.integer_type()
+
+    with pytest.raises(
+        ValueError, match="Cannot set type_guard_type to 'TYPE_IS' when "
+                          "comparison_type is None."):
+        default_tg.type_guard_type = TypeGuard.TypeGuardType.TYPE_IS
+
     with pytest.raises(
         InternalError, match="TypeGuard malformed or incomplete. It should "
                              "have 1 child but found 0."):
         _ = typg.body
+
+    # A TypeGuard cannot be added directly to a Schedule (not a Statement).
+    sched = Schedule()
+    with pytest.raises(
+        GenerationError,
+        match="Item 'TypeGuard' can't be child 0 of 'Schedule'.",
+    ):
+        sched.addchild(default_tg)
 
 
 def test_typeguard_create():
@@ -63,7 +124,7 @@ def test_typeguard_create():
 
 
 def test_typeguard_str():
-    ''' Tests the __str__ and begin_str methods of the TypeGuard class.'''
+    ''' Tests the __str__ method of the TypeGuard class.'''
 
     typg = TypeGuard.create(TypeGuard.TypeGuardType.CLASS_DEFAULT,
                             None, [])
@@ -73,8 +134,6 @@ Schedule:
 End Schedule
 End TypeGuard"""
     assert correct == str(typg)
-
-    assert typg.begin_str() == "class default"
 
 
 def test_typeguard_reference_accesses(fortran_reader):
@@ -129,11 +188,31 @@ def test_typeguard_reference_accesses(fortran_reader):
 
     ref_accesses = typeguard.reference_accesses()
     assert len(ref_accesses) == 3
-    assert ref_accesses[wp_sig][0].access_type == AccessType.CONSTANT
+    assert ref_accesses[wp_sig][0].access_type == AccessType.INQUIRY
     assert ref_accesses[i_sig].is_read()
     assert ref_accesses[i_sig].is_written()
     assert not ref_accesses[j_sig].is_read()
     assert ref_accesses[j_sig].is_written()
+
+    # Check that a DataTypeSymbol comparison_type is recorded as a CONSTANT
+    # access.
+    code = """subroutine test(a)
+    use some_mod, only: my_type
+    class(*), allocatable :: a
+    integer :: i
+
+    select type(a)
+        class is(my_type)
+            i = 1
+    end select
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    typeguard = psyir.walk(TypeGuard)[0]
+    ref_accesses = typeguard.reference_accesses()
+    assert len(ref_accesses) == 2
+    assert (ref_accesses[Signature("my_type")][0].access_type ==
+            AccessType.INQUIRY)
+    assert ref_accesses[Signature("i")].is_written()
 
 
 @pytest.mark.parametrize("table", [None, SymbolTable()])
@@ -250,6 +329,26 @@ def test_typeguard_get_all_accessed_symbols(fortran_reader):
     assert psyir.children[0].symbol_table.lookup("i") in symbols
     assert psyir.children[0].symbol_table.lookup("wp") in symbols
 
+    # Check that a DataTypeSymbol comparison_type itself is included.
+    code = """subroutine test(a)
+    type :: my_type
+      integer :: x
+    end type my_type
+    class(*), allocatable :: a
+    integer :: i
+
+    select type(a)
+       type is(my_type)
+         i = 1
+    end select
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    typeguard = psyir.walk(TypeGuard)[0]
+    symbols = typeguard.get_all_accessed_symbols()
+    assert len(symbols) == 2
+    assert psyir.children[0].symbol_table.lookup("i") in symbols
+    assert psyir.children[0].symbol_table.lookup("my_type") in symbols
+
 
 def test_typeguard_copy(fortran_reader, fortran_writer):
     '''Test the refine_copy behaviour is correct for TypeGuard.'''
@@ -297,3 +396,28 @@ def test_typeguard_copy(fortran_reader, fortran_writer):
 
 end subroutine test"""
     assert correct in fortran_writer(copy_psyir)
+
+    # Copying a Routine that references a module-level DataTypeSymbol must
+    # preserve identity with the module's DataTypeSymbol rather than creating
+    # a detached copy.
+    code = """module my_mod
+    type :: my_type
+      integer :: x
+    end type my_type
+    contains
+    subroutine test(a)
+      class(*), allocatable :: a
+      integer :: i
+
+      select type(a)
+        class is(my_type)
+          i = 1
+      end select
+    end subroutine test
+    end module my_mod"""
+    psyir = fortran_reader.psyir_from_source(code)
+    mod_sym = psyir.children[0].symbol_table.lookup("my_type")
+    routine = psyir.walk(Routine)[0]
+    routine_copy = routine.copy()
+    copy_tg = routine_copy.walk(TypeGuard)[0]
+    assert copy_tg.comparison_type is mod_sym

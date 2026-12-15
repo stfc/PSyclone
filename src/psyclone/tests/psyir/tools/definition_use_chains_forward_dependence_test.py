@@ -481,8 +481,7 @@ def test_definition_use_chain_find_basic_blocks_inside_loops(fortran_reader):
 
 
 def test_definition_use_chains_select_type_basic_blocks(fortran_reader):
-    '''Test that the _find_basic_blocks code works correctly when there are
-    select type nodes.'''
+    '''Check that SELECT TYPE guards form blocks and the selector is skipped.'''
     code = """subroutine test(a)
     class(*), allocatable :: a
 
@@ -502,29 +501,19 @@ def test_definition_use_chains_select_type_basic_blocks(fortran_reader):
     duc = DefinitionUseChain(
         [routine.walk(Reference)[0]], control_flow_region=[routine]
     )
-    # Find the basic blocks.
     cfn, blocks = duc._find_basic_blocks(routine.children[:])
-    assigns = routine.walk(Assignment)
+
+    # The selector is an inquiry, so only the four assignments form blocks.
+    assert len(blocks) == len(cfn) == 4
+    for block, assign in zip(blocks, routine.walk(Assignment), strict=True):
+        assert len(block) == 1
+        assert block[0] is assign
+
+    # Only the assignments inside SELECT TYPE are conditional.
     type_guards = routine.walk(TypeGuard)
-    assert len(blocks) == 4
-    # First block is the i = 1 before the Select type.
-    assert len(blocks[0]) == 1
-    assert blocks[0][0] is assigns[0]
     assert cfn[0] is None
-
-    # Second block is the first TypeGuard's body (the single assignment).
-    assert len(blocks[1]) == 1
-    assert blocks[1][0] is assigns[1]
     assert cfn[1] is type_guards[0]
-
-    # Third block is the second TypeGuard's body (the single assignment).
-    assert len(blocks[2]) == 1
-    assert blocks[2][0] is assigns[2]
     assert cfn[2] is type_guards[1]
-
-    # Last block is the i = 4 after the Select type.
-    assert len(blocks[3]) == 1
-    assert blocks[3][0] is assigns[3]
     assert cfn[3] is None
 
 
@@ -1647,6 +1636,25 @@ def test_forward_accesses_select_type(fortran_reader):
     next_accesses = references[2].next_accesses()
     assert len(next_accesses) == 1
     assert next_accesses[0] is references[4]
+
+    # Verify that an UnsupportedType selector in select type(a) is treated as
+    # an inquiry and not as a read/alias of another UnsupportedType variable.
+    code = """subroutine test(a, b)
+    class(*), allocatable :: a
+    integer, target :: b
+    integer :: i
+
+    b = 1
+    select type(a)
+        type is(integer)
+            i = 2
+    end select
+    b = 3
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    assigns = psyir.walk(Assignment)
+    assert assigns[0].lhs.next_accesses() == [assigns[2].lhs]
+    assert assigns[2].lhs.previous_accesses() == [assigns[0].lhs]
 
 
 def test_forward_accesses_select_type_inside_loop(fortran_reader):

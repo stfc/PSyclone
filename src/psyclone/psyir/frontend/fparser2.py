@@ -14,7 +14,6 @@ import re
 import sys
 from collections import OrderedDict
 from collections.abc import Iterable
-from dataclasses import dataclass, field
 
 from fparser.common.readfortran import (
     FortranFileReader,
@@ -946,57 +945,6 @@ class Fparser2Reader:
         ('.gt.', BinaryOperation.Operator.GT),
         ('.and.', BinaryOperation.Operator.AND),
         ('.or.', BinaryOperation.Operator.OR)])
-
-    @dataclass
-    class SelectTypeInfo:
-        """Class for storing required information from an fparser2
-        Select_Type_Construct.
-
-        :param guard_type: the guard types used by 'type is' and 'class is'
-            select-type clauses e.g. 'REAL', 'REAL(KIND = 4), or 'mytype'
-            in 'type_is(REAL)' 'type_is(REAL(KIND = 4)' and 'class
-            is(mytype)' respectively. These are stored as a list of
-            str, ordered as found within the select-type
-            construct's 'type is', 'class is' and 'class default'
-            clauses with None indicating the 'class default' clause.
-        :param guard_type_name: a string representation of the guard types used
-            by 'type is' and 'class is' select-type clauses e.g. 'REAL',
-            'REAL(KIND = 4)', or 'mytype' are stored as
-            'REAL', 'REAL_4' and 'mytype' respectively. These are
-            designed to be used as base variable names in
-            the code. These are ordered as they are found in the
-            the select type construct 'type is, 'class is'
-            and 'class default' clauses with None representing the
-            'class default'.
-        :param intrinsic_type_name: the base intrinsic string name for the
-            particular clause or None if there is no intrinsic type. e.g.
-            'type is(REAL*4)' becomes 'REAL' and 'type is(mytype)' becomes
-            None. These are ordered as they occur in the select-type
-            construct's clauses.
-        :param clause_type: the name of the clause in the select-type construct
-            i.e. one of 'type is', 'class is' and 'class default'. These are
-            ordered as they occur within the select-type construct.
-        :param stmts: a list of fparser2 statements holding the content of each
-            of the select-type construct 'type is, 'class is' and
-            'class default' clauses. These are ordered as they occur within the
-            select-type construct.
-        :param selector: the name of the select-type construct selector e.g.
-            'selector' in 'select type(selector)'.
-        :param num_clauses: the number of 'type is', 'class is' and
-            'class default' clauses in the select type construct.
-        :param default_idx: index of the 'default' clause as it appears within
-            the select-type construct's 'type is, 'class is' and
-            'class default' clauses, or -1 if no default clause is found.
-
-        """
-        guard_type: list[str | None] = field(default_factory=list)
-        guard_type_name: list[str | None] = field(default_factory=list)
-        intrinsic_type_name: list[str | None] = field(default_factory=list)
-        clause_type: list[str] = field(default_factory=list)
-        stmts: list[list[StmtBase]] = field(default_factory=list)
-        selector: str = ""
-        num_clauses: int = -1
-        default_idx: int = -1
 
     def __init__(
         self,
@@ -6154,17 +6102,39 @@ class Fparser2Reader:
                             last_non_comment_index+1:
                         ]
 
-                # Add the current TypeGuard node to the current node list.
-                current_nodes.append(current)
-                self.process_nodes(parent=select_type, nodes=current_nodes)
-                # Update the new current_type_guard to be the newly created
-                # TypeGuard node.
-                current_type_guard = select_type.children[-1]
+                # Create the TypeGuard directly so any NotImplementedError
+                # propagates to wrap the whole Select_Type_Construct in a
+                # CodeBlock rather than trying to insert a CodeBlock child
+                # into SelectType.
+                preceding_comments = []
+                for item in current_nodes:
+                    if isinstance(item, Fortran2003.Comment):
+                        self.process_comment(item, preceding_comments)
+                    else:
+                        raise NotImplementedError(
+                            f"Unsupported node '{type(item).__name__}' "
+                            f"before Type_Guard_Stmt in "
+                            f"Select_Type_Construct."
+                        )
+                type_guard = self._create_child(current, select_type)
+                self._add_comments_to_tree(
+                    select_type, preceding_comments, type_guard
+                )
+                if current.item is not None:
+                    self._last_psyir_parsed_and_span = (
+                        type_guard,
+                        current.item.span,
+                    )
+                select_type.addchild(type_guard)
+                current_type_guard = type_guard
                 current_nodes = []
             elif isinstance(current, Fortran2003.End_Select_Type_Stmt):
-                # Add the remaining nodes to the last TypeGuard node.
-                self.process_nodes(parent=current_type_guard.body,
-                                   nodes=current_nodes)
+                # Add any remaining nodes to the last TypeGuard node.
+                if current_type_guard is not None:
+                    self.process_nodes(parent=current_type_guard.body,
+                                       nodes=current_nodes)
+                # Current can be None when the body of a select type is
+                # completely empty.
                 break
             else:
                 current_nodes.append(current)
@@ -6178,10 +6148,15 @@ class Fparser2Reader:
         '''
         Process a TypeGuard and add it to the tree.
 
-        :param node: The Type Guard to be parsed.
-        :param parent: Parent node of the PSyIR node we are constructing.
+        :param node: the Type Guard to be parsed.
+        :param parent: parent node of the PSyIR node we are constructing.
 
-        :returns: A PSyIR TypeGuard node representing the input.
+        :returns: a PSyIR TypeGuard node representing the input.
+
+        :raises GenerationError: if the type name conflicts with an existing
+            non-type symbol.
+        :raises NotImplementedError: if the type guard uses an unsupported
+            type specification.
         '''
         _type_guard_to_TypeGuardType: dict[str, TypeGuard.TypeGuardType] = {
             "type is": TypeGuard.TypeGuardType.TYPE_IS,
@@ -6190,7 +6165,6 @@ class Fparser2Reader:
         }
         # This is either TYPE IS, CLASS IS or CLASS DEFAULT
         type_guard_type: str = node.children[0].lower()
-        # Find the Select_Type_Stmt containing the name we're interested in.
         # If we have a class default there is no type_spec_or_name
         if type_guard_type == "class default":
             type_guard = TypeGuard(
@@ -6201,24 +6175,31 @@ class Fparser2Reader:
             return type_guard
 
         type_spec_or_name = node.children[1]
-        symbol_table = parent.scope.symbol_table
         if isinstance(type_spec_or_name, Fortran2003.Type_Name):
             type_name = type_spec_or_name.string
-            symbol = symbol_table.lookup(type_name, otherwise=None)
-            if symbol is None:
-                symbol = DataTypeSymbol(type_name, UnresolvedType(),
-                                        interface=UnresolvedInterface())
-                symbol_table.add(symbol)
-            if not isinstance(symbol, DataTypeSymbol):
+            symbol = _find_or_create_unresolved_symbol(parent, type_name)
+            # pylint: disable=unidiomatic-typecheck
+            if type(symbol) is Symbol:
                 symbol.specialise(DataTypeSymbol)
                 symbol.datatype = UnresolvedType()
+            elif not isinstance(symbol, DataTypeSymbol):
+                raise GenerationError(
+                    f"Searching for a DataTypeSymbol named '{type_name}' "
+                    f"(required by '{node}') found a "
+                    f"'{type(symbol).__name__}' instead."
+                )
             # Use the DataTypeSymbol instead of the datatype so
             # the backend can find the name.
             dtype = symbol
         elif isinstance(type_spec_or_name, Fortran2003.Intrinsic_Type_Spec):
             # If we have an Intrinsic_Type_Spec then we process the type spec
-            # and create use the datatype.
+            # and use the datatype.
             dtype, _ = self._process_type_spec(parent, type_spec_or_name)
+        else:
+            raise NotImplementedError(
+                f"Unsupported type guard specification '{type_spec_or_name}' "
+                f"of type '{type(type_spec_or_name).__name__}'."
+            )
         type_guard = TypeGuard(_type_guard_to_TypeGuardType[type_guard_type],
                                dtype,
                                parent=parent)
