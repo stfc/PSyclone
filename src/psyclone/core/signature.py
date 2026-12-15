@@ -61,6 +61,26 @@ class Signature:
         return len(self._signature) > 1
 
     # ------------------------------------------------------------------------
+    def is_prefix_of(self, other: Signature) -> bool:
+        '''Check whether this signature is a prefix of (or equal to) another
+        signature. For example, ``a%b`` is a prefix of ``a%b%c`` and of
+        itself, but not of ``a%d``.
+
+        :param other: the signature to compare against.
+
+        :returns: whether this signature is a prefix of ``other``.
+
+        :raises TypeError: if ``other`` is not a Signature.
+
+        '''
+        if not isinstance(other, Signature):
+            raise TypeError(
+                f"'is_prefix_of' not supported between instances of "
+                f"'Signature' and '{type(other).__name__}'.")
+        return (len(self) <= len(other) and
+                other._signature[:len(self._signature)] == self._signature)
+
+    # ------------------------------------------------------------------------
     def __len__(self) -> int:
         ''':returns: the number of components of this signature.
         '''

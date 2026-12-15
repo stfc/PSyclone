@@ -151,3 +151,24 @@ def test_signature_comparison():
         _ = Signature(("a", "b")) >= (1, 2)
     assert "'>=' not supported between instances of 'Signature' and 'tuple'" \
         in str(err.value)
+
+
+@pytest.mark.parametrize("sig, other, expected", [
+    (Signature("a"), Signature("a"), True),
+    (Signature("a%b"), Signature("a%b%c"), True),
+    (Signature("a"), Signature("a%b%c"), True),
+    (Signature("a%d"), Signature("a%b%c"), False),
+    (Signature("a%b%c"), Signature("a%b"), False),
+])
+def test_signature_is_prefix_of(sig, other, expected):
+    '''Test the is_prefix_of() method for equal, prefix and non-prefix
+    signatures.'''
+    assert sig.is_prefix_of(other) is expected
+
+
+def test_signature_is_prefix_of_error():
+    '''Test that is_prefix_of() rejects non-Signature arguments.'''
+    with pytest.raises(TypeError) as err:
+        Signature("a").is_prefix_of("a")
+    assert ("'is_prefix_of' not supported between instances of 'Signature' "
+            "and 'str'." in str(err.value))
