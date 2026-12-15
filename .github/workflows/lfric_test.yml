@@ -65,6 +65,8 @@ jobs:
       gungho_model_cpu_tiling_omp_gfortran: ${{ steps.gungho_model_cpu_tiling_omp_gfortran.outputs.time }}
       lfric_atm_cpu_omp_gfortran: ${{ steps.lfric_atm_cpu_omp_gfortran.outputs.time }}
       lfric_atm_cpu_omp_gfortran_build: ${{ steps.lfric_atm_cpu_omp_gfortran.outputs.build_time }}
+      lfric_atm_cpu_omp_nvfortran: ${{ steps.lfric_atm_cpu_omp_nvfortran.outputs.time }}
+      lfric_atm_cpu_omp_nvfortran_build: ${{ steps.lfric_atm_cpu_omp_nvfortran.outputs.build_time }}
 
     steps:
     - uses: actions/checkout@v7
@@ -99,8 +101,6 @@ jobs:
         # Remove invoke views
         grep -rlIF --exclude-dir=.git -- 'view_transformed_schedule(psyir)' . | \
           xargs -d '\n' -r sed -i 's/view_transformed_schedule(psyir)/pass/g'
-        # Disable XIOS output
-        sed -i 's/^use_xios_io=\.true\.,$/use_xios_io=.false.,/' applications/gungho_model/example/configuration.nml
         # Replace the MetOffice repo with the stfc fork and update the ref hash
         # 'n' advances the sed expression to the 'next' line
         sed -i "\|^    source: git@github\.com:MetOffice/lfric_core\.git$| {
@@ -320,12 +320,23 @@ jobs:
         cd ${LFRIC_DIR}
 
         # Currently we just compile the 'cpu' with the nvidia compiler, this won't
-        # create offloading directives and fails at runtime because lfric_atm needs XIOS
-        # enabled, but we want to make sure we keep the nvfortran build working.
+        # create offloading directives
         rm -rf working-atm-cpu
         export BUILD_START="${SECONDS}"
         ./build/local_build.py -p cpu -j 16 -w working-atm-cpu lfric_atm
         export BUILD_ELAPSED=$((${SECONDS}-${BUILD_START}))
+
+         # Run the app with 8 threads and no MPI
+        # (with MPI it currently fails to initialise the mesh - even with no psyclone)
+        cd applications/lfric_atm/example/
+        export START_TIME=$SECONDS
+        OMP_NUM_THREADS=8 mpirun -n 1 ../bin/lfric_atm configuration.nml
+
+        # And *do not* compare the results
+        # diff ${PSYCLONE_LFRIC_DIR}/KGOs/lfric_atm-checksums-gnu-1r-8t.txt lfric_atm-checksums.txt
+        export VAR_TIME=$((${SECONDS}-${START_TIME}))
+        echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
+        echo "build_time=${BUILD_ELAPSED}" >> "${GITHUB_OUTPUT}"
 
 
   upload_if_on_mirror:
@@ -396,6 +407,18 @@ jobs:
                 ci_test: "[lfric_atm][cpu][omp][gfortran] (build)",
                 compiler:"'"${GNU_TOOLCHAIN}"'",
                 elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_cpu_omp_gfortran_build}}"',
+                '"${COMMON_FIELDS}"'
+              },
+              {
+                ci_test: "[lfric_atm][cpu][omp][nvfortran]",
+                compiler:"'"${NVHPC_TOOLCHAIN}"'",
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_cpu_omp_nvfortran}}"',
+                '"${COMMON_FIELDS}"'
+              },
+              {
+                ci_test: "[lfric_atm][cpu][omp][nvfortran] (build)",
+                compiler:"'"${NVHPC_TOOLCHAIN}"'",
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_cpu_omp_nvfortran_build}}"',
                 '"${COMMON_FIELDS}"'
               }
               ])'
