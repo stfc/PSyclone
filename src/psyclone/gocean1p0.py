@@ -977,8 +977,7 @@ class GOKern(CodedKern):
         super().__init__(GOKernelArguments, call, parent, check=False)
         # Store the name of this kernel type (i.e. the name of the
         # Fortran derived type containing its metadata).
-        self._metadata = call.kernel.metadata
-        self._metadata_name = self._metadata.name
+        self._metadata_name = call.kernel.metadata.name
         # Pull out the grid index-offset that this kernel expects and
         # store it here. This is used to check that all of the kernels
         # invoked by an application are using compatible index offsets.
@@ -1143,7 +1142,7 @@ class GOKern(CodedKern):
         )
         raise_trans = RaisePSyIR2GOceanKernTrans(self._metadata_name)
         try:
-            raise_trans.apply(psyir, metadata=self._metadata)
+            raise_trans.apply(psyir)
         except Exception as err:
             raise GenerationError(
                 f"Failed to raise the PSyIR for kernel '{self.name}' "

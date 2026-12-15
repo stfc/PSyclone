@@ -59,14 +59,12 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
 
     def validate(
             self, node: Container, options: dict[str, str] | None = None,
-            *, metadata: LFRicKernelMetadata | None = None,
             **kwargs: Any,
     ) -> tuple[Container, DataTypeSymbol, LFRicKernelMetadata]:
         '''Validate the supplied PSyIR tree.
 
         :param node: a PSyIR node that is the root of a PSyIR tree.
         :param options: a dictionary with options for transformations.
-        :param metadata: metadata already parsed from the source of this copy.
         :param kwargs: additional transformation options.
 
         :returns: the module, declaration and parsed metadata.
@@ -134,18 +132,11 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
                 f"does not correspond to a symbol in the supplied PSyIR."
             ) from err
 
-        if metadata is not None and (
-                not isinstance(metadata, LFRicKernelMetadata) or
-                metadata.name.lower() != metadata_name.lower()):
-            raise TransformationError(
-                f"Expected LFRic metadata for '{metadata_name}'.")
-        if metadata is None:
-            metadata = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
+        metadata = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
         return container, metadata_symbol, metadata
 
     def apply(self, node: Container,
               options: dict[str, str] | None = None,
-              *, metadata: LFRicKernelMetadata | None = None,
               **kwargs: Any) -> None:
         '''Raise the supplied language-level kernel to LFRic-specific kernel
         PSyIR. Specialises the kernel container to an LFRic-specific
@@ -156,12 +147,11 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
 
         :param node: a kernel represented in generic PSyIR.
         :param options: a dictionary with options for transformations.
-        :param metadata: metadata already parsed from the source of this copy.
         :param kwargs: additional transformation options.
 
         '''
         container, metadata_symbol, metadata = self.validate(
-            node, options=options, metadata=metadata, **kwargs)
+            node, options=options, **kwargs)
 
         # Remove metadata symbol.
         # TODO issue #898: support needs to be added for removing a

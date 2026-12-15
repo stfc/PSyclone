@@ -42,10 +42,10 @@ class GOceanAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
     def get_arguments(self, node: AlgorithmInvokeCall,
                       **kwargs: Any) -> list[Node]:
         '''Creates the GOcean processed (lowered) argument list from the
-        argument lists of the kernels within the invoke call and the
-        kernel metadata.
+        argument lists of the kernels within the invoke call.
 
         :param node: a GOcean algorithm invoke call.
+        :param kwargs: additional transformation options.
 
         :returns: the processed (lowered) argument list.
 

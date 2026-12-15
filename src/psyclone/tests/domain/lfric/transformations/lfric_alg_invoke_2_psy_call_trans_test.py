@@ -13,7 +13,7 @@ from dataclasses import replace
 
 import pytest
 
-from psyclone.domain.common.kernel import KernelContainer
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.gocean.kernel import GOceanFieldArgMetadata, GOceanKernelMetadata
 from psyclone.domain.lfric.algorithm import (
     LFRicAlgorithmInvokeCall,
@@ -25,7 +25,6 @@ from psyclone.domain.lfric.kernel import (
     LFRicKernelMetadata,
     MetaFuncsArgMetadata,
 )
-from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.domain.lfric.transformations import (
     LFRicAlgInvoke2PSyCallTrans,
     LFRicAlgTrans,
@@ -33,8 +32,6 @@ from psyclone.domain.lfric.transformations import (
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import (
     Call,
-    Container,
-    FileContainer,
     Literal,
     Reference,
     Routine,
@@ -62,29 +59,13 @@ def test_lfai2psycall_validate():
             "`LFRicAlgorithmInvokeCall` node but found 'NoneType'"
             in str(err.value))
 
-    # No metadata internal TypeError
-    call = LFRicAlgorithmInvokeCall.create(
-        RoutineSymbol("mysub"), [], 0)
-    with pytest.raises(TransformationError) as err:
-        trans.validate(call)
-    assert ("A dictionary containing LFRic kernel PSyIR must be passed into "
-            "the LFRicAlgInvoke2PSyCallTrans transformation but this was not "
-            "found." in str(err.value))
-
-    # No metadata internal KeyError
-    with pytest.raises(TransformationError) as err:
-        # TODO #2668: Remove options from transformations
-        trans.validate(call, options={"dummy": "dummy"})
-    assert ("A dictionary containing LFRic kernel PSyIR must be passed into "
-            "the LFRicAlgInvoke2PSyCallTrans transformation but this was not "
-            "found." in str(err.value))
-
-    # kernels not a dictionary
-    with pytest.raises(TransformationError) as err:
-        trans.validate(call, kernels=None)
-    assert ("A dictionary containing LFRic kernel PSyIR must be passed into "
-            "the LFRicAlgInvoke2PSyCallTrans transformation but this was not "
-            "found." in str(err.value))
+    call = LFRicAlgorithmInvokeCall.create(RoutineSymbol("mysub"), [], 0)
+    for options in ({}, {"options": {"dummy": "dummy"}}, {"kernels": None}):
+        with pytest.raises(TransformationError, match=(
+            r"Expected a dictionary of parsed LFRic kernels indexed by "
+            r"kernel functor ID\."
+        )):
+            trans.validate(call, **options)
 
     # kernels entry index not found
     data_type_symbol = DataTypeSymbol("kern_type", ScalarType.real_type())
@@ -92,26 +73,24 @@ def test_lfai2psycall_validate():
     kernel_functor = LFRicFunctor.create(data_type_symbol, arguments)
     call = LFRicAlgorithmInvokeCall.create(
         RoutineSymbol("mysub"), [kernel_functor], 0)
-    with pytest.raises(TransformationError) as err:
-        trans.validate(call, kernels={None: None})
-    assert ("The 'kernels' option must be a dictionary containing LFRic "
-            "kernel PSyIR indexed by the id's of the associated kernel "
-            "functors, but the id for kernel functor 'kern_type' was not "
-            "found." in str(err.value))
-
-    # kernels entry value invalid
-    with pytest.raises(TransformationError) as err:
+    with pytest.raises(TransformationError, match=(
+        r"No parsed kernel was supplied for kernel functor 'kern_type'\."
+    )):
+        trans.validate(call, kernels={})
+    with pytest.raises(TransformationError, match=(
+        r"Expected a Kernel for 'kern_type' but found 'NoneType'\."
+    )):
         trans.validate(call, kernels={id(kernel_functor): None})
-    assert ("A PSyIR Container (an LFRic kernel module) was expected, but "
-            "found 'NoneType'." in str(err.value))
 
-    # no KernelContainer in PSyIR
-    psyir = Container.create("mymod", SymbolTable(), [])
-    with pytest.raises(TransformationError) as err:
-        trans.validate(call, kernels={id(kernel_functor): psyir})
-    assert ("LFRic kernel PSyIR should contain a KernelContainer as "
-            "the root or first child of the root but this was not found."
-            in str(err.value))
+    ocean = GOceanKernelMetadata(
+        "go_all_pts", "go_offset_sw",
+        (GOceanFieldArgMetadata("go_read", "go_ct"),),
+        "ocean_code", "ocean_type")
+    with pytest.raises(TransformationError, match=(
+        r"Expected LFRicKernelMetadata but found 'GOceanKernelMetadata'\."
+    )):
+        trans.validate(call, kernels={
+            id(kernel_functor): Kernel(ocean, ocean.procedure_name)})
 
     # Invalid number of arguments (metadata expects 2 but kernel functor has 1)
     metadata = LFRicKernelMetadata(
@@ -120,10 +99,9 @@ def test_lfai2psycall_validate():
                    FieldArgMetadata("gh_real", "gh_read", "w3")],
         procedure_name="kernel_code",
         name="kernel_type")
-    psyir = KernelContainer.create(
-        "kernel_mod", metadata, SymbolTable(), [])
+    kernel = Kernel(metadata, metadata.procedure_name)
     with pytest.raises(GenerationError) as err:
-        trans.validate(call, kernels={id(kernel_functor): psyir})
+        trans.validate(call, kernels={id(kernel_functor): kernel})
     assert ("The invoke kernel functor 'kern_type' has 1 arguments, but the "
             "kernel metadata expects there to be 2 arguments."
             in str(err.value))
@@ -134,63 +112,13 @@ def test_lfai2psycall_validate():
         meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
         procedure_name="kernel_code",
         name="kernel_type")
-    psyir = KernelContainer.create(
-        "kernel_mod", metadata, SymbolTable(), [])
+    kernel = Kernel(metadata, metadata.procedure_name)
     routine = Routine.create("test", children=[call])
     # Parent validation must reject an invoke without its symbol.
     with pytest.raises(InternalError, match="No 'invoke' symbol found"):
-        trans.validate(call, kernels={id(kernel_functor): psyir})
+        trans.validate(call, kernels={id(kernel_functor): kernel})
     routine.symbol_table.add(RoutineSymbol("invoke"))
-    trans.validate(call, kernels={id(kernel_functor): psyir})
-
-
-def test_lfai2psycall_get_metadata():
-    '''Test the _get_metadata() utility method.'''
-
-    # Not PSyIR Container
-    trans = LFRicAlgInvoke2PSyCallTrans()
-    with pytest.raises(TransformationError) as info:
-        trans._get_metadata(None)
-    assert ("A PSyIR Container (an LFRic kernel module) was expected, but "
-            "found 'NoneType'." in str(info.value))
-
-    # Not LFRic Kernel
-    with pytest.raises(TransformationError) as info:
-        trans._get_metadata(Container.create("mymod", SymbolTable(), []))
-    assert ("LFRic kernel PSyIR should contain a KernelContainer as "
-            "the root or first child of the root but this was not found."
-            in str(info.value))
-
-    # OK root is a KernelContainer
-    metadata = LFRicKernelMetadata(
-        operates_on="cell_column",
-        meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
-        procedure_name="kernel_code",
-        name="kernel_type")
-    psyir = KernelContainer.create(
-        "kernel_mod", metadata, SymbolTable(), [])
-    assert trans._get_metadata(psyir) is metadata
-
-    # OK root.children[0] is a KernelContainer
-    psyir = FileContainer.create("file", SymbolTable(), [psyir])
-    assert trans._get_metadata(psyir) is metadata
-
-
-@pytest.mark.parametrize("wrapped", [False, True])
-def test_get_metadata_rejects_other_dsl(wrapped):
-    """LFRic transformations reject GOcean metadata in a shared container."""
-    metadata = GOceanKernelMetadata(
-        "go_all_pts", "go_offset_sw",
-        (GOceanFieldArgMetadata("go_read", "go_ct"),),
-        "ocean_code", "ocean_type")
-    kernel = KernelContainer.create(
-        "ocean_mod", metadata, SymbolTable(), [])
-    if wrapped:
-        kernel = FileContainer.create("file", SymbolTable(), [kernel])
-    with pytest.raises(TransformationError, match=(
-        r"Expected LFRicKernelMetadata but found 'GOceanKernelMetadata'\."
-    )):
-        LFRicAlgInvoke2PSyCallTrans._get_metadata(kernel)
+    trans.validate(call, kernels={id(kernel_functor): kernel})
 
 
 # pylint: disable=too-many-statements
@@ -211,11 +139,10 @@ def test_lfai2psycall_get_arguments():
                    FieldArgMetadata("gh_real", "gh_read", "w3")],
         procedure_name="kernel_code",
         name="kernel_type")
-    psyir = KernelContainer.create(
-        "kernel_mod", metadata, SymbolTable(), [])
+    kernel = Kernel(metadata, metadata.procedure_name)
     with pytest.raises(GenerationError) as err:
         trans.get_arguments(
-            call, kernels={id(kernel_functor): psyir},
+            call, kernels={id(kernel_functor): kernel},
             check_args=True)
     assert ("The invoke kernel functor 'kern_type' has 1 arguments, but the "
             "kernel metadata expects there to be 2 arguments."
@@ -225,10 +152,9 @@ def test_lfai2psycall_get_arguments():
     metadata = replace(
         metadata,
         meta_args=(FieldArgMetadata("gh_real", "gh_write", "w3"),))
-    psyir = KernelContainer.create(
-        "kernel_mod", metadata, SymbolTable(), [])
+    kernel = Kernel(metadata, metadata.procedure_name)
     args = trans.get_arguments(
-        call, kernels={id(kernel_functor): psyir})
+        call, kernels={id(kernel_functor): kernel})
     assert len(args) == 1
     assert isinstance(args[0], Reference)
     assert args[0].name == "arg1"
@@ -246,11 +172,10 @@ def test_lfai2psycall_get_arguments():
                    FieldArgMetadata("gh_real", "gh_read", "w3")],
         procedure_name="kernel2_code",
         name="kernel2_type")
-    psyir2 = KernelContainer.create(
-        "kernel2_mod", metadata2, SymbolTable(), [])
+    kernel2 = Kernel(metadata2, metadata2.procedure_name)
     args = trans.get_arguments(
-        call, kernels={id(kernel_functor1): psyir,
-                       id(kernel_functor2): psyir2})
+        call, kernels={id(kernel_functor1): kernel,
+                       id(kernel_functor2): kernel2})
     assert len(args) == 2
     assert isinstance(args[0], Reference)
     assert args[0].name == "arg1"
@@ -272,10 +197,9 @@ def test_lfai2psycall_get_arguments():
                 "gh_real", "gh_read", "w3", stencil="xory1d")),
         meta_funcs=(MetaFuncsArgMetadata("w3", basis_function=True),),
         shapes=("gh_quadrature_xyoz", "gh_quadrature_face"))
-    psyir = KernelContainer.create(
-        "kernel_mod", metadata, SymbolTable(), [])
+    kernel = Kernel(metadata, metadata.procedure_name)
     args = trans.get_arguments(
-        call, kernels={id(kernel_functor): psyir})
+        call, kernels={id(kernel_functor): kernel})
     assert len(args) == 6
     assert isinstance(args[0], Reference)
     assert args[0].name == "arg1"
@@ -301,7 +225,7 @@ def test_lfai2psycall_get_arguments():
         RoutineSymbol("mysub"), [kernel_functor], 0)
     with pytest.raises(GenerationError) as info:
         _ = trans.get_arguments(
-            call, kernels={id(kernel_functor): psyir})
+            call, kernels={id(kernel_functor): kernel})
     assert ("A literal is not a valid value for a stencil direction, but "
             "found '1' for field 'arg2'." in str(info.value))
 
@@ -340,9 +264,8 @@ def test_lfai2psycall_apply(fortran_reader):
         meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
         procedure_name="kernel_code",
         name="kernel_type")
-    kernel_psyir = KernelContainer.create(
-        "kernel_mod", metadata, SymbolTable(), [])
-    trans.apply(aic, kernels={id(aic.arguments[0]): kernel_psyir})
+    kernel = Kernel(metadata, metadata.procedure_name)
+    trans.apply(aic, kernels={id(aic.arguments[0]): kernel})
     assert psyir.walk(LFRicAlgorithmInvokeCall) == []
     calls = psyir.walk(Call)
     assert len(calls) == 1
@@ -369,20 +292,15 @@ def test_lfai2psycall_builtin_apply(fortran_reader):
     aic = psyir.walk(LFRicAlgorithmInvokeCall)[0]
     trans = LFRicAlgInvoke2PSyCallTrans()
 
-    setval_c_metadata = BUILTIN_MAP["setval_c"].metadata()
-    kernel_psyir1 = KernelContainer.create(
-        "setval_c_mod", setval_c_metadata, SymbolTable(), [])
     kern_metadata = LFRicKernelMetadata(
         operates_on="cell_column",
         meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
         procedure_name="kern_code",
         name="kern")
-    kernel_psyir2 = KernelContainer.create(
-        "kern_mod", kern_metadata, SymbolTable(), [])
+    kernel = Kernel(kern_metadata, kern_metadata.procedure_name)
 
     trans.apply(aic, kernels={
-        id(aic.arguments[0]): kernel_psyir1,
-        id(aic.arguments[1]): kernel_psyir2})
+        id(aic.arguments[1]): kernel})
     assert psyir.walk(LFRicAlgorithmInvokeCall) == []
     calls = psyir.walk(Call)
     assert len(calls) == 1
@@ -420,24 +338,15 @@ def test_lfai2psycall_multi_invokes(fortran_reader):
     # Apply the transformation to the second invoke.
     trans = LFRicAlgInvoke2PSyCallTrans()
 
-    setval_c_metadata = BUILTIN_MAP["setval_c"].metadata()
-    kernel_psyir1 = KernelContainer.create(
-        "setval_c_mod", setval_c_metadata, SymbolTable(), [])
     kern_metadata = LFRicKernelMetadata(
         operates_on="cell_column",
         meta_args=[FieldArgMetadata("gh_real", "gh_write", "w3")],
         procedure_name="kern_code",
         name="kern")
-    kernel_psyir2 = KernelContainer.create(
-        "kern_mod", kern_metadata, SymbolTable(), [])
-    setval_x_metadata = BUILTIN_MAP["setval_x"].metadata()
-    kernel_psyir3 = KernelContainer.create(
-        "setval_x_mod", setval_x_metadata, SymbolTable(), [])
+    kernel = Kernel(kern_metadata, kern_metadata.procedure_name)
 
     trans.apply(invokes[1], kernels={
-        id(invokes[1].arguments[0]): kernel_psyir1,
-        id(invokes[1].arguments[1]): kernel_psyir2,
-        id(invokes[1].arguments[2]): kernel_psyir3})
+        id(invokes[1].arguments[1]): kernel})
 
     invokes = psyir.walk(LFRicAlgorithmInvokeCall)
     assert len(invokes) == 1
@@ -447,8 +356,7 @@ def test_lfai2psycall_multi_invokes(fortran_reader):
 
     # Apply the transformation to the one remaining invoke.
     trans.apply(invokes[0], kernels={
-        id(invokes[0].arguments[0]): kernel_psyir1,
-        id(invokes[0].arguments[1]): kernel_psyir2})
+        id(invokes[0].arguments[1]): kernel})
 
     assert not psyir.walk(LFRicAlgorithmInvokeCall)
     assert "invoke" not in routine.symbol_table._symbols

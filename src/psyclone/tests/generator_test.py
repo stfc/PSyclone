@@ -26,9 +26,13 @@ from fparser.two.parser import ParserFactory
 from psyclone import generator
 from psyclone.alg_gen import NoInvokesError
 from psyclone.configuration import Config, ConfigurationError
+from psyclone.domain.gocean.transformations import RaisePSyIR2GOceanKernTrans
 from psyclone.domain.lfric import LFRicConstants
-from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
-from psyclone.errors import GenerationError, InternalError
+from psyclone.domain.lfric.transformations import (
+    LFRicLoopFuseTrans,
+    RaisePSyIR2LFRicKernTrans,
+)
+from psyclone.errors import GenerationError
 from psyclone.generator import (
     add_builtins_use,
     check_psyir,
@@ -516,7 +520,10 @@ def test_script_trans_lfric(tmp_path):
 
     '''
     fuse_loop_script = script_factory(tmp_path, """
-from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
+from psyclone.domain.lfric.transformations import (
+    LFRicLoopFuseTrans,
+    RaisePSyIR2LFRicKernTrans,
+)
 def trans(psyir):
     module = psyir.children[0]
     schedule = [x for x in module.children if x.name == "invoke_0"][0]
@@ -2122,53 +2129,97 @@ def test_script_args_with_no_script(capsys):
             "specified using the '--script' option" in err)
 
 
-def test_kernel_psyir_reuse(monkeypatch):
-    """Default generation reads a kernel once and raises a separate copy."""
+@pytest.mark.parametrize("api, base, algorithm, kernel", [
+    ("gocean", GOCEAN_BASE_PATH, "single_invoke.f90", "compute_cu_mod.f90"),
+    ("lfric", LFRIC_BASE_PATH, "1_single_invoke.f90", "testkern_mod.F90"),
+])
+@pytest.mark.parametrize("keep_comments", [False, True])
+def test_kernel_psyir_reuse(
+        monkeypatch, api, base, algorithm, kernel, keep_comments):
+    """Invoke lowering never raises a kernel or reads its file twice."""
+    monkeypatch.setattr(generator, "LFRIC_TESTING", True)
     original = FortranReader.psyir_from_file
-    sources = []
+    reads = []
 
     def record_read(reader, filename):
-        """Keep the source trees so we can check their declarations."""
-        tree = original(reader, filename)
-        if Path(filename) == GOCEAN_BASE_PATH / "compute_cu_mod.f90":
-            sources.append(tree)
-        return tree
-
-    monkeypatch.setattr(FortranReader, "psyir_from_file", record_read)
-    generate(str(GOCEAN_BASE_PATH / "single_invoke.f90"), api="gocean")
-    assert len(sources) == 1
-    assert sources[0].children[0].symbol_table.lookup("compute_cu")
-
-
-@pytest.mark.parametrize("error_type", [InternalError, ValueError, IOError])
-def test_kernel_psyir_creation_error(error_type, monkeypatch, caplog, capsys):
-    """A reread with comment preservation reports frontend failures."""
-    original = FortranReader.psyir_from_file
-    kernel_reads = 0
-    kernel_file = GOCEAN_BASE_PATH / "compute_cu_mod.f90"
-
-    def fail_second_kernel_read(reader, filename):
-        """Let metadata parsing succeed, then fail kernel PSyIR generation."""
-        nonlocal kernel_reads
-        if Path(filename) == kernel_file:
-            kernel_reads += 1
-            if kernel_reads == 2:
-                raise error_type("Kernel PSyIR creation failed")
+        """Record kernel reads, excluding the algorithm file."""
+        if Path(filename) == base / kernel:
+            reads.append(filename)
         return original(reader, filename)
 
-    monkeypatch.setattr(FortranReader, "psyir_from_file",
-                        fail_second_kernel_read)
-    with caplog.at_level(logging.ERROR, logger="psyclone.generator"):
-        with pytest.raises(SystemExit) as err:
-            generate(str(GOCEAN_BASE_PATH / "single_invoke.f90"),
-                     api="gocean", keep_comments=True)
-    assert err.value.code == 1
-    assert kernel_reads == 2
-    assert "Kernel PSyIR creation failed" in caplog.text
-    assert "Traceback" in caplog.text
-    _, diagnostic = capsys.readouterr()
-    assert (f"Failed to create PSyIR from kernel file '{kernel_file}'"
-            in diagnostic)
+    def unexpected_raise(*args, **kwargs):
+        """Kernel raising is only needed when requesting kernel schedules."""
+        pytest.fail("Invoke lowering raised kernel PSyIR")
+
+    monkeypatch.setattr(FortranReader, "psyir_from_file", record_read)
+    for trans in (RaisePSyIR2GOceanKernTrans, RaisePSyIR2LFRicKernTrans):
+        monkeypatch.setattr(trans, "apply", unexpected_raise)
+    alg, psy = generate(str(base / algorithm), api=api,
+                        keep_comments=keep_comments)
+    assert len(reads) == 1
+    assert "call invoke_0" in alg
+    assert "subroutine invoke_0" in str(psy).lower()
+
+
+@pytest.mark.parametrize("api, base, algorithm, routine", [
+    ("gocean", GOCEAN_BASE_PATH, "single_invoke.f90", "compute_cu_code"),
+    ("lfric", LFRIC_BASE_PATH, "1_single_invoke.f90", "testkern_code"),
+])
+def test_script_adds_functor(monkeypatch, tmp_path, api, base, algorithm,
+                             routine):
+    """A functor added by trans_alg also appears in the PSy layer."""
+    monkeypatch.setattr(generator, "LFRIC_TESTING", True)
+    script = script_factory(tmp_path, """
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall
+
+def trans_alg(psyir):
+    invoke = psyir.walk(AlgorithmInvokeCall)[0]
+    invoke.addchild(invoke.arguments[0].copy())
+
+def trans(psyir):
+    pass
+""")
+    alg, psy = generate(str(base / algorithm), api=api, script_name=script)
+    assert "call invoke_0(" in alg
+    assert str(psy).lower().count(f"call {routine}(") == 2
+
+
+def test_script_imports_new_kernel(monkeypatch, tmp_path):
+    """Read only the newly imported kernel after an algorithm script."""
+    script = script_factory(tmp_path, """
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
+from psyclone.psyir.symbols import (
+    ContainerSymbol, DataTypeSymbol, ImportInterface, UnresolvedType)
+
+def trans_alg(psyir):
+    invoke = psyir.walk(AlgorithmInvokeCall)[0]
+    table = invoke.scope.symbol_table
+    module = table.new_symbol("compute_cv_mod", symbol_type=ContainerSymbol)
+    symbol = table.new_symbol(
+        "compute_cv", symbol_type=DataTypeSymbol, datatype=UnresolvedType(),
+        interface=ImportInterface(module))
+    args = [arg.copy() for arg in invoke.arguments[0].children]
+    invoke.addchild(KernelFunctor.create(symbol, args))
+
+def trans(psyir):
+    pass
+""")
+    reads = []
+    original = FortranReader.psyir_from_file
+
+    def record_read(reader, filename):
+        """Record the names of all files read by the frontend."""
+        reads.append(Path(filename).name)
+        return original(reader, filename)
+
+    monkeypatch.setattr(FortranReader, "psyir_from_file", record_read)
+    alg, psy = generate(str(GOCEAN_BASE_PATH / "single_invoke.f90"),
+                        api="gocean", script_name=script)
+    assert reads.count("compute_cu_mod.f90") == 1
+    assert reads.count("compute_cv_mod.f90") == 1
+    assert "call invoke_0(" in alg
+    assert "call compute_cu_code(" in str(psy).lower()
+    assert "call compute_cv_code(" in str(psy).lower()
 
 
 def test_code_transformation_no_script_keeps_sys_path(tmp_path):

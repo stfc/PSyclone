@@ -24,21 +24,21 @@ Parsing DSL Code (new approach)
 The GOcean and LFRic APIs support the concept of algorithm, psy and
 kernel layers.
 
-Kernel-layer Fortran written by users consists of the kernel code
-itself and metadata describing the kernel code.  PSyclone needs this
-metadata to generate the PSy-layer code. The new approach takes the
-generic PSyIR representation of the kernel metadata (which is actually
-captured as a string within a PSyIR UnsupportedFortranType as the generic
-PSyIR does not understand its structure) and 'raises' this into
-domain-specific classes (using the ``RaisePSyIR2LFRicKernelTrans`` and
-``RaisePSyIR2GOceanKernelTrans`` transformations for the LFRic and
-GOcean API's, respectively). These classes allow the metadata to be
-simply read when generating psy-layer code, but also to be simply
-modified if required (e.g. when generating adjoint code - see the
-:ref:`user guide <psyad_introduction>` for more
-details). As with existing code, these domain-specific classes can be
-'lowered' to produce generic PSyIR and PSyclone's back-ends used to
-output the resultant metadata and code.
+The algorithm parser constructs a
+:py:class:`psyclone.domain.common.kernel.psyir.Kernel` for each coded
+kernel call. It selects the metadata declaration using the name imported
+by the algorithm and resolves the implementing routines. The resulting
+object retains the parsed metadata, the source PSyIR and the module
+that declares the kernel.
+
+Consumers that need to transform the kernel itself can raise its PSyIR
+using :py:class:`psyclone.domain.lfric.transformations.RaisePSyIR2LFRicKernTrans`
+or :py:class:`psyclone.domain.gocean.transformations.RaisePSyIR2GOceanKernTrans`.
+Raising replaces the module with a
+:py:class:`psyclone.domain.common.kernel.psyir.KernelContainer` and removes
+the metadata declaration from its symbol table. Use a copy of the source
+tree when the original must remain available. For an example of modifying
+kernel metadata, see :ref:`psyad_introduction`.
 
 Algorithm-layer Fortran, also written by users, consists of ``invoke``
 calls containing references to kernels. PSyclone needs the information
@@ -55,22 +55,21 @@ of domain-specific PSyIR classes for the invoke calls
 references to kernels (``KernelFunctor`` and ``LFRicKernelFunctor``
 respectively).
 
-The domain-specific algorithm layer PSyIR is then lowered back to generic
-PSyIR and at the same time the invoke calls replaced with calls to the
-generated PSy-layer. This is achieved using the
-``GOceanAlgInvoke2PSyCallTrans`` and ``LFRicAlgInvoke2PSyCallTrans``
-transformations for the GOcean and LFRic APIs respectively, with these
-transformations operating on individual ``AlgorithmInvokeCall`` or
-``LFRicAlgorithmInvokeCall`` nodes rather than the whole of the
-domain-specific algorithm PSyIR.
+During algorithm lowering, each invoke becomes a call to a generated
+PSy-layer routine. Neither API needs to raise kernel PSyIR for this step.
 
-The new approach described in this section is not yet fully
-implemented in PSyclone. The current status is that it is used in the
-NEMO API to transform code and is used in the GOcean API to modify
-algorithm code. The GOcean and LFRic APIs are also able to raise
-kernel metadata to domain-specific classes, but these classes are not
-yet used by the the rest of PSyclone (see `generator.py` for the
-relevant GOcean code and prototype LFRic code).
+* :py:class:`psyclone.domain.gocean.transformations.GOceanAlgInvoke2PSyCallTrans`
+  builds the argument list directly from the kernel functors.
+* :py:class:`psyclone.domain.lfric.transformations.LFRicAlgInvoke2PSyCallTrans`
+  also uses the parsed metadata to check argument counts and order
+  stencil and quadrature arguments. Pass a dictionary mapping
+  ``id(functor)`` to a :py:class:`~psyclone.domain.common.kernel.psyir.Kernel`
+  using the ``kernels`` keyword. Built-ins supply their own metadata and
+  need no dictionary entry.
+
+The generator uses this approach for GOcean. For LFRic, the
+``LFRIC_TESTING`` flag in ``generator.py`` enables this path. The default
+LFRic generator still uses the original approach described below.
 
 
 Parsing DSL Code (original approach)

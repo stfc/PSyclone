@@ -78,14 +78,12 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
 
     def validate(
             self, node: Container, options: dict[str, str] | None = None,
-            *, metadata: GOceanKernelMetadata | None = None,
             **kwargs: Any,
     ) -> tuple[Container, DataTypeSymbol, GOceanKernelMetadata, Routine]:
         '''Validate the supplied PSyIR tree.
 
         :param node: a PSyIR node that is the root of a PSyIR tree.
         :param options: a dictionary with options for transformations.
-        :param metadata: metadata already parsed from the source of this copy.
         :param kwargs: additional transformation options.
 
         :returns: the module, declaration and parsed metadata with the
@@ -133,20 +131,13 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
                 f"does not correspond to a symbol in the supplied PSyIR."
             ) from err
 
-        if metadata is not None and (
-                not isinstance(metadata, GOceanKernelMetadata) or
-                metadata.name.lower() != self._metadata_name.lower()):
+        try:
+            metadata = GOceanKernelMetadata.create_from_psyir(metadata_symbol)
+        except PSycloneError as err:
             raise TransformationError(
-                f"Expected GOcean metadata for '{self._metadata_name}'.")
-        if metadata is None:
-            try:
-                metadata = GOceanKernelMetadata.create_from_psyir(
-                    metadata_symbol)
-            except PSycloneError as err:
-                raise TransformationError(
-                    f"Error in {self.name} transformation. Failed to create "
-                    f"metadata for kernel '{metadata_symbol.name}' from "
-                    f"PSyIR. Error was:\n{err.value}") from err
+                f"Error in {self.name} transformation. Failed to create "
+                f"metadata for kernel '{metadata_symbol.name}' from "
+                f"PSyIR. Error was:\n{err.value}") from err
 
         proc_name = metadata.procedure_name.lower()
         for routine in container.walk(Routine):
@@ -160,7 +151,6 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
 
     def apply(self, node: Container,
               options: dict[str, str] | None = None,
-              *, metadata: GOceanKernelMetadata | None = None,
               **kwargs: Any) -> None:
         '''Raise the supplied language-level GOcean kernel PSyIR to
         GOcean-specific kernel PSyIR. Specialises the kernel container
@@ -171,12 +161,11 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
 
         :param node: a kernel represented in generic PSyIR.
         :param options: a dictionary with options for transformations.
-        :param metadata: metadata already parsed from the source of this copy.
         :param kwargs: additional transformation options.
 
         '''
         container, metadata_symbol, metadata, routine = self.validate(
-            node, options=options, metadata=metadata, **kwargs)
+            node, options=options, **kwargs)
 
         # Remove metadata symbol.
         # TODO #898: support needs to be added for removing a DataSymbol from

@@ -12,7 +12,7 @@ to the corresponding PSy-layer routine.
 
 from typing import Any
 
-from psyclone.domain.common.kernel import KernelContainer
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.common.transformations import AlgInvoke2PSyCallTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.algorithm.psyir import (
@@ -28,7 +28,7 @@ from psyclone.domain.lfric.kernel import (
 )
 from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.errors import GenerationError
-from psyclone.psyir.nodes import Container, Literal, Node
+from psyclone.psyir.nodes import Literal, Node
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -52,7 +52,8 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
                  **kwargs: Any) -> None:
         '''Validate the node argument.
 
-        :param node: a PSyIR node capturing an LFRicinvoke call.
+        :param node: a PSyIR node capturing an LFRic invoke call.
+        :param kwargs: transformation options including the kernels map.
 
         :raises TransformationError: if the supplied call argument is
             not a PSyIR AlgorithmInvokeCall node.
@@ -67,73 +68,21 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
                 f"Error in {self.name} transformation. The supplied call "
                 f"argument should be an `LFRicAlgorithmInvokeCall` node but "
                 f"found '{type(node).__name__}'.")
-        if kernels is None:
+        if not isinstance(kernels, dict):
             raise TransformationError(
-                "A dictionary containing LFRic kernel PSyIR must be passed "
-                "into the LFRicAlgInvoke2PSyCallTrans transformation but "
-                "this was not found.")
-        for kern_call in node.arguments:
-            if isinstance(kern_call, LFRicBuiltinFunctor):
-                # Skip builtins as their metadata is stored internally
-                continue
-            try:
-                _ = kernels[id(kern_call)]
-            except KeyError as info:
-                raise TransformationError(
-                    f"The 'kernels' option must be a dictionary containing "
-                    f"LFRic kernel PSyIR indexed by the id's of the "
-                    f"associated kernel functors, but the id for "
-                    f"kernel functor '{kern_call.name}' was not "
-                    f"found.") from info
+                "Expected a dictionary of parsed LFRic kernels indexed by "
+                "kernel functor ID.")
 
         # Check the algorithm arguments and kernel metadata match.
         self.get_arguments(node, kernels=kernels, check_args=True)
 
         super().validate(node, **kwargs)
 
-    @staticmethod
-    def _get_metadata(kernel: Container) -> LFRicKernelMetadata:
-        '''Utility method to extract the kernel metadata from an LFRic
-        kernel.
-
-        :param kernel: the LFRic kernel PSyIR.
-
-        :returns: the LFRic kernel metadata.
-
-        :raises TransformationError: if the supplied kernel argument
-            is not a PSyIR container.
-        :raises TransformationError: if the supplied kernel argument
-            does not contain a KernelContainer as the root node
-            or first child of the root node.
-        :raises TransformationError: if the container does not hold LFRic
-            kernel metadata.
-
-        '''
-        if not isinstance(kernel, Container):
-            raise TransformationError(
-                f"A PSyIR Container (an LFRic kernel module) was expected, "
-                f"but found '{type(kernel).__name__}'.")
-        if isinstance(kernel, KernelContainer):
-            kernel_metadata = kernel.metadata
-        elif kernel.children and isinstance(
-                kernel.children[0], KernelContainer):
-            kernel_metadata = kernel.children[0].metadata
-        else:
-            raise TransformationError(
-                "LFRic kernel PSyIR should contain a "
-                "KernelContainer as the root or first child of the "
-                "root but this was not found.")
-        if not isinstance(kernel_metadata, LFRicKernelMetadata):
-            raise TransformationError(
-                f"Expected LFRicKernelMetadata but found "
-                f"'{type(kernel_metadata).__name__}'.")
-        return kernel_metadata
-
     # pylint: disable=too-many-branches
     # pylint: disable=too-many-locals
     def get_arguments(
             self, node: LFRicAlgorithmInvokeCall,
-            kernels: dict[int, Container] | None = None,
+            kernels: dict[int, Kernel] | None = None,
             check_args: bool = False,
             **kwargs: Any) -> list[Node]:
         '''By default this method creates the LFRic processed (lowered)
@@ -155,14 +104,16 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         it really need kwargs / are these the same kwargs as in apply?
 
         :param node: an LFRic algorithm invoke call.
-        :param kernels: this option provides a list of LFRic kernels for
-            this LFRic Algorithm Invoke call.
+        :param kernels: parsed kernels indexed by the identity of each
+            user-defined kernel functor.
+        :param kwargs: additional transformation options.
         :param check_args: if True, checks the number of kernel
             functor arguments matches the number expected by the kernel
             metadata. Defaults to False.
 
         :returns: the processed (lowered) argument list.
 
+        :raises TransformationError: if an LFRic kernel is missing or invalid.
         :raises GenerationError: if the number of arguments in the
             invoke does not match the expected number of arguments
             specified by the metadata.
@@ -200,9 +151,21 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
                 builtin_name = kern_call.name.lower()
                 kernel_metadata = BUILTIN_MAP[builtin_name].metadata()
             else:
-                # metadata is stored in the user-written kernel
-                kernel = kernels[id(kern_call)]
-                kernel_metadata = self._get_metadata(kernel)
+                try:
+                    kernel = kernels[id(kern_call)]
+                except KeyError as err:
+                    raise TransformationError(
+                        f"No parsed kernel was supplied for kernel functor "
+                        f"'{kern_call.name}'.") from err
+                if not isinstance(kernel, Kernel):
+                    raise TransformationError(
+                        f"Expected a Kernel for '{kern_call.name}' but found "
+                        f"'{type(kernel).__name__}'.")
+                kernel_metadata = kernel.metadata
+                if not isinstance(kernel_metadata, LFRicKernelMetadata):
+                    raise TransformationError(
+                        f"Expected LFRicKernelMetadata but found "
+                        f"'{type(kernel_metadata).__name__}'.")
             arg_idx = 0
             for meta_arg in kernel_metadata.meta_args:
                 if not check_args:
@@ -264,7 +227,7 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         return arguments
 
     def apply(self, node: LFRicAlgorithmInvokeCall,
-              kernels: dict[int, Container] | None = None,
+              kernels: dict[int, Kernel] | None = None,
               **kwargs: Any) -> None:
         ''' Apply the transformation to the supplied LFRicAlgorithmInvokeCall
         node. That node is replaced by a Call to the corresponding PSy-layer
@@ -272,8 +235,9 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         LFRic Builtins that are now no longer referred to are removed.
 
         :param node: a PSyIR algorithm invoke call node.
-        :param kernels: this option provides a list of LFRic kernels for this
-            LFRic Algorithm Invoke call.
+        :param kernels: parsed kernels indexed by the identity of each
+            user-defined kernel functor.
+        :param kwargs: additional transformation options.
 
         '''
         self.validate(node, kernels=kernels, **kwargs)
