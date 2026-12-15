@@ -27,7 +27,9 @@ from psyclone.psyir.nodes import (
     OMPBarrierDirective,
     OMPMasterDirective,
     OMPParallelDirective,
+    OMPPrivateClause,
     OMPTaskloopDirective,
+    OMPTaskwaitDirective,
     Reference,
     Return,
     Schedule,
@@ -582,6 +584,13 @@ def test_cw_directive_with_clause(fortran_reader):
   }
 }
 ''' == cwriter(schedule.children[0])
+
+
+def test_cw_standalonedirective_empty_clause():
+    '''Check that an empty clause on a standalone directive is omitted.'''
+    cwriter = CWriter()
+    directive = OMPTaskwaitDirective(children=[OMPPrivateClause()])
+    assert cwriter(directive) == "#pragma omp taskwait\n"
 
 
 def test_cw_acc_enter_data(fortran_reader):
