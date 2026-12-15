@@ -13,8 +13,9 @@ and Fortran output of a Scalar argument.
 from fparser.two import Fortran2003
 
 from psyclone.domain.lfric import LFRicConstants
-from psyclone.domain.lfric.kernel.common_meta_arg_metadata import \
-    CommonMetaArgMetadata
+from psyclone.domain.lfric.kernel.common_meta_arg_metadata import (
+    CommonMetaArgMetadata,
+)
 
 
 class ScalarArgMetadata(CommonMetaArgMetadata):
@@ -100,6 +101,3 @@ class ScalarArgMetadata(CommonMetaArgMetadata):
         const = LFRicConstants()
         ScalarArgMetadata.validate_scalar_value(
             value, const.VALID_SCALAR_ACCESS_TYPES, "access descriptor")
-
-
-__all__ = ["ScalarArgMetadata"]

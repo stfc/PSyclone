@@ -431,7 +431,7 @@ def test_main_fileout(tmpdir, capsys):
     output, error = capsys.readouterr()
     assert error == ""
     assert output == ""
-    with open(filename_out, 'r', encoding='utf-8') as my_file:
+    with open(filename_out, encoding='utf-8') as my_file:
         data = my_file.read()
     assert expected in data
 
@@ -498,7 +498,7 @@ def test_main_otest_option(tmpdir, capsys, extra_args):
     output, error = capsys.readouterr()
     assert error == ""
     assert output == ""
-    with open(harness_out, 'r', encoding='utf-8') as my_file:
+    with open(harness_out, encoding='utf-8') as my_file:
         data = my_file.read()
     assert EXPECTED_HARNESS_CODE in data.lower()
 
@@ -596,7 +596,7 @@ def test_main_otest_lfric(tmpdir, capsys):
     output, error = capsys.readouterr()
     assert error == ""
     assert output == ""
-    with open(harness_out, 'r', encoding='utf-8') as my_file:
+    with open(harness_out, encoding='utf-8') as my_file:
         data = my_file.read()
     assert "module atlt_foo_alg_mod" in data.lower()
     assert "subroutine atlt_foo_alg" in data.lower()

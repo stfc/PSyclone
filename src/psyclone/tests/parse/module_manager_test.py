@@ -11,6 +11,7 @@
 import logging
 import os
 from pathlib import Path
+
 import pytest
 
 from psyclone.errors import InternalError

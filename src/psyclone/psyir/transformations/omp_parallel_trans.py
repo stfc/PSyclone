@@ -7,20 +7,23 @@
 '''This module provides the OMPParallelTrans transformation.'''
 
 from collections.abc import Iterable
+
 from psyclone import psyGen
 from psyclone.psyir.nodes import (
     ACCDirective,
     CodeBlock,
     Node,
-    OMPParallelDirective,
     OMPDirective,
-    Return,
+    OMPParallelDirective,
     RegionDirective,
+    Return,
 )
 from psyclone.psyir.transformations.parallel_region_trans import (
-    ParallelRegionTrans)
+    ParallelRegionTrans,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -114,6 +117,3 @@ class OMPParallelTrans(ParallelRegionTrans):
                 if region_set:
                     new_region_directive.explicitly_private_symbols.update(
                         region_set)
-
-
-__all__ = ["OMPParallelTrans"]

@@ -11,6 +11,7 @@ modification and Fortran output of a ScalarArray argument.
 
 '''
 from fparser.two import Fortran2003
+
 from psyclone.domain.lfric.kernel.common_arg_metadata import CommonArgMetadata
 from psyclone.domain.lfric.kernel.scalar_arg_metadata import ScalarArgMetadata
 
@@ -131,6 +132,3 @@ class ScalarArrayArgMetadata(ScalarArgMetadata):
                              f"should be an integer greater than or "
                              f"equal to 1 but found {int_value}.")
         return int_value
-
-
-__all__ = ["ScalarArrayArgMetadata"]

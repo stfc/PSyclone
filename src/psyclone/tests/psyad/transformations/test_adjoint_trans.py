@@ -8,8 +8,8 @@
 
 import pytest
 
-from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyad.transformations.adjoint_trans import AdjointTransformation
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 
 def test_abstract():
@@ -19,10 +19,9 @@ def test_abstract():
     '''
     with pytest.raises(TypeError) as info:
         _ = AdjointTransformation([])
-    # Python >= 3.9 spots that 'method' should be singular. Prior to this it
-    # was plural. Python >= 3.12 tweaks the error message yet again to mention
-    # the lack of an implementation and to quote the method name.
-    # We split the check to accommodate for this.
+    # Python >= 3.12 tweaks the error message to mention the lack of an
+    # implementation and to quote the method name. We split the check to
+    # accommodate for this.
     assert ("Can't instantiate abstract class AdjointTransformation with"
             in str(info.value))
     assert ("abstract method" in str(info.value))

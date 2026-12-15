@@ -10,17 +10,18 @@
 import abc
 from typing import Any
 
+from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
+    IfBlock,
+    Loop,
     Node,
     Schedule,
-    Loop,
-    IfBlock,
     WhileLoop,
 )
-from psyclone.psyGen import Transformation
 from psyclone.psyir.transformations.region_trans import RegionTrans
-from psyclone.psyir.transformations.transformation_error import \
-    TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 

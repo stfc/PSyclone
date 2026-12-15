@@ -8,9 +8,9 @@
 ''' Performs py.test tests on the StructureMember PSyIR node. '''
 
 import pytest
-from psyclone.psyir import nodes
-from psyclone.psyir import symbols
+
 from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir import nodes, symbols
 from psyclone.utils import colored
 
 

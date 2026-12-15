@@ -8,15 +8,24 @@
 '''Contains the PSyData transformation.
 '''
 
-from typing import Any
 import warnings
+from typing import Any
 
 from psyclone.configuration import Config
-from psyclone.psyir.nodes import Node, PSyDataNode, Schedule, Return, \
-    OMPDoDirective, ACCDirective, ACCLoopDirective, Routine
+from psyclone.psyir.nodes import (
+    ACCDirective,
+    ACCLoopDirective,
+    Node,
+    OMPDoDirective,
+    PSyDataNode,
+    Return,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.transformations.region_trans import RegionTrans
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -248,8 +257,3 @@ class PSyDataTrans(RegionTrans):
         parent_routine = node_list[0].ancestor(Routine)
         if parent_routine and parent_routine.symbol.is_pure:
             parent_routine.symbol.is_pure = False
-
-
-# =============================================================================
-# For AutoAPI documentation generation
-__all__ = ['PSyDataTrans']

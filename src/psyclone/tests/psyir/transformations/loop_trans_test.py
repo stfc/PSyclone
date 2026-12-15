@@ -9,14 +9,19 @@
 have to test it using various sub-classes. '''
 
 import inspect
+
 import pytest
-from psyclone.psyir.transformations import LoopFuseTrans, LoopTrans, \
-    TransformationError
-from psyclone.psyir.nodes import Loop
+
+from psyclone import psyir, transformations
 from psyclone.psyGen import CodedKern
+from psyclone.psyir.nodes import Loop
+from psyclone.psyir.transformations import (
+    LoopFuseTrans,
+    LoopTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import OMPParallelLoopTrans
-from psyclone import transformations, psyir
 
 
 def test_loop_trans_name():

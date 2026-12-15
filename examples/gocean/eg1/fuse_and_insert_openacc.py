@@ -7,9 +7,8 @@
 
 ''' PSyclone script to fuse invoke_0 loops and insert OpenACC directives '''
 
+from psyclone.psyGen import InvokeSchedule, TransInfo
 from psyclone.psyir.nodes import FileContainer
-from psyclone.psyGen import InvokeSchedule
-from psyclone.psyGen import TransInfo
 from psyclone.psyir.transformations import ACCLoopTrans, LoopFuseTrans
 
 

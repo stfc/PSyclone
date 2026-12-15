@@ -9,15 +9,17 @@
 
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import PSycloneError
+
 # We cannot import from 'nodes' directly due to circular import
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    AutomaticInterface,
+    IntrinsicSymbol,
+    RoutineSymbol,
     Symbol,
     SymbolTable,
-    AutomaticInterface,
-    RoutineSymbol,
-    IntrinsicSymbol, ArgumentInterface
 )
 from psyclone.psyir.symbols.datatypes import UnresolvedType
 
@@ -67,8 +69,8 @@ class Reference(DataNode):
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes.assignment import Assignment
-        from psyclone.psyir.nodes.intrinsic_call import IntrinsicCall
         from psyclone.psyir.nodes.call import Call
+        from psyclone.psyir.nodes.intrinsic_call import IntrinsicCall
 
         # If the symbol is a RoutineSymbol or IntrinsicSymbol we don't read
         # the symbol.
@@ -431,7 +433,3 @@ class Reference(DataNode):
             returns `((i,),(j,k+1))`.
         '''
         return tuple(tuple())
-
-
-# For AutoAPI documentation generation
-__all__ = ['Reference']

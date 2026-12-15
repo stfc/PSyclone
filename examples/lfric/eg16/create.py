@@ -20,11 +20,13 @@ This should output a Fortran representation of the LFRic-PSyIR.
 
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicTypes
-from psyclone.psyir.nodes import Call, Reference, Container, KernelSchedule
-from psyclone.psyir.symbols import (RoutineSymbol, SymbolTable,
-                                    ArgumentInterface)
 from psyclone.psyir.backend.fortran import FortranWriter
-
+from psyclone.psyir.nodes import Call, Container, KernelSchedule, Reference
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    RoutineSymbol,
+    SymbolTable,
+)
 
 READ_ARG = ArgumentInterface(ArgumentInterface.Access.READ)
 

@@ -19,8 +19,13 @@ from psyclone.domain.lfric import LFRicCollection, LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Reference
 from psyclone.psyir.symbols import (
-    ArgumentInterface, DataSymbol, ScalarType, ArrayType, UnresolvedType,
-    ImportInterface)
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+    UnresolvedType,
+)
 
 
 class LFRicFields(LFRicCollection):
@@ -150,9 +155,3 @@ class LFRicFields(LFRicCollection):
                     name, symbol_type=DataSymbol, datatype=datatype)
                 arg.interface = ArgumentInterface(intent)
                 self.symtab.append_argument(arg)
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicFields']

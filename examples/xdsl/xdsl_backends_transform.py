@@ -5,12 +5,14 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-from __future__ import print_function
+
 import sys
-from psyclone.psyir.nodes.routine import Routine
+
 from backend.xdsl import xDSLWriter
-from xdsl.printer import Printer
 from xdsl.dialects.builtin import ModuleOp
+from xdsl.printer import Printer
+
+from psyclone.psyir.nodes.routine import Routine
 
 
 def trans(psyir_root):

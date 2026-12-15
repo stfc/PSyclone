@@ -10,12 +10,19 @@
 import pytest
 
 from psyclone.psyad.transformations import AssignmentTrans, TangentLinearError
-
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import BinaryOperation, Reference, Assignment, \
-    Literal, UnaryOperation, ArrayReference, Range, IntrinsicCall
-from psyclone.psyir.symbols import DataSymbol, ScalarType, ArrayType
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Range,
+    Reference,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import ArrayType, DataSymbol, ScalarType
 from psyclone.psyir.transformations import TransformationError
 from psyclone.tests.utilities import Compile
 

@@ -13,10 +13,10 @@ import pytest
 
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import (
-    GOMoveIterationBoundariesInsideKernelTrans)
+    GOMoveIterationBoundariesInsideKernelTrans,
+)
 from psyclone.gocean1p0 import GOLoop
-from psyclone.psyir.nodes import (
-    Assignment, Container, IfBlock, Return)
+from psyclone.psyir.nodes import Assignment, Container, IfBlock, Return
 from psyclone.psyir.symbols import ArgumentInterface, DataSymbol, ScalarType
 from psyclone.psyir.transformations import TransformationError
 from psyclone.tests.gocean_build import GOceanBuild

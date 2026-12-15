@@ -8,7 +8,7 @@
 import abc
 
 
-class LocalTransformation():
+class LocalTransformation:
     '''abstract baseclass for a transformation. Use of abc means it can
     not be instantiated.
 

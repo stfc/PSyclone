@@ -8,17 +8,33 @@
 ''' Performs py.test tests on the Reference PSyIR node. '''
 
 import itertools
+
 import pytest
 
 from psyclone.errors import PSycloneError
 from psyclone.psyGen import GenerationError
 from psyclone.psyir.nodes import (
-    ArrayReference, Assignment, CodeBlock,
-    KernelSchedule, Literal, Reference, Loop, Call, IntrinsicCall)
+    ArrayReference,
+    Assignment,
+    Call,
+    CodeBlock,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Loop,
+    Reference,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
-from psyclone.psyir.symbols import (ArrayType, ContainerSymbol, DataSymbol,
-                                    UnresolvedType, ImportInterface,
-                                    ScalarType, Symbol, SymbolTable)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+)
 from psyclone.psyir.transformations import ProfileTrans
 from psyclone.utils import colored
 

@@ -10,10 +10,10 @@
 
 from typing import Any
 
+from psyclone.domain.gocean import GOceanDriverCreator
 from psyclone.gocean1p0 import GOLoop
 from psyclone.psyir.nodes import ExtractNode, Node
 from psyclone.psyir.symbols import ScalarType
-from psyclone.domain.gocean import GOceanDriverCreator
 from psyclone.psyir.transformations import ExtractTrans, TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 

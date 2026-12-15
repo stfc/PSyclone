@@ -8,10 +8,18 @@
 
 import pathlib
 import sys
-from typing import List, Union
+
 from psyclone.psyir.nodes import (
-    Assignment, FileContainer, IfBlock, Node, OMPDirective,
-    OMPTargetDirective, ProfileNode, Routine, Schedule)
+    Assignment,
+    FileContainer,
+    IfBlock,
+    Node,
+    OMPDirective,
+    OMPTargetDirective,
+    ProfileNode,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.transformations import OMPTargetTrans, ProfileTrans
 from psyclone.transformations import OMPLoopTrans, TransformationError
 
@@ -22,7 +30,7 @@ if str(NEMO_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(NEMO_SCRIPTS_DIR))
 
 
-def add_omp_region_profiling_markers(children: Union[List[Node], Schedule]):
+def add_omp_region_profiling_markers(children: list[Node] | Schedule):
     """Insert profiling markers around all top-level OpenMP directives.
 
     :param children: a Schedule or sibling nodes in the PSyIR to which to
@@ -73,7 +81,7 @@ def trans(psyir: FileContainer, profiling: bool = False):
         instrumentation to the generated code.
     """
 
-    from utils import normalise_loops, insert_explicit_loop_parallelism
+    from utils import insert_explicit_loop_parallelism, normalise_loops
 
     omp_target_trans = OMPTargetTrans()
     omp_loop_trans = OMPLoopTrans(omp_schedule="none")

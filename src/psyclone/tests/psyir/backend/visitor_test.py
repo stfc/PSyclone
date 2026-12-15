@@ -8,11 +8,20 @@
 '''Performs pytest tests on the psyclone.psyir.backend.visitor module'''
 
 import pytest
-from psyclone.psyir.backend.visitor import PSyIRVisitor, VisitorError
-from psyclone.psyir.nodes import Node, Reference, ArrayReference, Return, \
-    Statement, Schedule, Container, Routine
-from psyclone.psyir.symbols import DataSymbol, ArrayType, ScalarType
+
 from psyclone.errors import GenerationError
+from psyclone.psyir.backend.visitor import PSyIRVisitor, VisitorError
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Container,
+    Node,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    Statement,
+)
+from psyclone.psyir.symbols import ArrayType, DataSymbol, ScalarType
 
 
 def test_psyirvisitor_defaults():

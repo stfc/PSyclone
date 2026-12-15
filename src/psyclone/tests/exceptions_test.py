@@ -6,11 +6,11 @@
 # -----------------------------------------------------------------------------
 
 ''' Test exception classes to ensure consistent __repr__ & __str__ methods. '''
-import inspect
 import importlib
-import psyclone
+import inspect
 import pkgutil
 
+import psyclone
 from psyclone import errors
 
 

@@ -10,16 +10,16 @@
 GOcean 1.0 API.'''
 
 import os
+
 import pytest
 
-from psyclone.configuration import Config
-from psyclone.parse.algorithm import parse
-from psyclone.psyGen import PSyFactory
-from psyclone.generator import GenerationError
-from psyclone.parse.utils import ParseError
-from psyclone.gocean1p0 import GOStencil
 from psyclone import expression as expr
-
+from psyclone.configuration import Config
+from psyclone.generator import GenerationError
+from psyclone.gocean1p0 import GOStencil
+from psyclone.parse.algorithm import parse
+from psyclone.parse.utils import ParseError
+from psyclone.psyGen import PSyFactory
 from psyclone.tests.gocean_build import GOceanBuild
 
 API = "gocean"

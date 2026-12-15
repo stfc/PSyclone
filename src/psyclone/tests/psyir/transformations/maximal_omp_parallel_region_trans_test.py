@@ -9,13 +9,13 @@
 
 from psyclone.psyir.nodes import (
     Loop,
-    Routine,
     OMPBarrierDirective,
     OMPParallelDirective,
+    Routine,
 )
 from psyclone.psyir.transformations import (
     MaximalOMPParallelRegionTrans,
-    OMPLoopTrans
+    OMPLoopTrans,
 )
 
 
@@ -357,4 +357,49 @@ private in this parallel region.
   enddo
   !$omp end do
   !$omp end parallel"""
+    assert correct in fortran_writer(psyir)
+
+
+def test_maximal_ompparallel_region_trans_call(fortran_reader,
+                                               fortran_writer):
+    '''Test that a call with arguments that potentially read a variable set
+    during a parallel region, terminates the region. '''
+
+    code = """subroutine test
+
+    use something, only: a_func
+    integer :: i, j
+    integer, dimension(100) :: b
+
+    j = 1
+    do i = 1, 100
+        b(i) = b(i)
+    end do
+    call a_func(j, b)
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    ltrans = OMPLoopTrans()
+    loops = psyir.walk(Loop)
+    ltrans.apply(loops[0])
+    MaximalOMPParallelRegionTrans().apply(psyir.children[0].children[:])
+    correct = """subroutine test()
+  use something, only : a_func
+  integer :: i
+  integer :: j
+  integer, dimension(100) :: b
+
+  j = 1
+
+  ! MaximalOMPParallelRegionTrans forced [] variable(s) to be private in \
+this parallel region.
+  !$omp parallel default(shared) private(i)
+  !$omp do schedule(auto)
+  do i = 1, 100, 1
+    b(i) = b(i)
+  enddo
+  !$omp end do
+  !$omp end parallel
+  call a_func(j, b)
+
+end subroutine test"""
     assert correct in fortran_writer(psyir)

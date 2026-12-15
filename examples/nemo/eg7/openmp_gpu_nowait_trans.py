@@ -9,10 +9,13 @@
 ''' PSyclone transformation script showing the introduction of
 asynchronous OpenMP GPU directives into Nemo code. '''
 
-from psyclone.psyir.nodes import Loop, Assignment, Directive, Routine
-from psyclone.psyir.transformations import ArrayAssignment2LoopsTrans
-from psyclone.psyir.transformations import OMPTargetTrans, OMPLoopTrans
-from psyclone.psyir.transformations import OMPMinimiseSyncTrans
+from psyclone.psyir.nodes import Assignment, Directive, Loop, Routine
+from psyclone.psyir.transformations import (
+    ArrayAssignment2LoopsTrans,
+    OMPLoopTrans,
+    OMPMinimiseSyncTrans,
+    OMPTargetTrans,
+)
 from psyclone.transformations import TransformationError
 
 

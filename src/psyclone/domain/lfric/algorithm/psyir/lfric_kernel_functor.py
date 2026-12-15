@@ -111,7 +111,7 @@ class LFRicBuiltinFunctor(LFRicFunctor):
         return self
 
 
-class LFRicBuiltinFunctorFactory():
+class LFRicBuiltinFunctorFactory:
     '''
     This class is a singleton which generates and stores a Functor class for
     each built-in supported by LFRic. An instance of one of these classes may
@@ -186,9 +186,3 @@ class LFRicBuiltinFunctorFactory():
         '''
         cls = self._get_builtin_class(name)
         return cls.create(table, arguments)
-
-
-# For AutoAPI documentation generation.
-__all__ = ['LFRicBuiltinFunctor',
-           'LFRicKernelFunctor',
-           'LFRicBuiltinFunctorFactory']

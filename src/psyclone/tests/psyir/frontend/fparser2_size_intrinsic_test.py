@@ -11,9 +11,15 @@ in the PSyIR. '''
 import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two.Fortran2003 import Execution_Part
+
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
-from psyclone.psyir.nodes import Schedule, Assignment, IntrinsicCall, \
-    Reference, Literal
+from psyclone.psyir.nodes import (
+    Assignment,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Schedule,
+)
 
 
 @pytest.mark.parametrize("expression", ["n = SIZE(a, 3)",

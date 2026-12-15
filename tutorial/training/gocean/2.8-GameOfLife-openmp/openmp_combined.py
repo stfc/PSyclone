@@ -14,14 +14,14 @@ It applies module inlining, then adds 'omp do' to all loops and then
 adds an outer `omp parallel`
 '''
 
+from copy_kernels_and_fuse_loops import trans as fuse_trans
+
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.gocean1p0 import GOKern, GOLoop
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
 from psyclone.psyir.transformations import OMPParallelTrans
 from psyclone.transformations import OMPLoopTrans
-
-from copy_kernels_and_fuse_loops import trans as fuse_trans
 
 
 def trans(psyir: FileContainer) -> None:
