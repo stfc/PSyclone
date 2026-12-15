@@ -9,8 +9,8 @@
 
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
+    BranchingNode,
     Directive,
-    IfBlock,
     Loop,
     Node,
     OMPBarrierDirective,
@@ -361,48 +361,34 @@ class OMPMinimiseSyncTrans(Transformation, AsyncTransMixin):
                             continue
 
                     # The barrier appears between the node and its dependency.
-                    # Recurse up from the barrier and find all the if statement
-                    # ancestors.
-                    barrier_ancestor_if = barrier.ancestor(IfBlock)
-                    while barrier_ancestor_if is not None:
-                        # Check if there's an elseblock, and if the barrier
-                        # is inside the else body if so.
-                        if (barrier_ancestor_if.else_body and
-                                barrier.is_descendant_of(
-                                    barrier_ancestor_if.else_body)):
-                            # Check that either the dependency or the directive
-                            # are in the same else body
-                            if (not (directive.is_descendant_of(
-                                        barrier_ancestor_if.else_body) or
-                                     next_depend.is_descendant_of(
-                                         barrier_ancestor_if.else_body)
-                                     )):
-                                # Neither are in the same else block so exit
-                                # early
+                    # Recurse up from the barrier and find all the branching
+                    # statement ancestors.
+                    barrier_ancestor_branch = barrier.ancestor(BranchingNode)
+                    while barrier_ancestor_branch is not None:
+                        # Find the branch containing this barrier (if any).
+                        barrier_branch = next(
+                            (branch for branch in
+                             barrier_ancestor_branch.branches
+                             if barrier.is_descendant_of(branch)), None)
+                        if barrier_branch is not None:
+                            # Check that either the directive or the dependency
+                            # is in the same branch.
+                            if not (directive.is_descendant_of(barrier_branch)
+                                    or next_depend.is_descendant_of(
+                                        barrier_branch)):
+                                # Neither is in the same branch so exit early.
                                 break
-                        elif (barrier.is_descendant_of(
-                                barrier_ancestor_if.if_body)):
-                            # Check that either the dependency or the directive
-                            # are in the same else body
-                            if (not (directive.is_descendant_of(
-                                        barrier_ancestor_if.if_body) or
-                                     next_depend.is_descendant_of(
-                                         barrier_ancestor_if.if_body)
-                                     )):
-                                # Neither are in the same else block so exit
-                                # early
-                                break
-                        # This if statement contains both the barrier and
+                        # This branching node contains both the barrier and
                         # either the directive or the dependency so we recurse
                         # upwards.
-                        barrier_ancestor_if = barrier_ancestor_if.ancestor(
-                                IfBlock
+                        barrier_ancestor_branch = (
+                            barrier_ancestor_branch.ancestor(BranchingNode)
                         )
-                    # If we make it to barrier_ancestor_if is None then all of
-                    # its IfBlock ancestors have either the directive or the
-                    # dependency in the same conditional, meaning this is a
+                    # If we make it to barrier_ancestor_branch is None then all
+                    # of its BranchingNode ancestors have either the directive
+                    # or the dependency in the same branch, meaning this is a
                     # dependency satisfying barrier.
-                    if barrier_ancestor_if is None:
+                    if barrier_ancestor_branch is None:
                         found_barriers.append(barrier)
                 # We found all the barriers that satisfy this directives
                 # dependency so we can store them.

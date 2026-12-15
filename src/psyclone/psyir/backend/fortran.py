@@ -2041,10 +2041,10 @@ class FortranWriter(LanguageWriter):
         :returns: the equivalent Fortran code.
         '''
         result = (f"{self._nindent}select type"
-                  f"({self._visit(node.children[0])})\n")
+                  f"({self._visit(node.selector)})\n")
         self._depth += 1
-        for node in node.children[1:]:
-            result = result + self._visit(node)
+        for child in node.typeguards:
+            result = result + self._visit(child)
         self._depth -= 1
         result += f"{self._nindent}end select\n"
         return result
@@ -2053,16 +2053,21 @@ class FortranWriter(LanguageWriter):
         '''
         Translate the TypeGuard node into Fortran.
 
-        :parm node: the TypeGuard node to translate.
+        :param node: the TypeGuard node to translate.
 
         :returns: the equivalent Fortran code.
         '''
-        result = f"{self.gen_preceding_comments(node)}"
+        # PSyIRVisitor._visit only emits preceding comments for nodes without
+        # a parent or whose parent is a Schedule/Container. Emit them here
+        # when nested inside a SelectType so they are neither dropped nor
+        # duplicated for standalone TypeGuard nodes.
+        result = (f"{self.gen_preceding_comments(node)}"
+                  if node.parent is not None else "")
         # If we have a CLASS_DEFAULT we generate that separately.
         if node.type_guard_type == TypeGuard.TypeGuardType.CLASS_DEFAULT:
             result += f"{self._nindent}class default\n"
             self._depth += 1
-            result += self._visit(node.children[0])
+            result += self._visit(node.body)
             self._depth -= 1
             return result
 
@@ -2080,6 +2085,6 @@ class FortranWriter(LanguageWriter):
         result += (f"{self._nindent}{typeguard}"
                    f"({datatype})\n")
         self._depth += 1
-        result += self._visit(node.children[0])
+        result += self._visit(node.body)
         self._depth -= 1
         return result

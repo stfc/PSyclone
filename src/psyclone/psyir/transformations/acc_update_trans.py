@@ -184,9 +184,7 @@ class ACCUpdateTrans(Transformation):
                     # before the node.
                     self._add_update_directives([child])
                 elif isinstance(child, BranchingNode):
-                    if child.selection_expressions:
-                        self._add_update_directives(
-                            list(child.selection_expressions))
+                    self._add_update_directives([child.discriminant])
                     for branch in child.branches:
                         self._add_updates_to_schedule(branch)
                 elif isinstance(child, Loop):
@@ -394,19 +392,18 @@ class ACCUpdateTrans(Transformation):
 
         return host_sig.intersection(kern_sig)
 
-    def _place_update(self, sched, update_pos, host_sig, mode):
+    def _place_update(self, sched: Schedule, update_pos: int | None,
+                      host_sig: set[Signature], mode: int) -> None:
         '''
-        Places, avoiding redundancy where possible, an update directive in the
-        provided schedule, at the requested position, for the requested
-        variables and access mode.
+        Place an update directive in the schedule, avoiding redundant updates.
 
         :param sched: the schedule in which to add the directive.
-        :param int update_pos: where to place the directive in the schedule.
-        :param host_sig: the access signature(s) that need to be synchronised \
-                         with the accelerator device.
-        :type host_sig: Set[:py:class:`psyclone.core.Signature`]
-        :param int mode: the access mode from the point of view of the host,
-                         either IN (read) or OUT (write).
+        :param update_pos: insertion index in the schedule. If ``None``, use
+            the start for ``IN`` and the end for ``OUT``.
+        :param host_sig: the access signatures to synchronise with the
+            accelerator device.
+        :param mode: the host access mode, either ``IN`` (read) or
+            ``OUT`` (write).
 
         '''
         # Avoid rewriting the set of signatures on the caller.

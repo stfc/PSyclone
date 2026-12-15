@@ -874,9 +874,9 @@ class DefinitionUseChain:
                     basic_blocks.append(current_block)
                     control_flow_nodes.append(None)
                     current_block = []
-                if node.selection_expressions and not isinstance(node, SelectType):
+                if not isinstance(node, SelectType):
                     control_flow_nodes.append(None)
-                    basic_blocks.append(list(node.selection_expressions))
+                    basic_blocks.append([node.discriminant])
                 branches = node.branches
                 # Sibling branches are unreachable from a reference in one
                 # branch, unless an enclosing loop can revisit the choice.

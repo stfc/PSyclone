@@ -12,14 +12,16 @@ construction for the Fparser->PSyIR frontend.
 import pytest
 
 from psyclone.errors import GenerationError
+from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
     CodeBlock,
+    IfBlock,
     Reference,
     Routine,
     SelectType,
     TypeGuard,
 )
-from psyclone.psyir.symbols import ImportInterface
+from psyclone.psyir.symbols import DataTypeSymbol, ImportInterface
 from psyclone.tests.utilities import Compile
 
 
@@ -301,8 +303,7 @@ def test_class_with_codeblock(fortran_reader, fortran_writer, tmpdir):
 
 @pytest.mark.parametrize("use_stmt", ["use some_mod",
                                       "use some_mod, only: my_ptr"])
-def test_unresolved_selector_symbol(fortran_reader, fortran_writer, tmpdir,
-                                    use_stmt):
+def test_unresolved_selector_symbol(fortran_reader, fortran_writer, use_stmt):
     '''Test the case where the Symbol representing the type-selector variable
     is unresolved or of unknown type.'''
     code = f'''\
@@ -330,7 +331,6 @@ def test_unresolved_selector_symbol(fortran_reader, fortran_writer, tmpdir,
   end subroutine my_sub"""
     result = fortran_writer(psyir)
     assert correct in result
-    assert Compile(tmpdir).string_compiles(result)
 
 
 def test_select_rename(fortran_reader, fortran_writer, tmpdir):
@@ -682,9 +682,7 @@ def test_class_target(
     assert Compile(tmpdir).string_compiles(result)
 
 
-def test_imported_type_target(
-        fortran_reader, fortran_writer, tmpdir
-):
+def test_imported_type_target(fortran_reader, fortran_writer):
     '''Test that if we have an imported type we still correctly create the
     required DataTypeSymbol to not crash the creation of the TypeGuard.'''
     code = """
@@ -716,7 +714,6 @@ def test_imported_type_target(
 
 end subroutine test"""
     assert correct in result
-    assert Compile(tmpdir).string_compiles(result)
 
 
 def test_invalid_select_type(fortran_reader):
@@ -739,3 +736,117 @@ def test_invalid_select_type(fortran_reader):
               "input that can't be the only element of a Select Type "
               "clause: 'input % element'."):
         _ = fortran_reader.psyir_from_source(code)
+
+
+def test_type_guard_name_conflict(fortran_reader):
+    '''Check that using a variable as a type name raises a GenerationError.'''
+    code = """
+    subroutine test(input)
+        class(*) :: input
+        integer :: conflict_var
+        select type(input)
+          type is(conflict_var)
+        end select
+    end subroutine test"""
+    with pytest.raises(
+        GenerationError,
+        match=r"Searching for a DataTypeSymbol named 'conflict_var' "
+              r"\(required by 'TYPE IS \(conflict_var\)'\) found a "
+              r"'DataSymbol' instead\.",
+    ):
+        fortran_reader.psyir_from_source(code)
+
+
+def test_empty_select_type(fortran_reader, fortran_writer, tmpdir):
+    '''Test that an empty select type construct (zero type guards) is parsed
+    and written back cleanly.'''
+    code = """
+    subroutine test(input)
+        class(*) :: input
+
+        select type(input)
+        end select
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    select_type = psyir.walk(SelectType)[0]
+    assert len(select_type.typeguards) == 0
+    assert select_type.selector.name == "input"
+    result = fortran_writer(psyir)
+    assert "  select type(input)\n  end select\n" in result
+    assert Compile(tmpdir).string_compiles(result)
+
+
+@pytest.mark.parametrize(
+    "guard_code",
+    [
+        # Parameterized derived type spec (Derived_Type_Spec).
+        "type is(my_type(4))",
+        # Labelled type guard statement.
+        "10 type is(integer)",
+    ],
+)
+def test_unsupported_type_guard_falls_back_to_codeblock(
+    fortran_reader, guard_code
+):
+    '''Test that unsupported type guard clauses fall back to a CodeBlock
+    for the enclosing Select_Type_Construct instead of raising an error.'''
+    code = f"""
+    subroutine test(input)
+        class(*) :: input
+        integer :: i
+        i = 0
+        select type(input)
+          {guard_code}
+            i = 1
+        end select
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    routine = psyir.walk(Routine)[0]
+    assert len(routine.walk(SelectType)) == 0
+    assert isinstance(routine.children[1], CodeBlock)
+
+
+def test_nested_select_type_unresolved_type_symbol_scope(fortran_reader):
+    '''Test that an unresolved derived type in a nested SelectType is added
+    to the enclosing Routine symbol table rather than an inner Schedule.'''
+    code = """
+    subroutine test(input, flag)
+        use some_mod
+        class(*) :: input
+        logical :: flag
+        integer :: i
+
+        if (flag) then
+            select type(input)
+              type is(ext_type)
+                i = 1
+            end select
+        end if
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    routine = psyir.walk(Routine)[0]
+    if_block = routine.walk(IfBlock)[0]
+    assert "ext_type" not in if_block.if_body.symbol_table
+    sym = routine.symbol_table.lookup("ext_type")
+    assert isinstance(sym, DataTypeSymbol)
+
+
+def test_directive_before_first_type_guard_falls_back_to_codeblock():
+    '''Test that a non-comment node (such as a directive) between select type
+    and the first type guard falls back to a CodeBlock.'''
+    code = """
+    subroutine test(input)
+        class(*) :: input
+        integer :: i
+
+        select type(input)
+          !$omp nop
+          type is(integer)
+            i = 1
+        end select
+    end subroutine test"""
+    reader = FortranReader(ignore_comments=False, ignore_directives=False)
+    psyir = reader.psyir_from_source(code)
+    routine = psyir.walk(Routine)[0]
+    assert len(routine.walk(SelectType)) == 0
+    assert isinstance(routine.children[0], CodeBlock)

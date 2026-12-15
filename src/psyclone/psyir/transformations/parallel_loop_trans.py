@@ -19,8 +19,8 @@ from psyclone.psyir import nodes
 from psyclone.psyir.nodes import (
     Assignment,
     BinaryOperation,
+    BranchingNode,
     Call,
-    IfBlock,
     IntrinsicCall,
     Loop,
     Reference,
@@ -145,7 +145,8 @@ class ParallelLoopTrans(LoopTrans, AsyncTransMixin, metaclass=abc.ABCMeta):
                 return False
             # If it is inside a conditional, there may be more entry points for
             # this symbol, so we look for the next 'first_access'
-            inside_conditional = first_access.ancestor(IfBlock, limit=loop)
+            inside_conditional = first_access.ancestor(
+                BranchingNode, limit=loop)
             if inside_conditional:
                 following = inside_conditional.following_node()
                 if not following:

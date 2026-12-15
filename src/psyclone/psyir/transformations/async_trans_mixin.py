@@ -11,8 +11,8 @@ import abc
 
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.psyir.nodes import (
+    BranchingNode,
     Directive,
-    IfBlock,
     Loop,
     Node,
     Reference,
@@ -144,19 +144,25 @@ class AsyncTransMixin(metaclass=abc.ABCMeta):
                     closest = access
                     closest_position = abs_position
                     continue
-                # If the access is in the same IfBlock as closest, but one
-                # is in if_body and the other is in else_body we
-                # add the entire IfBlock to dependencies.
+                # If the access is in the same BranchingNode as closest, but in
+                # different branches, add the entire BranchingNode to
+                # dependencies.
                 # TODO #2551: This is a simple solution that avoids needing
-                # to compute the closest dependency for both sections of
-                # an ifblock, which can get very complex.
-                shared_if_anc = access.ancestor(IfBlock, shared_with=closest)
-                if shared_if_anc and shared_if_anc.else_body:
-                    if ((access.is_descendant_of(shared_if_anc.if_body) and
-                         closest.is_descendant_of(shared_if_anc.else_body)) or
-                        (access.is_descendant_of(shared_if_anc.else_body) and
-                         closest.is_descendant_of(shared_if_anc.if_body))):
-                        dependencies.append(shared_if_anc)
+                # to compute the closest dependency for every branch of a
+                # branching node, which can get very complex.
+                shared_branch_anc = access.ancestor(
+                    BranchingNode, shared_with=closest)
+                if shared_branch_anc:
+                    access_branch = next(
+                        (branch for branch in shared_branch_anc.branches
+                         if access.is_descendant_of(branch)), None)
+                    closest_branch = next(
+                        (branch for branch in shared_branch_anc.branches
+                         if closest.is_descendant_of(branch)), None)
+                    if (access_branch is not None and
+                            closest_branch is not None and
+                            access_branch is not closest_branch):
+                        dependencies.append(shared_branch_anc)
                 # Otherwise if the closest is after the input nodes, then
                 # whichever access is closer is the closest dependency.
                 if (abs_position < closest_position):
@@ -206,17 +212,15 @@ class AsyncTransMixin(metaclass=abc.ABCMeta):
             # We loop over in reverse as we are removing elements from the
             # dependencies array.
             for i, depend in reversed(list(enumerate(dependencies[:]))):
-                # Check that they are contained within the same body of
-                # the same IfBlock if the dependency after the directive is.
-                if_anc = closest.ancestor(IfBlock)
-                if if_anc:
-                    # If they're not both in the same part of the IfBlock
-                    # ancestor, then we need to keep both.
-                    if not ((closest.is_descendant_of(if_anc.if_body) and
-                             depend.is_descendant_of(if_anc.if_body)) or
-                            (if_anc.else_body and
-                             closest.is_descendant_of(if_anc.else_body) and
-                             depend.is_descendant_of(if_anc.else_body))):
+                # Check that they are contained within the same branch of the
+                # same BranchingNode if the dependency after the directive is.
+                branch_anc = closest.ancestor(BranchingNode)
+                if branch_anc:
+                    # If they're not both in the same branch of the
+                    # BranchingNode ancestor, then we need to keep both.
+                    if not any(closest.is_descendant_of(branch) and
+                               depend.is_descendant_of(branch)
+                               for branch in branch_anc.branches):
                         continue
                 # Check that they share the Loop ancestor of closest that is
                 # the first loop ancestor of the directive.
@@ -248,16 +252,22 @@ class AsyncTransMixin(metaclass=abc.ABCMeta):
             # dependency
             if directive.is_descendant_of(closest):
                 return False
-            # If closest is in the same IfBlock as the input directive, but
-            # one is in the if and the other is in the else, add the
-            # entire IfBlock as the dependency.
-            shared_if_anc = closest.ancestor(IfBlock, shared_with=directive)
-            if shared_if_anc and shared_if_anc.else_body:
-                if ((directive.is_descendant_of(shared_if_anc.if_body) and
-                     closest.is_descendant_of(shared_if_anc.else_body)) or
-                    (directive.is_descendant_of(shared_if_anc.else_body)
-                     and closest.is_descendant_of(shared_if_anc.if_body))):
-                    closest = shared_if_anc
+            # If closest is in the same BranchingNode as the input directive,
+            # but in different branches, add the entire BranchingNode as the
+            # dependency.
+            shared_branch_anc = closest.ancestor(
+                BranchingNode, shared_with=directive)
+            if shared_branch_anc:
+                directive_branch = next(
+                    (branch for branch in shared_branch_anc.branches
+                     if directive.is_descendant_of(branch)), None)
+                closest_branch = next(
+                    (branch for branch in shared_branch_anc.branches
+                     if closest.is_descendant_of(branch)), None)
+                if (directive_branch is not None and
+                        closest_branch is not None and
+                        directive_branch is not closest_branch):
+                    closest = shared_branch_anc
             # Don't add repeats
             for dep in final_dependencies:
                 if dep is closest:

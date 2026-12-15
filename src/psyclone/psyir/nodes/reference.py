@@ -71,6 +71,7 @@ class Reference(DataNode):
         from psyclone.psyir.nodes.assignment import Assignment
         from psyclone.psyir.nodes.call import Call
         from psyclone.psyir.nodes.intrinsic_call import IntrinsicCall
+        from psyclone.psyir.nodes.select_type import SelectType
 
         # If the symbol is a RoutineSymbol or IntrinsicSymbol we don't read
         # the symbol.
@@ -81,6 +82,10 @@ class Reference(DataNode):
         if isinstance(parent, Assignment):
             if parent.lhs is self:
                 return False
+
+        # A SelectType selector is only inquired for its dynamic type.
+        if isinstance(parent, SelectType) and parent.selector is self:
+            return False
 
         # If we have an intrinsic call parent then we need to check if its
         # an inquiry. Inquiry functions don't read from their first argument.
@@ -230,12 +235,19 @@ class Reference(DataNode):
             (a sequence of AccessTypes).
 
         '''
+        # Avoid circular import.
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.nodes.select_type import SelectType
         var_accesses = VariablesAccessMap()
         sig, all_indices = self.get_signature_and_indices()
         for indices in all_indices:
             for index in indices:
                 var_accesses.update(index.reference_accesses())
-        var_accesses.add_access(sig, AccessType.READ, self)
+        if isinstance(self.parent, SelectType) and self.parent.selector is self:
+            access_type = AccessType.INQUIRY
+        else:
+            access_type = AccessType.READ
+        var_accesses.add_access(sig, access_type, self)
         return var_accesses
 
     @property
