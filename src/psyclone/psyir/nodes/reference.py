@@ -331,7 +331,14 @@ class Reference(DataNode):
             # pylint: disable=import-outside-toplevel
             from psyclone.psyir.nodes.array_mixin import ArrayMixin
             if isinstance(self, ArrayMixin):
-                return not self.is_full_range()
+                if not self.is_full_range():
+                    # Some array elements still hold the scope values.
+                    return True
+                if self.is_write and not self.is_read:
+                    # The whole array is overwritten so the previous values
+                    # do not escape.
+                    return False
+                return True
             # If following the recursive calls through next_accesses()
             # it reaches a point outside the scope, return True (
             # it has escaped the scope), unless this is a write-only

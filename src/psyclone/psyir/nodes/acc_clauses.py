@@ -8,6 +8,7 @@
 ''' This module contains the implementations of the various OpenACC Directive
 Clause nodes.'''
 
+from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.psyir.nodes.clause import Clause
 from psyclone.psyir.nodes.datanode import DataNode
 from psyclone.psyir.nodes.node import Node
@@ -47,117 +48,85 @@ class ACCAsyncQueueClause(Clause):
         return None
 
 
-class ACCCopyClause(Clause):
+class _ACCDataClause(Clause):
+    '''
+    Base class for OpenACC data clauses that contain a list of References.
+
+    '''
+    _children_valid_format = "Reference"
+
+    @staticmethod
+    def _validate_child(position: int, child: Node) -> bool:
+        '''
+        Any number of children are allowed, all of type Reference.
+
+        :param position: the position to be validated.
+        :param child: a child to be validated.
+
+        :returns: whether the given child and position are valid.
+
+        '''
+        return isinstance(child, Reference)
+
+    def reference_accesses(self) -> VariablesAccessMap:
+        '''
+        :returns: a map of all the symbols accessed in this clause. The
+            direct references are recorded as INQUIRY accesses because the
+            clause itself does not read or write their data, while variables
+            used in index expressions are recorded normally.
+
+        '''
+        var_accesses = VariablesAccessMap()
+        for ref in self.children:
+            sig, all_indices = ref.get_signature_and_indices()
+            for indices in all_indices:
+                for index in indices:
+                    var_accesses.update(index.reference_accesses())
+            var_accesses.add_access(sig, AccessType.INQUIRY, ref)
+        return var_accesses
+
+
+class ACCCopyClause(_ACCDataClause):
     '''
     OpenACC copy clause. Specifies a list of variables that are to be copied
     to the device at the start of the associated region and back to the host
     at the end.
 
     '''
-    _children_valid_format = "Reference"
     _clause_string = "copy"
 
-    @staticmethod
-    def _validate_child(position: int, child: Node) -> bool:
-        '''
-        Any number of children are allowed, all of type Reference.
 
-        :param position: the position to be validated.
-        :param child: a child to be validated.
-
-        :returns: whether the given child and position are valid.
-
-        '''
-        return isinstance(child, Reference)
-
-
-class ACCCopyInClause(Clause):
+class ACCCopyInClause(_ACCDataClause):
     '''
     OpenACC copy clause. Specifies a list of variables that are to be copied
     to the device at the start of a region.
 
     '''
-    _children_valid_format = "Reference"
     _clause_string = "copyin"
 
-    @staticmethod
-    def _validate_child(position: int, child: Node) -> bool:
-        '''
-        Any number of children are allowed, all of type Reference.
 
-        :param position: the position to be validated.
-        :param child: a child to be validated.
-
-        :returns: whether the given child and position are valid.
-
-        '''
-        return isinstance(child, Reference)
-
-
-class ACCCopyOutClause(Clause):
+class ACCCopyOutClause(_ACCDataClause):
     '''
     OpenACC copy clause. Specifies a list of variables that are to be copied
     from the device to the host at the end of the associated region.
 
     '''
-    _children_valid_format = "Reference"
     _clause_string = "copyout"
 
-    @staticmethod
-    def _validate_child(position: int, child: Node) -> bool:
-        '''
-        Any number of children are allowed, all of type Reference.
 
-        :param position: the position to be validated.
-        :param child: a child to be validated.
-
-        :returns: whether the given child and position are valid.
-
-        '''
-        return isinstance(child, Reference)
-
-
-class ACCCreateClause(Clause):
+class ACCCreateClause(_ACCDataClause):
     '''
     OpenACC create clause. Specifies a list of variables for which memory is
     to be allocated on the device. No data is copied to or from the device.
 
     '''
-    _children_valid_format = "Reference"
     _clause_string = "create"
 
-    @staticmethod
-    def _validate_child(position: int, child: Node) -> bool:
-        '''
-        Any number of children are allowed, all of type Reference.
 
-        :param position: the position to be validated.
-        :param child: a child to be validated.
-
-        :returns: whether the given child and position are valid.
-
-        '''
-        return isinstance(child, Reference)
-
-
-class ACCDeleteClause(Clause):
+class ACCDeleteClause(_ACCDataClause):
     '''
     OpenACC delete clause. Specifies a list of variables for which memory is
     to be released on the device. No data is copied to or from the device.
 
     '''
-    _children_valid_format = "Reference"
     _clause_string = "delete"
-
-    @staticmethod
-    def _validate_child(position: int, child: Node) -> bool:
-        '''
-        Any number of children are allowed, all of type Reference.
-
-        :param position: the position to be validated.
-        :param child: a child to be validated.
-
-        :returns: whether the given child and position are valid.
-
-        '''
-        return isinstance(child, Reference)

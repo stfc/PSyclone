@@ -8,14 +8,16 @@
 ''' Performs py.test tests on the OpenACC PSyIR Directive nodes. '''
 
 import os
+import textwrap
 
 import pytest
 
-from psyclone.core import Signature
+from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.errors import GenerationError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.nodes import (
+    ACCAsyncQueueClause,
     ACCAtomicDirective,
     ACCCopyInClause,
     ACCCopyOutClause,
@@ -32,9 +34,7 @@ from psyclone.psyir.nodes import (
     ACCWaitDirective,
     Assignment,
     BinaryOperation,
-    Clause,
     Literal,
-    Node,
     Reference,
     Return,
     Routine,
@@ -53,6 +53,17 @@ from psyclone.transformations import (
 
 BASE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))), "test_files", "lfric")
+
+
+def _get_acc_data_line(fortran_reader, fortran_writer, source):
+    '''Parse ``source``, apply ACCDataTrans to the first Loop and return the
+    generated acc data directive line.'''
+    psyir = fortran_reader.psyir_from_source(textwrap.dedent(source))
+    loop = psyir.walk(Loop)[0]
+    ACCDataTrans().apply(loop)
+    output = fortran_writer(psyir)
+    return [line.strip() for line in output.splitlines()
+            if "!$acc data" in line][0]
 
 
 # Class ACCRegionDirective
@@ -313,24 +324,6 @@ def test_accdatadirective_create_clause_update(fortran_reader, fortran_writer):
     assert "copy(a)" not in data_line
 
 
-def test_accenterdatadirective_create_clause_legacy_sigs(fortran_writer):
-    '''Check that an explicit create clause does not suppress the legacy
-    copyin clause for the other signatures found during lowering.'''
-    routine = Routine.create("test")
-    sym_a = DataSymbol("a", ScalarType.integer_type())
-    sym_b = DataSymbol("b", ScalarType.integer_type())
-    routine.symbol_table.add(sym_a)
-    routine.symbol_table.add(sym_b)
-    directive = ACCEnterDataDirective()
-    # Signatures as collected by lower_to_language_level().
-    directive._sig_set = {Signature("a"), Signature("b")}
-    directive.addchild(ACCCreateClause(children=[Reference(sym_a)]))
-    routine.addchild(directive)
-    output = fortran_writer(routine)
-    # 'a' is created, 'b' is still copied in.
-    assert "!$acc enter data copyin(b) create(a)\n" in output
-
-
 def test_accenterdatadirective_validate_child():
     '''Check that only copyin, create and async clauses are accepted by an
     ACCEnterDataDirective.'''
@@ -343,6 +336,125 @@ def test_accenterdatadirective_validate_child():
     # Permitted.
     directive.addchild(ACCCopyInClause(children=[Reference(sym)]))
     directive.addchild(ACCCreateClause(children=[Reference(sym)]))
+
+
+def test_accenterdatadirective_lowering_clauses(fortran_reader,
+                                                fortran_writer):
+    '''Test that lowering an ACCEnterDataDirective creates an ACCCopyInClause
+    with lexicographically expanded structure prefixes and is idempotent.'''
+    psyir = fortran_reader.psyir_from_source(
+        "subroutine test()\n"
+        "  type :: t\n"
+        "    integer :: b\n"
+        "  end type\n"
+        "  type(t) :: s\n"
+        "  real :: a(10), b(10)\n"
+        "  integer :: i\n"
+        "  do i = 1, 10\n"
+        "    a(i) = b(i)\n"
+        "    s%b = i\n"
+        "  end do\n"
+        "end subroutine\n")
+    routine = psyir.walk(Routine)[0]
+    ACCKernelsTrans().apply(routine.children[0])
+    directive = ACCEnterDataDirective()
+    routine.addchild(directive)
+    directive.lower_to_language_level()
+    assert len(directive.clauses) == 1
+    clause = directive.clauses[0]
+    assert isinstance(clause, ACCCopyInClause)
+    assert [ref.get_signature_and_indices()[0] for ref in clause.children] == [
+        Signature(name) for name in ("a", "b", "i", "s", "s%b")]
+    assert directive.begin_string() == "acc enter data"
+    output = fortran_writer(routine)
+    assert "!$acc enter data copyin(a,b,i,s,s%b)\n" in output
+    # A second lowering must not add another copyin clause.
+    directive.lower_to_language_level()
+    assert len(directive.clauses) == 1
+
+
+def test_accenterdatadirective_lowering_create_async(fortran_reader,
+                                                     fortran_writer):
+    '''Test that an explicit create clause is retained, excludes covered
+    symbols from the generated copyin and that clauses are ordered copyin,
+    create, async.'''
+    psyir = fortran_reader.psyir_from_source(
+        "subroutine test()\n"
+        "  type :: t\n"
+        "    integer :: b\n"
+        "  end type\n"
+        "  type(t) :: s\n"
+        "  real :: a(10), b(10)\n"
+        "  integer :: i\n"
+        "  do i = 1, 10\n"
+        "    a(i) = b(i)\n"
+        "    s%b = i\n"
+        "  end do\n"
+        "end subroutine\n")
+    routine = psyir.walk(Routine)[0]
+    ACCKernelsTrans().apply(routine.children[0])
+    ref = None
+    for candidate in routine.walk(Reference):
+        if (candidate.get_signature_and_indices()[0] ==
+                Signature("s%b")):
+            ref = candidate
+            break
+    assert ref is not None
+    create_clause = ACCCreateClause(children=[ref.copy()])
+    directive = ACCEnterDataDirective(
+        children=[create_clause], async_queue=1)
+    routine.addchild(directive)
+    directive.lower_to_language_level()
+    assert [type(clause) for clause in directive.clauses] == [
+        ACCCopyInClause, ACCCreateClause, ACCAsyncQueueClause]
+    copyin = directive.clauses[0]
+    assert [ref.get_signature_and_indices()[0]
+            for ref in copyin.children] == [
+        Signature(name) for name in ("a", "b", "i")]
+    output = fortran_writer(routine)
+    assert ("!$acc enter data copyin(a,b,i) create(s%b) async(1)\n"
+            in output)
+
+
+def test_accenterdatadirective_explicit_copyin(fortran_reader,
+                                               fortran_writer):
+    '''Test that an explicit copyin clause suppresses synthesis of another
+    copyin clause during lowering.'''
+    psyir = fortran_reader.psyir_from_source(
+        "subroutine test()\n"
+        "  real :: a(10), b(10)\n"
+        "  integer :: i\n"
+        "  do i = 1, 10\n"
+        "    a(i) = b(i)\n"
+        "  end do\n"
+        "end subroutine\n")
+    routine = psyir.walk(Routine)[0]
+    ACCKernelsTrans().apply(routine.children[0])
+    sym_a = routine.symbol_table.lookup("a")
+    copyin = ACCCopyInClause(children=[Reference(sym_a)])
+    directive = ACCEnterDataDirective(children=[copyin])
+    routine.addchild(directive)
+    directive.lower_to_language_level()
+    assert len(directive.clauses) == 1
+    assert directive.clauses[0] is copyin
+    output = fortran_writer(routine)
+    assert "!$acc enter data copyin(a)\n" in output
+
+
+@pytest.mark.parametrize("children, async_queue", [
+    ([], 1),
+    ([ACCCopyInClause()], False),
+    ([ACCCreateClause()], False),
+])
+def test_accenterdatadirective_no_data_clause(children, async_queue):
+    '''Test that an enter data directive with only async or empty clauses
+    raises a GenerationError.'''
+    directive = ACCEnterDataDirective(children=children,
+                                      async_queue=async_queue)
+    with pytest.raises(GenerationError) as err:
+        directive.begin_string()
+    assert ("ACCEnterData directive did not find any data to copyin"
+            in str(err.value))
 
 
 def test_accdatadirective_create_clause_structure(fortran_reader,
@@ -384,33 +496,303 @@ def test_accdatadirective_create_clause_structure(fortran_reader,
     data_line = [line for line in output.splitlines()
                  if "!$acc data" in line][0]
     # The root object is still copied in.
-    assert "copyin(sfactor,small_holding)" in data_line
+    assert "copyin(sfactor,small_holding,sto_tmp)" in data_line
     # The created component and its members are not copied in.
     copyin_clause = data_line.split("copyin")[1].split(")")[0]
     assert "grid" not in copyin_clause
     assert "create(small_holding(3)%grid)" in data_line
 
 
-def test_clause_signatures_ignores_non_references():
-    '''Check that _clause_signatures() ignores children that are not
-    References. Clause validation already prevents such children, so this
-    covers the defensive check.'''
-    from psyclone.psyir.nodes.acc_directives import _clause_signatures
+@pytest.mark.parametrize("source, expected", [
+    # Read-only local automatic array.
+    ("""
+     subroutine test()
+       real :: a(10), b(10)
+       integer :: i
+       do i = 1, 10
+         b(i) = a(i)
+       end do
+     end subroutine
+     """, "!$acc data copyin(a) create(b)"),
+    # Read-write local automatic array read after the region.
+    ("""
+     subroutine test()
+       real :: a(10)
+       integer :: i, x
+       do i = 1, 10
+         a(i) = a(i) + 1.0
+       end do
+       x = int(a(1))
+     end subroutine
+     """, "!$acc data copy(a)"),
+    # Read-write local automatic array not escaping the region.
+    ("""
+     subroutine test()
+       real :: a(10)
+       integer :: i
+       do i = 1, 10
+         a(i) = a(i) + 1.0
+       end do
+     end subroutine
+     """, "!$acc data copyin(a)"),
+    # Write-only local automatic array read after the region.
+    ("""
+     subroutine test()
+       real :: a(10)
+       integer :: i, x
+       do i = 1, 10
+         a(i) = i
+       end do
+       x = int(a(1))
+     end subroutine
+     """, "!$acc data copyout(a)"),
+    # Write-only local automatic array not escaping the region.
+    ("""
+     subroutine test()
+       real :: a(10)
+       integer :: i
+       do i = 1, 10
+         a(i) = i
+       end do
+     end subroutine
+     """, "!$acc data create(a)"),
+    # Dummy argument: conservative copyout.
+    ("""
+     subroutine test(a)
+       real :: a(10)
+       integer :: i
+       do i = 1, 10
+         a(i) = i
+       end do
+     end subroutine
+     """, "!$acc data copyout(a)"),
+    # Static local symbol: conservative copyout.
+    ("""
+     subroutine test()
+       real, save :: a(10)
+       integer :: i
+       do i = 1, 10
+         a(i) = i
+       end do
+     end subroutine
+     """, "!$acc data copyout(a)"),
+    # Module/global symbol: conservative copyout.
+    ("""
+     module test_mod
+       real :: a(10)
+     contains
+       subroutine test()
+         integer :: i
+         do i = 1, 10
+           a(i) = i
+         end do
+       end subroutine
+     end module
+     """, "!$acc data copyout(a)"),
+    # Calls after the region reading/writing arrays require copyout/copy.
+    ("""
+     subroutine test()
+       real :: a(10), b(10)
+       integer :: i
+       do i = 1, 10
+         a(i) = i
+         b(i) = b(i) + 1.0
+       end do
+       call consume(a)
+       call consume(b)
+     end subroutine
+     subroutine consume(x)
+       real, intent(inout) :: x(10)
+     end subroutine
+     """, "!$acc data copyout(a) copy(b)"),
+])
+def test_accdatadirective_automatic_classification(
+        fortran_reader, fortran_writer, source, expected):
+    '''Test the automatic classification of data clauses based on definition
+    use chains.'''
+    assert (_get_acc_data_line(fortran_reader, fortran_writer, source) ==
+            expected)
 
-    class AnyChildClause(Clause):
-        '''Test clause that permits any child node.'''
-        @staticmethod
-        def _validate_child(position: int, child: Node) -> bool:
-            '''Any child is valid.'''
-            return True
 
-    sym = DataSymbol("a", ScalarType.integer_type())
-    clause = AnyChildClause()
-    clause.addchild(Reference(sym))
-    clause.addchild(Literal("1", ScalarType.integer_type()))
-    assert _clause_signatures(clause) == {Signature("a")}
-    # An empty clause yields no signatures.
-    assert _clause_signatures(AnyChildClause()) == set()
+def test_accdatadirective_loop_duc(fortran_reader, fortran_writer):
+    '''Test that DUC analysis handles a data region inside a loop where the
+    written array is read later in the same loop iteration.'''
+    psyir = fortran_reader.psyir_from_source(textwrap.dedent("""
+        subroutine test()
+          real :: a(10), b(10)
+          integer :: i, j
+          do j = 1, 5
+            do i = 1, 10
+              a(i) = i
+            end do
+            b(j) = a(1)
+          end do
+        end subroutine
+        """))
+    inner = [loop for loop in psyir.walk(Loop)
+             if loop.variable.name == "i"][0]
+    ACCDataTrans().apply(inner)
+    output = fortran_writer(psyir)
+    assert "!$acc data copyout(a)" in output
+
+
+@pytest.mark.parametrize("source, expected", [
+    ("""
+     subroutine test()
+       type :: t
+         integer :: b
+         integer :: c
+       end type
+       type(t) :: a
+       integer :: i, x
+       do i = 1, 10
+         a%b = i
+         x = a%c
+       end do
+     end subroutine
+     """, "!$acc data copyin(a,a%c) create(a,a%b)"),
+    ("""
+     subroutine test()
+       type :: t
+         integer :: b
+         integer :: c
+       end type
+       type(t) :: a
+       integer :: i, x
+       do i = 1, 10
+         a%b = i
+         x = a%c
+       end do
+       x = a%b
+     end subroutine
+     """, "!$acc data copyin(a,a%c) copyout(a,a%b)"),
+])
+def test_accdatadirective_automatic_structure_classification(
+        fortran_reader, fortran_writer, source, expected):
+    '''Test automatic classification of structure component accesses.'''
+    assert (_get_acc_data_line(fortran_reader, fortran_writer, source) ==
+            expected)
+
+
+def test_accdatadirective_auto_create_regeneration(
+        fortran_reader, fortran_writer):
+    '''Test that auto-generated create clauses are marked, not duplicated by
+    repeated updates, and removed when the body changes so that a copyout is
+    required.'''
+    psyir = fortran_reader.psyir_from_source(textwrap.dedent("""
+        subroutine test()
+          real :: a(10)
+          integer :: i, x
+          do i = 1, 10
+            a(i) = i
+          end do
+        end subroutine
+        """))
+    routine = psyir.walk(Routine)[0]
+    loop = psyir.walk(Loop)[0]
+    ACCDataTrans().apply(loop)
+    directive = psyir.walk(ACCDataDirective)[0]
+    output = fortran_writer(psyir)
+    assert "!$acc data create(a)" in output
+    assert len(directive.clauses) == 1
+    assert getattr(directive.clauses[0], "_auto_generated", False)
+    directive.update_signal()
+    directive.update_signal()
+    assert len(directive.clauses) == 1
+    assert "!$acc data create(a)" in fortran_writer(psyir)
+    # Add a read after the region and regenerate: the auto create must be
+    # replaced by a copyout.
+    stmt = fortran_reader.psyir_from_statement(
+        "x = int(a(1))", routine.symbol_table)
+    routine.addchild(stmt)
+    directive.update_signal()
+    assert not directive.walk(ACCCreateClause)
+    assert "!$acc data copyout(a)" in fortran_writer(psyir)
+
+
+def test_accdatadirective_explicit_create_override(
+        fortran_reader, fortran_writer):
+    '''Test that an explicit create clause is retained, excludes covered
+    symbols from auto copy clauses, is not duplicated and is not confused with
+    an auto-generated create clause.'''
+    psyir = fortran_reader.psyir_from_source(textwrap.dedent("""
+        subroutine test(a)
+          real :: a(10), b(10)
+          integer :: i, x
+          do i = 1, 10
+            b(i) = a(i)
+          end do
+        end subroutine
+        """))
+    routine = psyir.walk(Routine)[0]
+    loop = psyir.walk(Loop)[0]
+    ACCDataTrans().apply(loop)
+    directive = psyir.walk(ACCDataDirective)[0]
+    assert "!$acc data copyin(a) create(b)" in fortran_writer(psyir)
+    sym_a = routine.symbol_table.lookup("a")
+    explicit = ACCCreateClause(children=[Reference(sym_a)])
+    directive.addchild(explicit)
+    assert "!$acc data create(a) create(b)" in fortran_writer(psyir)
+    directive.update_signal()
+    directive.update_signal()
+    assert len(directive.clauses) == 2
+    assert directive.clauses[0] is explicit
+    assert "!$acc data create(a) create(b)" in fortran_writer(psyir)
+    # Add a read of 'b' after the region: only the auto-generated create for
+    # 'b' is removed, while the explicit create for 'a' survives.
+    stmt = fortran_reader.psyir_from_statement(
+        "x = int(b(1))", routine.symbol_table)
+    routine.addchild(stmt)
+    directive.update_signal()
+    assert directive.clauses[0] is explicit
+    assert not directive.walk(ACCCopyInClause)
+    assert "!$acc data create(a) copyout(b)" in fortran_writer(psyir)
+
+
+def test_accdatadirective_signature_needs_out_edge_cases(fortran_reader):
+    '''Test defensive branches of _signature_needs_out() and
+    update_parent_symbol_table(None).'''
+    psyir = fortran_reader.psyir_from_source(textwrap.dedent("""
+        subroutine test()
+          type :: t
+            integer :: b
+          end type
+          type(t) :: a
+          integer :: i
+          do i = 1, 10
+            a%b = i
+          end do
+        end subroutine
+        """))
+    loop = psyir.walk(Loop)[0]
+    ACCDataTrans().apply(loop)
+    directive = psyir.walk(ACCDataDirective)[0]
+    ref = None
+    for candidate in psyir.walk(Reference):
+        if candidate.get_signature_and_indices()[0] == Signature("a%b"):
+            ref = candidate
+            break
+    assert ref is not None
+    # Missing root symbol is conservative.
+    assert directive._signature_needs_out(
+        Signature("missing"), {}, VariablesAccessMap())
+    # A structure prefix not present in the body accesses and with no
+    # descendant in the classification dict is conservative.
+    assert directive._signature_needs_out(
+        Signature("a%b"), {Signature("a%b"): ref}, VariablesAccessMap())
+    # A signature with no write access in the body is conservative.
+    accesses = VariablesAccessMap()
+    accesses.add_access(Signature("a%b"), AccessType.READ, ref)
+    assert directive._signature_needs_out(
+        Signature("a%b"), {Signature("a%b"): ref}, accesses)
+    # A non-Reference write access (e.g. a Call) is conservative.
+    accesses = VariablesAccessMap()
+    literal = Literal("1", ScalarType.integer_type())
+    accesses.add_access(Signature("a%b"), AccessType.WRITE, literal)
+    assert directive._signature_needs_out(
+        Signature("a%b"), {Signature("a%b"): ref}, accesses)
+    # A None new parent is handled without regenerating.
+    directive.update_parent_symbol_table(None)
 
 
 # Class ACCLoopDirective start
@@ -888,8 +1270,9 @@ def test_accdatadirective_update_data_movement_clauses(fortran_reader,
     dtrans = ACCDataTrans()
     dtrans.apply(loop)
     output = fortran_writer(psyir)
-    expected = ("!$acc data copyin(sfactor,small_holding,small_holding(3)%grid"
-                ",small_holding(3)%grid(jf)%data) copy(sto_tmp)")
+    expected = ("!$acc data copyin(sfactor,small_holding,"
+                "small_holding(3)%grid,small_holding(3)%grid(jf)%data,"
+                "sto_tmp)")
     assert expected in output
     # Check that calling update_signal() explicitly has no effect as the tree
     # has not changed.
@@ -901,7 +1284,7 @@ def test_accdatadirective_update_data_movement_clauses(fortran_reader,
     output = fortran_writer(psyir)
     # 'sfactor' should have been removed from the copyin()
     assert ("!$acc data copyin(small_holding,small_holding(3)%grid,"
-            "small_holding(3)%grid(jf)%data) copy(sto_tmp)" in output)
+            "small_holding(3)%grid(jf)%data,sto_tmp)" in output)
 
 
 def test_accparalleldirective():

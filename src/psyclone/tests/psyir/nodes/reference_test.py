@@ -900,3 +900,21 @@ def test_get_all_accessed_symbols(fortran_reader):
     assert "j" in symbol_names
     assert "i" in symbol_names
     assert "b" not in symbol_names
+
+
+def test_reference_escapes_scope_full_range_read(fortran_reader):
+    '''Test that a full-range array read after a scope means the values
+    written in that scope escape.'''
+    code = """
+    subroutine my_subroutine()
+        integer, dimension(10) :: a
+        integer :: i
+        do i = 1, 10
+            a(i) = 2
+        enddo
+        a(:) = a(:) + 1
+    end subroutine"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[0]
+    a_ref = loop.loop_body[0].lhs
+    assert a_ref.escapes_scope(loop)
