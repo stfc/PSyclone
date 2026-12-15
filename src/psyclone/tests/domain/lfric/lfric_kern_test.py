@@ -10,6 +10,7 @@ pytest. At the moment the tests here do not fully cover LFRicKern as
 tests for other classes end up covering the rest.'''
 
 import os
+import re
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -78,11 +79,11 @@ def test_scalar_kernel_load_meta_err(fortran_reader):
     psyir = fortran_reader.psyir_from_source(CODE)
     metadata = create_lfric_metadata(psyir, name=name)
     # Get a scalar argument descriptor and set an invalid data type
-    with pytest.raises(ValueError) as err:
-        replace(metadata.meta_args[5], datatype="gh_triple")
     const = LFRicConstants()
-    assert (f"Expected scalar datatype descriptor to be one of "
-            f"{const.VALID_SCALAR_DATA_TYPES}" in str(err.value))
+    message = (f"Expected scalar datatype descriptor to be one of "
+               f"{const.VALID_SCALAR_DATA_TYPES} but found 'gh_triple'.")
+    with pytest.raises(ValueError, match=re.escape(message)):
+        replace(metadata.meta_args[5], datatype="gh_triple")
 
 
 @pytest.mark.parametrize("label", ["gh_scalar", "gh_scalar_array"])

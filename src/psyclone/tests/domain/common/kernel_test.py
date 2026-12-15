@@ -241,8 +241,11 @@ def test_kernel_unsupported_metadata(metadata_type, fortran_reader):
 def test_kernel_custom_metadata(fortran_reader, bound):
     """Kernel assembly supports another API through the metadata interface."""
     class CustomMetadata(KernelMetadata):
+        """Provide a minimal alternative metadata implementation."""
+
         @classmethod
         def create_from_psyir(cls, psyir, name=None):
+            """Extract the name and optional procedure binding."""
             metadata = cls()
             metadata.name = psyir.name
             if bound:
@@ -253,9 +256,11 @@ def test_kernel_custom_metadata(fortran_reader, bound):
 
         @property
         def algorithm_arg_count(self):
+            """Model a kernel with one argument."""
             return 1
 
         def fortran_string(self):
+            """Omit the Fortran declaration for this test."""
             return ""
 
     metadata = CustomMetadata()

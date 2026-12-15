@@ -51,7 +51,10 @@ from psyclone.utils import a_or_an
 
 if TYPE_CHECKING:
     from psyclone.domain.lfric import LFRicLoop
-    from psyclone.domain.lfric.kernel.metadata import LFRicArgumentMetadata
+    from psyclone.domain.lfric.kernel import (
+        LFRicArgumentMetadata,
+        MetaFuncsArgMetadata,
+    )
     from psyclone.parse.algorithm import BuiltInCall
     from psyclone.psyir.nodes import Schedule
 
@@ -96,16 +99,13 @@ class LFRicBuiltInCallFactory:
 
         :param call: details of the call to this built-in in the
             Algorithm layer.
-        :type call: :py:class:`psyclone.parse.algorithm.BuiltInCall`
         :param parent: the schedule instance to which the built-in call
             belongs.
-        :type parent: :py:class:`psyclone.domain.lfric.LFRicInvokeSchedule`
-
-        :raises ParseError: if the name of the function being called is
-            not a recognised built-in.
-        :raises InternalError: if the built-in does not iterate over DoFs.
 
         :returns: the loop containing the built-in call.
+
+        :raises ParseError: if the function is not a recognised built-in.
+        :raises InternalError: if the built-in does not iterate over DoFs.
         """
         if call.func_name not in BUILTIN_MAP:
             raise ParseError(
@@ -204,13 +204,9 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
         to it for the name of the subroutine.
 
         :param meta_args: a list of 'meta_args' metadata.
-        :type meta_args: List[subclass of \
-            :py:class:`psyclone.domain.lfric.kernel.CommonArgMetadata`]
+        :param operates_on: the iteration space for this built-in.
 
-        :param str operates_on: the iteration space for this built-in.
-
-        :returns: LFRic kernel metadata for this built-in.
-        :rtype: :py:class:`psyclone.domain.lfric.kernel.LFRicKernelMetadata`
+        :returns: the LFRic kernel metadata for this built-in.
 
         '''
         return LFRicKernelMetadata(
@@ -272,16 +268,14 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
         '''
         Populate the state of this object using the supplied call object.
 
-        :param call: The BuiltIn object from which to extract information \
-                     about this built-in call.
-        :type call: :py:class:`psyclone.parse.algorithm.BuiltInCall`
-        :param parent: The parent node of the kernel call in the PSyIR \
-                       we are constructing. This will be a loop.
-        :type parent: :py:class:`psyclone.domain.lfric.LFRicLoop`
+        :param call: the BuiltIn object from which to extract information
+            about this built-in call.
+        :param parent: the parent node of the kernel call in the PSyIR
+            we are constructing. This will be a loop.
 
         '''
-        # Avoid circular import
-        # pylint: disable=import-outside-toplevel
+        # Avoid a circular import with the LFRic module.
+        # pylint: disable-next=import-outside-toplevel
         from psyclone.lfric import LFRicKernelArguments
         BuiltIn.load(self, call, LFRicKernelArguments, parent)
         metadata = call.kernel.metadata
@@ -299,16 +293,16 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
 
         :raises ParseError: if a built-in call does not iterate over DoFs.
         :raises ParseError: if an argument to a built-in kernel is not
-                            one of valid argument types.
+            one of valid argument types.
         :raises ParseError: if an argument to a built-in kernel has
-                            an invalid data type.
+            an invalid data type.
         :raises ParseError: if a built-in kernel writes to more than
-                            one argument.
+            one argument.
         :raises ParseError: if a built-in kernel does not have at least
-                            one field argument.
+            one field argument.
         :raises ParseError: if all field arguments are not on the same space.
         :raises ParseError: if all field arguments of a non-conversion
-                            built-in do not have the same data type.
+            built-in do not have the same data type.
         :raises GenerationError: if this kernel does not support redundant
             computation and COMPUTE_ANNEXED_DOFS is True.
 
@@ -456,11 +450,10 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
         return False
 
     @property
-    def fs_descriptors(self):
+    def fs_descriptors(self) -> dict[str, MetaFuncsArgMetadata]:
         """Return basis-function metadata indexed by function-space name.
 
         :returns: the original metadata entries indexed by their names.
-        :rtype: dict[str, psyclone.domain.lfric.kernel.MetaFuncsArgMetadata]
         """
         return self._fs_descriptors
 
@@ -565,12 +558,11 @@ class LFRicXPlusYKern(LFRicBuiltIn):
     _datatype = "real"
 
     @classmethod
-    def metadata(cls):
+    def metadata(cls) -> LFRicKernelMetadata:
         '''Returns the kernel metadata describing this built-in. Implemented in
         a datatype-independent way to allow for re-use.
 
         :returns: kernel metadata describing this built-in.
-        :rtype: :py:class:`psyclone.domain.lfric.kernel.LFRicKernelMetadata`
 
         '''
         gh_datatype = LFRicConstants().MAPPING_INTRINSIC_TYPES[cls._datatype]
@@ -2323,7 +2315,6 @@ class LFRicSetvalRandomKern(LFRicBuiltIn):
         '''Returns the kernel metadata describing this built-in.
 
         :returns: kernel metadata describing this built-in.
-        :rtype: :py:class:`psyclone.domain.lfric.kernel.LFRicKernelMetadata`
 
         '''
         gh_datatype = LFRicConstants().MAPPING_INTRINSIC_TYPES[cls._datatype]

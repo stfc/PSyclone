@@ -1,9 +1,10 @@
 # -----------------------------------------------------------------------------
-# BSD 3-Clause License
-#
-# Copyright (c) 2026, Science and Technology Facilities Council.
-# All rights reserved.
+# SPDX-FileCopyrightText: Copyright (c) 2026 Science and Technology
+#                         Facilities Council
+# SPDX-License-Identifier: BSD-3-Clause
+# See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
+
 """
 The LFRic kernel metadata is stored with the following immutable nested
 dataclasses, built from language-level PSyIR:
@@ -11,7 +12,8 @@ dataclasses, built from language-level PSyIR:
 .. code-block:: text
 
     LFRicKernelMetadata:
-        operates_on: Optional[str]
+        name: str
+        operates_on: str | None
         shapes: tuple[str, ...]
         evaluator_targets: tuple[str, ...]
         meta_args: tuple[LFRicArgumentMetadata, ...], each entry is one of:
@@ -26,34 +28,34 @@ dataclasses, built from language-level PSyIR:
                 datatype: str
                 access: str
                 function_space: str
-                stencil: Optional[str]
-                nlayers: Optional[str]
-                ndata: Optional[str]
+                stencil: str | None
+                nlayers: str | None
+                ndata: str | None
             FieldVectorArgMetadata:
                 datatype: str
                 access: str
                 function_space: str
                 vector_length: str
-                stencil: Optional[str]
-                nlayers: Optional[str]
-                ndata: Optional[str]
+                stencil: str | None
+                nlayers: str | None
+                ndata: str | None
             InterGridArgMetadata:
                 datatype: str
                 access: str
                 function_space: str
                 mesh_arg: str
-                stencil: Optional[str]
-                nlayers: Optional[str]
-                ndata: Optional[str]
+                stencil: str | None
+                nlayers: str | None
+                ndata: str | None
             InterGridVectorArgMetadata:
                 datatype: str
                 access: str
                 function_space: str
                 mesh_arg: str
                 vector_length: str
-                stencil: Optional[str]
-                nlayers: Optional[str]
-                ndata: Optional[str]
+                stencil: str | None
+                nlayers: str | None
+                ndata: str | None
             OperatorArgMetadata:
                 datatype: str
                 access: str
@@ -75,8 +77,7 @@ dataclasses, built from language-level PSyIR:
         meta_mesh: tuple[MetaMeshArgMetadata:
             mesh: str
         , ...]
-        procedure_name: Optional[str]
-        name: str
+        procedure_name: str | None
 
 """
 
@@ -156,7 +157,7 @@ class LFRicArgumentMetadata(ABC):
     def create_from_psyir(
         cls, node: Node,
     ) -> LFRicArgumentMetadata:
-        """Convert one PSyIR arg_type constructor into argument metadata.
+        """Convert one PSyIR ``arg_type`` constructor into argument metadata.
 
         :param node: the ``arg_type`` constructor to convert.
 
@@ -253,7 +254,8 @@ class LFRicArgumentMetadata(ABC):
     def _from_psyir(cls, node: Call) -> LFRicArgumentMetadata:
         """Parse a constructor after its argument kind has been identified.
 
-        :param node: the validated arg_type constructor.
+        :param node: the validated ``arg_type`` constructor.
+
         :returns: the concrete argument metadata.
         """
 
@@ -292,7 +294,20 @@ def _normalise_label(value: object, description: str, default: str) -> str:
 
 @dataclass(frozen=True)
 class _FieldArgMetadataBase(LFRicArgumentMetadata):
-    """Common fields and behaviour of all field metadata variants."""
+    """Common fields and behaviour of all field metadata variants.
+
+    :param datatype: the data type of the argument.
+    :param access: the access mode of the argument.
+    :param function_space: the function space on which the field is defined.
+    :param stencil: the stencil shape, if the field uses a stencil.
+    :param nlayers: the number of vertical layers or its symbolic name.
+    :param ndata: the number of data values per degree of freedom or its
+        symbolic name.
+
+    :raises TypeError: if a value has the wrong type.
+    :raises ValueError: if a value is invalid.
+    :raises ParseError: if a stencilled field is not read-only.
+    """
 
     datatype: str
     access: str
@@ -308,8 +323,10 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
     def _from_psyir(cls, node: Call) -> _FieldArgMetadataBase:
         """Parse the shared field grammar and subclass-specific values.
 
-        :param node: the validated arg_type constructor.
+        :param node: the validated ``arg_type`` constructor.
+
         :returns: the concrete field metadata.
+
         :raises ParseError: if the field syntax is invalid.
         :raises NotImplementedError: for fixed stencil extents.
         """
@@ -371,8 +388,9 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
     def _parse_field_options(cls, node: Call, named: dict) -> dict:
         """Extract options specific to a field variant.
 
-        :param node: the validated arg_type constructor.
+        :param node: the validated ``arg_type`` constructor.
         :param named: the named constructor arguments.
+
         :returns: additional arguments for the metadata constructor.
         """
         # The base field has no variant-specific options.
@@ -380,12 +398,6 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         return {}
 
     def __post_init__(self) -> None:
-        """Validate and normalise the common field metadata.
-
-        :raises TypeError: if a value has the wrong type.
-        :raises ValueError: if a value is invalid.
-        :raises ParseError: if a stencilled field is not read-only.
-        """
         const = LFRicConstants()
         object.__setattr__(
             self,
@@ -446,6 +458,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         """Validate field access against the kernel iteration space.
 
         :param operates_on: the normalised kernel iteration space.
+
         :raises ParseError: if the access is invalid for this iteration space.
         """
         const = LFRicConstants()
@@ -504,7 +517,14 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
 
 @dataclass(frozen=True)
 class ScalarArgMetadata(LFRicArgumentMetadata):
-    """Metadata for a scalar kernel argument."""
+    """Metadata for a scalar kernel argument.
+
+    :param datatype: the data type of the argument.
+    :param access: the access mode of the argument.
+
+    :raises TypeError: if a value has the wrong type.
+    :raises ValueError: if a value is invalid.
+    """
 
     datatype: str
     access: str
@@ -514,8 +534,10 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
     def _from_psyir(cls, node: Call) -> ScalarArgMetadata:
         """Parse a validated constructor for this argument kind.
 
-        :param node: the arg_type constructor.
+        :param node: the ``arg_type`` constructor.
+
         :returns: the concrete argument metadata.
+
         :raises ParseError: if the number of arguments is invalid.
         """
         arguments = tuple(node.arguments)
@@ -526,11 +548,6 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
         return cls(value_name(arguments[1]), value_name(arguments[2]))
 
     def __post_init__(self) -> None:
-        """Validate and normalise the scalar metadata.
-
-        :raises TypeError: if a value has the wrong type.
-        :raises ValueError: if a value is invalid.
-        """
         const = LFRicConstants()
         object.__setattr__(
             self,
@@ -564,7 +581,15 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
 
 @dataclass(frozen=True)
 class ScalarArrayArgMetadata(LFRicArgumentMetadata):
-    """Metadata for a scalar-array kernel argument."""
+    """Metadata for a scalar-array kernel argument.
+
+    :param datatype: the data type of the argument.
+    :param access: the access mode of the argument.
+    :param array_ndims: the number of array dimensions.
+
+    :raises TypeError: if a value has the wrong type.
+    :raises ValueError: if a value is invalid.
+    """
 
     datatype: str
     access: str
@@ -575,8 +600,10 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
     def _from_psyir(cls, node: Call) -> ScalarArrayArgMetadata:
         """Parse a validated constructor for this argument kind.
 
-        :param node: the arg_type constructor.
+        :param node: the ``arg_type`` constructor.
+
         :returns: the concrete argument metadata.
+
         :raises ParseError: if the number of arguments is invalid.
         """
         arguments = tuple(node.arguments)
@@ -588,11 +615,6 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
                    int(value_name(arguments[3])))
 
     def __post_init__(self) -> None:
-        """Validate and normalise the scalar-array metadata.
-
-        :raises TypeError: if a value has the wrong type.
-        :raises ValueError: if a value is invalid.
-        """
         const = LFRicConstants()
         object.__setattr__(
             self,
@@ -630,22 +652,43 @@ class ScalarArrayArgMetadata(LFRicArgumentMetadata):
 
 @dataclass(frozen=True)
 class FieldArgMetadata(_FieldArgMetadataBase):
-    """Metadata for a field kernel argument."""
+    """Metadata for a field kernel argument.
+
+    :param datatype: the data type of the argument.
+    :param access: the access mode of the argument.
+    :param function_space: the function space on which the field is defined.
+    :param stencil: the stencil shape, if the field uses a stencil.
+    :param nlayers: the number of vertical layers or its symbolic name.
+    :param ndata: the number of data values per degree of freedom or its
+        symbolic name.
+
+    :raises TypeError: if a field value has the wrong type.
+    :raises ValueError: if a field value is invalid.
+    :raises ParseError: if a stencil or read-only space is written.
+    """
 
     def __post_init__(self) -> None:
-        """Normalise the field and validate its intrinsic access constraints.
-
-        :raises TypeError: if a field value has the wrong type.
-        :raises ValueError: if a field value is invalid.
-        :raises ParseError: if a stencil or read-only space is written.
-        """
         super().__post_init__()
         self._validate_read_only_space()
 
 
 @dataclass(frozen=True)
 class FieldVectorArgMetadata(_FieldArgMetadataBase):
-    """Metadata for a field-vector kernel argument."""
+    """Metadata for a field-vector kernel argument.
+
+    :param datatype: the data type of the argument.
+    :param access: the access mode of the argument.
+    :param function_space: the function space on which the field is defined.
+    :param vector_length: the number of fields in the vector.
+    :param stencil: the stencil shape, if the field uses a stencil.
+    :param nlayers: the number of vertical layers or its symbolic name.
+    :param ndata: the number of data values per degree of freedom or its
+        symbolic name.
+
+    :raises TypeError: if a field value has the wrong type.
+    :raises ValueError: if a value or vector length is invalid.
+    :raises ParseError: if a stencil or read-only space is written.
+    """
 
     vector_length: str
 
@@ -653,20 +696,15 @@ class FieldVectorArgMetadata(_FieldArgMetadataBase):
     def _parse_field_options(cls, node: Call, named: dict) -> dict:
         """Extract the options specific to this field variant.
 
-        :param node: the validated arg_type constructor.
+        :param node: the validated ``arg_type`` constructor.
         :param named: the named constructor arguments.
+
         :returns: additional arguments for the metadata constructor.
         """
         return {"vector_length": KernelMetadata.get_value(
             node.arguments[0].children[1])}
 
     def __post_init__(self) -> None:
-        """Validate and normalise the field-vector metadata.
-
-        :raises TypeError: if a field value has the wrong type.
-        :raises ValueError: if a value or vector length is invalid.
-        :raises ParseError: if a stencil or read-only space is written.
-        """
         super().__post_init__()
         object.__setattr__(self, "vector_length",
                            FieldVectorArgMetadata._normalise_vector_length(
@@ -678,7 +716,9 @@ class FieldVectorArgMetadata(_FieldArgMetadataBase):
         """Validate and normalise a vector length for either vector variant.
 
         :param value: the vector length.
+
         :returns: the normalised integer string.
+
         :raises ValueError: if the length is not an integer greater than one.
         """
         try:
@@ -695,7 +735,21 @@ class FieldVectorArgMetadata(_FieldArgMetadataBase):
 
 @dataclass(frozen=True)
 class InterGridArgMetadata(_FieldArgMetadataBase):
-    """Metadata for an inter-grid field argument."""
+    """Metadata for an inter-grid field argument.
+
+    :param datatype: the data type of the argument.
+    :param access: the access mode of the argument.
+    :param function_space: the function space on which the field is defined.
+    :param mesh_arg: the mesh on which the field is defined.
+    :param stencil: the stencil shape, if the field uses a stencil.
+    :param nlayers: the number of vertical layers or its symbolic name.
+    :param ndata: the number of data values per degree of freedom or its
+        symbolic name.
+
+    :raises TypeError: if a value has the wrong type.
+    :raises ValueError: if a value is invalid.
+    :raises ParseError: if a stencilled field is not read-only.
+    """
 
     mesh_arg: str
 
@@ -703,19 +757,15 @@ class InterGridArgMetadata(_FieldArgMetadataBase):
     def _parse_field_options(cls, node: Call, named: dict) -> dict:
         """Extract the options specific to this field variant.
 
-        :param node: the validated arg_type constructor.
+        :param node: the validated ``arg_type`` constructor.
         :param named: the named constructor arguments.
+
         :returns: additional arguments for the metadata constructor.
         """
         return {"mesh_arg": KernelMetadata.get_value(
             named["mesh_arg"])}
 
     def __post_init__(self) -> None:
-        """Validate and normalise the inter-grid field metadata.
-
-        :raises TypeError: if a value has the wrong type.
-        :raises ValueError: if a value is invalid.
-        """
         super().__post_init__()
         object.__setattr__(
             self,
@@ -730,7 +780,22 @@ class InterGridArgMetadata(_FieldArgMetadataBase):
 
 @dataclass(frozen=True)
 class InterGridVectorArgMetadata(_FieldArgMetadataBase):
-    """Metadata for an inter-grid field-vector argument."""
+    """Metadata for an inter-grid field-vector argument.
+
+    :param datatype: the data type of the argument.
+    :param access: the access mode of the argument.
+    :param function_space: the function space on which the field is defined.
+    :param mesh_arg: the mesh on which the field is defined.
+    :param vector_length: the number of fields in the vector.
+    :param stencil: the stencil shape, if the field uses a stencil.
+    :param nlayers: the number of vertical layers or its symbolic name.
+    :param ndata: the number of data values per degree of freedom or its
+        symbolic name.
+
+    :raises TypeError: if a value has the wrong type.
+    :raises ValueError: if a value is invalid.
+    :raises ParseError: if a stencilled field is not read-only.
+    """
 
     # Reuse the implementations of the two constituent field variants.
     # pylint: disable=protected-access
@@ -741,19 +806,15 @@ class InterGridVectorArgMetadata(_FieldArgMetadataBase):
     def _parse_field_options(cls, node: Call, named: dict) -> dict:
         """Extract the options specific to this field variant.
 
-        :param node: the validated arg_type constructor.
+        :param node: the validated ``arg_type`` constructor.
         :param named: the named constructor arguments.
+
         :returns: additional arguments for the metadata constructor.
         """
         return {**FieldVectorArgMetadata._parse_field_options(node, named),
                 **InterGridArgMetadata._parse_field_options(node, named)}
 
     def __post_init__(self) -> None:
-        """Validate and normalise the inter-grid vector metadata.
-
-        :raises TypeError: if a value has the wrong type.
-        :raises ValueError: if a value is invalid.
-        """
         super().__post_init__()
         object.__setattr__(self, "vector_length",
                            FieldVectorArgMetadata._normalise_vector_length(
@@ -771,7 +832,16 @@ class InterGridVectorArgMetadata(_FieldArgMetadataBase):
 
 @dataclass(frozen=True)
 class OperatorArgMetadata(LFRicArgumentMetadata):
-    """Metadata for an LMA operator argument."""
+    """Metadata for an LMA operator argument.
+
+    :param datatype: the data type of the argument.
+    :param access: the access mode of the argument.
+    :param function_space_to: the target function space of the operator.
+    :param function_space_from: the source function space of the operator.
+
+    :raises TypeError: if a value has the wrong type.
+    :raises ValueError: if a value is invalid.
+    """
 
     datatype: str
     access: str
@@ -783,8 +853,10 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
     def _from_psyir(cls, node: Call) -> OperatorArgMetadata:
         """Parse a validated constructor for this argument kind.
 
-        :param node: the arg_type constructor.
+        :param node: the ``arg_type`` constructor.
+
         :returns: the concrete argument metadata.
+
         :raises ParseError: if the number of arguments is invalid.
         """
         arguments = tuple(node.arguments)
@@ -796,11 +868,6 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
                    value_name(arguments[3]), value_name(arguments[4]))
 
     def __post_init__(self) -> None:
-        """Validate and normalise the operator metadata.
-
-        :raises TypeError: if a value has the wrong type.
-        :raises ValueError: if a value is invalid.
-        """
         const = LFRicConstants()
         object.__setattr__(
             self,
@@ -843,14 +910,33 @@ class OperatorArgMetadata(LFRicArgumentMetadata):
 
 @dataclass(frozen=True)
 class ColumnwiseOperatorArgMetadata(OperatorArgMetadata):
-    """Metadata for a columnwise operator argument."""
+    """Metadata for a columnwise operator argument.
+
+    :param datatype: the data type of the argument.
+    :param access: the access mode of the argument.
+    :param function_space_to: the target function space of the operator.
+    :param function_space_from: the source function space of the operator.
+
+    :raises TypeError: if a value has the wrong type.
+    :raises ValueError: if a value is invalid.
+    """
 
     label: ClassVar[str] = "gh_columnwise_operator"
 
 
 @dataclass(frozen=True)
 class MetaFuncsArgMetadata:
-    """Metadata describing basis functions on one function space."""
+    """Metadata describing basis functions on one function space.
+
+    :param function_space: the function space whose basis functions are
+        required.
+    :param basis_function: whether basis functions are required.
+    :param diff_basis_function: whether differential basis functions are
+        required.
+
+    :raises TypeError: if a value has the wrong type.
+    :raises ValueError: if a value or flag combination is invalid.
+    """
 
     function_space: str
     basis_function: bool = False
@@ -858,7 +944,7 @@ class MetaFuncsArgMetadata:
 
     @classmethod
     def create_from_psyir(cls, node: Node) -> MetaFuncsArgMetadata:
-        """Convert one PSyIR func_type constructor.
+        """Convert one PSyIR ``func_type`` constructor.
 
         :param node: the ``func_type`` constructor to convert.
 
@@ -916,11 +1002,6 @@ class MetaFuncsArgMetadata:
         )
 
     def __post_init__(self) -> None:
-        """Validate and normalise the meta-functions metadata.
-
-        :raises TypeError: if a value has the wrong type.
-        :raises ValueError: if a value or flag combination is invalid.
-        """
         const = LFRicConstants()
         object.__setattr__(
             self,
@@ -955,16 +1036,17 @@ class MetaFuncsArgMetadata:
 
 @dataclass(frozen=True)
 class MetaRefElementArgMetadata:
-    """One requested reference-element property."""
+    """One requested reference-element property.
+
+    :param reference_element: the requested reference-element property.
+
+    :raises TypeError: if the property is not a string.
+    :raises ValueError: if the property is invalid.
+    """
 
     reference_element: str
 
     def __post_init__(self) -> None:
-        """Validate and normalise the reference-element metadata.
-
-        :raises TypeError: if the property is not a string.
-        :raises ValueError: if the property is invalid.
-        """
         const = LFRicConstants()
         object.__setattr__(
             self,
@@ -987,16 +1069,17 @@ class MetaRefElementArgMetadata:
 
 @dataclass(frozen=True)
 class MetaMeshArgMetadata:
-    """One requested mesh property."""
+    """One requested mesh property.
+
+    :param mesh: the requested mesh property.
+
+    :raises TypeError: if the property is not a string.
+    :raises ValueError: if the property is invalid.
+    """
 
     mesh: str
 
     def __post_init__(self) -> None:
-        """Validate and normalise the mesh-property metadata.
-
-        :raises TypeError: if the property is not a string.
-        :raises ValueError: if the property is invalid.
-        """
         const = LFRicConstants()
         object.__setattr__(
             self,
@@ -1015,7 +1098,25 @@ class MetaMeshArgMetadata:
 
 @dataclass(frozen=True)
 class LFRicKernelMetadata(KernelMetadata):
-    """LFRic metadata associated to an LFRic kernel."""
+    """Metadata for an LFRic kernel.
+
+    :param name: the name of the kernel metadata type.
+    :param operates_on: the iteration space of the kernel.
+    :param shapes: the quadrature or evaluator shapes required by the kernel.
+    :param evaluator_targets: the function spaces on which to evaluate basis
+        functions.
+    :param meta_args: the argument descriptions in metadata order.
+    :param meta_funcs: the basis functions required on each function space.
+    :param meta_ref_element: the reference-element properties required by the
+        kernel.
+    :param meta_mesh: the mesh properties required by the kernel.
+    :param procedure_name: the type-bound procedure name, if specified.
+
+    :raises TypeError: if a collection, its entries or a name has the
+        wrong type.
+    :raises ValueError: if a value or Fortran name is invalid.
+    :raises ParseError: if the kernel violates LFRic metadata constraints.
+    """
 
     name: str
     operates_on: str | None = None
@@ -1068,12 +1169,6 @@ class LFRicKernelMetadata(KernelMetadata):
         return self._kernel_type == "inter-grid"
 
     def __post_init__(self) -> None:
-        """Validate and normalise the complete kernel metadata.
-
-        :raises TypeError: if a collection, its entries or a name has the
-            wrong type.
-        :raises ValueError: if a value or Fortran name is invalid.
-        """
         const = LFRicConstants()
         for name in (
             "shapes",
@@ -1124,13 +1219,13 @@ class LFRicKernelMetadata(KernelMetadata):
         for meta_arg in self.meta_args:
             if not isinstance(meta_arg, LFRicArgumentMetadata):
                 raise TypeError(
-                    f"All meta_args entries must be KernelArgumentMetadata"
-                    f"but found {type(meta_arg).__name__}")
+                    f"Expected LFRicArgumentMetadata in meta_args "
+                    f"but found {type(meta_arg).__name__}.")
         for meta_func in self.meta_funcs:
             if not isinstance(meta_func, MetaFuncsArgMetadata):
                 raise TypeError(
-                    f"All meta_func entries must be MetaFuncsArgMetadata"
-                    f"but found {type(meta_arg).__name__}")
+                    f"Expected MetaFuncsArgMetadata in meta_funcs "
+                    f"but found {type(meta_func).__name__}.")
         if self.procedure_name is not None:
             SymbolTable.validate_name(self.procedure_name)
             object.__setattr__(
@@ -1242,7 +1337,6 @@ class LFRicKernelMetadata(KernelMetadata):
         """Validate inter-grid constraints.
 
         :raises ParseError: if an inter-grid constraint is violated.
-
         :raises InternalError: if the API defines other than two mesh types.
         """
         if self.operates_on != "cell_column":
@@ -1434,7 +1528,7 @@ class LFRicKernelMetadata(KernelMetadata):
             argument is updated.
         """
         # Avoid a circular import with the built-in metadata definitions.
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 
         writes = 0
@@ -1466,6 +1560,7 @@ class LFRicKernelMetadata(KernelMetadata):
 
         :returns: whether any argument requires basis or differential basis
             data.
+
         :raises ParseError: if function spaces, shapes or evaluator targets are
             missing, repeated or inconsistent with the arguments.
         """
@@ -1518,6 +1613,7 @@ class LFRicKernelMetadata(KernelMetadata):
         """Validate domain and degree-of-freedom kernel restrictions.
 
         :param need: whether the kernel requires evaluator data.
+
         :raises ParseError: if the iteration space has unsupported argument
             types,
             evaluator or mesh data, or inconsistent function spaces.
@@ -1525,7 +1621,7 @@ class LFRicKernelMetadata(KernelMetadata):
         if self.operates_on not in ("domain", "dof"):
             return
         # Avoid a circular import with the built-in metadata definitions.
-        # pylint: disable=import-outside-toplevel
+        # pylint: disable-next=import-outside-toplevel
         from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
         if self.operates_on == "dof" and self.name in BUILTIN_MAP:
             return
@@ -1561,7 +1657,7 @@ class LFRicKernelMetadata(KernelMetadata):
     ) -> LFRicKernelMetadata:
         """Create metadata object from a PSyIR derived type declaration.
 
-        :param symbol: PSyIR symbol containing the metadata declaration.
+        :param symbol: the PSyIR symbol containing the metadata declaration.
 
         :returns: the LFRic kernel metadata object.
 
@@ -1659,8 +1755,10 @@ class LFRicKernelMetadata(KernelMetadata):
                 """Return scalar names from an optional component.
 
                 :param component_name: the optional metadata component to read.
+
                 :returns: the component's lower-case values, or an empty
                     tuple if absent.
+
                 :raises ParseError: if the values or array declaration are
                     invalid.
                 """

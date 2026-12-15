@@ -1408,8 +1408,8 @@ def test_arg_ref_name_method_operator():
     first_kernel = first_invoke.schedule.coded_kernels()[0]
     first_argument = first_kernel.arguments.args[0]
 
-    assert first_argument.ref_name(first_argument.function_spaces[0]) == \
-        "fs_from"
+    assert (first_argument.ref_name(first_argument.function_spaces[0]) ==
+            "fs_from")
 
 
 def test_arg_proxy_name_indexed_vector():
@@ -1500,9 +1500,11 @@ def test_arg_intrinsic_type_error():
                            api=TEST_API)
     call = invoke_info.calls[0].kcalls[0]
     kernel_metadata = call.kernel.metadata
-    with pytest.raises(ValueError) as excinfo:
+    with pytest.raises(ValueError, match=(
+        r"Expected scalar datatype descriptor to be one of .* "
+        r"but found 'gh_unreal'\."
+    )):
         replace(kernel_metadata.meta_args[0], datatype="gh_unreal")
-    assert "scalar datatype descriptor" in str(excinfo.value)
 
 # Test LFRicKernelArgument _init_data_type_properties()
 

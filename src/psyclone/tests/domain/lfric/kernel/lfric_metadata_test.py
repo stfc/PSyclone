@@ -1,3 +1,10 @@
+# -----------------------------------------------------------------------------
+# SPDX-FileCopyrightText: Copyright (c) 2026 Science and Technology
+#                         Facilities Council
+# SPDX-License-Identifier: BSD-3-Clause
+# See the full LICENSE file in the project root for details.
+# -----------------------------------------------------------------------------
+
 """Tests for LFRic kernel metadata implementation."""
 
 from contextvars import Context
@@ -318,14 +325,13 @@ def test_language_metadata_validation_and_queries():
         )):
             _kernel_metadata([field], **{name: "invalid"})
     with pytest.raises(TypeError, match=(
-        r"All meta_args entries must be KernelArgumentMetadatabut found "
-        r"object"
+        r"Expected LFRicArgumentMetadata in meta_args but found object\."
     )):
         _kernel_metadata([object()])
-    errmsg = ("All meta_func entries must be MetaFuncsArgMetadatabut found "
-              "FieldArgMetadata")
-    with pytest.raises(TypeError, match=errmsg):
-        _kernel_metadata([field], meta_funcs=[object()])
+    with pytest.raises(TypeError, match=(
+        r"Expected MetaFuncsArgMetadata in meta_funcs but found object\."
+    )):
+        _kernel_metadata([], meta_funcs=[object()])
     with pytest.raises(ValueError, match=(
         r"operates_on is required\."
     )):

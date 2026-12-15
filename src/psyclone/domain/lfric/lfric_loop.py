@@ -686,13 +686,10 @@ class LFRicLoop(PSyLoop):
         it might and False if it definitely does not.
 
         :param arg: an argument contained within this loop.
-        :type arg: :py:class:`psyclone.lfric.LFRicArgument`
 
-        :returns: True if the argument reads, or might read from the \
-            halo and False otherwise.
-        :rtype: bool
+        :returns: whether the argument may read from the halo.
 
-        :raises GenerationError: if an unsupported upper loop bound name is \
+        :raises GenerationError: if an unsupported upper loop bound name is
             provided for kernels with stencil access.
         :raises InternalError: if an unsupported field access is found.
         :raises InternalError: if an unsupported argument type is found.

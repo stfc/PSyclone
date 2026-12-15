@@ -348,7 +348,7 @@ class ArgOrdering:
             stores the information about variable accesses.
 
         :raises GenerationError: if the kernel arguments break the
-                                 rules for the LFRic API.
+            rules for the LFRic API.
 
         '''
         # Setting this first is important, since quite a few derived classes
@@ -959,10 +959,8 @@ class ArgOrdering:
         '''Add kernel arguments relating to properties of the reference
         element. If supplied it also stores this access in var_accesses.
 
-        :param var_accesses: optional VariablesAccessMap instance to store \
+        :param var_accesses: optional VariablesAccessMap instance to store
             the information about variable accesses.
-        :type var_accesses: \
-            :py:class:`psyclone.core.VariablesAccessMap`
 
         '''
         if self._kern.reference_element:

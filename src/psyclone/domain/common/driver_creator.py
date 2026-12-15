@@ -667,7 +667,7 @@ class DriverCreator:
             the container name of variables that were not written to the
             kernel data file (and as such should not be read in, though
             they still need to be declared).
-        :param language_writer: a backend visitor to convert PSyIR
+        :param writer: a backend visitor to convert PSyIR
             representation to the selected language.
 
         :returns: the driver in the selected language.

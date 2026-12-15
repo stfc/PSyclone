@@ -147,7 +147,7 @@ class KernStubArgList(ArgOrdering):
 
     def scalar(self,
                scalar_arg: LFRicKernelArgument,
-               var_accesses: VariablesAccessMap | None = None):
+               var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add the name associated with the scalar argument to the argument
         list and optionally add this scalar to the variable access
         information.
@@ -175,7 +175,7 @@ class KernStubArgList(ArgOrdering):
 
     def field_vector(self,
                      argvect: LFRicKernelArgument,
-                     var_accesses: VariablesAccessMap | None = None):
+                     var_accesses: VariablesAccessMap | None = None) -> None:
         '''Add the field vector associated with the argument 'argvect' to the
         argument list. If supplied it also stores these accesses to the
         var_access object.
@@ -514,10 +514,8 @@ class KernStubArgList(ArgOrdering):
         specified in the kernel metadata. If supplied it also stores this
         access in var_accesses.
 
-        :param var_accesses: optional VariablesAccessMap instance to store \
+        :param var_accesses: optional VariablesAccessMap instance to store
             the information about variable accesses.
-        :type var_accesses: \
-            :py:class:`psyclone.core.VariablesAccessMap`
 
         '''
         if self._kern.mesh:

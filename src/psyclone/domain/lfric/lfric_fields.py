@@ -100,7 +100,7 @@ class LFRicFields(LFRicCollection):
         Add field-related declarations to a Kernel stub.
 
         :raises InternalError: for an unsupported data type of field
-                               argument data.
+            argument data.
 
         '''
         super().stub_declarations()

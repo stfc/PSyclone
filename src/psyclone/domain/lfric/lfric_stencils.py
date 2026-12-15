@@ -53,10 +53,10 @@ class LFRicStencils(LFRicCollection):
     :param node: the Invoke or Kernel stub for which to provide stencil info.
 
     :raises GenerationError: if a literal has been supplied for a stencil
-                             direction.
+        direction.
 
     '''
-    def __init__(self, node: LFRicInvoke | LFRicKern):
+    def __init__(self, node: LFRicInvoke | LFRicKern) -> None:
         # pylint: disable=too-many-branches
         super().__init__(node)
 
@@ -138,12 +138,12 @@ class LFRicStencils(LFRicCollection):
 
         :param arg: kernel argument with which stencil is associated.
         :param context: a context for this stencil (e.g. "size" or
-                        "direction").
+            "direction").
 
         :returns: unique string identifying the stencil for this argument.
 
         :raises GenerationError: if an explicit stencil extent is found in
-                                 the metadata for the kernel argument.
+            the metadata for the kernel argument.
 
         '''
         unique = context
@@ -179,7 +179,7 @@ class LFRicStencils(LFRicCollection):
         the supplied kernel argument.
 
         :param symtab: symbol table that will contain (or already contains)
-                       the symbol with this name.
+            the symbol with this name.
         :param arg: kernel argument with which the stencil is associated.
 
         :returns: a dofmap symbol for a stencil in the PSy layer.
@@ -201,7 +201,7 @@ class LFRicStencils(LFRicCollection):
         dofmap in the PSy layer.
 
         :param symtab: symbol table that will contain (or already contains)
-                       the symbol with this name.
+            the symbol with this name.
         :param arg: the kernel argument with which the stencil is associated.
 
         :returns: a symbol for the stencil size.
@@ -225,7 +225,7 @@ class LFRicStencils(LFRicCollection):
         dofmap array dimensions.
 
         :param symtab: symbol table that will contain (or already contains)
-                       the symbol with this name.
+            the symbol with this name.
         :param arg: the kernel argument with which the stencil is associated.
 
         :returns: the symbol representing the max stencil branch length.
@@ -244,7 +244,7 @@ class LFRicStencils(LFRicCollection):
         associated with the supplied kernel argument.
 
         :param symtab: symbol table that will contain (or already contains)
-                       the symbol with this name.
+            the symbol with this name.
         :param arg: the kernel argument with which the stencil is associated.
 
         :returns: a Fortran variable name for the stencil direction.
@@ -380,7 +380,7 @@ class LFRicStencils(LFRicCollection):
         :param cursor: position where to add the next initialisation
             statements.
 
-        :returns: Updated cursor value.
+        :returns: the updated cursor value.
 
         :raises GenerationError: if an unsupported stencil type is encountered.
 

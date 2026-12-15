@@ -184,8 +184,6 @@ class LFRicMeshProperties(LFRicCollection):
     kernels.
 
     :param node: kernel or invoke for which to manage mesh properties.
-    :type node: :py:class:`psyclone.domain.lfric.LFRicKern` or \
-                :py:class:`psyclone.domain.lfric.LFRicInvoke`
 
     '''
 
@@ -245,22 +243,17 @@ class LFRicMeshProperties(LFRicCollection):
         properties that the kernel requires. Optionally adds variable
         access information if var_accesses is given.
 
-        :param bool stub: whether or not we are generating code for a \
-                          kernel stub.
-        :param var_accesses: optional VariablesAccessMap instance to store \
+        :param stub: whether or not we are generating code for a
+            kernel stub.
+        :param var_accesses: optional VariablesAccessMap instance to store
             the information about variable accesses.
-        :type var_accesses: \
-            :py:class:`psyclone.core.VariablesAccessMap`
-        :param kern_call_arg_list: an optional KernCallArgList instance \
+        :param kern_call_arg_list: an optional KernCallArgList instance
             used to store PSyIR representation of the arguments.
-        :type kern_call_arg_list: \
-            Optional[:py:class:`psyclone.domain.lfric.KernCallArgList`]
 
         :returns: the kernel arguments associated with the mesh properties.
-        :rtype: list of str
 
-        :raises InternalError: if the class has been constructed for an \
-                               invoke rather than a single kernel call.
+        :raises InternalError: if the class has been constructed for an
+            invoke rather than a single kernel call.
         :raises InternalError: if an unsupported mesh property is encountered.
 
         '''
@@ -561,13 +554,11 @@ class LFRicReferenceElement(LFRicCollection):
     Holds all information on the properties of the Reference Element
     required by an Invoke or a Kernel stub.
 
-    :param node: Kernel or Invoke for which to manage Reference-Element \
-                 properties.
-    :type node: :py:class:`psyclone.domain.lfric.LFRicKern` or \
-                :py:class:`psyclone.lfric.LFRicInvoke`
+    :param node: kernel or Invoke for which to manage Reference-Element
+        properties.
 
-    :raises InternalError: if an unsupported reference-element property \
-                           is encountered.
+    :raises InternalError: if an unsupported reference-element property
+        is encountered.
 
     '''
 
@@ -2046,7 +2037,7 @@ class LFRicBasisFunctions(LFRicCollection):
                 f"'{function_space.orig_name}'")
         return first_dim
 
-    def _setup_basis_fns_for_call(self, call: LFRicKern):
+    def _setup_basis_fns_for_call(self, call: LFRicKern) -> None:
         '''
         Populates self._basis_fns with entries describing the basis
         functions required by the supplied Call.
@@ -2055,7 +2046,7 @@ class LFRicBasisFunctions(LFRicCollection):
 
         :raises InternalError: if the supplied call is of incorrect type.
         :raises InternalError: if the supplied call has an unrecognised
-                               evaluator shape.
+            evaluator shape.
         '''
         if not isinstance(call, LFRicKern):
             raise InternalError(f"Expected an LFRicKern object but got: "
@@ -4101,7 +4092,7 @@ class HaloReadAccess(HaloDepth):
         valid. TODO #2781 - this case should be handled by adding support for
         a new type of stencil rather than this ad-hoc fix.
 
-        :param field: the field that we are concerned with
+        :param field: the field being accessed.
 
         :raises GenerationError: if an unsupported name for a loop
             upper-bound is found.
@@ -4262,13 +4253,11 @@ def check_args(call: ParsedCall, parent_call: Kern) -> None:
     kernel metadata.
 
     :param call: the object produced by the parser that describes the
-                 kernel call to be checked.
-    :type call: :py:class:`psyclone.parse.algorithm.KernelCall`
+        kernel call to be checked.
     :param parent_call: the kernel-call object.
-    :type parent_call: :py:class:`psyclone.domain.lfric.LFRicKern`
 
     :raises GenerationError: if the kernel arguments in the Algorithm layer
-             do not match up with the kernel metadata.
+        do not match up with the kernel metadata.
     '''
     # stencil arguments
     stencil_arg_count = 0
@@ -4669,19 +4658,17 @@ class LFRicKernelArgument(KernelArgument):
     kernel invocation in the Algorithm layer.
 
     :param kernel_args: object encapsulating all arguments to the
-                        kernel call.
+        kernel call.
     :param arg_meta_data: information obtained from the metadata for
-                          this kernel argument.
+        this kernel argument.
     :param arg_info: information on how this argument is specified in
-                     the Algorithm layer.
+        the Algorithm layer.
     :param call: the kernel object with which this argument is associated.
+    :param metadata_index: the argument position in the kernel metadata.
     :param check: whether to check for consistency between the
         kernel metadata and the algorithm layer. Defaults to True.
 
-    :raises InternalError: for an unsupported metadata in the argument
-                           descriptor data type.
-
-    :param metadata_index: the argument position in the kernel metadata.
+    :raises InternalError: if the metadata specifies an unsupported data type.
     """
     # pylint: disable=too-many-public-methods, too-many-instance-attributes
     def __init__(self,
@@ -4851,18 +4838,16 @@ class LFRicKernelArgument(KernelArgument):
         on whether it is a field or operator and, if the latter, whether it
         is the to- or from-space that is specified).
 
-        :param function_space: the function space of this argument
-        :type function_space: :py:class:`psyclone.domain.lfric.FunctionSpace`
+        :param function_space: the function space of this argument.
 
         :returns: the name used to dereference this argument.
-        :rtype: str
 
-        :raises GenerationError: if the supplied function space is not one \
-                                 of the function spaces associated with \
-                                 this argument.
-        :raises GenerationError: if the supplied function space is not being \
-                                 returned by either 'function_space_from' or \
-                                 'function_space_to'.
+        :raises GenerationError: if the supplied function space is not one
+            of the function spaces associated with
+            this argument.
+        :raises GenerationError: if the supplied function space is not being
+            returned by either 'function_space_from' or
+            'function_space_to'.
         :raises GenerationError: if the argument type is not supported.
 
         '''

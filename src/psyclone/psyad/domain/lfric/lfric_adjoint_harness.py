@@ -535,22 +535,21 @@ def generate_lfric_adjoint_harness(
     the test_name argument.
 
     :param tl_psyir: the PSyIR of an LFRic module defining a
-                     tangent-linear kernel.
+        tangent-linear kernel.
     :param coord_arg_idx: 1-indexed position of the coordinate
         field in the list of arguments in the kernel metadata (if present).
     :param panel_id_arg_idx: 1-indexed position of the panel-id
         field in the list of arguments in the kernel metadata (if present).
-    :param test_name: Name of the adjoint test algorithm
+    :param test_name: name of the adjoint test algorithm
         (if present).
 
-    :returns: PSyIR of an Algorithm that tests the adjoint of the supplied
-              LFRic TL kernel.
+    :returns: the PSyIR of an algorithm that tests the adjoint of the supplied
+        LFRic TL kernel.
 
     :raises ValueError: if the supplied PSyIR does not have a Container (that
         is *not* a FileContainer).
     :raises ValueError: if the name of the Container (module) in the supplied
         PSyIR does not follow the LFRic naming convention of ending in '_mod'.
-
     :raises GenerationError: if the tangent-linear kernel writes an operator.
     """
     # pylint: disable=too-many-statements, too-many-locals, too-many-branches

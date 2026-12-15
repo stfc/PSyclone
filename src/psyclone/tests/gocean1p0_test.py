@@ -1397,8 +1397,8 @@ def test_go_argument_metadata_string():
     kernel_call = invoke_info.calls[0].kcalls[0]
     arguments = kernel_call.kernel.metadata.meta_args
 
-    assert "go_arg(go_read, go_r_scalar, go_pointwise)" == \
-        arguments[0].fortran_string()
+    assert (arguments[0].fortran_string() ==
+            "go_arg(go_read, go_r_scalar, go_pointwise)")
 
 
 def test_go_kerneltype_str():

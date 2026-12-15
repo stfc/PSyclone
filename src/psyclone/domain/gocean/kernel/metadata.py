@@ -1,9 +1,10 @@
 # -----------------------------------------------------------------------------
-# BSD 3-Clause License
-#
-# Copyright (c) 2026, Science and Technology Facilities Council.
-# All rights reserved.
+# SPDX-FileCopyrightText: Copyright (c) 2026 Science and Technology
+#                         Facilities Council
+# SPDX-License-Identifier: BSD-3-Clause
+# See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
+
 """
 The GOcean kernel metadata is stored with the following immutable nested
 dataclasses:
@@ -13,23 +14,20 @@ dataclasses:
     GOceanKernelMetadata:
         iterates_over: str
         index_offset: str
-        meta_args: tuple[Union[
+        meta_args: tuple[GOceanArgumentMetadata, ...], each entry is one of:
             GOceanFieldArgMetadata:
                 access: str
                 grid_point_type: str
-                stencil: Union[
-                    GOceanPointwiseMetadata,
+                stencil: one of:
+                    GOceanPointwiseMetadata
                     GOceanStencilMetadata:
                         rows: tuple[str, str, str]
-                ]
             GOceanScalarArgMetadata:
                 access: str
                 datatype: str
-                label: ClassVar[str] = "go_pointwise"
             GOceanGridPropertyArgMetadata:
                 access: str
                 name: str
-        ]]
         procedure_name: str
         name: str
 
@@ -53,7 +51,8 @@ from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
 
 @dataclass(frozen=True)
 class GOceanPointwiseMetadata:
-    """Metadata for a pointwise GOcean field access."""
+    """Metadata for a pointwise GOcean field access.
+    """
 
     label: ClassVar[str] = "go_pointwise"
 
@@ -87,21 +86,19 @@ class GOceanStencilMetadata:
     The central digit represents the local field element at ``(i, j)``.
     It may be either ``0`` or ``1`` but is currently ignored by PSyclone.
     A field with no stencil access is represented by
-    :class:`GOceanPointwiseMetadata` instead of by zero-valued stencil
-    rows.
+    :py:class:`psyclone.domain.gocean.kernel.metadata.GOceanPointwiseMetadata`
+    instead of by zero-valued stencil rows.
 
     :param rows: the north, centre and south rows of the stencil.
+
+    :raises TypeError: if any stencil row is not a string.
+    :raises ValueError: if the stencil has an invalid shape or value.
     """
 
     rows: tuple[str, str, str]
     label: ClassVar[str] = "go_stencil"
 
     def __post_init__(self) -> None:
-        """Validate the stencil rows.
-
-        :raises TypeError: if any stencil row is not a string.
-        :raises ValueError: if the stencil has an invalid shape or value.
-        """
         if not isinstance(self.rows, tuple) or len(self.rows) != 3:
             raise ValueError(
                 "A GOcean stencil must contain exactly three rows."
@@ -207,14 +204,24 @@ class GOceanArgumentMetadata(ABC):
     def _from_psyir(cls, node: Call) -> GOceanArgumentMetadata:
         """Parse a constructor after its argument kind has been identified.
 
-        :param node: the validated go_arg constructor.
+        :param node: the validated ``go_arg`` constructor.
+
         :returns: the concrete argument metadata.
         """
 
 
 @dataclass(frozen=True)
 class GOceanFieldArgMetadata(GOceanArgumentMetadata):
-    """GOcean field argument."""
+    """GOcean field argument.
+
+    :param access: the access mode of the argument.
+    :param grid_point_type: the grid points on which the field is defined.
+    :param stencil: the field access pattern, which defaults to pointwise
+        access.
+
+    :raises TypeError: if any value has the wrong type.
+    :raises ValueError: if any value is outside the valid vocabulary.
+    """
 
     access: str
     grid_point_type: str
@@ -226,8 +233,12 @@ class GOceanFieldArgMetadata(GOceanArgumentMetadata):
     def _from_psyir(cls, node: Call) -> GOceanFieldArgMetadata:
         """Parse a validated field constructor.
 
-        :param node: the go_arg constructor.
+        :param node: the ``go_arg`` constructor.
+
         :returns: the field metadata.
+
+        :raises ParseError: if the stencil constructor is unrecognised.
+        :raises ValueError: if the field access form is invalid.
         """
         arguments = tuple(node.arguments)
         access = KernelMetadata.get_value(arguments[0])
@@ -264,11 +275,6 @@ class GOceanFieldArgMetadata(GOceanArgumentMetadata):
         return cls(access, second, stencil)
 
     def __post_init__(self) -> None:
-        """Validate and normalise the field-argument metadata.
-
-        :raises TypeError: if any value has the wrong type.
-        :raises ValueError: if any value is outside the valid vocabulary.
-        """
         const = GOceanConstants()
         object.__setattr__(
             self, "access",
@@ -305,7 +311,14 @@ class GOceanFieldArgMetadata(GOceanArgumentMetadata):
 
 @dataclass(frozen=True)
 class GOceanScalarArgMetadata(GOceanArgumentMetadata):
-    """Metadata for one GOcean scalar argument."""
+    """Metadata for one GOcean scalar argument.
+
+    :param access: the access mode of the argument.
+    :param datatype: the data type of the argument.
+
+    :raises TypeError: if any value has the wrong type.
+    :raises ValueError: if any value is outside the valid vocabulary.
+    """
 
     access: str
     datatype: str
@@ -315,8 +328,11 @@ class GOceanScalarArgMetadata(GOceanArgumentMetadata):
     def _from_psyir(cls, node: Call) -> GOceanScalarArgMetadata:
         """Parse a validated scalar constructor.
 
-        :param node: the go_arg constructor.
+        :param node: the ``go_arg`` constructor.
+
         :returns: the scalar metadata.
+
+        :raises ValueError: if the scalar access is not pointwise.
         """
         arguments = tuple(node.arguments)
         access = KernelMetadata.get_value(arguments[0])
@@ -333,11 +349,6 @@ class GOceanScalarArgMetadata(GOceanArgumentMetadata):
         return cls(access, second)
 
     def __post_init__(self) -> None:
-        """Validate and normalise the scalar-argument metadata.
-
-        :raises TypeError: if any value has the wrong type.
-        :raises ValueError: if any value is outside the valid vocabulary.
-        """
         const = GOceanConstants()
         object.__setattr__(
             self, "access",
@@ -357,7 +368,14 @@ class GOceanScalarArgMetadata(GOceanArgumentMetadata):
 
 @dataclass(frozen=True)
 class GOceanGridPropertyArgMetadata(GOceanArgumentMetadata):
-    """Metadata for one GOcean grid-property argument."""
+    """Metadata for one GOcean grid-property argument.
+
+    :param access: the access mode of the argument.
+    :param name: the name of the grid property.
+
+    :raises TypeError: if any value has the wrong type.
+    :raises ValueError: if any value is outside the valid vocabulary.
+    """
 
     access: str
     name: str
@@ -366,7 +384,8 @@ class GOceanGridPropertyArgMetadata(GOceanArgumentMetadata):
     def _from_psyir(cls, node: Call) -> GOceanGridPropertyArgMetadata:
         """Parse a validated grid-property constructor.
 
-        :param node: the go_arg constructor.
+        :param node: the ``go_arg`` constructor.
+
         :returns: the grid-property metadata.
         """
         arguments = tuple(node.arguments)
@@ -375,11 +394,6 @@ class GOceanGridPropertyArgMetadata(GOceanArgumentMetadata):
         return cls(access, second)
 
     def __post_init__(self) -> None:
-        """Validate and normalise the grid-property metadata.
-
-        :raises TypeError: if any value has the wrong type.
-        :raises ValueError: if any value is outside the valid vocabulary.
-        """
         object.__setattr__(
             self, "access",
             KernelMetadata.get_label(
@@ -403,7 +417,19 @@ class GOceanGridPropertyArgMetadata(GOceanArgumentMetadata):
 
 @dataclass(frozen=True)
 class GOceanKernelMetadata(KernelMetadata):
-    """GOcean kernel metadata."""
+    """GOcean kernel metadata.
+
+    :param iterates_over: the region of the grid over which the kernel
+        iterates.
+    :param index_offset: the index offset convention for the staggered grid.
+    :param meta_args: the argument descriptions in metadata order.
+    :param procedure_name: the name of the type-bound kernel procedure.
+    :param name: the name of the kernel metadata type.
+
+    :raises TypeError: if any value has the wrong type.
+    :raises ValueError: if a value or Fortran name is invalid.
+    :raises ParseError: if there is no field to define the iteration space.
+    """
 
     iterates_over: str
     index_offset: str
@@ -412,12 +438,6 @@ class GOceanKernelMetadata(KernelMetadata):
     name: str
 
     def __post_init__(self) -> None:
-        """Validate and normalise the complete kernel metadata.
-
-        :raises TypeError: if any value has the wrong type.
-        :raises ValueError: if a value or Fortran name is invalid.
-        :raises ParseError: if there is no field to define the iteration space.
-        """
         const = GOceanConstants()
         object.__setattr__(
             self, "iterates_over",
@@ -461,7 +481,7 @@ class GOceanKernelMetadata(KernelMetadata):
     ) -> GOceanKernelMetadata:
         """Create metadata from a PSyIR type symbol.
 
-        :param psyir: PSyIR symbol containing the metadata declaration.
+        :param psyir: the PSyIR symbol containing the metadata declaration.
 
         :returns: the parsed GOcean kernel metadata.
 

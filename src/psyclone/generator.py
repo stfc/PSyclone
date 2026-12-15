@@ -246,14 +246,14 @@ def generate(filename: str,
         conditional compilation statements.
     :param free_form: whether the original source is free form Fortran.
 
-    :return: text of the Algorithm code and the PSy code.
+    :returns: text of the Algorithm code and the PSy code.
 
     :raises GenerationError: if an invalid API is specified.
     :raises GenerationError: if there is an error raising the PSyIR to
         domain-specific PSyIR.
     :raises GenerationError: if a kernel functor is not named in a use
         statement.
-    :raises IOError: if the filename or search path do not exist.
+    :raises OSError: if the filename or search path do not exist.
     :raises NoInvokesError: if no invokes are found in the algorithm file.
 
     '''
@@ -935,8 +935,8 @@ def code_transformation_mode(input_file: str,
         conditional compilation statements.
     :param kwargs_str: the kwargs argument from the command line.
     :param free_form: whether the original source is free form Fortran or
-                      not.
-    :param str line_length: set to "output" to break the output into lines
+        not.
+    :param line_length: set to "output" to break the output into lines
         of 123 chars, and to "all", to additionally check the input code.
 
     '''

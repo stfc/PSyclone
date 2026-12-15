@@ -49,7 +49,11 @@ from psyclone.psyir.symbols import (
 )
 
 if TYPE_CHECKING:
-    from psyclone.domain.lfric.kernel import LFRicKernelMetadata
+    from psyclone.domain.lfric.kernel import (
+        LFRicKernelMetadata,
+        MetaFuncsArgMetadata,
+        MetaRefElementArgMetadata,
+    )
     from psyclone.psyir.nodes import Node
 
 
@@ -153,12 +157,9 @@ class LFRicKern(CodedKern):
         created by the parser. This object includes information about
         the invoke call and the associated kernel.
 
-        :param call: The KernelCall object from which to extract information
-                     about this kernel
-        :type call: :py:class:`psyclone.parse.algorithm.KernelCall`
-        :param parent: The parent node of the kernel call in the AST
-                       we are constructing. This will be a loop.
-        :type parent: :py:class:`psyclone.domain.lfric.LFRicLoop`
+        :param call: the parsed call describing this kernel.
+        :param parent: the parent node of the kernel call in the AST
+            we are constructing. This will be a loop.
         '''
         self._setup_basis(call.kernel.metadata)
         self._setup(call.kernel, call.module_name, call.args, parent)
@@ -248,9 +249,7 @@ class LFRicKern(CodedKern):
         Initialisation of the basis/diff basis information. This may be
         needed before general setup so is computed in a separate method.
 
-        :param kmetadata: The kernel metadata object produced by the parser.
-        :type kmetadata: \
-            :py:class:`psyclone.domain.lfric.kernel.LFRicKernelMetadata`
+        :param kmetadata: the kernel metadata object produced by the parser.
         '''
         for descriptor in kmetadata.meta_funcs:
             if descriptor.basis_function or descriptor.diff_basis_function:
@@ -269,12 +268,10 @@ class LFRicKern(CodedKern):
         '''Internal setup of kernel information.
 
         :param kernel: parsed metadata and implementation information.
-        :type kernel: :py:class:`psyclone.domain.common.kernel.Kernel`
         :param module_name: name of the Fortran module containing this Kernel.
         :param args: the Arg objects produced by the parser for the
-                     arguments of this kernel call.
+            arguments of this kernel call.
         :param parent: the parent loop of this kernel call in the PSyIR.
-        :type parent: :py:class:`psyclone.domain.lfric.LFRicLoop`
         :param check: whether to check for consistency between the
             kernel metadata and the algorithm layer. Defaults to True.
 
@@ -285,9 +282,14 @@ class LFRicKern(CodedKern):
             does not support redundant computation.
 
         '''
-        # Import here to avoid circular dependency
-        # pylint: disable=import-outside-toplevel
-        from psyclone.lfric import LFRicKernelArguments
+        # The LFRic module imports this kernel class.
+        # pylint: disable-next=import-outside-toplevel
+        from psyclone.lfric import (
+            LFRicInterGrid,
+            LFRicKernelArguments,
+            MeshProperty,
+        )
+
         ktype = kernel.metadata
         super().__init__(LFRicKernelArguments,
                          KernelCall(module_name, kernel, args),
@@ -322,7 +324,6 @@ class LFRicKern(CodedKern):
             coarse_args = args_filter(self.arguments.args,
                                       arg_meshes=["gh_coarse"])
 
-            from psyclone.lfric import LFRicInterGrid
             intergrid = LFRicInterGrid(fine_args[0], coarse_args[0])
             self._intergrid_ref = intergrid
 
@@ -445,7 +446,6 @@ class LFRicKern(CodedKern):
                     self._eval_targets[fspace.tag_name] = (fspace, arg)
 
         # Properties of the reference element required by this kernel
-        from psyclone.lfric import MeshProperty
         self._reference_element = ktype.meta_ref_element
 
         # Properties of the mesh required by this kernel
@@ -638,11 +638,10 @@ class LFRicKern(CodedKern):
         return symbol.name
 
     @property
-    def fs_descriptors(self):
+    def fs_descriptors(self) -> dict[str, MetaFuncsArgMetadata] | None:
         """Return basis-function metadata indexed by function-space name.
 
         :returns: the original metadata entries indexed by their names.
-        :rtype: dict[str, psyclone.domain.lfric.kernel.MetaFuncsArgMetadata]
         """
         return self._fs_descriptors
 
@@ -677,10 +676,10 @@ class LFRicKern(CodedKern):
         return self._eval_targets
 
     @property
-    def reference_element(self):
+    def reference_element(
+            self) -> tuple[MetaRefElementArgMetadata, ...] | None:
         '''
         :returns: the reference-element properties required by this kernel.
-        :rtype: tuple[psyclone.domain.lfric.kernel.MetaRefElementArgMetadata]
         '''
         return self._reference_element
 

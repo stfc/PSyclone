@@ -85,13 +85,13 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         :param node: a PSyIR node that is the root of a PSyIR tree.
         :param options: a dictionary with options for transformations.
 
-        :raises TransformationError: if the metadata name has not been \
+        :raises TransformationError: if the metadata name has not been
             set or does not exist in the code.
         :raises TransformationError: if the supplied node is not a Container.
-        :raises TransformationError: if the supplied node argument has \
+        :raises TransformationError: if the supplied node argument has
             a parent.
         :raises TransformationError: if the kernel metadata cannot be parsed.
-        :raises TransformationError: if the Container does not contain the \
+        :raises TransformationError: if the Container does not contain the
             routine which implements the kernel.
 
         '''

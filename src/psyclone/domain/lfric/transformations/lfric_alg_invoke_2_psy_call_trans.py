@@ -96,9 +96,9 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         '''Utility method to extract the kernel metadata from an LFRic
         kernel.
 
-        :param kernel: LFRic kernel PSyIR.
+        :param kernel: the LFRic kernel PSyIR.
 
-        :returns: LFRic kernel metadata.
+        :returns: the LFRic kernel metadata.
 
         :raises TransformationError: if the supplied kernel argument
             is not a PSyIR container.

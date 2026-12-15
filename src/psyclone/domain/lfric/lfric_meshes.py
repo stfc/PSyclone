@@ -57,7 +57,7 @@ class LFRicMeshes(LFRicCollection):
     mesh.
 
     :param invoke: the Invoke for which to extract information on all
-                   required inter-grid operations.
+        required inter-grid operations.
     :param unique_psy_vars: list of arguments to the PSy-layer routine.
 
     :raises TypeError: if invoke is not an LFRicInvoke.

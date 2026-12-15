@@ -150,11 +150,14 @@ class Parser:
 
         self._builtin_name_map = get_builtin_map(self._api)
         # Select the domain parser once, rather than dispatching every kernel
-        # through a factory in the generic parse package.
+        # through a factory in the generic parse package. Import locally
+        # because the domain packages depend on the algorithm parser.
         if api in LFRIC_API_NAMES:
+            # pylint: disable-next=import-outside-toplevel
             from psyclone.domain.lfric.kernel import LFRicKernelMetadata
             self._metadata_type = LFRicKernelMetadata
         elif api in GOCEAN_API_NAMES:
+            # pylint: disable-next=import-outside-toplevel
             from psyclone.domain.gocean.kernel import GOceanKernelMetadata
             self._metadata_type = GOceanKernelMetadata
         else:
@@ -533,9 +536,9 @@ def get_builtin_map(api: str) -> dict[str, type[LFRicBuiltIn]]:
     '''
     Get the supported built-in operations for the supplied API.
 
-    :param str api: the specified PSyclone API.
+    :param api: the specified PSyclone API.
+
     :returns: mapping of built-in names to their implementation classes.
-    :rtype: dict
 
     '''
 
@@ -543,8 +546,9 @@ def get_builtin_map(api: str) -> dict[str, type[LFRicBuiltIn]]:
     check_api(api)
 
     builtins: dict
-    # pylint: disable=import-outside-toplevel
     if api in LFRIC_API_NAMES:
+        # The built-ins depend on the call classes defined here.
+        # pylint: disable-next=import-outside-toplevel
         from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP as builtins
     else:
         # We don't support any built-ins for this API
@@ -938,7 +942,6 @@ class ParsedCall:
     kernel.
 
     :param kernel: metadata and optional implementation of the kernel.
-    :type kernel: :py:class:`psyclone.domain.common.kernel.Kernel`
     :param args: a list of Arg instances which capture the relevant
         information about the arguments associated with the call to the
         kernel or builtin.
@@ -959,7 +962,7 @@ class ParsedCall:
             raise ParseError(
                 f"Kernel '{metadata.name}' called from the algorithm layer "
                 f"with an insufficient number of arguments as specified by "
-                "the metadata. Expected at least "
+                f"the metadata. Expected at least "
                 f"'{metadata.algorithm_arg_count}' but "
                 f"found '{len(self._args)}'.")
         self._module_name: str | None = None
@@ -1032,10 +1035,9 @@ class BuiltInCall(ParsedCall):
     distinguishing this class.
 
     :param kernel: metadata for this built-in.
-    :param args: a list of Arg instances which capture the relevant \
-    information about the arguments associated with the call to the \
-    kernel or builtin
-    :type args: list of :py:class:`psyclone.parse.algorithm.Arg`
+    :param args: a list of Arg instances which capture the relevant
+        information about the arguments associated with the call to the
+        kernel or built-in.
 
     '''
     def __init__(self, kernel: Kernel, args: list[Arg]) -> None:

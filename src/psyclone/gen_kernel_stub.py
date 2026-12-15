@@ -32,16 +32,15 @@ def generate(filename: str, api: str = '') -> str:
     Kernel Metadata must be presented in the standard Kernel
     format.
 
-    :param str filename: the name of the file for which to create a
+    :param filename: the name of the file for which to create a
         kernel stub for.
-    :param str api: the name of the API for which to create a kernel
+    :param api: the name of the API for which to create a kernel
         stub. Must be one of the supported stub APIs.
 
     :returns: the kernel stub of the metadata in the given kernel file.
-    :rtype: str
 
     :raises GenerationError: if an invalid stub API is specified.
-    :raises IOError: if filename does not specify a file.
+    :raises OSError: if filename does not specify a file.
     :raises ParseError: if the given file could not be parsed.
 
     '''

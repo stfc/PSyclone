@@ -60,7 +60,11 @@ class ModuleManager:
         return ModuleManager._instance
 
     @staticmethod
-    def find_kernel_file(module_name, kernel_paths, alg_filename=None):
+    def find_kernel_file(
+            module_name: str,
+            kernel_paths: Iterable[str | Path],
+            alg_filename: str | Path | None = None,
+    ) -> str:
         """Locate a kernel source file by its module-based filename.
 
         This independent lookup does not inspect module declarations or use
@@ -69,13 +73,11 @@ class ModuleManager:
         Search paths are recursive. If no paths are supplied then only the
         directory containing the algorithm file is searched.
 
-        :param str module_name: name of the kernel module.
+        :param module_name: name of the kernel module.
         :param kernel_paths: directories in which to search.
-        :type kernel_paths: Iterable[str]
-        :param Optional[str] alg_filename: associated algorithm filename.
+        :param alg_filename: associated algorithm filename.
 
         :returns: absolute path of the unique matching file.
-        :rtype: str
 
         :raises ParseError: if a path is unreadable or the match is not unique.
         """
@@ -90,7 +92,7 @@ class ModuleManager:
             search_directory = os.path.abspath(kernel_path)
             if not os.access(search_directory, os.R_OK):
                 raise ParseError(
-                    "Supplied kernel search path does not exist or cannot be "
+                    f"Supplied kernel search path does not exist or cannot be "
                     f"read: {search_directory}"
                 )
             for root, _, filenames in os.walk(search_directory):
@@ -114,7 +116,7 @@ class ModuleManager:
             )
         if len(matches) > 1:
             raise ParseError(
-                "More than one match for kernel file "
+                f"More than one match for kernel file "
                 f"'{module_name}.[fF]90' found: {matches}"
             )
         return matches.pop()

@@ -625,14 +625,14 @@ def create_lfric_metadata(
 ) -> LFRicKernelMetadata:
     """Create and validate LFRic metadata from PSyIR.
 
-    :param psyir: PSyIR containing an LFRic metadata declaration.
+    :param psyir: the PSyIR containing an LFRic metadata declaration.
     :param name: optional name of the metadata declaration to validate.
 
     :returns: validated LFRic kernel metadata.
-    :rtype: :py:class:`psyclone.domain.lfric.LFRicKernelMetadata`
     """
     # Keep this test helper dependency local so that importing the general
     # test utilities does not initialise an API-specific domain package.
+    # pylint: disable-next=import-outside-toplevel
     from psyclone.domain.lfric import LFRicKernelMetadata
 
     if name is None:

@@ -114,17 +114,11 @@ def args_filter(
     then return all arguments.
 
     :param arg_list: list of kernel arguments to filter.
-    :type arg_list: list of API-specific kernel argument metadata objects
     :param arg_types: list of argument types (e.g. "GH_FIELD").
-    :type arg_types: list of str
     :param arg_accesses: list of access types that arguments must have.
-    :type arg_accesses: list of \
-        :py:class:`psyclone.core.access_type.AccessType`
     :param arg_meshes: list of meshes that arguments must be on.
-    :type arg_meshes: list of str
 
     :returns: list of kernel arguments matching the requirements.
-    :rtype: list of API-specific kernel argument metadata objects
 
     '''
     arguments = []
@@ -356,16 +350,13 @@ class Invokes:
 class Invoke:
     r'''Manage an individual invoke call.
 
-    :param alg_invocation: metadata from the parsed code capturing \
-                           information for this Invoke instance.
-    :type alg_invocation: :py:class:`psyclone.parse.algorithm.InvokeCall`
-    :param int idx: position/index of this invoke call in the subroutine. \
-                    If not None, this number is added to the name ("invoke\_").
+    :param alg_invocation: metadata from the parsed code capturing
+        information for this Invoke instance.
+    :param idx: position/index of this invoke call in the subroutine.
+        If not None, this number is added to the name ("invoke\_").
     :param schedule_class: the schedule class to create for this invoke.
-    :type schedule_class: :py:class:`psyclone.psyGen.InvokeSchedule`
-    :param invokes: the Invokes instance that contains this Invoke \
-                    instance.
-    :type invokes: :py:class:`psyclone.psyGen.Invokes`
+    :param invokes: the Invokes instance that contains this Invoke
+        instance.
 
     '''
 
@@ -812,18 +803,16 @@ class Kern(Statement):
 
     :param parent: parent of this node in the PSyIR.
     :param call: information on the call itself, as obtained by parsing
-                 the Algorithm layer code.
-    :type call: :py:class:`psyclone.parse.algorithm.KernelCall`
-    :param str name: the name of the routine being called.
-    :param ArgumentsClass: class to create the object that holds all \
-        information on the kernel arguments, as extracted from kernel \
+        the Algorithm layer code.
+    :param name: the name of the routine being called.
+    :param ArgumentsClass: class to create the object that holds all
+        information on the kernel arguments, as extracted from kernel
         metadata (and accessible here via ``call.kernel.metadata``).
-    :type ArgumentsClass: type of :py:class:`psyclone.psyGen.Arguments`
-    :param bool check: whether to check for consistency between the \
+    :param check: whether to check for consistency between the
         kernel metadata and the algorithm layer. Defaults to True.
 
     :raises GenerationError: if any of the arguments to the call are
-                             duplicated.
+        duplicated.
     '''
     # Textual representation of the valid children for this node.
     _children_valid_format = "<LeafNode>"
@@ -1247,9 +1236,9 @@ class CodedKern(Kern):
     Class representing a call to a PSyclone Kernel with a user-provided
     implementation. The kernel may or may not be in-lined.
 
-    :param type KernelArguments: the API-specific sub-class of
+    :param KernelArguments: the API-specific sub-class of
         :py:class:`psyclone.psyGen.Arguments` to create.
-    :param call: Details of the call to this kernel in the Algorithm layer.
+    :param call: details of the call to this kernel in the Algorithm layer.
     :param parent: the parent of this Node (kernel call) in the Schedule.
     :param check: whether to check for consistency between the
         kernel metadata and the algorithm layer. Defaults to True.
@@ -1517,7 +1506,6 @@ class CodedKern(Kern):
         Generate and return the fparser2 AST of the kernel source.
 
         :returns: fparser2 AST of the Fortran file containing this kernel.
-        :rtype: :py:class:`fparser.two.Fortran2003.Program`
         '''
         from fparser.common.readfortran import FortranStringReader
         from fparser.two import parser
@@ -2350,13 +2338,9 @@ class KernelArgument(Argument):
 
     :param arg: information obtained from the metadata for this kernel
         argument.
-    :type arg: API-specific kernel argument metadata
     :param arg_info: information on how this argument is specified in
         the Algorithm layer.
-    :type arg_info: :py:class:`psyclone.parse.algorithm.Arg`
     :param call: the PSyIR kernel node to which this argument pertains.
-    :type call: :py:class:`psyclone.psyGen.Kern`
-
     :param metadata_index: optional argument position in the kernel metadata.
     """
     def __init__(
@@ -2398,9 +2382,8 @@ class KernelArgument(Argument):
     @property
     def metadata_index(self) -> int:
         '''
-        :returns: the position of the corresponding argument descriptor in \
-                  the kernel metadata.
-        :rtype: int
+        :returns: the position of the corresponding argument descriptor in
+            the kernel metadata.
         '''
         if self._metadata_index is not None:
             return self._metadata_index

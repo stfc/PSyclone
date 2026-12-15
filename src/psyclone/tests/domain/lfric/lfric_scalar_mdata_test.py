@@ -11,6 +11,7 @@ functionality (e.g. metadata, parsing, invoke calls).
 '''
 
 import os
+import re
 
 import fparser
 import pytest
@@ -459,10 +460,10 @@ def test_scalar_array_different_data_types_invoke():
         os.path.join(BASE_PATH,
                      "28.1_multikernel_invokes_scalar_array_invalid.f90"),
         api=TEST_API)
-    with pytest.raises(GenerationError) as excinfo:
+    message = (
+        "ScalarArray argument(s) ['b'] in Invoke "
+        "'invoke_real_and_logical_scalars' is/are passed to more than "
+        "one kernel and the kernel metadata for the corresponding "
+        "arguments specifies different intrinsic types.")
+    with pytest.raises(GenerationError, match=re.escape(message)):
         _ = PSyFactory(TEST_API, distributed_memory=False).create(invoke_info)
-    assert ("ScalarArray argument(s) ['b'] in Invoke "
-            "'invoke_real_and_logical_scalars' is/are passed to more than "
-            "one kernel and the kernel metadata for the corresponding "
-            "arguments specifies different intrinsic types." in
-            str(excinfo.value))

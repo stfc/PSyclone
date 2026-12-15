@@ -427,23 +427,20 @@ class GOLoop(PSyLoop):
             return True
 
     # -------------------------------------------------------------------------
-    def _halo_read_access(self, arg):
+    def _halo_read_access(self, arg: GOKernelArgument) -> bool:
         '''Determines whether the supplied argument has (or might have) its
         halo data read within this loop. Returns True if it does, or if
         it might and False if it definitely does not.
 
         :param arg: an argument contained within this loop.
-        :type arg: :py:class:`psyclone.gocean1p0.GOKernelArgument`
 
-        :return: True if the argument reads, or might read from the \
-                 halo and False otherwise.
-        :rtype: bool
+        :returns: whether the argument may read from the halo.
 
         '''
-        return arg.argument_type == 'field' and \
-            isinstance(arg.stencil, GOceanStencilMetadata) and \
-            arg.access in [AccessType.READ, AccessType.READWRITE,
-                           AccessType.INC]
+        return (arg.argument_type == 'field' and
+                isinstance(arg.stencil, GOceanStencilMetadata) and
+                arg.access in [AccessType.READ, AccessType.READWRITE,
+                               AccessType.INC])
 
     def create_halo_exchanges(self):
         '''Add halo exchanges before this loop as required by fields within
@@ -1009,12 +1006,14 @@ class GOKern(CodedKern):
     ) -> list[Assignment]:
         ''' Inspect the kernel metadata and produce a prototype of the
         computation pattern that this kernel uses (e.g. using the defined
-        stencil accessors)
+        stencil accessors).
 
-        :param inner_symbol:
-        :param outer_sybmol:
+        :param inner_symbol: the inner loop index.
+        :param outer_symbol: the outer loop index.
 
-        :returns: a list of Assignments representing the kernel computation.
+        :returns: the assignments representing the kernel computation.
+
+        :raises InternalError: if the kernel writes to no fields.
 
         '''
         def offset_expression(
@@ -1127,10 +1126,9 @@ class GOKern(CodedKern):
         method actually returns a list comprising just one Schedule.
 
         :returns: a schedule representing the GOcean kernel code.
-        :rtype: list[:py:class:`psyclone.gocean1p0.GOKernelSchedule`]
 
         :raises GenerationError: if there is a problem raising the language-
-                                 level PSyIR of this kernel to GOcean PSyIR.
+            level PSyIR of this kernel to GOcean PSyIR.
         '''
         if self._schedules:
             return self._schedules
@@ -1169,11 +1167,9 @@ class GOKernelArguments(Arguments):
     types.
 
     :param call: the kernel meta-data for which to extract argument info.
-    :type call: :py:class:`psyclone.parse.KernelCall`
     :param parent_call: the kernel-call object.
-    :type parent_call: :py:class:`psyclone.gocean1p0.GOKern`
-    :param bool check: whether to check for consistency between the
-        kernel metadata and the algorithm layer. Defaults to         True.
+    :param check: whether to check for consistency between the
+        kernel metadata and the algorithm layer. Defaults to ``True``.
         Currently does nothing in this API.
 
     :raises ParseError: if an argument has an unsupported metadata type.
@@ -1307,8 +1303,8 @@ class GOKernelArguments(Arguments):
     def append(self, name: str, argument_type: str) -> None:
         ''' Create and append a GOKernelArgument to the Argument list.
 
-        :param str name: name of the appended argument.
-        :param str argument_type: type of the appended argument.
+        :param name: name of the appended argument.
+        :param argument_type: type of the appended argument.
 
         :raises TypeError: if the given name is not a string.
 
@@ -1481,7 +1477,6 @@ class GOKernelArgument(KernelArgument):
         If it has no type it defaults to scalar.
 
         :returns: the type of the argument.
-        :rtype: str
 
         '''
         if isinstance(self._arg, GOceanFieldArgMetadata):
@@ -1511,10 +1506,7 @@ class GOKernelGridArgument(Argument):
     the Algorithm layer.
 
     :param arg: the meta-data entry describing the required grid property.
-    :type arg: \
-        :py:class:`psyclone.domain.gocean.kernel.GOceanGridPropertyArgMetadata`
     :param kernel_call: the kernel call node that this Argument belongs to.
-    :type kernel_call: :py:class:`psyclone.gocean1p0.GOKern`
 
     :raises GenerationError: if the grid property is not recognised.
 

@@ -71,12 +71,11 @@ class LFRicAlg:
         :param name: name to use for the algorithm subroutine.
         :param kernel_path: location of Kernel source code.
 
-        :returns: LFRic algorithm PSyIR.
+        :returns: the LFRic algorithm PSyIR.
 
         :raises NotImplementedError: if the specified kernel file does not
             follow the LFRic naming convention by having a module with a name
             ending in '_mod'.
-
         :raises ParseError: if the source does not contain exactly one module.
         """
         # pylint: disable=too-many-locals
@@ -97,7 +96,7 @@ class LFRicAlg:
         if len(modules) != 1:
             raise ParseError(
                 f"The supplied kernel ({kernel_path}) must contain exactly "
-                "one module.")
+                f"one module.")
         kernel_mod_name = modules[0].name
 
         if not kernel_mod_name.endswith("_mod"):
@@ -425,7 +424,7 @@ class LFRicAlg:
         :returns: an LFRicKern object describing the LFRic kernel.
 
         :raises ValueError: if an LFRic kernel with the specified name cannot
-                            be found in the supplied parse tree.
+            be found in the supplied parse tree.
         '''
         try:
             container = Kernel.find_container(psyir)

@@ -426,6 +426,7 @@ def test_invalid_gocean_alg(monkeypatch, caplog, capsys):
     original = FortranReader.psyir_from_file
 
     def _broken(reader, filename):
+        """Simulate a failure while parsing the algorithm file."""
         if Path(filename).name == "single_invoke.f90":
             raise ValueError("This is a test")
         return original(reader, filename)

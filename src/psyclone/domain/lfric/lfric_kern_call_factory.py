@@ -38,9 +38,7 @@ class LFRicKernCallFactory:
 
         :param call: information on the kernel call as obtained from the
             Algorithm layer.
-        :type call: :py:class:`psyclone.parse.algorithm.KernelCall`
         :param parent: the parent of this kernel call in the PSyIR.
-        :type parent: :py:class:`psyclone.psyir.nodes.Schedule`
 
         :returns: the loop containing the kernel call, including a null loop
             for a domain kernel.

@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2026 Science and Technology
-#                         Facilities Council.
+#                         Facilities Council
 # SPDX-License-Identifier: BSD-3-Clause
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
@@ -25,9 +25,17 @@ from psyclone.psyir.symbols import (
 
 @dataclass(frozen=True)
 class Kernel:
-    """
-    A PSyKAl Kernel, contains the PSyIR of the kernel implementation together
-    with its metadata object.
+    """A PSyKAl kernel and its implementation.
+
+    :param metadata: the parsed kernel metadata.
+    :param procedure_name: the name of the kernel procedure or generic
+        interface.
+    :param psyir: the PSyIR containing the kernel definition, if available.
+    :param procedures: the routines implementing the kernel.
+
+    :raises TypeError: if metadata or procedures have unsupported types.
+    :raises TypeError: if the procedure name is not a string.
+    :raises ValueError: if the procedure name is empty.
     """
 
     metadata: KernelMetadata
@@ -36,15 +44,9 @@ class Kernel:
     procedures: tuple[Routine, ...] = ()
 
     def __post_init__(self) -> None:
-        """Validate the common kernel-information container.
-
-        :raises TypeError: if metadata or procedures have unsupported types.
-        :raises TypeError: if the procedure name is not a string.
-        :raises ValueError: if the procedure name is empty.
-        """
         if not isinstance(self.metadata, KernelMetadata):
             raise TypeError(
-                "Kernel metadata must implement KernelMetadata but "
+                f"Kernel metadata must implement KernelMetadata but "
                 f"found '{type(self.metadata).__name__}'."
             )
         if not isinstance(self.procedures, tuple) or not all(
@@ -82,7 +84,7 @@ class Kernel:
         if (not isinstance(metadata_type, type) or
                 not issubclass(metadata_type, KernelMetadata)):
             raise TypeError(
-                "Expected a KernelMetadata subclass but found "
+                f"Expected a KernelMetadata subclass but found "
                 f"'{metadata_type}'.")
         container, symbol = cls.find_symbol(psyir)
         try:
@@ -243,7 +245,7 @@ class KernelContainer(Container):
         :param children: a list of PSyIR nodes contained in the Container.
             These must be Containers or Routines.
 
-        :returns: an instance of `cls`.
+        :returns: an instance of ``cls``.
 
         '''
         return cls(name, metadata, children=children,
@@ -262,9 +264,10 @@ class KernelContainer(Container):
         :returns: the lowered version of this node.
 
         '''
-        # pylint: disable=import-outside-toplevel
+        # Avoid importing the Fortran frontend while loading PSyIR nodes.
+        # pylint: disable-next=import-outside-toplevel
         from psyclone.psyir.frontend.fparser2 import Fparser2Reader
-        # Parse the metadatafortran_string declaration directly into this
+        # Parse the Fortran metadata declaration directly into this
         # container so references resolve against its existing symbols.
         reader = Fparser2Reader(free_form=True)
         declaration = reader.generate_parse_tree_from_source(
