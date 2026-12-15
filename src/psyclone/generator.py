@@ -223,8 +223,9 @@ def generate(filename: str,
         different from the location of the algorithm specification).
         Defaults to None.
     :param script_name: a script file that can apply optimisations
-        to the PSy layer (can be a path to a file or a filename that
-        relies on the PYTHONPATH to find the module). Defaults to None.
+        to the Algorithm and PSy layers (can be a path to a file or a
+        filename that relies on the PYTHONPATH to find the module).
+        Defaults to None.
     :param kwargs_str: the kwargs argument from the command line.
     :param line_length: a logical flag specifying whether we care
         about line lengths being longer than 132 characters. If so,
@@ -341,19 +342,17 @@ def generate(filename: str,
                 "Algorithm file contains no invoke() calls: refusing to "
                 "generate empty PSy code")
 
+        # Make metadata available to algorithm scripts for both APIs.
+        for invoke, parsed in zip(invokes, invoke_info.calls):
+            for kern, call in zip(invoke.arguments, parsed.kcalls):
+                kern.metadata = call.kernel.metadata
+
         recipe = None
         if script_name is not None:
             # Call the optimisation script for algorithm optimisations
             recipe, _, _, kwargs = load_script(script_name, kwargs_str,
                                                "trans_alg", is_optional=True)
             if recipe:
-                # Keep the original associations even if the script reorders
-                # functors. Only changed calls need parsing again.
-                original_calls = {
-                    id(kern): (kern.copy(), call)
-                    for invoke, parsed in zip(invokes, invoke_info.calls)
-                    for kern, call in zip(invoke.arguments, parsed.kcalls)
-                }
                 recipe(psyir, **kwargs)
             # TODO #3514: proper cleanup using with
             del sys.path[0]
@@ -387,48 +386,33 @@ def generate(filename: str,
                 raise GenerationError(message)
 
         if recipe:
-            # Keep the PSy layer in sync when trans_alg adds, removes or
-            # reorders functors in an existing invoke. Preserve its label.
+            # Reparse each invoke's functors after trans_alg so invoke_info
+            # reflects the transformed calls and retains the invoke label.
+            # TODO #1618: Remove this loop and the fparser tree modification
+            # once psy-layer generation uses the Algorithm PSyIR directly.
             writer = FortranWriter()
             for invoke, parsed in zip(invokes, invoke_info.calls):
                 calls = []
                 for kern in invoke.arguments:
-                    previous = original_calls.get(id(kern))
-                    if previous and previous[0] == kern:
-                        calls.append(previous[1])
-                        continue
                     if not isinstance(kern, LFRicBuiltinFunctor):
                         module = kern.symbol.interface.container_symbol.name
                         parser.update_arg_to_module_map(Fortran2003.Use_Stmt(
                             f"use {module}, only: {kern.name}"))
                     argument = Fortran2003.Part_Ref(writer(kern))
-                    calls.append(parser.create_kernel_call(argument))
+                    call = parser.create_kernel_call(argument)
+                    # Refresh metadata for new or replaced functors.
+                    kern.metadata = call.kernel.metadata
+                    calls.append(call)
                 parsed.kcalls[:] = calls
 
-        # GOcean lowering uses only the algorithm arguments. LFRic also
-        # needs the parsed metadata to order stencil and quadrature arguments.
         if api in GOCEAN_API_NAMES:
-            gocean_trans = GOceanAlgInvoke2PSyCallTrans()
-            for invoke in psyir.walk(AlgorithmInvokeCall):
-                gocean_trans.apply(invoke)
+            invoke_trans = GOceanAlgInvoke2PSyCallTrans()
         else:
-            lfric_trans = LFRicAlgInvoke2PSyCallTrans()
-            parsed_kernels = {
-                (call.module_name.lower(), call.kernel.metadata.name.lower()):
-                    call.kernel
-                for parsed in invoke_info.calls
-                for call in parsed.kcalls if call.module_name
-            }
-            for invoke in psyir.walk(AlgorithmInvokeCall):
-                kernels = {}
-                for kern in invoke.arguments:
-                    if isinstance(kern, LFRicBuiltinFunctor):
-                        continue
-                    module = kern.symbol.interface.container_symbol.name
-                    kernels[id(kern)] = parsed_kernels[
-                        module.lower(), kern.name.lower()]
-                lfric_trans.apply(invoke, kernels=kernels)
+            invoke_trans = LFRicAlgInvoke2PSyCallTrans()
+        for invoke in psyir.walk(AlgorithmInvokeCall):
+            invoke_trans.apply(invoke)
 
+        if api in LFRIC_API_NAMES:
             # Remove any use statements that were temporarily added to
             # avoid the PSyIR complaining about undeclared builtin
             # names.

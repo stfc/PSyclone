@@ -11,9 +11,18 @@
 '''
 
 from psyclone.domain.common.algorithm import KernelFunctor
-from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP_CAPITALISED
+from psyclone.domain.lfric.lfric_builtins import (
+    BUILTIN_MAP,
+    BUILTIN_MAP_CAPITALISED,
+)
 from psyclone.errors import InternalError
-from psyclone.psyir.symbols import DataTypeSymbol, StructureType, Symbol
+from psyclone.psyir.nodes import DataNode
+from psyclone.psyir.symbols import (
+    DataTypeSymbol,
+    StructureType,
+    Symbol,
+    SymbolTable,
+)
 
 
 class LFRicFunctor(KernelFunctor):
@@ -41,26 +50,18 @@ class LFRicBuiltinFunctor(LFRicFunctor):
     _builtin_name = ""
 
     @classmethod
-    def create(cls, table, arguments):
-        '''
-        An appropriate DataTypeSymbol is created and added to the supplied
-        symbol table (if it does not already contain one). This is then
-        passed to the create() method in the base class to create an instance
-        of an LFRic builtin call with the supplied list of arguments.
+    def create(cls, table: SymbolTable,
+               arguments: list[DataNode]) -> "LFRicBuiltinFunctor":
+        """Create a built-in functor and add its symbol if needed.
 
-        :param table: the symbol table to which to add the symbol for this \
-                      functor.
-        :type table: :py:class:`psyclone.psyir.symbols.SymbolTable`
-        :param arguments: the arguments to this routine. These are \
-                          added as child nodes.
-        :type arguments: List[:py:class:`psyclone.psyir.nodes.DataNode`]
+        :param table: the symbol table for this built-in.
+        :param arguments: the arguments to add as children of the functor.
 
-        :returns: a functor object describing an LFRic builtin.
-        :rtype: :py:class:`psyclone.domain.lfric.algorithm.LFRicBuiltinFunctor`
+        :returns: the functor with its built-in metadata.
 
         :raises InternalError: if a symbol is found that has the same name as \
             a built-in but does not have the correct properties.
-        '''
+        """
         # We can't use find_or_create() here as that raises an Exception if
         # the symbol that is found is not of the correct type and we want to
         # allow for the case where an unresolved Symbol of the right name
@@ -86,7 +87,9 @@ class LFRicBuiltinFunctor(LFRicFunctor):
                                    symbol_type=DataTypeSymbol,
                                    datatype=StructureType())
 
-        return super().create(sym, arguments)
+        functor = super().create(sym, arguments)
+        functor.metadata = BUILTIN_MAP[cls._builtin_name].metadata()
+        return functor
 
     def lower_to_language_level(self):
         ''' Removes the symbol representing this BuiltIn as it only

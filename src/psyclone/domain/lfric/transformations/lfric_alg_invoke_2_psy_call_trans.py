@@ -12,7 +12,6 @@ to the corresponding PSy-layer routine.
 
 from typing import Any
 
-from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.common.transformations import AlgInvoke2PSyCallTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.algorithm.psyir import (
@@ -26,7 +25,6 @@ from psyclone.domain.lfric.kernel import (
     InterGridVectorArgMetadata,
     LFRicKernelMetadata,
 )
-from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import Literal, Node
 from psyclone.psyir.transformations import TransformationError
@@ -53,28 +51,24 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         '''Validate the node argument.
 
         :param node: a PSyIR node capturing an LFRic invoke call.
-        :param kwargs: transformation options including the kernels map.
+        :param kwargs: transformation options.
 
         :raises TransformationError: if the supplied call argument is
-            not a PSyIR AlgorithmInvokeCall node.
-        :raises TransformationError: if the 'kernels' option is not provided.
+            not an LFRicAlgorithmInvokeCall node.
+        :raises TransformationError: if kernel metadata is missing or invalid.
+        :raises GenerationError: if the argument count differs from the
+            kernel metadata.
 
         '''
         self.validate_options(**kwargs)
-        kernels = self.get_option("kernels", **kwargs)
 
         if not isinstance(node, LFRicAlgorithmInvokeCall):
             raise TransformationError(
                 f"Error in {self.name} transformation. The supplied call "
                 f"argument should be an `LFRicAlgorithmInvokeCall` node but "
                 f"found '{type(node).__name__}'.")
-        if not isinstance(kernels, dict):
-            raise TransformationError(
-                "Expected a dictionary of parsed LFRic kernels indexed by "
-                "kernel functor ID.")
-
         # Check the algorithm arguments and kernel metadata match.
-        self.get_arguments(node, kernels=kernels, check_args=True)
+        self.get_arguments(node, check_args=True)
 
         super().validate(node, **kwargs)
 
@@ -82,7 +76,6 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
     # pylint: disable=too-many-locals
     def get_arguments(
             self, node: LFRicAlgorithmInvokeCall,
-            kernels: dict[int, Kernel] | None = None,
             check_args: bool = False,
             **kwargs: Any) -> list[Node]:
         '''By default this method creates the LFRic processed (lowered)
@@ -104,8 +97,6 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         it really need kwargs / are these the same kwargs as in apply?
 
         :param node: an LFRic algorithm invoke call.
-        :param kernels: parsed kernels indexed by the identity of each
-            user-defined kernel functor.
         :param kwargs: additional transformation options.
         :param check_args: if True, checks the number of kernel
             functor arguments matches the number expected by the kernel
@@ -113,7 +104,7 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
 
         :returns: the processed (lowered) argument list.
 
-        :raises TransformationError: if an LFRic kernel is missing or invalid.
+        :raises TransformationError: if kernel metadata is missing or invalid.
         :raises GenerationError: if the number of arguments in the
             invoke does not match the expected number of arguments
             specified by the metadata.
@@ -141,31 +132,14 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         # arguments.
         quad_arguments = []
 
-        if kernels is None:
-            kernels = {}
-
         # pylint: disable=too-many-nested-blocks
         for kern_call in node.arguments:
-            if isinstance(kern_call, LFRicBuiltinFunctor):
-                # metadata is stored in PSyclone builtin classes
-                builtin_name = kern_call.name.lower()
-                kernel_metadata = BUILTIN_MAP[builtin_name].metadata()
-            else:
-                try:
-                    kernel = kernels[id(kern_call)]
-                except KeyError as err:
-                    raise TransformationError(
-                        f"No parsed kernel was supplied for kernel functor "
-                        f"'{kern_call.name}'.") from err
-                if not isinstance(kernel, Kernel):
-                    raise TransformationError(
-                        f"Expected a Kernel for '{kern_call.name}' but found "
-                        f"'{type(kernel).__name__}'.")
-                kernel_metadata = kernel.metadata
-                if not isinstance(kernel_metadata, LFRicKernelMetadata):
-                    raise TransformationError(
-                        f"Expected LFRicKernelMetadata but found "
-                        f"'{type(kernel_metadata).__name__}'.")
+            kernel_metadata = kern_call.metadata
+            if not isinstance(kernel_metadata, LFRicKernelMetadata):
+                raise TransformationError(
+                    f"Expected LFRicKernelMetadata for kernel functor "
+                    f"'{kern_call.name}' but found "
+                    f"'{type(kernel_metadata).__name__}'.")
             arg_idx = 0
             for meta_arg in kernel_metadata.meta_args:
                 if not check_args:
@@ -227,7 +201,6 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         return arguments
 
     def apply(self, node: LFRicAlgorithmInvokeCall,
-              kernels: dict[int, Kernel] | None = None,
               **kwargs: Any) -> None:
         ''' Apply the transformation to the supplied LFRicAlgorithmInvokeCall
         node. That node is replaced by a Call to the corresponding PSy-layer
@@ -235,12 +208,10 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         LFRic Builtins that are now no longer referred to are removed.
 
         :param node: a PSyIR algorithm invoke call node.
-        :param kernels: parsed kernels indexed by the identity of each
-            user-defined kernel functor.
         :param kwargs: additional transformation options.
 
         '''
-        self.validate(node, kernels=kernels, **kwargs)
+        self.validate(node, **kwargs)
 
         # The generic class does not handle Builtins so we do that here. We
         # have to record which Builtins are involved before the call is
@@ -254,7 +225,7 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         # of where we are in the tree.
         parent = node.parent
 
-        super().apply(node, kernels=kernels, **kwargs)
+        super().apply(node, **kwargs)
 
         # Now that the transformation is done, check whether we can remove
         # any of the symbols for the Builtins.

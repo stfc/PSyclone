@@ -10,12 +10,14 @@
 '''
 import re
 
+from psyclone.domain.common.kernel import KernelMetadata
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import (
     Call,
     Container,
     DataNode,
     FileContainer,
+    Node,
     Reference,
     Routine,
 )
@@ -228,19 +230,23 @@ class AlgorithmInvokeCall(Call):
 
 
 class KernelFunctor(Reference):
-    '''Object containing a kernel call, a description of its required
+    """Object containing a kernel call, a description of its required
     interface and the arguments to be passed to it.
 
-    :param symbol: the functor symbol.
-    :type symbol: :py:class:`psyclone.psyir.symbols.Symbol`
-    :param parent: the parent node of this functor instance.
-    :type parent: :py:class:`psyclone.psyir.nodes.Node` or NoneType
+    The metadata attribute holds the parsed kernel metadata, or None
+    until the kernel has been resolved.
 
-    '''
+    :param symbol: the functor symbol.
+    :param parent: the parent node of this functor instance.
+
+    :raises TypeError: if the symbol is not a DataTypeSymbol.
+    """
     _children_valid_format = "[DataNode]*"
     _text_name = "KernelFunctor"
 
-    def __init__(self, symbol, parent=None):
+    def __init__(self, symbol: DataTypeSymbol,
+                 parent: Node | None = None) -> None:
+        self.metadata: KernelMetadata | None = None
         super().__init__(symbol, parent=parent)
 
         if not isinstance(symbol, DataTypeSymbol):

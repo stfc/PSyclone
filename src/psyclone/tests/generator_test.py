@@ -2174,7 +2174,12 @@ from psyclone.domain.common.algorithm import AlgorithmInvokeCall
 
 def trans_alg(psyir):
     invoke = psyir.walk(AlgorithmInvokeCall)[0]
-    invoke.addchild(invoke.arguments[0].copy())
+    functor = invoke.arguments[0]
+    assert functor.metadata.name.lower() == functor.name.lower()
+    args = [arg.copy() for arg in functor.children]
+    new_functor = type(functor).create(functor.symbol, args)
+    assert new_functor.metadata is None
+    invoke.addchild(new_functor)
 
 def trans(psyir):
     pass
@@ -2185,7 +2190,7 @@ def trans(psyir):
 
 
 def test_script_imports_new_kernel(monkeypatch, tmp_path):
-    """Read only the newly imported kernel after an algorithm script."""
+    """Reparse both the original and newly imported calls after trans_alg."""
     script = script_factory(tmp_path, """
 from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
 from psyclone.psyir.symbols import (
@@ -2215,7 +2220,8 @@ def trans(psyir):
     monkeypatch.setattr(FortranReader, "psyir_from_file", record_read)
     alg, psy = generate(str(GOCEAN_BASE_PATH / "single_invoke.f90"),
                         api="gocean", script_name=script)
-    assert reads.count("compute_cu_mod.f90") == 1
+    # Only the original kernel is present during the initial parse.
+    assert reads.count("compute_cu_mod.f90") == 2
     assert reads.count("compute_cv_mod.f90") == 1
     assert "call invoke_0(" in alg
     assert "call compute_cu_code(" in str(psy).lower()
