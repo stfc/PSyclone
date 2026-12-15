@@ -32,40 +32,43 @@ object retains the parsed metadata, the source PSyIR and the module
 that declares the kernel.
 
 Consumers that need to transform the kernel itself can raise its PSyIR
-using :py:class:`psyclone.domain.lfric.transformations.RaisePSyIR2LFRicKernTrans`
-or :py:class:`psyclone.domain.gocean.transformations.RaisePSyIR2GOceanKernTrans`.
+using :py:class:`psyclone.domain.lfric.transformations.raise_psyir_2_lfric_kern_trans.RaisePSyIR2LFRicKernTrans`
+or :py:class:`psyclone.domain.gocean.transformations.raise_psyir_2_gocean_kern_trans.RaisePSyIR2GOceanKernTrans`.
 Raising replaces the module with a
 :py:class:`psyclone.domain.common.kernel.psyir.KernelContainer` and removes
 the metadata declaration from its symbol table. Use a copy of the source
 tree when the original must remain available. For an example of modifying
 kernel metadata, see :ref:`psyad_introduction`.
 
-Algorithm-layer Fortran, also written by users, consists of ``invoke``
-calls containing references to kernels. PSyclone needs the information
-contained in an invoke call to generate the PSy-layer code. Another
-one of PSyclone's roles is to transform the algorithm code and
-specifically the invoke calls within the algorithm code. In order to
-support these requirements in the new approach the algorithm code
-is first parsed into generic PSyIR. The generic PSyIR is then 'raised'
-to either GOcean-specific algorithm code or LFRic-specific algorithm
-code depending on the API (using the ``RaisePSyIR2AlgTrans`` and
-``RaisePSyIR2LFRicAlgTrans`` transformations respectively) making use
-of domain-specific PSyIR classes for the invoke calls
-(``AlgorithmInvokeCall`` and ``LFRicAlgInvokeCall`` respectively) and
-references to kernels (``KernelFunctor`` and ``LFRicKernelFunctor``
-respectively).
+The generator raises generic algorithm PSyIR to domain-specific PSyIR
+using :py:class:`psyclone.domain.common.transformations.alg_trans.AlgTrans` for
+GOcean and :py:class:`psyclone.domain.lfric.transformations.lfric_alg_trans.LFRicAlgTrans`
+for LFRic. Each Fortran ``invoke`` becomes an
+:py:class:`psyclone.domain.common.algorithm.psyir.AlgorithmInvokeCall`
+or an
+:py:class:`psyclone.domain.lfric.algorithm.psyir.lfric_alg_invoke_call.LFRicAlgorithmInvokeCall`,
+respectively. GOcean represents kernel calls with
+:py:class:`psyclone.domain.common.algorithm.psyir.KernelFunctor`.
+LFRic distinguishes coded kernels from built-ins using
+:py:class:`psyclone.domain.lfric.algorithm.psyir.lfric_kernel_functor.LFRicKernelFunctor` and
+:py:class:`psyclone.domain.lfric.algorithm.psyir.lfric_kernel_functor.LFRicBuiltinFunctor`.
+
+For both APIs, the generator sets each functor's ``metadata`` attribute
+from the corresponding parsed kernel call before running the optional
+``trans_alg`` script function. If the function runs, the generator
+reparses the functors in each invoke and refreshes their metadata.
+This keeps the calls used for PSy-layer generation in sync with changes
+to the functors while preserving the invoke label.
 
 During algorithm lowering, each invoke becomes a call to a generated
 PSy-layer routine. Neither API needs to raise kernel PSyIR for this step.
 
-* :py:class:`psyclone.domain.gocean.transformations.GOceanAlgInvoke2PSyCallTrans`
+* :py:class:`psyclone.domain.gocean.transformations.gocean_alg_invoke_2_psy_call_trans.GOceanAlgInvoke2PSyCallTrans`
   builds the argument list directly from the kernel functors.
-* :py:class:`psyclone.domain.lfric.transformations.LFRicAlgInvoke2PSyCallTrans`
-  also uses the parsed metadata to check argument counts and order
-  stencil and quadrature arguments. Pass a dictionary mapping
-  ``id(functor)`` to a :py:class:`~psyclone.domain.common.kernel.psyir.Kernel`
-  using the ``kernels`` keyword. Built-ins supply their own metadata and
-  need no dictionary entry.
+* :py:class:`psyclone.domain.lfric.transformations.lfric_alg_invoke_2_psy_call_trans.LFRicAlgInvoke2PSyCallTrans`
+  reads each functor's ``metadata`` attribute to check argument counts
+  and order stencil and quadrature arguments. This applies to both
+  coded kernels and built-ins.
 
 The generator uses this approach for GOcean. For LFRic, the
 ``LFRIC_TESTING`` flag in ``generator.py`` enables this path. The default
@@ -82,10 +85,8 @@ and PSy generation phases. The original approach is gradually being
 replaced by the use of the PSyIR and its front-ends and back-ends
 (please see the previous section for more details).
 
-The `parse` module contains modules for parsing algorithm
-(`algorithm.py`) and kernel (`kernel.py`) code as well as a utility
-module (`utils.py`) for common functionality. This implementation is
-discussed further in the following sections.
+The :py:mod:`psyclone.parse.algorithm` module parses the algorithm
+and collects kernel metadata for PSy-layer generation.
 
 Parsing Algorithm Code
 ++++++++++++++++++++++
@@ -115,20 +116,10 @@ maximum line length can be specified.
 .. autoclass:: psyclone.parse.algorithm.Parser
 	:no-index:
 
-Once an instance of the `Parser()` class is created and configured
-with required values for the optional arguments, then the parse method
-can be called. This takes the name of the input code as its argument
-and returns a parse tree of the input code and a FileInfo object that
-captures the required invoke information found in the input code and
-in the associated kernel codes.
-
-If the `nemo` API is specified then the `parse` method of the `Parser`
-instance simply parses the code with `fparser2` and returns the
-resultant `fparser2` parse tree.
-
-For all other APIs the `parse` method of the `Parser` instance returns
-the resultant `fparser2` parse tree and a `FileInfo` instance which
-captures the invoke and kernel metadata in a hierarchy of classes.
+The :py:meth:`psyclone.parse.algorithm.Parser.parse` method takes the
+algorithm filename and returns the ``fparser2`` parse tree and an
+:py:class:`psyclone.parse.algorithm.AlgFileInfo` object containing
+details of the invokes and their kernel calls.
 
 When the `Parser` instance parses the code it expects to find Fortran
 code containing a program, module, subroutine or function (and it
@@ -141,8 +132,8 @@ use statement names are captured and stored in a map (called
 `_arg_name_to_module_name`). This map allows the module name to be
 found given a particular argument name. Also, if an `invoke` call is
 found then an `InvokeCall` object is created and added to a list of
-such instances. Once all invokes have been found the `FileInfo`
-instance is created.
+such instances. The parser uses this list to create the
+:py:class:`~psyclone.parse.algorithm.AlgFileInfo` instance.
 
 .. note:: In the future we want to be able to simply replace one parse
           tree with another. So how should we do this? One option
@@ -150,20 +141,12 @@ instance is created.
           create some form of interface. The question is really what
           level of interface we should use.
 
-An `InvokeCall` object is created in the `create_invoke_call` method
-by first parsing each of the kernels specified in an invoke call and
-creating a list of `kernel` objects which are then used to create
-an `InvokeCall`. These objects capture information on the way each
-kernel is being called from the Algorithm layer.
-
-A `kernel` object is created in the `create_kernel_call` method which
-extracts the kernel name and kernel arguments, then creates either an
-`algorithm.BuiltInCall` instance (via the `create_builtin_kernel_call`
-method) or an `algorithm.KernelCall` instance (via the
-`create_coded_kernel_call` method). `BuiltInCalls` are created if the
-kernel name is the same as one of those specified in the built-in names
-for this particular API (see the variable `_builtin_name_map` which is
-initialised by the `get_builtin_defs` function).
+For each invoke, :py:meth:`psyclone.parse.algorithm.Parser.create_invoke_call`
+collects the calls returned by
+:py:meth:`psyclone.parse.algorithm.Parser.create_kernel_call` in an
+:py:class:`psyclone.parse.algorithm.InvokeCall` object. The parser
+recognises built-ins by looking up the kernel name in the dictionary
+returned by :py:func:`psyclone.parse.algorithm.get_builtin_map`.
 
 The `create_kernel_call` method uses the `get_kernel` function to find
 out the kernel name and create a list of `Arg` instances representing
@@ -306,34 +289,19 @@ it may be possible to support 3).
 Parsing Kernel Code (Metadata)
 ++++++++++++++++++++++++++++++
 
-An `algorithm.BuiltInCall` instance is created by being passed a
-`kernel.BuiltinKernelType` instance for the particular API via the
-`BuiltInKernelTypeFactory` class which is found in the `parse.kernels`
-module. This class parses the Fortran module file which specifies
-built-in description metadata. Currently `fparser1` is used but we will
-be migrating to `fparser2` in the future. The built-in metadata is
-specified in the same form as coded kernel metadata so the same logic
-can be used (i.e. the `KernelTypeFactory.create` method is called)
-which is why `BuiltInKernelTypeFactory` subclasses
-`KernelTypeFactory`.
+For a coded kernel, the parser uses the algorithm's ``use`` statement
+to identify the module and
+:py:meth:`psyclone.parse.module_manager.ModuleManager.find_kernel_file`
+to locate its source file. It reads the file into PSyIR and passes
+the tree, the API-specific metadata class and the imported kernel name
+to :py:meth:`psyclone.domain.common.kernel.psyir.Kernel.create_from_psyir`.
+The parser stores the resulting kernel, module name and arguments in a
+:py:class:`psyclone.parse.algorithm.KernelCall`.
 
-An `algorithm.KernelCall` instance is created by being passed the
-module name of the kernel and a `kernel.KernelType` instance for the
-particular API via the `KernelTypeFactory` class which is also found
-in the `parse.kernel` module. This class is given the parsed kernel
-module (via the `get_kernel_ast` function - which searches for the
-kernel file using the kernel path information introduced
-earlier). Again, currently `fparser1` is used but we will be migrating
-to `fparser2` in the future.
-
-The `KernelTypeFactory create` method is used for both coded kernels
-and built-in kernels to specify the API-specific class to use. As an
-example, in the case of the `lfric` API, the class is
-`LFRicKernMetadata` which is found in `psyclone.domain.lfric`. Once this
-instance has been created (by passing it an `fparser1` parse tree) it can
-return information about the metadata contained therein. Moving from
-`fparser1` to `fparser2` would required changing the parse code logic
-in each of the API-specific classes.
+For a built-in, the parser calls the built-in class's ``metadata()``
+method. It constructs a :py:class:`~psyclone.domain.common.kernel.psyir.Kernel`
+from the metadata and its procedure name and stores the kernel and
+arguments in a :py:class:`psyclone.parse.algorithm.BuiltInCall`.
 
 The PSy-Invokes-Invoke-InvokeSchedule tree
 ==========================================
@@ -366,14 +334,15 @@ To add a new built-in operation into an API use the following steps:
     the LFRic API it is ``src/psyclone/domain/lfric/lfric_builtins.py``.
  2. Edit this source file to create the class for this new call. It must
     inherit from the API-specific parent class for Built-in operations
-    (``LFRicBuiltInKern`` for the LFRic API).
+    (:py:class:`psyclone.domain.lfric.lfric_builtins.LFRicBuiltIn`
+    for the LFRic API).
  3. Implement ``__str__`` and ``lower_to_language_level()`` methods for
     this new class.
- 4. Add the name of the new Built-in operation and its corresponding class
-    to the ``BUILTIN_MAP`` dictionary in that source file.
- 5. Add metadata describing this call to the appropriate file specified in
-    the ``BUILTIN_DEFINITIONS_FILE`` in that source file. For the LFRic API
-    this is ``src/psyclone/parse/lfric_builtins_mod.f90``.
+ 4. For LFRic, register the name and class in
+    ``REAL_BUILTIN_MAP_CAPITALISED`` or ``INT_BUILTIN_MAP_CAPITALISED`.
+    These dictionaries populate ``BUILTIN_MAP``.
+ 5. Implement the class method ``metadata()`` to return the API-specific
+    kernel metadata.
  6. Add relevant tests to the PSyclone test files for the API to be extended.
     *e.g.* for the LFRic API they are
     * ``src/psyclone/tests/domain/lfric/lfric_builtins_test.py``,
@@ -393,12 +362,6 @@ To add a new built-in operation into an API use the following steps:
     relevant API (*e.g.* ``doc/lfric.rst`` for LFRic API).
 
 
-If the API being extended does not currently support any Built-ins
-then the ``BUILTIN_MAP`` and ``BUILTIN_DEFINITIONS_FILE`` module
-variables must be added to the source file for the API.  A Fortran
-module file must be created in the PSyclone ``src/parse`` directory
-(with the name specified in ``BUILTIN_DEFINITIONS_FILE``) containing
-metadata describing the Built-in operations. Finally,
-``parse.get_builtin_defs()`` must be extended to import
-``BUILTIN_MAP`` and ``BUILTIN_DEFINITIONS_FILE`` for this API.
-
+For an API that does not yet support built-ins, define a mapping
+from lower-case built-in names to their classes and extend
+:py:func:`~psyclone.parse.algorithm.get_builtin_map` to return it.

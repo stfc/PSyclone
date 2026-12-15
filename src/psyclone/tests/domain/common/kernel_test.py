@@ -96,6 +96,38 @@ def test_metadata_get_label(valid_values):
         "GH_READ", "access", valid_values) == "gh_read"
 
 
+@pytest.mark.parametrize("value", ["2", "bad-name", ""])
+def test_metadata_get_label_fortran_name(value):
+    """Even an explicitly permitted label must be a valid Fortran name."""
+    with pytest.raises(ValueError, match=(
+        rf"Invalid Fortran name '{value}' found\."
+    )):
+        KernelMetadata.get_label(value, "access", (value,))
+
+
+def test_metadata_get_label_positive_integer():
+    """Count labels accept positive integer strings and Fortran names."""
+    assert KernelMetadata.get_label("2", "count", ("2",), True) == "2"
+    assert KernelMetadata.get_label("N_2", "count", None, True) == "n_2"
+    with pytest.raises(ValueError, match=(
+        r"Expected count to be one of \('1',\) but found '2'\."
+    )):
+        KernelMetadata.get_label("2", "count", ("1",), True)
+    with pytest.raises(ValueError, match=(
+        r"Expected count to be greater than zero\."
+    )):
+        KernelMetadata.get_label("0", "count", None, True)
+    with pytest.raises(ValueError, match=(
+        r"Expected count to be a positive integer or a valid Fortran name "
+        r"but found '-1'\."
+    )):
+        KernelMetadata.get_label("-1", "count", None, True)
+    with pytest.raises(TypeError, match=(
+        r"Expected count to be a string but found 'int'\."
+    )):
+        KernelMetadata.get_label(2, "count", None, True)
+
+
 def test_metadata_get_label_invalid():
     """Invalid label types and disallowed values retain clear diagnostics."""
     with pytest.raises(TypeError, match=(

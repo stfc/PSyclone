@@ -64,14 +64,12 @@ from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import parse_kwargs
 from psyclone.version import __VERSION__
 
-# TODO issue #1618 remove temporary LFRIC_TESTING flag, associated
-# logic and Alg class plus tests (and ast variable).
-#
-# Temporary flag to allow optional testing of new LFRic metadata
-# implementation (mainly that the PSyIR works with algorithm-layer
-# code) whilst keeping the original implementation as default
-# until it is working.
+# TODO #1618: Remove temporary LFRIC_TESTING flag. This flag selects how LFRic
+# generates the Algorithm layer. By default, Alg rewrites the fparser2 tree. Set
+# this flag to True to use the Algorithm PSyIR path shared with GOcean, which
+# supports trans_alg scripts.
 LFRIC_TESTING = False
+
 # off "level" choice is sys.maxsize to disable all
 # log messages.
 LOG_LEVELS = {"OFF": sys.maxsize,
@@ -280,10 +278,12 @@ def generate(filename: str,
     # Make explicitly supplied kernel paths available when resolving imports.
     ModuleManager.get().add_search_path(kernel_paths)
 
+    # Collect invoke information and parse kernel metadata
     parser = Parser(api=api, kernel_paths=kernel_paths,
                     line_length=line_length)
     ast, invoke_info = parser.parse(filename)
 
+    # Select Algorithm-layer generation path.
     if api in LFRIC_API_NAMES and not LFRIC_TESTING:
         psy = PSyFactory(api, distributed_memory=distributed_memory)\
             .create(invoke_info)

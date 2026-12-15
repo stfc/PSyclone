@@ -230,11 +230,9 @@ class AlgorithmInvokeCall(Call):
 
 
 class KernelFunctor(Reference):
-    """Object containing a kernel call, a description of its required
-    interface and the arguments to be passed to it.
-
-    The metadata attribute holds the parsed kernel metadata, or None
-    until the kernel has been resolved.
+    """A node representing a PSyKAL Kernel constructor, found inside the invoke
+    constructs in the PSyKAl Algorithm layer. It holds the metadata of the
+    associated kernel (or None if the kernel has not been resolved yet).
 
     :param symbol: the functor symbol.
     :param parent: the parent node of this functor instance.
@@ -246,13 +244,34 @@ class KernelFunctor(Reference):
 
     def __init__(self, symbol: DataTypeSymbol,
                  parent: Node | None = None) -> None:
-        self.metadata: KernelMetadata | None = None
+        # TODO #1618: See if we can bring the Metadata parsing forward so this cannot
+        # be None.
+        self._metadata: KernelMetadata | None = None
         super().__init__(symbol, parent=parent)
 
         if not isinstance(symbol, DataTypeSymbol):
             raise TypeError(
                 f"KernelFunctor symbol argument should be a DataTypeSymbol "
                 f"but found '{type(symbol).__name__}'.")
+
+    @property
+    def metadata(self) -> KernelMetadata | None:
+        """The associated kernel metadata, or None for an unresolved kernel."""
+        return self._metadata
+
+    @metadata.setter
+    def metadata(self, value: KernelMetadata | None) -> None:
+        """Set or clear the kernel metadata.
+
+        :param value: the associated metadata, or None to clear it.
+
+        :raises TypeError: if the value is neither kernel metadata nor None.
+        """
+        if value is not None and not isinstance(value, KernelMetadata):
+            raise TypeError(
+                f"KernelFunctor metadata must be a KernelMetadata instance "
+                f"or None but found '{type(value).__name__}'.")
+        self._metadata = value
 
     @classmethod
     def create(cls, symbol, arguments):

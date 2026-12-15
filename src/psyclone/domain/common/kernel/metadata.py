@@ -16,7 +16,12 @@ from typing import TYPE_CHECKING
 
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import Literal, Node, Reference
-from psyclone.psyir.symbols import ArrayType, DataTypeSymbol, StructureType
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataTypeSymbol,
+    StructureType,
+    SymbolTable,
+)
 
 if TYPE_CHECKING:
     from psyclone.psyir.symbols import DataSymbol
@@ -170,18 +175,21 @@ class KernelMetadata(ABC):
             value: str,
             description: str,
             valid_values: Iterable[str] | None = None,
+            allow_positive_integer: bool = False,
     ) -> str:
-        """Validate and return a lower-case metadata name.
+        """Validate a Fortran name or an optional positive integer label.
 
-        :param value: the metadata string to normalise.
+        :param value: the metadata label to normalise.
         :param description: the name of the metadata property for nicer errors.
         :param valid_values: optional collection of permitted lower-case
-            values.
+            values. This restriction also applies to integer labels.
+        :param allow_positive_integer: whether to accept a positive integer
+            supplied as a decimal string.
 
         :returns: the validated lower-case string.
 
-        :raises TypeError: if value is not a string.
-        :raises ValueError: if the normalised value is not permitted.
+        :raises TypeError: if the label is not a string.
+        :raises ValueError: if the label is invalid or not permitted.
         """
         if not isinstance(value, str):
             raise TypeError(
@@ -189,6 +197,19 @@ class KernelMetadata(ABC):
                 f"'{type(value).__name__}'."
             )
         result = value.lower()
+        if allow_positive_integer and result.isdecimal():
+            if int(result) == 0:
+                raise ValueError(
+                    f"Expected {description} to be greater than zero.")
+        else:
+            try:
+                SymbolTable.validate_name(result)
+            except ValueError as err:
+                if not allow_positive_integer:
+                    raise
+                raise ValueError(
+                    f"Expected {description} to be a positive integer or a "
+                    f"valid Fortran name but found '{result}'.") from err
         if valid_values and result not in valid_values:
             raise ValueError(
                 f"Expected {description} to be one of {valid_values} "

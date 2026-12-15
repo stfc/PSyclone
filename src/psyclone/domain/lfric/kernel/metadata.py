@@ -246,38 +246,6 @@ class LFRicArgumentMetadata(ABC):
         return metadata_type.create_from_psyir(node)
 
 
-def _normalise_label(value: object, description: str, default: str) -> str:
-    """Normalise a layer/data-count label and ensure that it is either a
-    positive integer or a valid Fortran name.
-
-    :param value: label to validate, or ``None`` to use the default.
-    :param description: description used in any error message.
-    :param default: value to use when ``value`` is ``None``.
-
-    :returns: the normalised label.
-
-    :raises ValueError: if the value is neither a positive integer nor a
-        valid Fortran name.
-    """
-    if value is None:
-        return default
-    result = KernelMetadata.get_label(str(value), description)
-    if result == default:
-        return result
-    if result.isnumeric():
-        if int(result) > 0:
-            return result
-        raise ValueError(f"Expected {description} to be greater than zero.")
-    try:
-        SymbolTable.validate_name(result)
-    except (TypeError, ValueError) as err:
-        raise ValueError(
-            f"Expected {description} to be a positive integer or a valid "
-            f"Fortran name but found '{result}'."
-        ) from err
-    return result
-
-
 @dataclass(frozen=True)
 class _FieldArgMetadataBase(LFRicArgumentMetadata):
     """Common fields and behaviour of all field metadata variants.
@@ -433,12 +401,15 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         object.__setattr__(
             self,
             "nlayers",
-            _normalise_label(self.nlayers, "nlayers", ""),
+            "" if self.nlayers in (None, "") else KernelMetadata.get_label(
+                self.nlayers, "nlayers", allow_positive_integer=True),
         )
         object.__setattr__(
             self,
             "ndata",
-            _normalise_label(self.ndata, "ndata", "1"),
+            KernelMetadata.get_label(
+                "1" if self.ndata is None else self.ndata, "ndata",
+                allow_positive_integer=True),
         )
 
     def validate_access(self, operates_on: str) -> None:

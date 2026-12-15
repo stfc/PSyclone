@@ -46,7 +46,7 @@ from psyclone.domain.common.kernel.metadata import KernelMetadata
 from psyclone.domain.gocean.gocean_constants import GOceanConstants
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import ArrayConstructor, Call, Node
-from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
+from psyclone.psyir.symbols import DataTypeSymbol
 
 
 @dataclass(frozen=True)
@@ -454,8 +454,6 @@ class GOceanKernelMetadata(KernelMetadata):
             KernelMetadata.get_label(self.procedure_name, "procedure name"))
         object.__setattr__(
             self, "name", KernelMetadata.get_label(self.name, "kernel name"))
-        SymbolTable.validate_name(self.procedure_name)
-        SymbolTable.validate_name(self.name)
         has_field = any(
             isinstance(argument, GOceanFieldArgMetadata)
             for argument in self.meta_args

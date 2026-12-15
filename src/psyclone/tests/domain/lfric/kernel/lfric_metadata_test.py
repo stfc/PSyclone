@@ -207,7 +207,7 @@ def test_argument_metadata_classes():
 
     field = FieldArgMetadata(
         "GH_REAL", "GH_READ", "W0", stencil="XORY1D", nlayers="NL",
-        ndata=2)
+        ndata="2")
     assert field.fortran_string() == (
         "arg_type(gh_field, gh_real, gh_read, w0, stencil(xory1d), "
         "nlayers='nl', ndata='2')")
@@ -263,6 +263,17 @@ def test_argument_metadata_classes():
         "gh_real", "gh_write", "w0", "w1")
     assert cma.fortran_string().startswith(
         "arg_type(gh_columnwise_operator,")
+
+
+@pytest.mark.parametrize("name", ["nlayers", "ndata"])
+def test_field_count_labels(name):
+    """Field counts accept digit strings and reject Python integers."""
+    field = FieldArgMetadata("gh_real", "gh_read", "w0", **{name: "2"})
+    assert getattr(field, name) == "2"
+    with pytest.raises(TypeError, match=(
+        rf"Expected {name} to be a string but found 'int'\."
+    )):
+        FieldArgMetadata("gh_real", "gh_read", "w0", **{name: 2})
 
 
 @pytest.mark.parametrize("space", ["w1h", "w1v"])
