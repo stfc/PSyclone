@@ -11,9 +11,9 @@ utils.py file within the psyad directory.
 '''
 import pytest
 
-from psyclone.psyad.utils import node_is_active, node_is_passive, negate_expr
-from psyclone.psyir.nodes import Literal, UnaryOperation, Reference
-from psyclone.psyir.symbols import ScalarType, DataSymbol
+from psyclone.psyad.utils import negate_expr, node_is_active, node_is_passive
+from psyclone.psyir.nodes import Literal, Reference, UnaryOperation
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 
 # node_is_active and node_is_passive functions

@@ -27,23 +27,21 @@ from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.nodes.array_of_structures_member import (
     ArrayOfStructuresMember,
 )
-from psyclone.psyir.nodes.operation import BinaryOperation
-from psyclone.psyir.nodes.loop import Loop
 from psyclone.psyir.nodes.literal import Literal
+from psyclone.psyir.nodes.loop import Loop
 from psyclone.psyir.nodes.member import Member
 from psyclone.psyir.nodes.omp_clauses import (
-    OMPPrivateClause,
-    OMPFirstprivateClause,
     OMPDependClause,
+    OMPFirstprivateClause,
+    OMPPrivateClause,
     OMPSharedClause,
 )
 from psyclone.psyir.nodes.omp_directives import (
     OMPParallelDirective,
 )
-from psyclone.psyir.nodes.omp_task_directive import (
-    OMPTaskDirective
-)
-from psyclone.psyir.symbols import ScalarType, DataSymbol
+from psyclone.psyir.nodes.omp_task_directive import OMPTaskDirective
+from psyclone.psyir.nodes.operation import BinaryOperation
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 
 
 class DynamicOMPTaskDirective(OMPTaskDirective):

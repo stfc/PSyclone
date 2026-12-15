@@ -11,15 +11,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from psyclone.psyir.symbols.typed_symbol import TypedSymbol
 from psyclone.psyir.symbols.interfaces import StaticInterface
 from psyclone.psyir.symbols.symbol import Symbol, SymbolError
+from psyclone.psyir.symbols.typed_symbol import TypedSymbol
+
 if TYPE_CHECKING:
     from psyclone.psyir import nodes
     from psyclone.psyir.nodes import DataNode
     from psyclone.psyir.nodes.symbol_directive import SymbolDirective
-    from psyclone.psyir.symbols.datatypes import DataType
     from psyclone.psyir.symbols import ScalarType
+    from psyclone.psyir.symbols.datatypes import DataType
     from psyclone.psyir.symbols.symbol_table import SymbolTable
 
 
@@ -253,10 +254,21 @@ class DataSymbol(TypedSymbol):
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes import (
-            Assignment, Node, Literal, Operation, Reference,
-            CodeBlock, Call, ArrayConstructor, ComplexLiteral)
+            ArrayConstructor,
+            Assignment,
+            Call,
+            CodeBlock,
+            ComplexLiteral,
+            Literal,
+            Node,
+            Operation,
+            Reference,
+        )
         from psyclone.psyir.symbols.datatypes import (
-            ScalarType, ArrayType, UnsupportedType, DataTypeSymbol
+            ArrayType,
+            DataTypeSymbol,
+            ScalarType,
+            UnsupportedType,
         )
 
         if new_value is not None:
@@ -437,8 +449,11 @@ class DataSymbol(TypedSymbol):
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes import IntrinsicCall, Literal, Reference
-        from psyclone.psyir.symbols.datatypes import (ArrayType, ScalarType,
-                                                      UnsupportedFortranType)
+        from psyclone.psyir.symbols.datatypes import (
+            ArrayType,
+            ScalarType,
+            UnsupportedFortranType,
+        )
         shape = None
         if isinstance(self.datatype, ArrayType):
             shape = self.datatype.shape

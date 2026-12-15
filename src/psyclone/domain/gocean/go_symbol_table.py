@@ -14,7 +14,7 @@ import copy
 
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import KernelSchedule
-from psyclone.psyir.symbols import SymbolTable, ScalarType
+from psyclone.psyir.symbols import ScalarType, SymbolTable
 
 
 class GOSymbolTable(SymbolTable):

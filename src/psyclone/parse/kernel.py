@@ -12,21 +12,19 @@ PSyclone-conformant kernel code.
 
 import os
 
+import fparser
+from fparser import api as fpapi
+from fparser import one as fparser1
+from fparser.one import parsefortran
+from fparser.two import Fortran2003
+from fparser.two.parser import ParserFactory
+from fparser.two.utils import walk
 from pyparsing import ParseException
 
-import fparser
-from fparser.two.parser import ParserFactory
-from fparser.two import Fortran2003
-from fparser.two.utils import walk
-
-from fparser import one as fparser1
-from fparser import api as fpapi
-from fparser.one import parsefortran
-
 import psyclone.expression as expr
+from psyclone.configuration import GOCEAN_API_NAMES, LFRIC_API_NAMES, Config
 from psyclone.errors import InternalError
-from psyclone.configuration import Config, LFRIC_API_NAMES, GOCEAN_API_NAMES
-from psyclone.parse.utils import check_api, check_line_length, ParseError
+from psyclone.parse.utils import ParseError, check_api, check_line_length
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 
 
@@ -170,7 +168,7 @@ def get_kernel_ast(module_name, alg_filename, kernel_paths, line_length):
 
 
 # pylint: disable=too-few-public-methods
-class KernelTypeFactory():
+class KernelTypeFactory:
     '''Factory to create the required API-specific information about
     coded-kernel metadata and a reference to its code.
 
@@ -408,7 +406,7 @@ def get_char_value(metadata: expr.NamedArg,
     return result
 
 
-class Descriptor():
+class Descriptor:
     '''
     A description of how a kernel argument is accessed, constructed from
     the kernel metadata.
@@ -502,7 +500,7 @@ class Descriptor():
                 f"{self.metadata_index})")
 
 
-class KernelProcedure():
+class KernelProcedure:
     '''
     Captures the parse tree and name of a kernel subroutine.
 
@@ -521,38 +519,40 @@ class KernelProcedure():
 
     # pylint: disable=too-many-branches
     @staticmethod
-    def get_procedure(ast, name, modast):
+    def get_procedure(
+            ast: fparser1.block_statements.Type, name: str,
+            modast: fparser1.block_statements.BeginSource
+    ) -> tuple[fparser1.block_statements.Subroutine | None, str]:
         '''
-        Get the name of the subroutine associated with the Kernel. This is
-        a type-bound procedure in the meta-data which may take one of three
-        forms:
-                PROCEDURE, nopass :: code => <proc_name>
-        or
-                PROCEDURE, nopass :: <proc_name>
-        or if there is no type-bound procedure, an interface may be used:
-                INTERFACE <proc_name>
+        Get the subroutine associated with the kernel. The metadata can
+        specify a type-bound procedure in either of these forms:
 
-        :param ast: the fparser1 parse tree for the Kernel meta-data.
-        :type ast: :py:class:`fparser.one.block_statements.Type`
-        :param str name: the name of the Fortran type holding the Kernel \
-                         meta-data.
-        :param modast: the fparser1 parse tree for the module containing the \
-                       Kernel routine.
-        :type modast: :py:class:`fparser.one.block_statements.BeginSource`
+        .. code-block:: fortran
 
-        :returns: 2-tuple of the fparser1 parse tree of the Subroutine \
-                  statement and the name of that Subroutine.
-        :rtype: (:py:class:`fparser1.block_statements.Subroutine`, str)
+            PROCEDURE, nopass :: code => proc_name
+            PROCEDURE, nopass :: proc_name
 
-        :raises ParseError: if the supplied Kernel meta-data does not \
-                            have a type-bound procedure or interface.
-        :raises ParseError: if no implementation is found for the \
-                             type-bound procedure or interface module \
-                             procedures.
-        :raises ParseError: if the type-bound procedure specifies a binding \
-                            name but the generic name is not "code".
-        :raises InternalError: if we get an empty string for the name of the \
-                               type-bound procedure.
+        Alternatively, it can specify an interface:
+
+        .. code-block:: fortran
+
+            INTERFACE proc_name
+
+        :param ast: the fparser1 parse tree for the kernel metadata.
+        :param name: the name of the Fortran type holding the kernel metadata.
+        :param modast: the fparser1 parse tree for the module containing the
+            kernel routine.
+
+        :returns: the subroutine parse tree and its binding name. The parse
+            tree is None when the interface contains multiple procedures.
+
+        :raises ParseError: if the kernel metadata has no type-bound procedure
+            or interface.
+        :raises ParseError: if an implementation of a bound procedure or
+            interface module procedure is missing.
+        :raises ParseError: if the type-bound procedure specifies a binding
+            name but the generic name is not "code".
+        :raises InternalError: if the bound procedure name is empty.
         '''
         bname = None
         # Search the the meta-data for a SpecificBinding
@@ -765,7 +765,7 @@ def getkerneldescriptors(name, ast, var_name='meta_args', var_type=None):
     return inits
 
 
-class KernelType():
+class KernelType:
     '''Base class for describing Kernel Metadata.
 
     This contains the name of the elemental procedure and metadata associated

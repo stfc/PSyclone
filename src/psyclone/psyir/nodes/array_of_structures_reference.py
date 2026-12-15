@@ -11,7 +11,8 @@ node. '''
 # Circular import if only '...nodes' is used:
 from psyclone.psyir import symbols
 from psyclone.psyir.nodes.array_of_structures_mixin import (
-    ArrayOfStructuresMixin)
+    ArrayOfStructuresMixin,
+)
 from psyclone.psyir.nodes.structure_reference import StructureReference
 
 
@@ -104,7 +105,3 @@ class ArrayOfStructuresReference(ArrayOfStructuresMixin, StructureReference):
         for child in indices:
             ref.addchild(child)
         return ref
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayOfStructuresReference']

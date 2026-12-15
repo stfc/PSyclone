@@ -33,7 +33,7 @@ def test_signature():
     assert sig[0:2] == Signature(("a", "b"))
     assert len(sig) == 3
     assert Signature(["a", "b", "c"]).is_structure
-    assert not Signature(("a")).is_structure
+    assert not Signature("a").is_structure
 
     # Check that structure expressions (using '%') are automatically split
     # into components:

@@ -10,14 +10,20 @@ adjoint_visitor.py file within the psyad directory.
 
 '''
 import logging
+
 import pytest
 
 from psyclone.psyad import AdjointVisitor
 from psyclone.psyir.backend.visitor import PSyIRVisitor, VisitorError
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import (FileContainer, Schedule, Assignment, Loop,
-                                  IfBlock)
-from psyclone.psyir.symbols import Symbol, ArgumentInterface
+from psyclone.psyir.nodes import (
+    Assignment,
+    FileContainer,
+    IfBlock,
+    Loop,
+    Schedule,
+)
+from psyclone.psyir.symbols import ArgumentInterface, Symbol
 from psyclone.tests.utilities import Compile
 
 TL_CODE = (

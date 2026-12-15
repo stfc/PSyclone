@@ -252,8 +252,3 @@ class KernCallAccArgList(KernCallArgList):
             raise NotImplementedError(
                 "OpenACC data regions are not currently supported for arrays"
                 " of scalars.")
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["KernCallAccArgList"]

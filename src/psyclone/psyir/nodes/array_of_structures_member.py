@@ -8,9 +8,10 @@
 ''' This module contains the implementation of the ArrayOfStructuresMember
     node.'''
 
+from psyclone.psyir.nodes.array_of_structures_mixin import (
+    ArrayOfStructuresMixin,
+)
 from psyclone.psyir.nodes.structure_member import StructureMember
-from psyclone.psyir.nodes.array_of_structures_mixin import \
-    ArrayOfStructuresMixin
 
 
 class ArrayOfStructuresMember(ArrayOfStructuresMixin, StructureMember):
@@ -65,7 +66,3 @@ class ArrayOfStructuresMember(ArrayOfStructuresMixin, StructureMember):
         for child in indices:
             obj.addchild(child)
         return obj
-
-
-# For AutoAPI automatic documentation generation
-__all__ = ['ArrayOfStructuresMember']

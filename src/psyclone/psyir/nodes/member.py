@@ -34,8 +34,8 @@ class Member(Node):
     def __init__(self, member_name, parent=None):
         # Avoid circular dependency
         # pylint: disable=import-outside-toplevel
-        from psyclone.psyir.nodes.structure_reference import StructureReference
         from psyclone.psyir.nodes.structure_member import StructureMember
+        from psyclone.psyir.nodes.structure_reference import StructureReference
 
         # Since this node represents a membership expression of a structure,
         # its parent (if supplied) *must* subclass StructureReference or
@@ -120,7 +120,3 @@ class Member(Node):
             returns `((i,),(j,k+1))`.
         '''
         return (tuple(),)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['Member']

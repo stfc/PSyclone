@@ -12,8 +12,10 @@ import pytest
 
 from psyclone.psyir.nodes import Literal, Loop, Routine
 from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.psyir.transformations import HoistLoopBoundExprTrans, \
-    TransformationError
+from psyclone.psyir.transformations import (
+    HoistLoopBoundExprTrans,
+    TransformationError,
+)
 from psyclone.transformations import OMPParallelLoopTrans
 
 

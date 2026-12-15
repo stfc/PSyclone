@@ -9,10 +9,12 @@
 the values for the LFRic kernel meta_ref_element metadata.
 
 '''
-from psyclone.domain.lfric.kernel.common_declaration_metadata import \
-    CommonDeclarationMetadata
-from psyclone.domain.lfric.kernel.meta_ref_element_arg_metadata import \
-    MetaRefElementArgMetadata
+from psyclone.domain.lfric.kernel.common_declaration_metadata import (
+    CommonDeclarationMetadata,
+)
+from psyclone.domain.lfric.kernel.meta_ref_element_arg_metadata import (
+    MetaRefElementArgMetadata,
+)
 
 
 class MetaRefElementMetadata(CommonDeclarationMetadata):
@@ -88,6 +90,3 @@ class MetaRefElementMetadata(CommonDeclarationMetadata):
         # Take a copy of the list so that it can't be modified
         # externally.
         self._meta_ref_element_args = values[:]
-
-
-__all__ = ["MetaRefElementMetadata"]

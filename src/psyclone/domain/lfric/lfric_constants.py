@@ -17,7 +17,7 @@ from psyclone.errors import InternalError
 
 
 # pylint: disable=too-few-public-methods
-class LFRicConstants():
+class LFRicConstants:
     '''This class stores all LFRic constants. Note that some constants
     depend on values in the config file, so this class can only be
     used after the config file has been read.
@@ -595,9 +595,3 @@ class LFRicConstants():
                  self.DATA_TYPE_MAP.values()]
         raise InternalError(f"Unknown data type '{data_type}', expected one "
                             f"of {valid}.")
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ['LFRicConstants']

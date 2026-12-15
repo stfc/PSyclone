@@ -15,9 +15,9 @@ import os
 import sys
 
 import pytest
-
 from fparser.two.parser import ParserFactory
 from fparser.two.symbol_table import SYMBOL_TABLES
+
 from psyclone.configuration import Config
 from psyclone.parse import ModuleManager
 from psyclone.psyir.backend.fortran import FortranWriter

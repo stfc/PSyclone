@@ -277,6 +277,3 @@ class ReplaceReferenceByLiteralTrans(Transformation):
                 f"'{type(node).__name__}'."
             )
         super().validate(node, options=options, **kwargs)
-
-
-__all__ = ["ReplaceReferenceByLiteralTrans"]

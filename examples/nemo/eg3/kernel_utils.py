@@ -10,8 +10,9 @@
     workaround the vagaries of the NVIDIA compiler's support for OpenACC.
 '''
 
-from fparser.two.utils import walk
 from fparser.two import Fortran2003
+from fparser.two.utils import walk
+
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import CodeBlock, IfBlock, Loop
 from psyclone.psyir.transformations import ACCKernelsTrans

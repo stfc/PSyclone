@@ -11,8 +11,14 @@
 import re
 
 from psyclone.errors import GenerationError, InternalError
-from psyclone.psyir.nodes import (Call, Reference, DataNode,
-                                  Routine, Container, FileContainer)
+from psyclone.psyir.nodes import (
+    Call,
+    Container,
+    DataNode,
+    FileContainer,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
 
 
@@ -283,8 +289,3 @@ class KernelFunctor(Reference):
 
         '''
         return isinstance(child, DataNode)
-
-
-__all__ = [
-    'AlgorithmInvokeCall',
-    'KernelFunctor']

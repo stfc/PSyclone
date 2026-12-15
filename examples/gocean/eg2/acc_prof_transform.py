@@ -10,6 +10,7 @@ function via the -s option. Transforms the invoke with the addition of
 OpenACC directives and then encloses the whole in a profiling region. '''
 
 from acc_transform import trans as acc_trans
+
 from psyclone.psyir.transformations import ProfileTrans
 
 

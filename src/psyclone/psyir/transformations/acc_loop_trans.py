@@ -9,9 +9,10 @@
 
 from typing import Any
 
+from psyclone.psyir.nodes import ACCLoopDirective, Loop, Node, PSyDataNode
 from psyclone.psyir.transformations.parallel_loop_trans import (
-    ParallelLoopTrans)
-from psyclone.psyir.nodes import (ACCLoopDirective, Loop, Node, PSyDataNode)
+    ParallelLoopTrans,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -132,7 +133,3 @@ class ACCLoopTrans(ParallelLoopTrans):
         super().apply(node, options, independent=independent,
                       sequential=sequential, gang=gang, vector=vector,
                       **kwargs)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["ACCLoopTrans"]

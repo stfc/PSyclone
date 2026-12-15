@@ -26,12 +26,12 @@ TRANS_SCRIPT - Name of the transformation script which applies PSyclone
                contain a 'trans' function which modifies the PSyIR.
 '''
 
-import os
 import importlib
+import os
 
 from psyclone.configuration import Config
 from psyclone.parse.algorithm import parse
-from psyclone.psyGen import PSyFactory, Kern
+from psyclone.psyGen import Kern, PSyFactory
 
 # ============= 1. User-defined settings ==================================== #
 #

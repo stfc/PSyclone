@@ -10,8 +10,10 @@
 '''
 
 from __future__ import annotations
+
 import abc
 from typing import TYPE_CHECKING
+
 from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
 from psyclone.psyir.symbols.symbol import Symbol
 
@@ -179,7 +181,9 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         # dependencies.
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.symbols.datatypes import (
-            ArrayType, UnsupportedFortranType)
+            ArrayType,
+            UnsupportedFortranType,
+        )
         if isinstance(self.datatype, ArrayType):
             return True
         return (isinstance(self.datatype, UnsupportedFortranType) and
