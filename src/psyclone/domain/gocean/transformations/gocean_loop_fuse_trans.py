@@ -77,7 +77,3 @@ class GOceanLoopFuseTrans(LoopFuseTrans):
         '''
         # This function is used for documentation purposes.
         super().apply(nodes, options=options, **kwargs)
-
-
-# For automatic documentation generation
-__all__ = ["GOceanLoopFuseTrans"]

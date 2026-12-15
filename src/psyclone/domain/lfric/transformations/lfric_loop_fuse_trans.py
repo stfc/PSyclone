@@ -535,7 +535,3 @@ class LFRicLoopFuseTrans(LoopFuseTrans):
         super().apply((node1, node2), same_space=same_space,
                       conditional_fusion=conditional_fusion,
                       **kwargs)
-
-
-# For automatic documentation generation
-__all__ = ["LFRicLoopFuseTrans"]

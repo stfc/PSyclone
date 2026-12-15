@@ -74,9 +74,3 @@ class LFRicLoopBounds(LFRicCollection):
                 loop.stop_expr = loop.upper_bound_psyir()
 
         return cursor
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicLoopBounds']

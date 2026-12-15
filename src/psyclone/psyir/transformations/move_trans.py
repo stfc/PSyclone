@@ -106,6 +106,3 @@ class MoveTrans(Transformation):
             location.parent.children.insert(location_index, my_node)
         else:
             location.parent.children.insert(location_index+1, my_node)
-
-
-__all__ = ["MoveTrans"]

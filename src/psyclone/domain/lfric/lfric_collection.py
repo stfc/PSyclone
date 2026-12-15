@@ -127,9 +127,3 @@ class LFRicCollection:
                 f"stub_declarations() can only be called with an "
                 f"{type(self).__name__} instantiated for a kernel (not an "
                 f"invoke).")
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicCollection']

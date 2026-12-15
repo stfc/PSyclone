@@ -202,7 +202,3 @@ class LoopFuseTrans(LoopTrans):
                             symtab._symbols.pop(rsym.name)
                     except KeyError:
                         pass
-
-
-# For automatic documentation generation
-__all__ = ["LoopFuseTrans"]

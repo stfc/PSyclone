@@ -210,7 +210,3 @@ class ScopingNode(Node):
         :rtype: :py:class:`psyclone.psyGen.SymbolTable`
         '''
         return self._symbol_table
-
-
-# For AutoAPI documentation generation
-__all__ = ['ScopingNode']

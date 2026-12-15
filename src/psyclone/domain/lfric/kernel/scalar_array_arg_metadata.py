@@ -132,6 +132,3 @@ class ScalarArrayArgMetadata(ScalarArgMetadata):
                              f"should be an integer greater than or "
                              f"equal to 1 but found {int_value}.")
         return int_value
-
-
-__all__ = ["ScalarArrayArgMetadata"]

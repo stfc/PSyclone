@@ -5889,29 +5889,3 @@ class LFRicACCEnterDataDirective(ACCEnterDataDirective):
 
         '''
         return None
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = [
-    'LFRicFuncDescriptor',
-    'LFRicFunctionSpaces',
-    'LFRicProxies',
-    'LFRicLMAOperators',
-    'LFRicCMAOperators',
-    'LFRicInterGrid',
-    'LFRicBasisFunctions',
-    'LFRicBoundaryConditions',
-    'LFRicHaloExchange',
-    'LFRicHaloExchangeStart',
-    'LFRicHaloExchangeEnd',
-    'HaloDepth',
-    'HaloWriteAccess',
-    'HaloReadAccess',
-    'FSDescriptor',
-    'FSDescriptors',
-    'LFRicArgStencil',
-    'LFRicKernelArguments',
-    'LFRicKernelArgument',
-    'LFRicACCEnterDataDirective']

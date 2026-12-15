@@ -263,7 +263,3 @@ class ReplaceInductionVariablesTrans(Transformation):
                 f"Error in {self.name} transformation. The supplied node "
                 f"argument should be a PSyIR Loop, but found "
                 f"'{type(node).__name__}'.")
-
-
-__all__ = [
-    'ReplaceInductionVariablesTrans']
