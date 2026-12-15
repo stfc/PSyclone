@@ -161,8 +161,3 @@ class ACCDeleteClause(Clause):
 
         '''
         return isinstance(child, Reference)
-
-
-__all__ = ["ACCAsyncQueueClause", "ACCCopyClause",
-           "ACCCopyInClause", "ACCCopyOutClause", "ACCCreateClause",
-           "ACCDeleteClause"]

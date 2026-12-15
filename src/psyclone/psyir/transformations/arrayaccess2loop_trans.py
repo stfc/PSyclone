@@ -211,7 +211,3 @@ class ArrayAccess2LoopTrans(Transformation):
         return (
             "Convert the PSyIR assignment for a specified ArrayReference "
             "access into a PSyIR Loop.")
-
-
-# For automatic document generation
-__all__ = ['ArrayAccess2LoopTrans']

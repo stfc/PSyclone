@@ -39,6 +39,7 @@ from psyclone.psyir.nodes import (
     Literal,
     Loop,
     Node,
+    OMPDeclareTargetVariable,
     OMPDependClause,
     OMPMasterDirective,
     OMPNumTasksClause,
@@ -1174,6 +1175,48 @@ def test_fw_container_2(fortran_reader, fortran_writer, tmpdir):
         _ = fortran_writer(container)
     assert ("The Fortran backend does not support nested Containers but "
             "found: ['child']." in str(excinfo.value))
+
+
+def test_fw_container_symbol_declare_target(fortran_reader, fortran_writer):
+    '''Check that symbol directives are output after their declarations.'''
+    code = '''
+    module target_mod
+        implicit none
+        integer :: int_var
+        real :: real_var
+    end module target_mod
+    '''
+    psyir = fortran_reader.psyir_from_source(code)
+    module = psyir.children[0]
+    int_symbol = module.symbol_table.lookup("int_var")
+    real_symbol = module.symbol_table.lookup("real_var")
+    int_symbol.directives = OMPDeclareTargetVariable()
+    real_symbol.directives = OMPDeclareTargetVariable()
+
+    output = fortran_writer(psyir)
+    assert output == (
+        "module target_mod\n"
+        "  implicit none\n"
+        "  integer, public :: int_var\n"
+        "  !$omp declare target(int_var)\n"
+        "  real, public :: real_var\n"
+        "  !$omp declare target(real_var)\n"
+        "  public\n\n"
+        "  contains\n\n"
+        "end module target_mod\n")
+
+    module.symbol_table.rename_symbol(int_symbol, "renamed_int")
+    output = fortran_writer(psyir)
+    assert output == (
+        "module target_mod\n"
+        "  implicit none\n"
+        "  integer, public :: renamed_int\n"
+        "  !$omp declare target(renamed_int)\n"
+        "  real, public :: real_var\n"
+        "  !$omp declare target(real_var)\n"
+        "  public\n\n"
+        "  contains\n\n"
+        "end module target_mod\n")
 
 
 def test_fw_container_3(fortran_reader, fortran_writer, monkeypatch):

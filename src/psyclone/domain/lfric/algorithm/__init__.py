@@ -18,12 +18,3 @@ from psyclone.domain.lfric.algorithm.psyir import (
 from psyclone.domain.lfric.algorithm.psyir.lfric_kernel_functor import (
     LFRicFunctor,
 )
-
-# For AutoAPI documentation generation.
-__all__ = [
-    'LFRicAlg',
-    'LFRicAlgorithmInvokeCall',
-    'LFRicBuiltinFunctor',
-    'LFRicBuiltinFunctorFactory',
-    'LFRicFunctor',
-    'LFRicKernelFunctor']
