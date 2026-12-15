@@ -92,6 +92,8 @@ class DataSymbol(TypedSymbol):
         new_is_constant_value = None
         directives = kwargs.pop("directives", None)
         if not hasattr(self, "_directives"):
+            # We may be in the process of specialising a Symbol which will
+            # not have the _directives attribute.
             self._directives = []
 
         # We need to consume 'initial_value' and 'is_constant' before calling
