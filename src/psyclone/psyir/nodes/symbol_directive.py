@@ -8,6 +8,7 @@
 '''This module contains the SymbolDirective implementation.'''
 
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
