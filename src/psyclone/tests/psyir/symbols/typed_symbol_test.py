@@ -313,10 +313,12 @@ def test_typed_symbol_is_external_intrinsic():
                        DataType.IntrinsicExternalProperty.EXTERNAL)
     external_sym = TSymbol("b", dtype)
     assert external_sym.is_external
+    assert not external_sym.is_intrinsic
 
     dtype = ScalarType(ScalarType.Intrinsic.INTEGER,
                        ScalarType.Precision.SINGLE,
                        intrinsic_external_property =
                        DataType.IntrinsicExternalProperty.INTRINSIC)
-    external_sym = TSymbol("b", dtype)
-    assert external_sym.is_intrinsic
+    internal_sym = TSymbol("b", dtype)
+    assert internal_sym.is_intrinsic
+    assert not internal_sym.is_external

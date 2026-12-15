@@ -440,13 +440,7 @@ Interfaces are:
 - .. autoclass:: psyclone.psyir.symbols.DefaultModuleInterface
     :no-index:
 
-- .. autoclass:: psyclone.psyir.symbols.ExternalInterface
-    :no-index:
-
 - .. autoclass:: psyclone.psyir.symbols.ImportInterface
-    :no-index:
-
-- .. autoclass:: psyclone.psyir.symbols.IntrinsicInterface
     :no-index:
 
 - .. autoclass:: psyclone.psyir.symbols.PreprocessorInterface
