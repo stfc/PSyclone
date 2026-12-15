@@ -6312,7 +6312,7 @@ def test_all_loop_trans_base_validate(monkeypatch):
 # continuous writer intergrid kernels.
 # TODO #2905: Aims to encapsulate this better inside the transformation
 
-def test_colour_trans_tiled_non_intergrid(dist_mem):
+def test_colour_trans_tiled_non_intergrid(dist_mem, tmp_path):
     ''' Test of the tile-colouring transformation of a single loop. We test
     when distributed memory is both off and on. For non-intergrid kernel
     it will have halos when dist_mem is on, and last_edge_cell when it is off.
@@ -6355,10 +6355,11 @@ def test_colour_trans_tiled_non_intergrid(dist_mem):
     if not dist_mem:
         # Use last-edge version
         assert """
+    last_edge_tile_per_colour = mesh%get_last_edge_tile_all_colours()
     last_edge_cell_per_colour_and_tile = \
 mesh%get_last_edge_cell_all_colours_all_tiles()
-    last_edge_tile_per_colour = mesh%get_last_edge_tile_all_colours()""" in code
-        assert """\
+
+    ! call kernels
     do colour = 1, ntilecolours, 1
       do tile = 1, last_edge_tile_per_colour(colour), 1
         do cell = 1, last_edge_cell_per_colour_and_tile(colour,tile), 1
@@ -6366,9 +6367,11 @@ mesh%get_last_edge_cell_all_colours_all_tiles()
     else:
         # Use halo version
         assert """
+    last_halo_tile_per_colour = mesh%get_last_halo_tile_all_colours()
     last_halo_cell_per_colour_and_tile = \
 mesh%get_last_halo_cell_all_colours_all_tiles()
-    last_halo_tile_per_colour = mesh%get_last_halo_tile_all_colours()""" in code
+
+    ! call kernels and communication routines""" in code
         assert """\
     do colour = 1, ntilecolours, 1
       do tile = 1, last_halo_tile_per_colour(colour,1), 1
@@ -6381,9 +6384,7 @@ mesh%get_last_halo_cell_all_colours_all_tiles()
             "ndf_w2, undf_w2, map_w2(:,tmap(colour,tile,cell)), ndf_w3, "
             "undf_w3, map_w3(:,tmap(colour,tile,cell)))" in code)
 
-    # TODO #3540: To compile it needs an up-to-date lfric infrastructure with
-    # the new tile-colouring methods
-    # assert LFRicBuild(tmpdir).code_compiles(psy)
+    assert LFRicBuild(tmp_path).code_compiles(psy)
 
 
 def test_colour_trans_tiled_and_halo_depth():

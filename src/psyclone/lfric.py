@@ -30,6 +30,7 @@ from psyclone.domain.lfric import (
     LFRicArgDescriptor,
     LFRicCollection,
     LFRicConstants,
+    LFRicInvoke,
     LFRicKern,
     LFRicLoop,
     LFRicTypes,
@@ -376,8 +377,6 @@ class MeshPropertiesMetaData:
 # ========== Second section : PSy specialisations =========================== #
 # --------------------------------------------------------------------------- #
 
-# ---------- Classes -------------------------------------------------------- #
-
 
 class LFRicMeshProperties(LFRicCollection):
     '''
@@ -388,12 +387,10 @@ class LFRicMeshProperties(LFRicCollection):
     kernels.
 
     :param node: kernel or invoke for which to manage mesh properties.
-    :type node: :py:class:`psyclone.domain.lfric.LFRicKern` or \
-                :py:class:`psyclone.domain.lfric.LFRicInvoke`
 
     '''
 
-    def __init__(self, node):
+    def __init__(self, node: LFRicKern | LFRicInvoke):
         super().__init__(node)
 
         # The (ordered) list of mesh properties required by this invoke or
@@ -662,13 +659,6 @@ class LFRicMeshProperties(LFRicCollection):
             # need do nothing.
             return cursor
 
-        if cursor is not None:
-            def inc_cursor(x) -> None:
-                x += 1
-        else:
-            def inc_cursor(x) -> None:
-                return None
-
         mesh = self.symtab.lookup_with_tag("mesh")
 
         first_assign = None
@@ -685,7 +675,7 @@ class LFRicMeshProperties(LFRicCollection):
                     if not first_assign:
                         first_assign = assignment
                     self._invoke.schedule.addchild(assignment, cursor)
-                    inc_cursor(cursor)
+                    cursor += 1
 
             elif prop == MeshProperty.NCELL_2D_NO_HALOS:
                 symbol = self.symtab.find_or_create(
@@ -701,7 +691,7 @@ class LFRicMeshProperties(LFRicCollection):
                     if not first_assign:
                         first_assign = assignment
                     self._invoke.schedule.addchild(assignment, cursor)
-                    inc_cursor(cursor)
+                    cursor += 1
 
             elif prop == MeshProperty.NCELL_2D:
                 symbol = self.symtab.find_or_create(
@@ -717,7 +707,7 @@ class LFRicMeshProperties(LFRicCollection):
                     if not first_assign:
                         first_assign = assignment
                     self._invoke.schedule.addchild(assignment, cursor)
-                    inc_cursor(cursor)
+                    cursor += 1
             else:
                 raise InternalError(
                     f"Found unsupported mesh property '{str(prop)}' when "
@@ -736,7 +726,7 @@ class LFRicMeshProperties(LFRicCollection):
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_halo_cell_all_colours"])))
                 self._invoke.schedule.addchild(assignment, cursor)
-                inc_cursor(cursor)
+                cursor += 1
         if need_colour_limits:
             lhs = self.symtab.find_or_create_tag(
                 "last_edge_cell_all_colours",
@@ -748,7 +738,7 @@ class LFRicMeshProperties(LFRicCollection):
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_edge_cell_all_colours"])))
                 self._invoke.schedule.addchild(assignment, cursor)
-                inc_cursor(cursor)
+                cursor += 1
         if need_tilecolour_halo_limits:
             lhs = self.symtab.find_or_create_tag(
                 "last_halo_tile_per_colour")
@@ -758,7 +748,7 @@ class LFRicMeshProperties(LFRicCollection):
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_halo_tile_all_colours"])))
                 self._invoke.schedule.addchild(assignment, cursor)
-                inc_cursor(cursor)
+                cursor += 1
             lhs = self.symtab.find_or_create_tag(
                 "last_halo_cell_per_colour_and_tile")
             if lhs not in assign_map:
@@ -767,7 +757,7 @@ class LFRicMeshProperties(LFRicCollection):
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_halo_cell_all_colours_all_tiles"])))
                 self._invoke.schedule.addchild(assignment, cursor)
-                inc_cursor(cursor)
+                cursor += 1
         if need_tilecolour_limits:
             lhs = self.symtab.find_or_create_tag(
                 "last_edge_tile_per_colour")
@@ -777,7 +767,7 @@ class LFRicMeshProperties(LFRicCollection):
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_edge_tile_all_colours"])))
                 self._invoke.schedule.addchild(assignment, cursor)
-                inc_cursor(cursor)
+                cursor += 1
             lhs = self.symtab.find_or_create_tag(
                 "last_edge_cell_per_colour_and_tile")
             if lhs not in assign_map:
@@ -786,7 +776,7 @@ class LFRicMeshProperties(LFRicCollection):
                     rhs=Call.create(StructureReference.create(
                         mesh, ["get_last_edge_cell_all_colours_all_tiles"])))
                 self._invoke.schedule.addchild(assignment, cursor)
-                inc_cursor(cursor)
+                cursor += 1
         return cursor
 
 
