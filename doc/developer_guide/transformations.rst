@@ -143,13 +143,31 @@ device-only scratch arrays. For example, an ``ACCEnterDataDirective`` with an
 
     !$acc enter data create(a)
 
-The clause can be added directly to the directive's list of children and is
-included in the generated code when the directive is written out. Any variable
-covered by an explicit ``create`` clause is omitted from the ``copyin`` clause
-that ``ACCEnterDataDirective`` would otherwise generate. A ``create`` clause
-already present on an ``ACCDataDirective`` is retained when its data-movement
-clauses are regenerated and the variables it covers are not also included in
-the generated copy clauses. ``ACCDeleteClause`` is the counterpart of
+All of the OpenACC data clauses share a common base class and record their
+direct reference children as ``INQUIRY`` accesses in
+``reference_accesses()``. Consequently, the clause itself is not mistaken for
+a data access when dependence or deep-copy analysis is performed (variables
+appearing in index expressions are still recorded as normal reads).
+
+``ACCEnterDataDirective`` uses ``Clause`` children uniformly. When it is
+lowered, the data required by the parallel and kernels constructs in the
+enclosing routine is captured in an auto-generated ``ACCCopyInClause`` (with
+the same lexicographic structure-prefix ordering as before) unless an explicit
+``copyin`` clause is already present. Symbols covered by an explicit ``create``
+clause are excluded from the generated ``copyin`` clause. The clauses are
+ordered ``copyin``, ``create``, ``async``.
+
+When the data-movement clauses of an ``ACCDataDirective`` are regenerated,
+dependence analysis is used to classify accesses automatically. For local
+automatic variables whose final write does not escape the region, a write-only
+access is emitted as ``create`` and a read-write access as ``copyin`` (rather
+than ``copyout`` and ``copy``). Module, global, dummy, static and unresolved
+symbols are handled conservatively and retain ``copyout``/``copy`` behaviour.
+An explicit ``create`` clause added to an ``ACCDataDirective`` is retained as a
+caller override: the symbols it covers are excluded from all auto-generated
+copy and create clauses, and repeated updates do not duplicate or misclassify
+it. Auto-generated ``create`` clauses are removed and recomputed whenever the
+region body changes. ``ACCDeleteClause`` is the counterpart of
 ``ACCCreateClause`` for use with an OpenACC ``exit data`` directive.
 
 .. _opencl_dev:

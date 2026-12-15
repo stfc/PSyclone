@@ -54,7 +54,7 @@ def test_explicit(fortran_reader, fortran_writer):
 
     assert ("  real, dimension(jpi,jpj,jpk) :: umask\n"
             "\n"
-            "  !$acc data copyout(umask)\n"
+            "  !$acc data create(umask)\n"
             "  do jk = 1, jpk") in code
 
     assert ("  enddo\n"
@@ -88,7 +88,7 @@ def test_explicit_directive(fortran_reader, fortran_writer):
 
     assert ("  real, dimension(jpi,jpj,jpk) :: umask\n"
             "\n"
-            "  !$acc data copyout(umask)\n"
+            "  !$acc data create(umask)\n"
             "  !$acc kernels default(present)\n"
             "  do jk = 1, jpk, 1") in code
 
@@ -131,7 +131,7 @@ def test_array_syntax(fortran_reader, fortran_writer):
             "  !$acc data copyout(zftv)\n"
             "  zftv(:,:,:) = 0.0d0" in code)
 
-    assert ("  !$acc data copyout(tmask)\n"
+    assert ("  !$acc data create(tmask)\n"
             "  tmask(:,:) = jpi\n"
             "  !$acc end data\n"
             "\n"
@@ -155,8 +155,7 @@ def test_multi_data(fortran_reader, fortran_writer):
     assert ("    end if\n"
             "    !$acc end data\n"
             "    !$acc data copyin(e2_e1u,e2u,e3t_n,e3u_n,pahu,r1_e1e2t,"
-            "umask,uslp,wmask,zdit,zdk1t,zdkt,zftv) copyout(zftu) "
-            "copy(pta)\n"
+            "umask,uslp,wmask,zdit,zdk1t,zdkt,zftv,pta) create(zftu)\n"
             "    do jj = 1, jpjm1, 1") in code
 
     assert ("    enddo\n"
@@ -182,10 +181,10 @@ def test_replicated_loop(fortran_reader, fortran_writer, tmpdir):
     acc_trans.apply(schedule.children[1:2])
     code = fortran_writer(psyir)
 
-    assert ("  !$acc data copyout(zwx)\n"
+    assert ("  !$acc data create(zwx)\n"
             "  zwx(:,:) = 0.e0\n"
             "  !$acc end data\n"
-            "  !$acc data copyout(zwx)\n"
+            "  !$acc data create(zwx)\n"
             "  zwx(:,:) = 0.e0\n"
             "  !$acc end data" in code)
     assert Compile(tmpdir).string_compiles(code)
@@ -210,7 +209,7 @@ def test_data_ref(fortran_reader, fortran_writer):
     acc_trans = TransInfo().get_trans_name('ACCDataTrans')
     acc_trans.apply(schedule.children)
     code = fortran_writer(psyir)
-    assert "!$acc data copyin(a) copyout(prof,prof%npind)" in code
+    assert "!$acc data copyin(a) create(prof,prof%npind)" in code
 
 
 def test_data_ref_read(fortran_reader, fortran_writer):
@@ -254,7 +253,7 @@ def test_multi_array_derived_type(fortran_reader, fortran_writer):
     acc_trans.apply(schedule.children)
     code = fortran_writer(psyir)
     assert ("!$acc data copyin(small_holding,small_holding(2)%data) "
-            "copyout(sto_tmp)" in code)
+            "create(sto_tmp)" in code)
 
 
 def test_multi_array_derived_type_error(fortran_reader):
@@ -308,7 +307,7 @@ def test_array_section(fortran_reader, fortran_writer):
     acc_trans = TransInfo().get_trans_name('ACCDataTrans')
     acc_trans.apply(schedule.children)
     code = fortran_writer(psyir)
-    assert "!$acc data copyin(b,c) copyout(a)" in code
+    assert "!$acc data copyin(b,c) create(a)" in code
 
 
 def test_kind_parameter(fortran_reader, fortran_writer):
@@ -398,7 +397,7 @@ def test_kernels_in_data_region(fortran_reader, fortran_writer):
     acc_ktrans.apply(schedule.children[:], {"default_present": True})
     acc_dtrans.apply(schedule.children[:])
     new_code = fortran_writer(psyir)
-    assert ("  !$acc data copyout(sto_tmp)\n"
+    assert ("  !$acc data create(sto_tmp)\n"
             "  !$acc kernels default(present)\n"
             "  do ji = 1, jpj, 1\n" in new_code)
     assert ("  enddo\n"
