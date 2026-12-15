@@ -9,6 +9,7 @@
 nodes.'''
 
 from enum import Enum
+
 from psyclone.psyir.nodes.clause import Clause, OperatorClause
 from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.reference import Reference

@@ -8,17 +8,34 @@
 ''' Perform py.test tests on the psygen.psyir.symbols.datasymbols file '''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 
-from psyclone.psyir.symbols import (
-    DataSymbol, ContainerSymbol, Symbol, DataTypeSymbol, AutomaticInterface,
-    ImportInterface, ArgumentInterface, StaticInterface, UnresolvedInterface,
-    ScalarType, ArrayType, SymbolTable, UnresolvedType, UnsupportedFortranType)
 from psyclone.psyir.nodes import (
-    BinaryOperation, CodeBlock, Fparser2CodeBlock, IntrinsicCall,
-    Literal, Reference, Return)
+    BinaryOperation,
+    CodeBlock,
+    Fparser2CodeBlock,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Return,
+)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    ArrayType,
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    StaticInterface,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 def test_datasymbol_initialisation():

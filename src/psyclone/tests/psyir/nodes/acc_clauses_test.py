@@ -12,8 +12,14 @@ import pytest
 
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import (
-    ACCAsyncQueueClause, ACCCopyClause, ACCCopyInClause, ACCCopyOutClause,
-    Literal, Reference, Return)
+    ACCAsyncQueueClause,
+    ACCCopyClause,
+    ACCCopyInClause,
+    ACCCopyOutClause,
+    Literal,
+    Reference,
+    Return,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType, Symbol
 
 

@@ -41,7 +41,7 @@ class AdjointTransformation(Transformation, metaclass=abc.ABCMeta):
 
     '''
     def __init__(self, active_variables: list[DataSymbol]) -> None:
-        super(AdjointTransformation, self).__init__()
+        super().__init__()
 
         if not isinstance(active_variables, list):
             raise TypeError(
@@ -69,9 +69,3 @@ class AdjointTransformation(Transformation, metaclass=abc.ABCMeta):
         :param options: a dictionary with options for transformations.
 
         '''
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ["AdjointTransformation"]

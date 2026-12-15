@@ -8,10 +8,11 @@
 '''Module containing tests for the Min2CodeTrans transformation.'''
 
 
-from psyclone.psyir.nodes import IntrinsicCall, BinaryOperation
+from psyclone.psyir.nodes import BinaryOperation, IntrinsicCall
 from psyclone.psyir.transformations import Min2CodeTrans
-from psyclone.psyir.transformations.intrinsics.minormax2code_trans import \
-    MinOrMax2CodeTrans
+from psyclone.psyir.transformations.intrinsics.minormax2code_trans import (
+    MinOrMax2CodeTrans,
+)
 
 
 def test_initialise():

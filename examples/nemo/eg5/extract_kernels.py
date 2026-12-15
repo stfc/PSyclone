@@ -41,8 +41,8 @@ been preprocessed (if required).
 
 from psyclone.psyGen import PSy
 from psyclone.psyir.nodes import Loop
-from psyclone.transformations import TransformationError
 from psyclone.psyir.transformations import ExtractTrans
+from psyclone.transformations import TransformationError
 
 
 def trans(psyir: PSy):

@@ -114,6 +114,13 @@ def test_add_call() -> None:
     assert rwi.call_list == [("", sig_a), ("", sig_b), ("mod_a", sig_a),
                              ("mod_c", sig_c)]
 
+    # Accessing write_list first must also sort the call list.
+    rwi = ReadWriteInfo()
+    rwi.add_call(sig_b)
+    rwi.add_call(sig_a)
+    assert rwi.write_list == []
+    assert rwi.call_list == [("", sig_a), ("", sig_b)]
+
 
 def test_remove_var(caplog) -> None:
     '''Tests removing accesses to a variable.

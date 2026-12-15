@@ -12,8 +12,8 @@ generator.py script.'''
 
 from psyclone.configuration import Config
 from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
-from psyclone.transformations import LFRicOMPLoopTrans
 from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.transformations import LFRicOMPLoopTrans
 
 
 def trans(psyir):

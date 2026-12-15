@@ -9,7 +9,6 @@
 are written, and which ones are read.'''
 
 import logging
-from typing import List, Tuple
 
 from psyclone.core import Signature
 
@@ -28,14 +27,14 @@ class ReadWriteInfo:
     '''
 
     def __init__(self) -> None:
-        self._read_list: list[Tuple[str, Signature]] = []
-        self._write_list: list[Tuple[str, Signature]] = []
-        self._call_list: list[Tuple[str, Signature]] = []
+        self._read_list: list[tuple[str, Signature]] = []
+        self._write_list: list[tuple[str, Signature]] = []
+        self._call_list: list[tuple[str, Signature]] = []
         self._sorted = True
 
     # -------------------------------------------------------------------------
     @property
-    def read_list(self) -> List[Tuple[str, Signature]]:
+    def read_list(self) -> list[tuple[str, Signature]]:
         '''
         :returns: the sorted list of container_name,signature pairs that
             are read.
@@ -51,7 +50,7 @@ class ReadWriteInfo:
 
     # -------------------------------------------------------------------------
     @property
-    def signatures_read(self) -> List[Signature]:
+    def signatures_read(self) -> list[Signature]:
         '''
         :returns: the list of all signatures read.
 
@@ -60,7 +59,7 @@ class ReadWriteInfo:
 
     # -------------------------------------------------------------------------
     @property
-    def write_list(self) -> List[Tuple[str, Signature]]:
+    def write_list(self) -> list[tuple[str, Signature]]:
         '''
         :returns: the sorted list of container_name,signature pairs that
             are written.
@@ -69,12 +68,13 @@ class ReadWriteInfo:
         if not self._sorted:
             self._read_list.sort()
             self._write_list.sort()
+            self._call_list.sort()
             self._sorted = True
         return self._write_list
 
     # -------------------------------------------------------------------------
     @property
-    def signatures_written(self) -> List[Signature]:
+    def signatures_written(self) -> list[Signature]:
         '''
         :returns: the list of all signatures written.
 
@@ -83,7 +83,7 @@ class ReadWriteInfo:
 
     # -------------------------------------------------------------------------
     @property
-    def call_list(self) -> List[Tuple[str, Signature]]:
+    def call_list(self) -> list[tuple[str, Signature]]:
         '''
         :returns: the sorted list of container_name, signature pairs that
             are called.
@@ -98,7 +98,7 @@ class ReadWriteInfo:
 
     # -------------------------------------------------------------------------
     @property
-    def all_used_vars_list(self) -> List[Tuple[str, Signature]]:
+    def all_used_vars_list(self) -> list[tuple[str, Signature]]:
         '''
         :returns: the sorted list of container_name,signature pairs that
             are used.

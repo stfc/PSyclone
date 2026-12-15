@@ -20,15 +20,15 @@ import sys
 
 from fparser.common.readfortran import FortranFileReader
 from fparser.two.Fortran2003 import (
-    Access_Stmt,
     Access_Spec,
+    Access_Stmt,
     Attr_Spec,
     Binding_Private_Stmt,
     Private_Components_Stmt,
     Protected_Stmt,
+    Type_Declaration_Stmt,
 )
 from fparser.two.parser import ParserFactory
-from fparser.two.Fortran2003 import Type_Declaration_Stmt
 from fparser.two.utils import walk
 
 

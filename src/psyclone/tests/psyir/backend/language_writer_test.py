@@ -12,10 +12,21 @@ import pytest
 
 from psyclone.psyir.backend.language_writer import LanguageWriter
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.symbols import ArrayType, DataSymbol, DataTypeSymbol, \
-    ScalarType, Symbol, StructureType
-from psyclone.psyir.nodes import ArrayOfStructuresReference, ArrayReference, \
-    Literal, Member, StructureReference
+from psyclone.psyir.nodes import (
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Literal,
+    Member,
+    StructureReference,
+)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+)
 from psyclone.tests.utilities import Compile
 
 

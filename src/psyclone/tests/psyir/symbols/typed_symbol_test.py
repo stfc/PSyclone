@@ -9,11 +9,24 @@
 
 import pytest
 
-from psyclone.psyir.symbols import (
-    AutomaticInterface, ArrayType, TypedSymbol, ContainerSymbol, DataSymbol,
-    ImportInterface, UnresolvedInterface, ScalarType, DataTypeSymbol, NoType,
-    RoutineSymbol, Symbol, SymbolTable, UnresolvedType, UnsupportedFortranType)
 from psyclone.psyir.nodes import Literal, Reference
+from psyclone.psyir.symbols import (
+    ArrayType,
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    TypedSymbol,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 class TSymbol(TypedSymbol):

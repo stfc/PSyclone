@@ -8,17 +8,26 @@
 ''' Tests for the OMPMinimiseSyncTrans transformation. '''
 
 import pytest
+
 from psyclone.psyir.nodes import (
-        Loop, Routine, Node, OMPBarrierDirective,
-        OMPTaskwaitDirective, OMPDoDirective,
-        OMPTargetDirective, OMPParallelDirective)
+    Loop,
+    Node,
+    OMPBarrierDirective,
+    OMPDoDirective,
+    OMPParallelDirective,
+    OMPTargetDirective,
+    OMPTaskwaitDirective,
+    Routine,
+)
 from psyclone.psyir.transformations import (
-        OMPLoopTrans, OMPMinimiseSyncTrans,
-        OMPTargetTrans, TransformationError,
-        OMPParallelTrans
+    OMPLoopTrans,
+    OMPMinimiseSyncTrans,
+    OMPParallelTrans,
+    OMPTargetTrans,
+    TransformationError,
 )
 from psyclone.psyir.transformations.omp_minimise_sync_trans import (
-        _eliminate_final_parallel_barrier
+    _eliminate_final_parallel_barrier,
 )
 
 

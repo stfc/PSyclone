@@ -10,12 +10,17 @@ function. '''
 
 
 import os
+
 import pytest
 from fparser import api as fpapi
-from psyclone.parse.algorithm import parse, ParseError
-from psyclone.parse.kernel import KernelType, KernelTypeFactory, \
-    BuiltInKernelTypeFactory
+
 from psyclone.errors import InternalError
+from psyclone.parse.algorithm import ParseError, parse
+from psyclone.parse.kernel import (
+    BuiltInKernelTypeFactory,
+    KernelType,
+    KernelTypeFactory,
+)
 
 TEST_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
                          "test_files", "lfric")

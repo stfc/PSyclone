@@ -19,13 +19,19 @@ from psyclone.parse import ModuleManager
 from psyclone.psyGen import BuiltIn, CodedKern, Kern
 from psyclone.psyir.nodes import Container, Node, Reference, Routine
 from psyclone.psyir.symbols import (
-    ArgumentInterface, DataSymbol, DefaultModuleInterface,
-    GenericInterfaceSymbol, ImportInterface, IntrinsicSymbol, RoutineSymbol)
+    ArgumentInterface,
+    DataSymbol,
+    DefaultModuleInterface,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    IntrinsicSymbol,
+    RoutineSymbol,
+)
 from psyclone.psyir.tools.read_write_info import ReadWriteInfo
 
 
 # pylint: disable=too-few-public-methods
-class CallTreeUtils():
+class CallTreeUtils:
     '''This class provides functions to analyse the sequence of
     calls.
     '''

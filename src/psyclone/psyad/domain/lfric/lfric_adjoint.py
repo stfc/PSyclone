@@ -15,18 +15,24 @@ import logging
 
 from psyclone.domain.lfric import ArgIndexToMetadataIndex, LFRicConstants
 from psyclone.domain.lfric.kernel import (
-    ScalarArgMetadata, FieldArgMetadata, OperatorArgMetadata,
-    ColumnwiseOperatorArgMetadata, FieldVectorArgMetadata)
+    ColumnwiseOperatorArgMetadata,
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    OperatorArgMetadata,
+    ScalarArgMetadata,
+)
 from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
-from psyclone.domain.lfric.utils import (
-    find_container)
-from psyclone.errors import InternalError, GenerationError
+from psyclone.domain.lfric.utils import find_container
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyad import AdjointVisitor
 from psyclone.psyad.domain.common import create_adjoint_name
-from psyclone.psyir.nodes import Routine, Node
+from psyclone.psyir.nodes import Node, Routine
 from psyclone.psyir.symbols import ContainerSymbol, StructureType
 from psyclone.psyir.symbols.symbol import (
-    ArgumentInterface, ImportInterface, UnresolvedInterface)
+    ArgumentInterface,
+    ImportInterface,
+    UnresolvedInterface,
+)
 
 
 # pylint: disable=too-many-locals

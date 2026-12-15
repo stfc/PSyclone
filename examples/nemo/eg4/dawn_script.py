@@ -7,16 +7,19 @@
 
 '''Example wrapper to run PSyclone generated SIR code in DAWN.'''
 
-import textwrap
 import os.path
+import textwrap
+from ctypes import CDLL, c_char_p
 from optparse import OptionParser
-from ctypes import c_char_p, CDLL
-from config import __dawn_install_dawnclib__
+
 from dawn import *
+
 # In theory the 'sir_printer' import should not be required as it will
 # be covered by the previous '*' import. However, for some reason, it
 # is still needed, otherwise an error is raised.
 from dawn import sir_printer
+
+from config import __dawn_install_dawnclib__
 
 DAWN = CDLL(__dawn_install_dawnclib__)
 
@@ -46,8 +49,8 @@ HIR_STR = hir.SerializeToString()
 # create the options to control the compiler
 DAWN_OPTIONS = DAWN.dawnOptionsCreate()
 # we set the backend of the compiler to cuda
-BACKEND = DAWN.dawnOptionsEntryCreateString("cuda".encode('utf-8'))
-DAWN.dawnOptionsSet(DAWN_OPTIONS, "Backend".encode('utf-8'), BACKEND)
+BACKEND = DAWN.dawnOptionsEntryCreateString(b"cuda")
+DAWN.dawnOptionsSet(DAWN_OPTIONS, b"Backend", BACKEND)
 
 # call the compiler that generates a translation unit
 TRANS_UNIT = DAWN.dawnCompile(HIR_STR, len(HIR_STR), DAWN_OPTIONS)

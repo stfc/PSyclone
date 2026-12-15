@@ -9,6 +9,7 @@
 
 import logging
 import os
+
 import pytest
 
 from psyclone.configuration import Config, ConfigurationError, GOceanConfig

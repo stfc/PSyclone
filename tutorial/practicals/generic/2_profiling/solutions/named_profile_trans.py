@@ -17,8 +17,8 @@ Once you have psyclone installed, this may be used by doing:
 
 '''
 
-from psyclone.psyir.transformations import ProfileTrans
 from psyclone.psyir.nodes import Loop
+from psyclone.psyir.transformations import ProfileTrans
 
 # Set up some loop_type inference rules in order to reference useful domain
 # loop constructs by name

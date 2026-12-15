@@ -8,14 +8,22 @@
 ''' Transformation to insert OpenMP directives to parallelise PSyIR Loops. '''
 
 from psyclone.configuration import Config
-from psyclone.psyir.nodes import Directive, Schedule, Routine
+from psyclone.psyir.nodes import Directive, Routine, Schedule
 from psyclone.psyir.nodes.omp_directives import (
-    OMPDoDirective, OMPLoopDirective, OMPParallelDoDirective,
-    OMPTeamsDistributeParallelDoDirective, OMPTeamsLoopDirective,
-    OMPScheduleClause, OMPBarrierDirective, OMPParallelDirective,
-    OMPReductionClause, MAP_REDUCTION_OP_TO_OMP)
+    MAP_REDUCTION_OP_TO_OMP,
+    OMPBarrierDirective,
+    OMPDoDirective,
+    OMPLoopDirective,
+    OMPParallelDirective,
+    OMPParallelDoDirective,
+    OMPReductionClause,
+    OMPScheduleClause,
+    OMPTeamsDistributeParallelDoDirective,
+    OMPTeamsLoopDirective,
+)
 from psyclone.psyir.transformations.parallel_loop_trans import (
-    ParallelLoopTrans)
+    ParallelLoopTrans,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 #: Mapping from simple string to actual directive class.

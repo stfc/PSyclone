@@ -8,12 +8,13 @@
 '''This module provides management of variable access information.'''
 
 
-from typing import List, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
-from psyclone.core.signature import Signature
 from psyclone.core.access_sequence import AccessSequence
 from psyclone.core.access_type import AccessType
+from psyclone.core.signature import Signature
 from psyclone.errors import InternalError
+
 if TYPE_CHECKING:
     from psyclone.psyir.nodes import Node
 
@@ -68,7 +69,7 @@ class VariablesAccessMap(dict):
         return list_of_vars
 
     @property
-    def all_data_accesses(self) -> List[Signature]:
+    def all_data_accesses(self) -> list[Signature]:
         '''
         :returns: all Signatures in this instance that have a data access (i.e.
                   the data associated with them is read or written).
@@ -149,9 +150,3 @@ class VariablesAccessMap(dict):
 
         var_access_info = self[signature]
         return var_access_info.has_read_write()
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ["VariablesAccessMap"]

@@ -8,13 +8,14 @@
 ''' Performs tests on the treesitter PSyIR front-end '''
 
 import logging
-import pytest
 
+import pytest
 from tree_sitter import Node as TSNode
 
-from psyclone.psyir.frontend.fortran_treesitter_reader import \
-    FortranTreeSitterReader
-from psyclone.psyir.nodes import FileContainer, CodeBlock, Container
+from psyclone.psyir.frontend.fortran_treesitter_reader import (
+    FortranTreeSitterReader,
+)
+from psyclone.psyir.nodes import CodeBlock, Container, FileContainer
 
 
 def test_constructor():

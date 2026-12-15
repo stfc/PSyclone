@@ -10,23 +10,37 @@ file. Some tests for this file are in parse_test.py. This file adds
 tests for code that is not covered there.'''
 
 from pathlib import Path
-import pytest
 
-from fparser.api import parse
+import pytest
 from fparser import api as fpapi
+from fparser.api import parse
 from fparser.one.block_statements import BeginSource
 from fparser.two import Fortran2003
 
-from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP as builtins
 from psyclone.domain.lfric.lfric_builtins import (
-    BUILTIN_DEFINITIONS_FILE as fname)
+    BUILTIN_DEFINITIONS_FILE as fname,
+)
+from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP as builtins
 from psyclone.errors import InternalError
 from psyclone.expression import (
-    ExpressionNode, FunctionVar, LiteralArray, NamedArg)
+    ExpressionNode,
+    FunctionVar,
+    LiteralArray,
+    NamedArg,
+)
 from psyclone.parse.kernel import (
-    KernelType, get_kernel_metadata, get_kernel_interface, KernelProcedure,
-    Descriptor, BuiltInKernelTypeFactory, get_kernel_filepath,
-    get_kernel_parse_tree, get_kernel_ast, get_char_value, get_stencil)
+    BuiltInKernelTypeFactory,
+    Descriptor,
+    KernelProcedure,
+    KernelType,
+    get_char_value,
+    get_kernel_ast,
+    get_kernel_filepath,
+    get_kernel_interface,
+    get_kernel_metadata,
+    get_kernel_parse_tree,
+    get_stencil,
+)
 from psyclone.parse.utils import ParseError
 from psyclone.tests.utilities import get_base_path
 

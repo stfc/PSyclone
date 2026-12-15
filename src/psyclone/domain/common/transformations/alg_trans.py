@@ -11,7 +11,7 @@ PSyclone algorithm-layer-specific PSyIR which uses specialised classes.
 '''
 from psyclone.domain.common.transformations import RaisePSyIR2AlgTrans
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Call, Routine, Container
+from psyclone.psyir.nodes import Call, Container, Routine
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -72,6 +72,3 @@ class AlgTrans(Transformation):
             if call.routine.name.lower() == "invoke":
                 self._invoke_trans.apply(call, idx, options=options, **kwargs)
                 idx += 1
-
-
-__all__ = ['AlgTrans']

@@ -12,16 +12,23 @@ to PSyIR.
 
 '''
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
+
 from psyclone.errors import InternalError
-from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader, TYPE_MAP_FROM_FORTRAN)
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import Container, Routine, CodeBlock, FileContainer
+from psyclone.psyir.frontend.fparser2 import (
+    TYPE_MAP_FROM_FORTRAN,
+    Fparser2Reader,
+)
+from psyclone.psyir.nodes import CodeBlock, Container, FileContainer, Routine
 from psyclone.psyir.symbols import (
-    DataSymbol, UnresolvedType, NoType, RoutineSymbol, ScalarType,
-    UnsupportedFortranType)
+    DataSymbol,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 IN_OUTS = []
 # subroutine no declarations

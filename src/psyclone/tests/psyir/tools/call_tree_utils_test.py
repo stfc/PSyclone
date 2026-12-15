@@ -7,15 +7,15 @@
 
 ''' This module contains the pytest tests for the Routine class. '''
 
+import logging
 import os
 import re
-import logging
 
 import pytest
 import yaml
 
 from psyclone.configuration import Config
-from psyclone.core import Signature, AccessSequence
+from psyclone.core import AccessSequence, Signature
 from psyclone.domain.lfric import LFRicKern
 from psyclone.generator import main
 from psyclone.parse import ModuleManager
@@ -23,13 +23,15 @@ from psyclone.psyGen import BuiltIn, Kern
 from psyclone.psyir.nodes import CodeBlock, Reference, Routine, Schedule
 from psyclone.psyir.symbols import RoutineSymbol
 from psyclone.psyir.tools import CallTreeUtils, ReadWriteInfo
-from psyclone.tests.utilities import (get_base_path, get_infrastructure_path,
-                                      get_invoke)
 
 # This is used in a fixture
 # pylint: disable-next=unused-import
-from psyclone.tests.parse.conftest \
-    import mod_man_test_setup_directories  # noqa: F401
+from psyclone.tests.parse.conftest import mod_man_test_setup_directories  # noqa: F401
+from psyclone.tests.utilities import (
+    get_base_path,
+    get_infrastructure_path,
+    get_invoke,
+)
 
 TEST_LOGGER = "psyclone.psyir.tools.call_tree_utils"
 

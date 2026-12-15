@@ -7,8 +7,8 @@
 
 '''Module containing LFRic-specific utility functions.'''
 
-from psyclone.psyir.nodes import Node, Container, FileContainer
 from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir.nodes import Container, FileContainer, Node
 
 
 def find_container(psyir):

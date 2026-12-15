@@ -8,16 +8,20 @@
 ''' Module containing py.test tests the SymPy writer.'''
 
 import pytest
-
 from sympy import Function, Symbol
 from sympy.parsing.sympy_parser import parse_expr
 
-from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.frontend.sympy_reader import SymPyReader
 from psyclone.psyir.backend.sympy_writer import SymPyWriter
 from psyclone.psyir.backend.visitor import VisitorError
+from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.sympy_reader import SymPyReader
 from psyclone.psyir.nodes import (
-        Assignment, Literal, Node, IntrinsicCall, Reference, Call
+    Assignment,
+    Call,
+    IntrinsicCall,
+    Literal,
+    Node,
+    Reference,
 )
 from psyclone.psyir.symbols import ArrayType, ScalarType, SymbolTable
 

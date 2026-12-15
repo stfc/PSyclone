@@ -11,12 +11,12 @@ It adds OpenMP for an MPI implementation, i.e. it is taking the additional
 halo-exchange nodes that are added by PSyclone into account.
 '''
 
+from copy_kernels_and_fuse_loops import trans as fuse_trans
+
 from psyclone.gocean1p0 import GOLoop
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
 from psyclone.transformations import GOceanOMPParallelLoopTrans
-
-from copy_kernels_and_fuse_loops import trans as fuse_trans
 
 
 def trans(psyir: FileContainer) -> None:
