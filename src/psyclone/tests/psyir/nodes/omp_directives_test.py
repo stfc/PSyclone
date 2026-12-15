@@ -1492,7 +1492,7 @@ def test_omp_declare_target_variable_constructor_and_strings():
         target.begin_string()
     assert str(target) == "OMPDeclareTargetVariable[NONE]"
 
-    symbol.directive = target
+    symbol.directives = target
     assert target.parent_symbol is symbol
     assert target.begin_string() == "omp declare target(var)"
     assert str(target) == "OMPDeclareTargetVariable[var]"

@@ -291,7 +291,7 @@ def test_fw_unsupported_with_directive(fortran_reader, fortran_writer):
     psyir = fortran_reader.psyir_from_source(code)
     sym_tab = psyir.children[0].symbol_table
     sym = sym_tab.lookup("unsupported")
-    sym.directive = OMPDeclareTargetVariable()
+    sym.directives = OMPDeclareTargetVariable()
 
     output = fortran_writer(psyir)
     assert "real, pointer, public :: unsupported" in output

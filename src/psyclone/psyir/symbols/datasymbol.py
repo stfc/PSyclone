@@ -53,7 +53,7 @@ class DataSymbol(TypedSymbol):
             initial_value: (ScalarType.TYPE_MAP_TO_PYTHON | nodes.Node |
                             None) = None,
             **kwargs):
-        self._directive: list[SymbolDirective] = []
+        self._directives: list[SymbolDirective] = []
         super().__init__(name, datatype)
         self._is_constant = False
         self._initial_value = None
@@ -78,7 +78,7 @@ class DataSymbol(TypedSymbol):
                 default it is None.\n
             :type initial_value: Optional[item of TYPE_MAP_TO_PYTHON |
                 :py:class:`psyclone.psyir.nodes.Node`]\n
-            :param directive: optional symbol-associated PSyIR directive.\n
+            :param directives: optional symbol-associated PSyIR directives.\n
             and the arguments in :py:class:`psyclone.psyir.symbols.TypedSymbol`
         :type kwargs: unwrapped dict.
 
@@ -89,9 +89,9 @@ class DataSymbol(TypedSymbol):
         '''
         new_initial_value = None
         new_is_constant_value = None
-        directive = kwargs.pop("directive", None)
-        if not hasattr(self, "_directive"):
-            self._directive = []
+        directives = kwargs.pop("directives", None)
+        if not hasattr(self, "_directives"):
+            self._directives = []
 
         # We need to consume 'initial_value' and 'is_constant' before calling
         # the super because otherwise there will be an unknown argument in
@@ -121,8 +121,8 @@ class DataSymbol(TypedSymbol):
 
         super()._process_arguments(**kwargs)
 
-        if directive is not None:
-            self.directive = directive
+        if directives is not None:
+            self.directives = directives
 
         # Now that we have a datatype we can use initial_value setter
         # with proper error checking.
@@ -141,20 +141,20 @@ class DataSymbol(TypedSymbol):
             self.interface = StaticInterface()
 
     @property
-    def directive(self) -> list[SymbolDirective]:
+    def directives(self) -> list[SymbolDirective]:
         '''
         :returns: the symbol-associated directives (empty if none).
         '''
-        return self._directive
+        return self._directives
 
-    @directive.setter
-    def directive(
+    @directives.setter
+    def directives(
             self,
-            directive: SymbolDirective | list[SymbolDirective] | None = None):
+            directives: SymbolDirective | list[SymbolDirective] | None = None):
         '''
         Setter for the directives associated with this DataSymbol.
 
-        :param directive: the symbol-associated directive(s), if any. A
+        :param directives: the symbol-associated directive(s), if any. A
             single directive is converted to a one-element list and a list
             is copied.
 
@@ -166,12 +166,12 @@ class DataSymbol(TypedSymbol):
         # This import has to be local to avoid a circular dependency.
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes.symbol_directive import SymbolDirective
-        if directive is None:
+        if directives is None:
             directives = []
-        elif isinstance(directive, list):
-            directives = list(directive)
+        elif isinstance(directives, list):
+            directives = list(directives)
         else:
-            directives = [directive]
+            directives = [directives]
         for item in directives:
             if not isinstance(item, SymbolDirective):
                 raise TypeError(
@@ -187,7 +187,7 @@ class DataSymbol(TypedSymbol):
                     f"cannot be associated with the symbol '{self.name}'.")
         for item in directives:
             item.parent_symbol = self
-        self._directive = directives
+        self._directives = directives
 
     @property
     def is_constant(self) -> bool:
@@ -367,7 +367,7 @@ class DataSymbol(TypedSymbol):
         copy = DataSymbol(self.name, new_datatype,
                           visibility=self.visibility,
                           interface=self.interface.copy(),
-                          directive=[d.copy() for d in self.directive],
+                          directives=[d.copy() for d in self.directives],
                           is_constant=self.is_constant,
                           initial_value=new_init_value)
 
@@ -393,7 +393,7 @@ class DataSymbol(TypedSymbol):
             raise TypeError(f"Argument should be of type 'DataSymbol' but "
                             f"found '{type(symbol_in).__name__}'.")
         super().copy_properties(symbol_in, exclude_interface=exclude_interface)
-        self.directive = [d.copy() for d in symbol_in.directive]
+        self.directives = [d.copy() for d in symbol_in.directives]
         self._is_constant = symbol_in.is_constant
         self._initial_value = symbol_in.initial_value
         self.preceding_comment = symbol_in.preceding_comment
