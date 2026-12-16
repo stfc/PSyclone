@@ -185,13 +185,16 @@ class LoopFuseTrans(LoopTrans):
         # second loop, as these are the ones that have been detached.
         routine = node1.ancestor(Routine)
         if routine:
-            remaining_names = {sig.var_name for sig in
-                               routine.reference_accesses().all_signatures}
+            all_accesses = routine.reference_accesses()
+            remaining_names = {sig.var_name for sig in all_accesses.all_signatures}
             del_names = {sig.var_name for sig in
                          node2.start_expr.reference_accesses().all_signatures +
                          node2.stop_expr.reference_accesses().all_signatures +
                          node2.step_expr.reference_accesses().all_signatures}
             for name in del_names:
+                # Even though the loop and its bounds have been removed, there
+                # will still be assignments to the associated symbols.
+                # TODO
                 if name not in remaining_names:
                     rsym = node1.scope.symbol_table.lookup(name)
                     if rsym.is_automatic:
