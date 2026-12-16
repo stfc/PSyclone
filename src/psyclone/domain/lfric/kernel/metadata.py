@@ -198,7 +198,8 @@ class LFRicArgumentMetadata(ABC):
         if is_vector:
             if label_node.operator != BinaryOperation.Operator.MUL:
                 raise ParseError(
-                    f"Field vectors must use multiplication syntax."
+                    f"Field vectors must use multiplication syntax "
+                    f"'gh_field*n'."
                     f" Found: '{node.debug_string()}'.")
             label = KernelMetadata.get_value(label_node.children[0])
         else:
@@ -279,6 +280,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         :returns: the concrete field metadata.
 
         :raises ParseError: if the argument values or structure are invalid.
+        :raises ValueError: if a field metadata value is invalid.
         :raises NotImplementedError: for fixed stencil extents.
         """
         arguments = tuple(node.arguments)
@@ -327,14 +329,22 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
          if "ndata" in named_args else "1")
 
         if len(positional_args) < 4:
-            raise ParseError(f"Field metadata must have a function space."
-                             f" Found: '{node.debug_string()}'.")
-        return cls(
-            datatype=KernelMetadata.get_value(arguments[1]),
-            access=KernelMetadata.get_value(arguments[2]),
-            function_space=KernelMetadata.get_value(positional_args[3]),
-            stencil=stencil, nlayers=nlayers, ndata=ndata,
-            **cls._parse_field_options(node, named_args))
+            raise ParseError(
+                f"Field metadata requires at least 4 positional arguments. "
+                f"Expected a function space as argument 4 but found only "
+                f"{len(positional_args)} positional arguments in "
+                f"'{node.debug_string()}'.")
+        try:
+            return cls(
+                datatype=KernelMetadata.get_value(arguments[1]),
+                access=KernelMetadata.get_value(arguments[2]),
+                function_space=KernelMetadata.get_value(positional_args[3]),
+                stencil=stencil, nlayers=nlayers, ndata=ndata,
+                **cls._parse_field_options(node, named_args))
+        except ValueError as err:
+            raise ValueError(
+                f"Invalid field metadata in '{node.debug_string()}'. "
+                f"{err}") from err
 
     @classmethod
     def _parse_field_options(cls, node: Call, named: dict) -> dict:
@@ -356,7 +366,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
             "datatype",
             KernelMetadata.get_label(
                 self.datatype,
-                "field datatype descriptor",
+                "field datatype descriptor (argument 2 of arg_type)",
                 const.VALID_FIELD_DATA_TYPES,
             ),
         )
@@ -365,7 +375,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
             "access",
             KernelMetadata.get_label(
                 self.access,
-                "field access descriptor",
+                "field access descriptor (argument 3 of arg_type)",
                 const.VALID_FIELD_ACCESS_TYPES,
             ),
         )
@@ -374,7 +384,7 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
             "function_space",
             KernelMetadata.get_label(
                 self.function_space,
-                "field function space",
+                "field function space (argument 4 of arg_type)",
                 const.VALID_FUNCTION_SPACE_NAMES,
             ),
         )
@@ -417,18 +427,19 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         :raises ParseError: if the access is invalid for this iteration space.
         """
         const = LFRicConstants()
-        if (operates_on == "dof" or
-                self.function_space in
-                const.VALID_DISCONTINUOUS_NAMES):
+        discontinuous = self.function_space in const.VALID_DISCONTINUOUS_NAMES
+        if operates_on == "dof" or discontinuous:
             valid_accesses = ("gh_read", "gh_write", "gh_readwrite")
         else:
             valid_accesses = ("gh_read", "gh_write", "gh_inc",
                               "gh_readinc")
         if self.access not in valid_accesses:
+            space_type = "discontinuous" if discontinuous else "continuous"
             raise ParseError(
-                f"Field '{self.function_space}' in a kernel "
-                f"operating on '{operates_on}' must have one of "
-                f"{list(valid_accesses)} accesses but found "
+                f"For a kernel operating on '{operates_on}', fields on "
+                f"function space '{self.function_space}' (treated as "
+                f"{space_type}) must have one of the following accesses "
+                f"{list(valid_accesses)} but found "
                 f"'{self.access}'"
                 f" in '{self.fortran_string()}'.")
 
@@ -689,7 +700,8 @@ class FieldVectorArgMetadata(_FieldArgMetadataBase):
                 f"'{value}'."
             ) from err
         if length <= 1:
-            raise ValueError("Vector length must be greater than one.")
+            raise ValueError(
+                f"Vector length must be greater than one but found '{value}'.")
         return str(length)
 
 

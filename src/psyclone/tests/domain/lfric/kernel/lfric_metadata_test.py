@@ -7,6 +7,7 @@
 
 """Tests for LFRic kernel metadata implementation."""
 
+import re
 from contextvars import Context
 from dataclasses import FrozenInstanceError
 
@@ -134,6 +135,23 @@ end module testkern_field_mod
     assert ktype.algorithm_arg_count == 8
     assert ktype.eval_shapes == ("gh_quadrature_xyoz",)
 
+    field = ktype.meta_args[2]
+    assert field == FieldArgMetadata("gh_real", "gh_inc", "w1")
+    assert field.label == "gh_field"
+    assert field.stencil is None
+    assert field.nlayers == ""
+    assert field.ndata == "1"
+    assert field.fortran_string() == "arg_type(gh_field, gh_real, gh_inc, w1)"
+    vector = ktype.meta_args[3]
+    assert vector == FieldVectorArgMetadata("gh_integer", "gh_read", "w2", "3")
+    assert vector.label == "gh_field"
+    assert vector.stencil is None
+    assert vector.fortran_string() == (
+        "arg_type(gh_field*3, gh_integer, gh_read, w2)")
+    assert [arg.function_space for arg in ktype.meta_args
+            if arg.label == "gh_field" and arg.access != "gh_read"] == [
+                "w0", "w1", "wtheta"]
+
     kernel = LFRicKern()
     kernel.load_meta(ktype)
     assert kernel.name == "testkern_field_code"
@@ -235,7 +253,7 @@ def test_argument_metadata_classes():
     for length in (None, "bad", "1"):
         with pytest.raises(ValueError, match=(
             r"Vector length must be (?:an integer string but found "
-            r"'.*'|greater than one)\."
+            r"'.*'|greater than one but found '1')\."
         )):
             FieldVectorArgMetadata("gh_real", "gh_read", "w0", length)
 
@@ -250,7 +268,7 @@ def test_argument_metadata_classes():
     for length in (None, "bad", "1"):
         with pytest.raises(ValueError, match=(
             r"Vector length must be (?:an integer string but found "
-            r"'.*'|greater than one)\."
+            r"'.*'|greater than one but found '1')\."
         )):
             InterGridVectorArgMetadata(
                 "gh_real", "gh_read", "w1", "gh_fine", length)
@@ -509,8 +527,9 @@ def test_language_metadata_cma_categories():
 def test_language_metadata_access_constraints():
     """Test invalid field, scalar and whole-kernel access combinations."""
     with pytest.raises(ParseError, match=(
-        r"Field '.*' in a kernel operating on '.*' must have one of \[.*\] "
-        r"accesses but found '.*' in '"
+        r"For a kernel operating on '.*', fields on function space '.*' "
+        r"\(treated as .*\) must have one of the following accesses "
+        r"\[.*\] but found '.*' in '"
     )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_readwrite", "w0")])
@@ -713,13 +732,6 @@ def test_kernel_name_normalised():
         r"Each arg_type constructor must have at least three "
         r"arguments\."
     )),
-    ("arg_type(gh_field, gh_real, gh_read, w0, w1, w2, w3, w4)",
-     (
-         r"each 'meta_arg' entry must have at most 7 arguments\."
-     )),
-    ("arg_type(gh_field+2, gh_real, gh_read, w0)", (
-        r"Field vectors must use multiplication syntax\."
-    )),
     ("arg_type(gh_scalar*2, gh_real, gh_read)",
      (
          r"Vector notation is only supported for 'gh_field' metadata but "
@@ -740,13 +752,6 @@ def test_kernel_name_normalised():
      (
          r"Operator metadata must have five arguments\."
      )),
-    ("arg_type(invalid, gh_real, gh_read)", (
-        r"The first argument of arg_type must be one of \[.*\], but found "
-        r"'invalid' in '"
-    )),
-    ("arg_type(gh_field, gh_real, gh_read)", (
-        r"Field metadata must have a function space\."
-    )),
     ("arg_type(gh_field, gh_real, gh_read, w0, other(x1d))",
      (
          r"Expected stencil\(type\) metadata\."
@@ -785,6 +790,103 @@ def test_argument_create_from_psyir_errors(expression, message):
         LFRicArgumentMetadata.create_from_psyir(_expression(expression))
 
 
+def _field_kernel(entry, operates_on="cell_column"):
+    """Parse a kernel containing a single field metadata entry."""
+    source = f"""
+module testkern_field_mod
+  type, extends(kernel_type) :: testkern_field_type
+    type(arg_type), dimension(1) :: meta_args = (/ {entry} /)
+    integer :: operates_on = {operates_on}
+  end type testkern_field_type
+end module testkern_field_mod
+"""
+    psyir = FortranReader().psyir_from_source(source)
+    return Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
+
+
+@pytest.mark.parametrize("entry, reason", [
+    ("arg_type(gh_hedge, gh_real, gh_inc, w1)",
+     "The first argument of arg_type must be one of {types}, "
+     "but found 'gh_hedge' in '{entry}'."),
+    ("arg_type(gh_field, gh_real, gh_inc)",
+     "Field metadata requires at least 4 positional arguments. Expected a "
+     "function space as argument 4 but found only 3 positional arguments "
+     "in '{entry}'."),
+    ("arg_type(gh_field, gh_real, gh_inc, w1, w1, w2, w3, w3)",
+     "each 'meta_arg' entry must have at most 7 arguments. Found: '{entry}'."),
+    ("arg_type(gh_field + 3, gh_real, gh_inc, w1)",
+     "Field vectors must use multiplication syntax 'gh_field*n'. "
+     "Found: '{entry}'."),
+])
+def test_field_constructor_errors(entry, reason):
+    """Identify the kernel and malformed constructor in structural errors."""
+    message = "In 'testkern_field_type': " + reason.format(
+        entry=entry, types=LFRicConstants().VALID_ARG_TYPE_NAMES)
+    with pytest.raises(ParseError, match=re.escape(message)):
+        _field_kernel(entry)
+
+
+@pytest.mark.parametrize("entry, reason", [
+    ("arg_type(gh_field, gh_unreal, gh_inc, w1)",
+     "Expected field datatype descriptor (argument 2 of arg_type) "
+     "to be one of {const.VALID_FIELD_DATA_TYPES} but found 'gh_unreal'."),
+    ("arg_type(gh_field, gh_double, gh_read, w3)",
+     "Expected field datatype descriptor (argument 2 of arg_type) "
+     "to be one of {const.VALID_FIELD_DATA_TYPES} but found 'gh_double'."),
+    ("arg_type(gh_field, gh_real, gh_reduction, w2)",
+     "Expected field access descriptor (argument 3 of arg_type) "
+     "to be one of {const.VALID_FIELD_ACCESS_TYPES} but found "
+     "'gh_reduction'."),
+    ("arg_type(gh_field, gh_real, gh_inc, w4)",
+     "Expected field function space (argument 4 of arg_type) "
+     "to be one of {const.VALID_FUNCTION_SPACE_NAMES} but found 'w4'."),
+    ("arg_type(gh_field, gh_integer, gh_read, w10)",
+     "Expected field function space (argument 4 of arg_type) "
+     "to be one of {const.VALID_FUNCTION_SPACE_NAMES} but found 'w10'."),
+    ("arg_type(gh_field * n, gh_real, gh_inc, w1)",
+     "Vector length must be an integer string but found 'n'."),
+    ("arg_type(gh_field * 1, gh_real, gh_inc, w1)",
+     "Vector length must be greater than one but found '1'."),
+])
+def test_invalid_field_descriptor(entry, reason):
+    """Report the field entry, invalid value and permitted choices."""
+    message = (
+        f"Invalid kernel metadata in 'testkern_field_type': "
+        f"Invalid field metadata in '{entry}'. "
+        f"{reason.format(const=LFRicConstants())}")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        _field_kernel(entry)
+
+
+@pytest.mark.parametrize("spaces, continuity, operates_on, access", [
+    ("VALID_DISCONTINUOUS_NAMES", "discontinuous", "cell_column", "gh_inc"),
+    ("CONTINUOUS_FUNCTION_SPACES", "continuous", "cell_column",
+     "gh_readwrite"),
+    ("VALID_ANY_SPACE_NAMES", "continuous", "cell_column", "gh_readwrite"),
+    ("VALID_ANY_SPACE_NAMES", "continuous", "dof", "gh_inc"),
+    ("VALID_ANY_SPACE_NAMES", "continuous", "dof", "gh_readinc"),
+])
+def test_field_kernel_access_errors(spaces, continuity, operates_on, access):
+    """Check access diagnostics for every space in each category."""
+    if continuity == "discontinuous":
+        datatype = "gh_integer"
+    else:
+        datatype = "gh_real"
+    if access == "gh_readwrite":
+        allowed = ["gh_read", "gh_write", "gh_inc", "gh_readinc"]
+    else:
+        allowed = ["gh_read", "gh_write", "gh_readwrite"]
+    for space in getattr(LFRicConstants(), spaces):
+        entry = f"arg_type(gh_field, {datatype}, {access}, {space})"
+        message = (
+            f"For a kernel operating on '{operates_on}', fields on function "
+            f"space '{space}' (treated as {continuity}) must have one of "
+            f"the following accesses {allowed} but found '{access}' in "
+            f"'{entry}'.")
+        with pytest.raises(ParseError, match=re.escape(message)):
+            _field_kernel(entry, operates_on)
+
+
 @pytest.mark.parametrize("datatype, ndims", [
     ("gh_real", 1), ("gh_integer", 2), ("gh_logical", 4)])
 def test_scalar_array_from_psyir(datatype, ndims):
@@ -813,6 +915,18 @@ def test_scalar_array_parse_errors(arguments, message):
     node = _expression(f"arg_type({arguments})")
     with pytest.raises(ValueError, match=message):
         LFRicArgumentMetadata.create_from_psyir(node)
+
+
+@pytest.mark.parametrize("option, nlayers, ndata", [
+    ("nlayers='double'", "double", "1"),
+    ("ndata='2'", "", "2"),
+])
+def test_field_count_options(option, nlayers, ndata):
+    """Parsing one field count option preserves the default for the other."""
+    node = _expression(f"arg_type(gh_field, gh_real, gh_read, w3, {option})")
+    field = LFRicArgumentMetadata.create_from_psyir(node)
+    assert field.nlayers == nlayers
+    assert field.ndata == ndata
 
 
 def test_argument_metadata_abstract():
@@ -1110,8 +1224,10 @@ module missing_mod
             "  subroutine present_code()\n  end subroutine present_code")
     invalid_psyir = fortran_reader.psyir_from_source(invalid)
     with pytest.raises(ParseError, match=(
-        r"Invalid kernel metadata in 'missing_type': Expected field "
-        r"datatype descriptor to be one of \[.*\] but found "
+        r"Invalid kernel metadata in 'missing_type': Invalid field metadata "
+        r"in 'arg_type\(gh_field, invalid_datatype, gh_write, w0\)'\. "
+        r"Expected field datatype descriptor \(argument 2 of arg_type\) "
+        r"to be one of \[.*\] but found "
         r"'invalid_datatype'\."
     )):
         Kernel.create_from_psyir(LFRicKernelMetadata, invalid_psyir)
@@ -1240,8 +1356,9 @@ def test_field_validate_access(metadata_type, options, space, access,
         argument.validate_access(operates_on)
     else:
         with pytest.raises(ParseError, match=(
-            r"Field '.*' in a kernel operating on '.*' must have one of "
-            r"\[.*\] accesses but found '.*' in '"
+            r"For a kernel operating on '.*', fields on function space '.*' "
+            r"\(treated as .*\) must have one of the following accesses "
+            r"\[.*\] but found '.*' in '"
         )):
             argument.validate_access(operates_on)
 
@@ -1275,7 +1392,8 @@ def test_constructor_error_contains_fortran():
     node = _expression("arg_type(gh_field+2, gh_real, gh_read, w0)")
     original = node.copy()
     with pytest.raises(ParseError, match=(
-        r"Field vectors must use multiplication syntax\. Found: '"
+        r"Field vectors must use multiplication syntax "
+        r"'gh_field\*n'\. Found: '"
     )) as err:
         LFRicArgumentMetadata.create_from_psyir(node)
     assert f"'{node.debug_string()}'" in str(err.value)

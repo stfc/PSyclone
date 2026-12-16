@@ -81,6 +81,43 @@ def test_lfricinvoke_uniq_declns_intent_invalid_intrinsic():
             in str(excinfo.value))
 
 
+def test_lfricinvoke_uniq_declns_intent_fields():
+    ''' Tests that LFRicInvoke.unique_declns_by_intent() returns the correct
+    list of arguments for 'gh_field' argument type. '''
+    _, invoke = get_invoke("1.7_single_invoke_3scalar.f90",
+                           api=TEST_API, dist_mem=True, idx=0)
+    args = invoke.unique_declns_by_intent(["gh_field"])
+    args_inout = [arg.declaration_name for arg in args['inout']]
+    assert args_inout == ['f1']
+    assert args['out'] == []
+    args_in = [arg.declaration_name for arg in args['in']]
+    assert args_in == ['f2', 'm1', 'm2']
+
+
+def test_field_invoke_uniq_declns_valid_intrinsic():
+    ''' Tests that all valid intrinsic types for user-defined field arguments
+    ('real' and 'integer') are accepted by Invoke.unique_declarations().
+
+    '''
+    _, invoke = get_invoke("4.14_multikernel_invokes_real_int_field_fs.f90",
+                           api=TEST_API, dist_mem=False, idx=0)
+
+    # Return 'real'-valued fields
+    const = LFRicConstants()
+    fields_real_args = invoke.unique_declarations(
+        const.VALID_FIELD_NAMES, intrinsic_type="real")
+    fields_real = [arg.declaration_name for arg in fields_real_args]
+    assert fields_real == ["f1", "f2", "m1", "m2", "f3", "f4", "m3",
+                           "m4", "f5", "f6", "m5", "m6", "m7"]
+
+    # Return 'integer'-valued fields
+    fields_int_args = invoke.unique_declarations(const.VALID_FIELD_NAMES,
+                                                 intrinsic_type="integer")
+    fields_int = [arg.declaration_name for arg in fields_int_args]
+    assert fields_int == ["i1", "i2", "n1", "n2", "i3", "i4", "n3", "n4",
+                          "i5", "i6", "n5", "n6", "i7", "i8", "n7"]
+
+
 def test_lfricinvoke_uniq_declns_intent_ops(tmp_path):
     ''' Tests that LFRicInvoke.unique_declns_by_intent() returns the correct
     list of arguments for operator arguments. '''
