@@ -95,7 +95,6 @@ from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import (
-    ArrayConstructor,
     BinaryOperation,
     Call,
     Literal,
@@ -103,6 +102,7 @@ from psyclone.psyir.nodes import (
     Reference,
 )
 from psyclone.psyir.symbols import (
+    ArrayType,
     DataTypeSymbol,
     ScalarType,
     SymbolTable,
@@ -171,26 +171,26 @@ class LFRicArgumentMetadata(ABC):
         # pylint: disable=too-many-branches
         if not isinstance(node, Call):
             raise ParseError(
-                f"Expected a metadata constructor but found "
-                f"'{type(node).__name__}'"
+                f"Expected a derived type constructor captured as a PSyIR call "
+                f"but found '{type(node).__name__}'"
                 f" in '{node.debug_string()}'."
             )
         if node.routine.symbol.name.lower() != "arg_type":
             raise ParseError(
-                f"Each meta_args entry must use the arg_type constructor."
-                f" Found: '{node.debug_string()}'."
+                f"Each meta_args entry must use the arg_type constructor, but"
+                f" found: '{node.debug_string()}'."
             )
         arguments = tuple(node.arguments)
         names = tuple(node.argument_names)
         if len(arguments) < 3:
             raise ParseError(
                 f"Each arg_type constructor must have at least three "
-                f"arguments but found {len(arguments)} in "
+                f"arguments, but found {len(arguments)} in "
                 f"'{node.debug_string()}'."
             )
         if len(arguments) > 7:
             raise ParseError(
-                f"each 'meta_arg' entry must have at most 7 arguments."
+                f"each 'arg_type' entry must have at most 7 arguments."
                 f" Found: '{node.debug_string()}'."
             )
         label_node = arguments[0]
@@ -199,8 +199,7 @@ class LFRicArgumentMetadata(ABC):
             if label_node.operator != BinaryOperation.Operator.MUL:
                 raise ParseError(
                     f"Field vectors must use multiplication syntax "
-                    f"'gh_field*n'."
-                    f" Found: '{node.debug_string()}'.")
+                    f"'gh_field*n', but found: '{node.debug_string()}'.")
             label = KernelMetadata.get_value(label_node.children[0])
         else:
             label = KernelMetadata.get_value(label_node)
@@ -460,8 +459,8 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
     def _validate_read_only_space(self) -> None:
         """Reject writes to intrinsically read-only function spaces.
 
-        Ordinary fields and vectors call this after normalisation;
-        inter-grid fields retain their existing validation rules.
+        Fields and field vectors without a mesh argument call this after
+        normalisation.
 
         :raises ParseError: if this field writes to a read-only space.
         """
@@ -730,7 +729,7 @@ class FieldVectorArgMetadata(_FieldArgMetadataBase):
 
 @dataclass(frozen=True)
 class InterGridArgMetadata(_FieldArgMetadataBase):
-    """Metadata for an inter-grid field argument.
+    """Metadata for a field argument of an inter-grid kernel.
 
     :param datatype: the data type of the argument.
     :param access: the access mode of the argument.
@@ -775,7 +774,7 @@ class InterGridArgMetadata(_FieldArgMetadataBase):
 
 @dataclass(frozen=True)
 class InterGridVectorArgMetadata(_FieldArgMetadataBase):
-    """Metadata for an inter-grid field-vector argument.
+    """Metadata for a field vector argument of an inter-grid kernel.
 
     :param datatype: the data type of the argument.
     :param access: the access mode of the argument.
@@ -961,13 +960,12 @@ class MetaFuncsArgMetadata:
         """
         if not isinstance(node, Call):
             raise ParseError(
-                f"Expected a metadata constructor but found "
-                f"'{type(node).__name__}'"
-                f" in '{node.debug_string()}'."
+                f"Expected a metadata constructor to be a PSyIR Call but found "
+                f"'{type(node).__name__}' in '{node.debug_string()}'."
             )
         if node.routine.symbol.name.lower() != "func_type":
             raise ParseError(
-                f"Each meta_funcs entry must use the func_type constructor."
+                f"Each meta_funcs entry must use the 'func_type' constructor."
                 f" Found: '{node.debug_string()}'."
             )
         values = []
@@ -985,7 +983,7 @@ class MetaFuncsArgMetadata:
         values = tuple(values)
         if len(values) < 2 or len(values) > 3:
             raise ParseError(
-                f"func_type requires a function space and one or two "
+                f"A 'func_type' constructor requires a function space and one or two "
                 f"operators. The argument count is {len(values)} in "
                 f"'{node.debug_string()}'."
             )
@@ -1252,7 +1250,7 @@ class LFRicKernelMetadata(KernelMetadata):
         self._validate_field_accesses()
         self._validate_writes()
         needs_evaluator = self._validate_evaluators()
-        self._validate_domain_dof(needs_evaluator)
+        self._validate_domain_and_dof_kernels(needs_evaluator)
         object.__setattr__(self, "_kernel_type", kernel_type)
 
     def _validate_and_get_kernel_type(self) -> str:
@@ -1362,11 +1360,13 @@ class LFRicKernelMetadata(KernelMetadata):
         for arg in self.meta_args:
             if isinstance(arg, (FieldArgMetadata, FieldVectorArgMetadata)):
                 raise ParseError(
-                    f"Every inter-grid field must specify mesh_arg but it "
-                    f"is missing from '{arg.fortran_string()}'.")
+                    f"Every field argument of an inter-grid kernel must "
+                    f"specify mesh_arg but it is missing from "
+                    f"'{arg.fortran_string()}'.")
             if not isinstance(arg, valid_types):
                 raise ParseError(
-                    f"Inter-grid kernels may only contain fields but found "
+                    f"Every argument of an inter-grid kernel must be a "
+                    f"field or field vector ('gh_field'), but found "
                     f"'{arg.label}' in '{arg.fortran_string()}'.")
         const = LFRicConstants()
         if len(const.VALID_MESH_TYPES) != 2:
@@ -1380,6 +1380,8 @@ class LFRicKernelMetadata(KernelMetadata):
                 f"Inter-grid kernels require fields on both meshes "
                 f"{const.VALID_MESH_TYPES} but found fields only on "
                 f"{sorted(meshes)}.")
+        # Group function space names by mesh to check that no name is
+        # used on both the coarse and fine meshes.
         spaces = {
             mesh: {
                 arg.function_space
@@ -1389,12 +1391,12 @@ class LFRicKernelMetadata(KernelMetadata):
             for mesh in meshes
         }
         first, second = const.VALID_MESH_TYPES
-        shared = spaces[first] & spaces[second]
+        shared = spaces[first].intersection(spaces[second])
         if shared:
             raise ParseError(
-                f"Inter-grid fields on different meshes must use different "
-                f"function spaces. Found {sorted(shared)} on both "
-                f"'{first}' and '{second}'.")
+                f"Fields on different meshes of an inter-grid kernel must "
+                f"use different function spaces. Found {sorted(shared)} on "
+                f"both '{first}' and '{second}'.")
 
     def _validate_cma(self) -> str:
         """Validate and identify a CMA operation.
@@ -1403,23 +1405,23 @@ class LFRicKernelMetadata(KernelMetadata):
 
         :raises ParseError: if a CMA constraint is violated.
         """
-        # Exact concrete types distinguish LMA operators and scalar fields
-        # from their specialised records.
-        # pylint: disable=unidiomatic-typecheck
         cma_args = [
             arg
             for arg in self.meta_args
             if isinstance(arg, ColumnwiseOperatorArgMetadata)
         ]
+        # Use an exact type check for LMA operators because
+        # ColumnwiseOperatorArgMetadata inherits from OperatorArgMetadata.
         lma_args = [
             arg
             for arg in self.meta_args
+            # pylint: disable-next=unidiomatic-typecheck
             if type(arg) is OperatorArgMetadata
         ]
         field_args = [
             arg
             for arg in self.meta_args
-            if type(arg) is FieldArgMetadata
+            if isinstance(arg, FieldArgMetadata)
         ]
         if self.operates_on != "cell_column":
             raise ParseError(
@@ -1435,7 +1437,7 @@ class LFRicKernelMetadata(KernelMetadata):
             if (getattr(argument, "ndata", "1") != "1" or
                     getattr(argument, "nlayers", "")):
                 raise ParseError(
-                    f"CMA kernels require default NDATA and NLAYERS."
+                    f"CMA kernels require arguments with default NDATA and NLAYERS."
                     f" Found: '{argument.fortran_string()}'."
                 )
         for field_arg in field_args:
@@ -1444,13 +1446,14 @@ class LFRicKernelMetadata(KernelMetadata):
                     f"CMA kernels may only contain real-valued fields but "
                     f"found '{field_arg.datatype}' in "
                     f"'{field_arg.fortran_string()}'.")
-        writers = [arg for arg in cma_args if arg.access != "gh_read"]
+        written_cma_args = [arg for arg in cma_args if arg.access != "gh_read"]
         if lma_args:
-            if len(cma_args) != 1 or len(writers) != 1:
+            # A column-matrix assembly is created from local-matrix assemblies
+            if len(cma_args) != 1 or len(written_cma_args) != 1:
                 raise ParseError(
                     f"A CMA assembly kernel must have exactly one CMA "
                     f"operator and write to it. The kernel declares "
-                    f"{len(cma_args)} and writes to {len(writers)}.")
+                    f"{len(cma_args)} and writes to {len(written_cma_args)}.")
             for lma in lma_args:
                 if lma.access != "gh_read":
                     raise ParseError(
@@ -1459,15 +1462,15 @@ class LFRicKernelMetadata(KernelMetadata):
                         f"'{lma.fortran_string()}'.")
             return "cma-assembly"
         if field_args:
-            if len(cma_args) != 1 or writers or len(field_args) != 2:
+            if len(cma_args) != 1 or written_cma_args or len(field_args) != 2:
                 message = (
                     f"A CMA apply kernel requires one read-only CMA operator "
                     f"and two fields. The CMA operator count is "
                     f"{len(cma_args)} and the field count is "
                     f"{len(field_args)}.")
-                if writers:
+                if written_cma_args:
                     message += (
-                        f" Writing to '{writers[0].fortran_string()}' "
+                        f" Writing to '{written_cma_args[0].fortran_string()}' "
                         f"requires a read-only LMA operator for assembly.")
                 raise ParseError(message)
             read_fields = [
@@ -1492,7 +1495,7 @@ class LFRicKernelMetadata(KernelMetadata):
                         f"'{expected}' but is on "
                         f"'{field_arg.function_space}'.")
             return "cma-apply"
-        readers = [arg for arg in cma_args if arg.access == "gh_read"]
+        read_cma_args = [arg for arg in cma_args if arg.access == "gh_read"]
         for argument in self.meta_args:
             if not isinstance(argument, (ColumnwiseOperatorArgMetadata,
                                          ScalarArgMetadata)):
@@ -1500,11 +1503,11 @@ class LFRicKernelMetadata(KernelMetadata):
                     f"A CMA matrix-matrix kernel may only contain CMA "
                     f"operators and scalars but found "
                     f"'{argument.fortran_string()}'.")
-        if len(writers) != 1 or not readers:
+        if len(written_cma_args) != 1 or not read_cma_args:
             raise ParseError(
                 f"A CMA matrix-matrix kernel must write exactly one CMA "
                 f"operator and read at least one other. The kernel writes "
-                f"to {len(writers)} and reads from {len(readers)}.")
+                f"to {len(written_cma_args)} and reads from {len(read_cma_args)}.")
         return "cma-matrix-matrix"
 
     def _validate_field_accesses(self) -> None:
@@ -1605,7 +1608,7 @@ class LFRicKernelMetadata(KernelMetadata):
             )
         if not need and self.shapes:
             raise ParseError(
-                f"Kernel '{self.name}' specifies gh_shape={list(self.shapes)} "
+                f"Kernel specifies gh_shape={list(self.shapes)} "
                 f"but no basis or differential basis functions are required."
             )
         if self.evaluator_targets:
@@ -1626,14 +1629,13 @@ class LFRicKernelMetadata(KernelMetadata):
                 )
         return need
 
-    def _validate_domain_dof(self, need: bool) -> None:
+    def _validate_domain_and_dof_kernels(self, needs_evaluator: bool) -> None:
         """Validate domain and degree-of-freedom kernel restrictions.
 
-        :param need: whether the kernel requires evaluator data.
+        :param needs_evaluator: whether the kernel requires evaluator data.
 
         :raises ParseError: if the iteration space has unsupported argument
-            types,
-            evaluator or mesh data, or inconsistent function spaces.
+            types, evaluator or mesh data, or inconsistent function spaces.
         """
         if self.operates_on not in ("domain", "dof"):
             return
@@ -1652,7 +1654,7 @@ class LFRicKernelMetadata(KernelMetadata):
                 f" Found: "
                 f"'{[arg.fortran_string() for arg in self.meta_args]}'."
             )
-        if need or self.meta_ref_element or self.meta_mesh:
+        if needs_evaluator or self.meta_ref_element or self.meta_mesh:
             raise ParseError(
                 f"Kernels operating on '{self.operates_on}' may not "
                 f"request evaluator, reference-element or mesh data."
@@ -1664,8 +1666,8 @@ class LFRicKernelMetadata(KernelMetadata):
             }
             if len(spaces) > 1:
                 raise ParseError(
-                    f"A dof kernel must use one function space."
-                    f" Found: "
+                    f"All of the arguments to a dof kernel must be on a single "
+                    f"function space, but found: "
                     f"'{[arg.fortran_string() for arg in self.meta_args]}'.")
 
     @classmethod
@@ -1726,8 +1728,8 @@ class LFRicKernelMetadata(KernelMetadata):
                         components["meta_reference_element"]):
                     if not isinstance(node, Call):
                         raise ParseError(
-                            f"Expected a metadata constructor but found "
-                            f"'{type(node).__name__}'."
+                            f"Expected a metadata derived type constructor to be a "
+                            f"PSyIR Call but found '{type(node).__name__}'."
                         )
                     if (node.routine.symbol.name.lower() !=
                             "reference_element_data_type"):
@@ -1756,14 +1758,15 @@ class LFRicKernelMetadata(KernelMetadata):
                     ref_element_values.append(item)
                 ref_element = tuple(ref_element_values)
 
+            # Mesh properties
             mesh = ()
             if "meta_mesh" in components:
                 mesh_values = []
                 for node in cls.get_array_values(components["meta_mesh"]):
                     if not isinstance(node, Call):
                         raise ParseError(
-                            f"Expected a metadata constructor but found "
-                            f"'{type(node).__name__}'."
+                            f"Expected a metadata constructor to be a PSyIR Call "
+                            f" but found '{type(node).__name__}'."
                         )
                     if node.routine.symbol.name.lower() != "mesh_data_type":
                         raise ParseError(
@@ -1777,39 +1780,42 @@ class LFRicKernelMetadata(KernelMetadata):
 
             procedure_name = None
             if datatype.procedure_components:
+                # Look for the first (aka next) procedure_compoent
                 procedure = next(iter(datatype.procedure_components.values()))
+                # If it is reassigned (e.g procedure, nopass :: code => testkern_code)
+                # use that value, otherwise the given name.
                 procedure_name = (
                     cls.get_value(procedure.initial_value)
                     if procedure.initial_value else procedure.name
                 )
 
-            def names(component_name: str) -> tuple[str, ...]:
-                """Return scalar names from an optional component.
+            operates_on = None
+            if "operates_on" in components:
+                component = components["operates_on"]
+                if isinstance(component.datatype, ArrayType):
+                    raise ParseError("operates_on must be a scalar.")
+                operates_on = cls.get_value(component.initial_value)
 
-                :param component_name: the optional metadata component to read.
+            shapes = ()
+            if "gh_shape" in components:
+                component = components["gh_shape"]
+                if isinstance(component.datatype, ArrayType):
+                    shapes = tuple(cls.get_value(node) for node in
+                                   cls.get_array_values(component))
+                else:
+                    shapes = (cls.get_value(component.initial_value),)
 
-                :returns: the component's lower-case values, or an empty
-                    tuple if absent.
-
-                :raises ParseError: if the values or array declaration are
-                    invalid.
-                """
-                if component_name not in components:
-                    return ()
-                initial_value = components[component_name].initial_value
-                values = (
-                    cls.get_array_values(components[component_name])
-                    if isinstance(initial_value, ArrayConstructor)
-                    else (initial_value,)
+            evaluator_targets = ()
+            if "gh_evaluator_targets" in components:
+                evaluator_targets = tuple(
+                    cls.get_value(node) for node in
+                    cls.get_array_values(components["gh_evaluator_targets"])
                 )
-                return tuple(cls.get_value(value)
-                             for value in values)
 
             return cls(
-                operates_on=(names("operates_on")[0]
-                             if "operates_on" in components else None),
-                shapes=names("gh_shape"),
-                evaluator_targets=names("gh_evaluator_targets"),
+                operates_on=operates_on,
+                shapes=shapes,
+                evaluator_targets=evaluator_targets,
                 meta_args=meta_args,
                 meta_funcs=meta_funcs,
                 meta_ref_element=ref_element,
@@ -1823,8 +1829,11 @@ class LFRicKernelMetadata(KernelMetadata):
 
     @property
     def kernel_type(self) -> str:
-        """:returns: the validated LFRic kernel category."""
-
+        """
+        :returns: the validated LFRic kernel category, one of
+            ``general-purpose``, ``domain``, ``inter-grid``, ``cma-assembly``,
+            ``cma-apply`` or ``cma-matrix-matrix``.
+        """
         return self._kernel_type
 
     def meta_args_get(

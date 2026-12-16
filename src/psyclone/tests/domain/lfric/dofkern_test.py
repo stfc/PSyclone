@@ -74,9 +74,13 @@ def test_dof_kernel_mixed_function_spaces(fortran_reader):
 
     psyir = fortran_reader.psyir_from_source(CODE)
     name = "testkern_dofs_type"
-    with pytest.raises(ParseError) as excinfo:
+    with pytest.raises(ParseError, match=(
+        r"In 'testkern_dofs_type': All of the arguments to a dof kernel "
+        r"must be on a single function space, but found: "
+        r"'\['arg_type\(gh_field, gh_real, gh_write, w1\)', "
+        r"'arg_type\(gh_field, gh_real, gh_read, w2\)'\]'\."
+    )):
         _ = create_lfric_metadata(psyir, name=name)
-    assert "A dof kernel must use one function space" in str(excinfo.value)
 
 
 def test_dof_kernel_invalid_arg(fortran_reader):
