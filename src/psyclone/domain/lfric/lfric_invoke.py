@@ -224,6 +224,7 @@ class LFRicInvoke(Invoke):
             entities.invoke_declarations()
 
         # Initialise all quantities used in this Invoke
+        # TODO #3737 remove the 'cursor' argument from all initialise methods.
         cursor = 0
         for entities in [self.proxies, self.run_time_checks,
                          self.cell_iterators, self.meshes,

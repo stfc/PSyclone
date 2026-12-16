@@ -24,9 +24,9 @@ class LFRicLoopBounds(LFRicCollection):
         Updates the PSyIR so that all of the variables holding the lower
         and upper bounds of all loops in an Invoke are initialised.
 
-        :returns: Updated cursor value.
+        TODO #3737 - remove unused (cursor) argument.
 
-        :raises InternalError: if no Kernels exist in the invoke schedule.
+        :returns: Updated cursor value.
 
         '''
         assigns_calls = self._invoke.schedule.walk((Assignment, Call))

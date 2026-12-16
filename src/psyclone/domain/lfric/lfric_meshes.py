@@ -427,6 +427,8 @@ class LFRicMeshes(LFRicCollection):
         '''
         Initialise parameters specific to inter-grid kernels.
 
+        TODO #3737 - remove the 'cursor' argument.
+
         :param cursor: position where to add the next initialisation
             statements.
 
@@ -448,7 +450,7 @@ class LFRicMeshes(LFRicCollection):
         assignments = root_sched.walk(Assignment)
         assigned_symbols = {assign.lhs.symbol: assign for assign in assignments}
 
-        cursor = self._get_cursor(assignments, cursor, start_comment)
+        cursor = self._get_cursor(assignments, comment=start_comment)
         had_comment = root_sched[cursor-1].preceding_comment == start_comment
 
         if len(self._mesh_tag_names) == 1:

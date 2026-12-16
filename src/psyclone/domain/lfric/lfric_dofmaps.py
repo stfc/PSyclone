@@ -142,6 +142,8 @@ class LFRicDofmaps(LFRicCollection):
         '''
         Add code to initialise the entities being managed by this class.
 
+        TODO #3737 - remove the unused ('cursor') argument.
+
         :returns: Updated cursor value.
 
         '''

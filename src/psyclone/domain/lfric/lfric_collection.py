@@ -89,6 +89,8 @@ class LFRicCollection:
         We do nothing by default - it is up to the sub-class to override
         this method if initialisation is required.
 
+        TODO #3737 - remove cursor argument.
+
         :param cursor: position where to add the next initialisation
             statements.
 
