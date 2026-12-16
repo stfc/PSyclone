@@ -251,6 +251,16 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
             symbols.update(self.datatype.get_all_accessed_symbols())
         return symbols
 
+    @property
+    def is_external(self) -> bool:
+        '''
+        :returns: whether the Symbol has an ExternalInterface.
+        '''
+        return self.datatype.is_external
 
-# For Sphinx AutoAPI documentation generation
-__all__ = ["TypedSymbol"]
+    @property
+    def is_intrinsic(self) -> bool:
+        '''
+        :returns: whether the Symbol has an IntrinsicInterface.
+        '''
+        return self.datatype.is_intrinsic
