@@ -16,7 +16,8 @@ import re
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import LFRicConstants, LFRicFields
+from psyclone.domain.lfric import LFRicConstants, LFRicFields, LFRicKern
+from psyclone.domain.lfric.kernel import FieldArgMetadata, LFRicKernelMetadata
 from psyclone.errors import InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
@@ -1286,39 +1287,46 @@ def test_lfricfields_call_err():
         LFRicFields(invoke).invoke_declarations()
 
 
-def test_field_arg_lfricconst_properties(monkeypatch):
-    """Check the type and precision of real and integer field arguments."""
-    _, invoke = get_invoke("4.14_multikernel_invokes_real_int_field_fs.f90",
-                           api=TEST_API, dist_mem=True, idx=0)
-    schedule = invoke.schedule
+@pytest.mark.parametrize("stencil", [None, "cross"])
+def test_field_arg_lfricconst_properties(monkeypatch, stencil):
+    """Check real and integer field properties with and without stencils."""
+    if stencil:
+        metadata = LFRicKernelMetadata(
+            name="stencil_type", procedure_name="stencil_code",
+            operates_on="cell_column",
+            meta_args=(FieldArgMetadata("gh_real", "gh_inc", "w1"),
+                       FieldArgMetadata("gh_real", "gh_read", "w2",
+                                        stencil=stencil),
+                       FieldArgMetadata("gh_integer", "gh_read", "w2",
+                                        stencil=stencil)))
+        kernel = LFRicKern()
+        kernel.load_meta(metadata)
+        real, integer = kernel.arguments.args[1:]
+    else:
+        _, invoke = get_invoke(
+            "4.14_multikernel_invokes_real_int_field_fs.f90",
+            api=TEST_API, dist_mem=True, idx=0)
+        kernels = invoke.schedule.kernels()
+        real = kernels[1].arguments.args[0]
+        integer = kernels[0].arguments.args[0]
 
-    # Test 'real'-valued fields of 'field_type'
-    kernel = schedule.kernels()[1]
-    field_arg = kernel.arguments.args[0]
-    assert field_arg.module_name == "field_mod"
-    assert field_arg.data_type == "field_type"
-    assert field_arg.proxy_data_type == "field_proxy_type"
-    assert field_arg.intrinsic_type == "real"
-    assert field_arg.precision == "r_def"
+    assert real.module_name == "field_mod"
+    assert real.data_type == "field_type"
+    assert real.proxy_data_type == "field_proxy_type"
+    assert real.intrinsic_type == "real"
+    assert real.precision == "r_def"
+    assert integer.module_name == "integer_field_mod"
+    assert integer.data_type == "integer_field_type"
+    assert integer.proxy_data_type == "integer_field_proxy_type"
+    assert integer.intrinsic_type == "integer"
+    assert integer.precision == "i_def"
 
-    # Test 'integer'-valued fields of 'integer_field_type'
-    kernel = schedule.kernels()[0]
-    field_arg = kernel.arguments.args[0]
-    assert field_arg.module_name == "integer_field_mod"
-    assert field_arg.data_type == "integer_field_type"
-    assert field_arg.proxy_data_type == "integer_field_proxy_type"
-    assert field_arg.intrinsic_type == "integer"
-    assert field_arg.precision == "i_def"
-
-    # Monkeypatch to check with an invalid intrinsic type of a
-    # field argument
-    const = LFRicConstants()
-    monkeypatch.setattr(field_arg, "_intrinsic_type", "black")
+    monkeypatch.setattr(integer, "_intrinsic_type", "black")
     message = (
-        f"Expected one of {const.VALID_FIELD_INTRINSIC_TYPES} intrinsic "
-        f"types for a field argument but found 'black'.")
+        f"Expected one of {LFRicConstants().VALID_FIELD_INTRINSIC_TYPES} "
+        f"intrinsic types for a field argument but found 'black'.")
     with pytest.raises(InternalError, match=re.escape(message)):
-        field_arg._init_data_type_properties(None, False)
+        integer._init_data_type_properties(None, False)
 
 
 @pytest.mark.parametrize("filename, loop_index, halo_count, fields", [

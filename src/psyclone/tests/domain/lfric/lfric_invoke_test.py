@@ -7,6 +7,8 @@
 
 ''' This module tests the LFRicInvoke class using pytest. '''
 
+import re
+
 import pytest
 
 from psyclone.configuration import Config
@@ -79,6 +81,41 @@ def test_lfricinvoke_uniq_declns_intent_invalid_intrinsic():
             f"intrinsic argument data type. Expected one of "
             f"{const.VALID_INTRINSIC_TYPES} but found 'triple'."
             in str(excinfo.value))
+
+
+@pytest.mark.parametrize("intrinsic, name", [
+    ("real", "a"), ("integer", "istep"), ("logical", "lswitch")])
+def test_scalar_declarations(intrinsic, name, dist_mem):
+    """Select scalar declarations by intrinsic type and intent."""
+    _, invoke = get_invoke("1.7_single_invoke_3scalar.f90",
+                           api=TEST_API, dist_mem=dist_mem, idx=0)
+    scalar_types = LFRicConstants().VALID_SCALAR_NAMES
+    declarations = invoke.unique_declarations(
+        scalar_types, intrinsic_type=intrinsic)
+    assert [arg.declaration_name for arg in declarations] == [name]
+    by_intent = invoke.unique_declns_by_intent(
+        scalar_types, intrinsic_type=intrinsic)
+    assert by_intent["inout"] == []
+    assert by_intent["out"] == []
+    assert [arg.declaration_name for arg in by_intent["in"]] == [name]
+
+
+@pytest.mark.parametrize("filename, message", [
+    ("4.16_multikernel_invokes_real_int_scalar_invalid.f90",
+     "Scalar argument(s) ['b'] in Invoke 'invoke_real_and_integer_scalars' "
+     "have different metadata for data type ({const.VALID_SCALAR_DATA_TYPES}) "
+     "in different kernels. This is invalid."),
+    ("28.1_multikernel_invokes_scalar_array_invalid.f90",
+     "ScalarArray argument(s) ['b'] in Invoke "
+     "'invoke_real_and_logical_scalars' is/are passed to more than "
+     "one kernel and the kernel metadata for the corresponding "
+     "arguments specifies different intrinsic types."),
+])
+def test_inconsistent_scalar_types(filename, message):
+    """Reject inconsistent scalar or array types within an invoke."""
+    expected = message.format(const=LFRicConstants())
+    with pytest.raises(GenerationError, match=re.escape(expected)):
+        get_invoke(filename, api=TEST_API, dist_mem=False, idx=0)
 
 
 def test_lfricinvoke_uniq_declns_intent_fields():

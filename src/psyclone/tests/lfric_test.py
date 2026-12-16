@@ -9,6 +9,7 @@
 
 import copy
 import os
+import re
 from dataclasses import FrozenInstanceError, replace
 from types import SimpleNamespace
 
@@ -130,14 +131,18 @@ def test_arg_descriptor_wrong_type():
 
 def test_ad_invalid_access_type():
     ''' Tests that an error is raised when an invalid access
-    name is provided as the second argument. '''
+    name is provided as the third argument. '''
     code = CODE.replace("(gh_scalar,   gh_integer, gh_read)",
                         "(gh_scalar,   gh_integer, gh_ead)", 1)
     ast = get_kernel_psyir(code)
     name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert "scalar access descriptor to be one of" in str(excinfo.value)
+    message = (
+        f"Invalid kernel metadata in '{name}': Invalid scalar metadata in "
+        f"'arg_type(gh_scalar, gh_integer, gh_ead)'. Expected scalar access "
+        f"descriptor (argument 3 of arg_type) to be one of "
+        f"{LFRicConstants().VALID_SCALAR_ACCESS_TYPES} but found 'gh_ead'.")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        create_kernel_metadata(ast, name=name)
 
 
 def test_ad_invalid_iteration_space():
@@ -1500,10 +1505,11 @@ def test_arg_intrinsic_type_error():
                            api=TEST_API)
     call = invoke_info.calls[0].kcalls[0]
     kernel_metadata = call.kernel.metadata
-    with pytest.raises(ValueError, match=(
-        r"Expected scalar datatype descriptor to be one of .* "
-        r"but found 'gh_unreal'\."
-    )):
+    message = (
+        f"Expected scalar datatype descriptor (argument 2 of arg_type) "
+        f"to be one of {LFRicConstants().VALID_SCALAR_DATA_TYPES} "
+        f"but found 'gh_unreal'.")
+    with pytest.raises(ValueError, match=re.escape(message)):
         replace(kernel_metadata.meta_args[0], datatype="gh_unreal")
 
 # Test LFRicKernelArgument _init_data_type_properties()

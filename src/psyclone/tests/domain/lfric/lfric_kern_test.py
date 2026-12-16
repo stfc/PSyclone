@@ -80,8 +80,9 @@ def test_scalar_kernel_load_meta_err(fortran_reader):
     metadata = create_lfric_metadata(psyir, name=name)
     # Get a scalar argument descriptor and set an invalid data type
     const = LFRicConstants()
-    message = (f"Expected scalar datatype descriptor to be one of "
-               f"{const.VALID_SCALAR_DATA_TYPES} but found 'gh_triple'.")
+    message = (
+        f"Expected scalar datatype descriptor (argument 2 of arg_type) "
+        f"to be one of {const.VALID_SCALAR_DATA_TYPES} but found 'gh_triple'.")
     with pytest.raises(ValueError, match=re.escape(message)):
         replace(metadata.meta_args[5], datatype="gh_triple")
 

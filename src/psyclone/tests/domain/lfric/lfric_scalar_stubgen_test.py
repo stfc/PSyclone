@@ -11,6 +11,7 @@ LFRic scalar arguments.
 """
 
 import os
+import re
 
 import pytest
 
@@ -130,15 +131,14 @@ end module testkern_three_scalars_mod
 def test_stub_generate_with_scalar_sums_err():
     """Check that the stub generator raises an exception when a kernel has
     a reduction (since these are not permitted for user-supplied kernels)."""
-    with pytest.raises(ParseError) as err:
-        _ = generate(
-            os.path.join(BASE_PATH, "testkern_simple_with_reduction_mod.f90"),
-            api=TEST_API,
-        )
-    assert (
+    message = (
         "A user-supplied LFRic kernel must not write/update a scalar "
-        "argument but kernel 'simple_with_reduction_type' does."
-        in str(err.value))
+        "argument but kernel 'simple_with_reduction_type' does. "
+        "Found: 'arg_type(gh_scalar, gh_real, gh_reduction)'.")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        generate(
+            os.path.join(BASE_PATH, "testkern_simple_with_reduction_mod.f90"),
+            api=TEST_API)
 
 
 def test_stub_generate_with_scalar_array():

@@ -58,7 +58,11 @@ def test_deferred_adjoint_access_validation():
 
     with pytest.raises(ParseError, match="must be read-only"):
         FieldArgMetadata("gh_real", "gh_readwrite", "w3", stencil="cross")
-    with pytest.raises(ParseError, match="must not write/update a scalar"):
+    message = (
+        "A user-supplied LFRic kernel must not write/update a scalar "
+        "argument but kernel 'adj_test_type' does. "
+        "Found: 'arg_type(gh_scalar, gh_real, gh_reduction)'.")
+    with pytest.raises(ParseError, match=re.escape(message)):
         LFRicKernelMetadata(
             name="adj_test_type", operates_on="cell_column",
             meta_args=(field, scalar))
@@ -135,6 +139,14 @@ end module testkern_field_mod
     assert ktype.algorithm_arg_count == 8
     assert ktype.eval_shapes == ("gh_quadrature_xyoz",)
 
+    for index, datatype in [(0, "gh_real"), (6, "gh_integer"),
+                            (7, "gh_logical")]:
+        scalar = ktype.meta_args[index]
+        assert scalar == ScalarArgMetadata(datatype, "gh_read")
+        assert scalar.label == "gh_scalar"
+        assert scalar.fortran_string() == (
+            f"arg_type(gh_scalar, {datatype}, gh_read)")
+
     field = ktype.meta_args[2]
     assert field == FieldArgMetadata("gh_real", "gh_inc", "w1")
     assert field.label == "gh_field"
@@ -199,17 +211,18 @@ def test_argument_metadata_classes():
     with pytest.raises(FrozenInstanceError):
         scalar.access = "gh_write"
     with pytest.raises(ValueError, match=(
-        r"Reduction access is only valid for a real scalar argument\."
+        r"Reduction access 'gh_reduction' requires a real scalar "
+        r"\('gh_real'\) but found 'gh_integer'\."
     )):
         ScalarArgMetadata("gh_integer", "gh_reduction")
     with pytest.raises(TypeError, match=(
-        r"Expected scalar datatype descriptor to be a string but found "
-        r"'int'\."
+        r"Expected scalar datatype descriptor \(argument 2 of arg_type\) "
+        r"to be a string but found 'int'\."
     )):
         ScalarArgMetadata(1, "gh_read")
     with pytest.raises(ValueError, match=(
-        r"Expected scalar access descriptor to be one of \[.*\] but found "
-        r"'invalid'\."
+        r"Expected scalar access descriptor \(argument 3 of arg_type\) "
+        r"to be one of \['gh_read', 'gh_reduction'\] but found 'invalid'\."
     )):
         ScalarArgMetadata("gh_real", "invalid")
 
@@ -541,7 +554,8 @@ def test_language_metadata_access_constraints():
             FieldArgMetadata("gh_real", "gh_write", "wchi")])
     with pytest.raises(ParseError, match=(
         r"A user-supplied LFRic kernel must not write/update a scalar "
-        r"argument but kernel 'test_type' does\."
+        r"argument but kernel 'test_type' does\. "
+        r"Found: 'arg_type\(gh_scalar, gh_real, gh_reduction\)'\."
     )):
         _kernel_metadata([
             FieldArgMetadata("gh_real", "gh_read", "w0"),
@@ -728,19 +742,6 @@ def test_kernel_name_normalised():
     ("func_type(w0, gh_basis)", (
         r"Each meta_args entry must use the arg_type constructor\."
     )),
-    ("arg_type(gh_scalar, gh_real)", (
-        r"Each arg_type constructor must have at least three "
-        r"arguments\."
-    )),
-    ("arg_type(gh_scalar*2, gh_real, gh_read)",
-     (
-         r"Vector notation is only supported for 'gh_field' metadata but "
-         r"found 'gh_scalar' in '"
-     )),
-    ("arg_type(gh_scalar, gh_real, gh_read, w0)",
-     (
-         r"Scalar metadata must have three arguments\."
-     )),
     ("arg_type(gh_scalar_array*3, gh_real, gh_read, 1)",
      r"Vector notation is only supported for 'gh_field' metadata but "
      r"found 'gh_scalar_array' in 'call arg_type\(gh_scalar_array \* 3,"),
@@ -752,59 +753,47 @@ def test_kernel_name_normalised():
      (
          r"Operator metadata must have five arguments\."
      )),
-    ("arg_type(gh_field, gh_real, gh_read, w0, other(x1d))",
-     (
-         r"Expected stencil\(type\) metadata\."
-     )),
     ("arg_type(gh_field, gh_real, gh_read, w0, bad=gh_coarse)",
      (
          r"Unexpected named arg_type metadata argument\(s\): "
          r"\[.*\]\."
      )),
-    ("arg_type(gh_field, gh_real, gh_read, w0, stencil(x1d), w1)",
-     (
-         r"Unexpected positional field metadata argument\."
-     )),
-    ("arg_type(gh_field, gh_real, gh_read, w0, stencil(x1d, 1, 2))",
-     (
-         r"Expected stencil\(type\[, extent\]\) metadata\."
-     )),
-    ("arg_type(gh_field, gh_real, gh_read, w0, stencil(x1d, 0))",
-     (
-         r"Stencil extent must be a positive integer literal\."
-     )),
-    ("arg_type(gh_field, gh_real, gh_read, w0, stencil(x1d, 1))",
-     (
-         r"Kernels with fixed stencil extents are not currently supported\."
-     )),
-    ("arg_type(gh_field, gh_real, gh_write, w0, stencil(x1d))",
-     (
-         r"In the LFRic API a field with a stencil access must be read-only "
-         r"\('gh_read'\), but found '.*' in '"
-     )),
 ])
 def test_argument_create_from_psyir_errors(expression, message):
     """Test invalid forms of the arg_type constructor."""
-    error = NotImplementedError if "fixed stencil" in message else ParseError
-    with pytest.raises(error, match=message):
+    with pytest.raises(ParseError, match=message):
         LFRicArgumentMetadata.create_from_psyir(_expression(expression))
 
 
-def _field_kernel(entry, operates_on="cell_column"):
-    """Parse a kernel containing a single field metadata entry."""
+def _argument_kernel(*entries, operates_on="cell_column"):
+    """Parse a kernel containing the supplied argument metadata entries."""
     source = f"""
-module testkern_field_mod
-  type, extends(kernel_type) :: testkern_field_type
-    type(arg_type), dimension(1) :: meta_args = (/ {entry} /)
+module testkern_arg_mod
+  type, extends(kernel_type) :: testkern_arg_type
+    type(arg_type), dimension({len(entries)}) :: meta_args = (/ &
+      {", ".join(entries)} /)
     integer :: operates_on = {operates_on}
-  end type testkern_field_type
-end module testkern_field_mod
+  contains
+    procedure, nopass :: code => testkern_arg_code
+  end type testkern_arg_type
+contains
+  subroutine testkern_arg_code()
+  end subroutine testkern_arg_code
+end module testkern_arg_mod
 """
     psyir = FortranReader().psyir_from_source(source)
     return Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
 
 
 @pytest.mark.parametrize("entry, reason", [
+    ("arg_type(gh_scalar, gh_real)",
+     "Each arg_type constructor must have at least three arguments "
+     "but found 2 in '{entry}'."),
+    ("arg_type(gh_scalar, gh_integer, gh_read, w1)",
+     "Scalar metadata must have three arguments but found 4 in '{entry}'."),
+    ("arg_type(gh_scalar * 3, gh_real, gh_read)",
+     "Vector notation is only supported for 'gh_field' metadata but found "
+     "'gh_scalar' in '{entry}'."),
     ("arg_type(gh_hedge, gh_real, gh_inc, w1)",
      "The first argument of arg_type must be one of {types}, "
      "but found 'gh_hedge' in '{entry}'."),
@@ -814,16 +803,18 @@ end module testkern_field_mod
      "in '{entry}'."),
     ("arg_type(gh_field, gh_real, gh_inc, w1, w1, w2, w3, w3)",
      "each 'meta_arg' entry must have at most 7 arguments. Found: '{entry}'."),
+    ("arg_type(gh_field, gh_real, gh_read, w2, stencil(cross), w1, w1, w2)",
+     "each 'meta_arg' entry must have at most 7 arguments. Found: '{entry}'."),
     ("arg_type(gh_field + 3, gh_real, gh_inc, w1)",
      "Field vectors must use multiplication syntax 'gh_field*n'. "
      "Found: '{entry}'."),
 ])
-def test_field_constructor_errors(entry, reason):
+def test_argument_constructor_errors(entry, reason):
     """Identify the kernel and malformed constructor in structural errors."""
-    message = "In 'testkern_field_type': " + reason.format(
+    message = "In 'testkern_arg_type': " + reason.format(
         entry=entry, types=LFRicConstants().VALID_ARG_TYPE_NAMES)
     with pytest.raises(ParseError, match=re.escape(message)):
-        _field_kernel(entry)
+        _argument_kernel(entry)
 
 
 @pytest.mark.parametrize("entry, reason", [
@@ -851,11 +842,11 @@ def test_field_constructor_errors(entry, reason):
 def test_invalid_field_descriptor(entry, reason):
     """Report the field entry, invalid value and permitted choices."""
     message = (
-        f"Invalid kernel metadata in 'testkern_field_type': "
+        f"Invalid kernel metadata in 'testkern_arg_type': "
         f"Invalid field metadata in '{entry}'. "
         f"{reason.format(const=LFRicConstants())}")
     with pytest.raises(ParseError, match=re.escape(message)):
-        _field_kernel(entry)
+        _argument_kernel(entry)
 
 
 @pytest.mark.parametrize("spaces, continuity, operates_on, access", [
@@ -884,7 +875,129 @@ def test_field_kernel_access_errors(spaces, continuity, operates_on, access):
             f"the following accesses {allowed} but found '{access}' in "
             f"'{entry}'.")
         with pytest.raises(ParseError, match=re.escape(message)):
-            _field_kernel(entry, operates_on)
+            _argument_kernel(entry, operates_on=operates_on)
+
+
+def test_stencil_metadata():
+    """Parse each supported stencil alongside a field without a stencil."""
+    for stencil in LFRicConstants().VALID_STENCIL_TYPES:
+        entry = f"arg_type(gh_field, gh_real, gh_read, w2, stencil({stencil}))"
+        kernel = _argument_kernel("arg_type(gh_field, gh_real, gh_inc, w1)",
+                                  entry)
+        plain, field = kernel.metadata.meta_args
+        assert plain.stencil is None
+        assert field == FieldArgMetadata("gh_real", "gh_read", "w2",
+                                         stencil=stencil)
+        assert field.label == "gh_field"
+        assert str(field.access_type) == "READ"
+        assert field.fortran_string() == entry
+
+
+@pytest.mark.parametrize("specification, reason", [
+    *[(value, "Expected stencil(type[, extent]) as argument 5 of arg_type "
+       "but found '{value}'")
+      for value in ("1", "stencil", "stenci(cross)")],
+    ("stencil()", "Expected stencil(type[, extent]) with 1 or 2 arguments "
+     "but found 0"),
+    ("stencil(cross, 1, 1)", "Expected stencil(type[, extent]) with 1 or 2 "
+     "arguments but found 3"),
+    ("stencil(cross), extra", "Field metadata accepts at most 5 positional "
+     "arguments but found 6"),
+])
+def test_invalid_stencil_form(specification, reason):
+    """Identify a malformed stencil specification in the field entry."""
+    entry = f"arg_type(gh_field, gh_real, gh_read, w2, {specification})"
+    message = (
+        f"In 'testkern_arg_type': {reason.format(value=specification)} "
+        f"in '{entry}'.")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        _argument_kernel(entry)
+
+
+@pytest.mark.parametrize("value", ["1", "cros", "x1d(xx)"])
+def test_invalid_stencil_type(value):
+    """Report the rejected stencil type and all permitted names."""
+    entry = f"arg_type(gh_field, gh_real, gh_read, w2, stencil({value}))"
+    message = (
+        f"In 'testkern_arg_type': Expected a stencil type name from "
+        f"{LFRicConstants().VALID_STENCIL_TYPES} but found '{value}' in "
+        f"'{entry}'.")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        _argument_kernel(entry)
+
+
+@pytest.mark.parametrize("extent", ["x1d", "0", "-1", "1.0", "'2'"])
+def test_invalid_stencil_extent(extent):
+    """Reject extents that are not positive integer literals."""
+    entry = f"arg_type(gh_field, gh_real, gh_read, w2, stencil(x1d, {extent}))"
+    message = (
+        f"In 'testkern_arg_type': Stencil extent must be a positive integer "
+        f"literal but found '{extent}' in '{entry}'.")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        _argument_kernel(entry)
+
+
+@pytest.mark.parametrize("stencil, extent", [("x1d", 1), ("cross", 2)])
+def test_fixed_stencil_extent(stencil, extent):
+    """Distinguish valid but unsupported fixed extents from invalid ones."""
+    entry = (
+        f"arg_type(gh_field, gh_real, gh_read, w2, stencil({stencil}, "
+        f"{extent}))")
+    message = (
+        f"Kernels with fixed stencil extents are not currently supported. "
+        f"Found extent {extent} in '{entry}'.")
+    with pytest.raises(NotImplementedError, match=re.escape(message)):
+        _argument_kernel(entry)
+
+
+@pytest.mark.parametrize("access", ["gh_inc", "gh_write"])
+def test_stencil_read_only(access):
+    """Identify a stencilled field with a non-read access in the kernel."""
+    entry = f"arg_type(gh_field, gh_real, {access}, w2, stencil(cross))"
+    message = (
+        f"In 'testkern_arg_type': In the LFRic API a field with a stencil "
+        f"access must be read-only ('gh_read'), but found '{access}' "
+        f"in '{entry}'.")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        _argument_kernel(entry)
+
+
+@pytest.mark.parametrize("datatype, access, reason", [
+    ("gh_unreal", "gh_read",
+     "Expected scalar datatype descriptor (argument 2 of arg_type) "
+     "to be one of {const.VALID_SCALAR_DATA_TYPES} but found 'gh_unreal'."),
+    *[(datatype, access,
+       "Expected scalar access descriptor (argument 3 of arg_type) "
+       "to be one of {const.VALID_SCALAR_ACCESS_TYPES} but found '{access}'.")
+      for datatype, access in [("gh_integer", "gh_write"),
+                               ("gh_real", "gh_inc"),
+                               ("gh_logical", "gh_readwrite")]],
+    *[(datatype, "gh_reduction",
+       "Reduction access 'gh_reduction' requires a real scalar "
+       "('gh_real') but found '{datatype}'.")
+      for datatype in ("gh_integer", "gh_logical")],
+])
+def test_invalid_scalar_descriptor(datatype, access, reason):
+    """Identify the scalar entry, rejected value and applicable rule."""
+    entry = f"arg_type(gh_scalar, {datatype}, {access})"
+    detail = reason.format(const=LFRicConstants(), datatype=datatype,
+                           access=access)
+    message = (
+        f"Invalid kernel metadata in 'testkern_arg_type': "
+        f"Invalid scalar metadata in '{entry}'. {detail}")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        _argument_kernel(entry)
+
+
+def test_scalar_reduction_with_updated_field():
+    """Reject a scalar reduction even when a field is also updated."""
+    message = (
+        "In 'testkern_arg_type': A user-supplied LFRic kernel must not "
+        "write/update a scalar argument but kernel 'testkern_arg_type' does. "
+        "Found: 'arg_type(gh_scalar, gh_real, gh_reduction)'.")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        _argument_kernel("arg_type(gh_scalar, gh_real, gh_reduction)",
+                         "arg_type(gh_field, gh_real, gh_inc, w1)")
 
 
 @pytest.mark.parametrize("datatype, ndims", [
@@ -1289,15 +1402,17 @@ end module generic_mod
 @pytest.mark.parametrize("access", ["gh_write", "gh_inc"])
 def test_stencil_access_direct_construction(metadata_type, options, access):
     """All field variants enforce read-only stencils outside the parser too."""
-    with pytest.raises(ParseError, match=(
-        r"In the LFRic API a field with a stencil access must be read-only "
-        r"\('gh_read'\), but found '.*' in '"
-    )):
-        metadata_type("gh_real", access, "w0", stencil="x1d", **options)
     argument = metadata_type(
         "GH_REAL", "GH_READ", "W0", stencil="X1D", **options)
     assert argument.access == "gh_read"
     assert argument.stencil == "x1d"
+
+    entry = argument.fortran_string().replace("gh_read", access)
+    message = (
+        f"In the LFRic API a field with a stencil access must be read-only "
+        f"('gh_read'), but found '{access}' in '{entry}'.")
+    with pytest.raises(ParseError, match=re.escape(message)):
+        metadata_type("gh_real", access, "w0", stencil="x1d", **options)
 
 
 @pytest.mark.parametrize("operators, basis, diff_basis", [

@@ -43,7 +43,7 @@ module testkern_mesh_mod
      procedure, nopass :: code => testkern_mesh_code
   end type testkern_mesh_type
 contains
-  subroutine testkern_mesh_code()
+subroutine testkern_mesh_code()
 end subroutine testkern_mesh_code
 end module testkern_mesh_mod
 '''

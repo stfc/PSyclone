@@ -185,8 +185,8 @@ class LFRicArgumentMetadata(ABC):
         if len(arguments) < 3:
             raise ParseError(
                 f"Each arg_type constructor must have at least three "
-                f"arguments."
-                f" Found: '{node.debug_string()}'."
+                f"arguments but found {len(arguments)} in "
+                f"'{node.debug_string()}'."
             )
         if len(arguments) > 7:
             raise ParseError(
@@ -297,20 +297,32 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
         if len(positional_args) > 4:
             if len(positional_args) > 5:
                 raise ParseError(
-                    f"Unexpected positional field metadata argument."
-                    f" Found: '{node.debug_string()}'.")
+                    f"Field metadata accepts at most 5 positional arguments "
+                    f"but found {len(positional_args)} in "
+                    f"'{node.debug_string()}'.")
             stencil_node = positional_args[4]
             if (not isinstance(stencil_node, Call) or
                     stencil_node.routine.symbol.name.lower() != "stencil"):
-                raise ParseError(f"Expected stencil(type) metadata."
-                                 f" Found: '{node.debug_string()}'.")
+                raise ParseError(
+                    f"Expected stencil(type[, extent]) as argument 5 of "
+                    f"arg_type but found '{stencil_node.debug_string()}' "
+                    f"in '{node.debug_string()}'.")
             if len(stencil_node.arguments) not in (1, 2):
                 raise ParseError(
-                    f"Expected stencil(type[, extent]) metadata."
-                    f" Found: '{node.debug_string()}'.")
-            stencil = KernelMetadata.get_label(
-                KernelMetadata.get_value(stencil_node.arguments[0]), "stencil type",
-                LFRicConstants().VALID_STENCIL_TYPES)
+                    f"Expected stencil(type[, extent]) with 1 or 2 arguments "
+                    f"but found {len(stencil_node.arguments)} in "
+                    f"'{node.debug_string()}'.")
+            stencil_type = stencil_node.arguments[0]
+            valid_types = LFRicConstants().VALID_STENCIL_TYPES
+            try:
+                stencil = KernelMetadata.get_label(
+                    KernelMetadata.get_value(stencil_type), "stencil type",
+                    valid_types)
+            except (ParseError, ValueError) as err:
+                raise ParseError(
+                    f"Expected a stencil type name from {valid_types} but "
+                    f"found '{stencil_type.debug_string()}' in "
+                    f"'{node.debug_string()}'.") from err
             if len(stencil_node.arguments) == 2:
                 extent = stencil_node.arguments[1]
                 if (not isinstance(extent, Literal) or
@@ -318,11 +330,13 @@ class _FieldArgMetadataBase(LFRicArgumentMetadata):
                         ScalarType.Intrinsic.INTEGER or
                         not extent.value.isdecimal() or int(extent.value) < 1):
                     raise ParseError(
-                        f"Stencil extent must be a positive integer literal."
-                        f" Found: '{node.debug_string()}'.")
+                        f"Stencil extent must be a positive integer literal "
+                        f"but found '{extent.debug_string()}' in "
+                        f"'{node.debug_string()}'.")
                 raise NotImplementedError(
-                    "Kernels with fixed stencil extents are not currently "
-                    "supported.")
+                    f"Kernels with fixed stencil extents are not currently "
+                    f"supported. Found extent {extent.value} in "
+                    f"'{node.debug_string()}'.")
         nlayers = (KernelMetadata.get_value(named_args["nlayers"])
            if "nlayers" in named_args else "")
         ndata = (KernelMetadata.get_value(named_args["ndata"])
@@ -505,15 +519,23 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
 
         :returns: the concrete argument metadata.
 
-        :raises ParseError: if the argument values or structure are invalid.
+        :raises ParseError: if the argument count is wrong or an argument
+            is neither a name nor a literal.
+        :raises ValueError: if the scalar datatype or access is invalid.
         """
         arguments = tuple(node.arguments)
         if len(arguments) != 3:
-            raise ParseError(f"Scalar metadata must have three arguments."
-                             f" Found: '{node.debug_string()}'.")
-        return cls(
-            KernelMetadata.get_value(arguments[1]),
-            KernelMetadata.get_value(arguments[2]))
+            raise ParseError(
+                f"Scalar metadata must have three arguments but found "
+                f"{len(arguments)} in '{node.debug_string()}'.")
+        try:
+            return cls(
+                KernelMetadata.get_value(arguments[1]),
+                KernelMetadata.get_value(arguments[2]))
+        except ValueError as err:
+            raise ValueError(
+                f"Invalid scalar metadata in '{node.debug_string()}'. "
+                f"{err}") from err
 
     def __post_init__(self) -> None:
         const = LFRicConstants()
@@ -522,7 +544,7 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
             "datatype",
             KernelMetadata.get_label(
                 self.datatype,
-                "scalar datatype descriptor",
+                "scalar datatype descriptor (argument 2 of arg_type)",
                 const.VALID_SCALAR_DATA_TYPES,
             ),
         )
@@ -531,13 +553,14 @@ class ScalarArgMetadata(LFRicArgumentMetadata):
             "access",
             KernelMetadata.get_label(
                 self.access,
-                "scalar access descriptor",
+                "scalar access descriptor (argument 3 of arg_type)",
                 const.VALID_SCALAR_ACCESS_TYPES,
             ),
         )
         if self.access == "gh_reduction" and self.datatype != "gh_real":
             raise ValueError(
-                "Reduction access is only valid for a real scalar argument."
+                f"Reduction access 'gh_reduction' requires a real scalar "
+                f"('gh_real') but found '{self.datatype}'."
             )
 
     def fortran_string(self) -> str:
