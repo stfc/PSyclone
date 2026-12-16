@@ -62,34 +62,46 @@ def test_kerntrans_init():
             "valid value, but found '1dummy'." in str(info.value))
 
 
-def test_validate_nosymbol(fortran_reader):
-    '''Test that the validate method raises an exception if the
-    metadata_name property does not correspond to a symbol in the
-    supplied PSyIR.
+@pytest.mark.parametrize("source, count", [
+    ("subroutine test()\nend subroutine test\n", 0),
+    (PROGRAM + "module other_mod\nend module other_mod\n", 2),
+])
+def test_validate_module_count(fortran_reader, source, count):
+    """A file must contain exactly one module for metadata lookup."""
+    kernel_psyir = fortran_reader.psyir_from_source(source)
+    kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
+    with pytest.raises(TransformationError, match=(
+            f"Expected exactly one module in the supplied PSyIR but found "
+            f"{count}")):
+        kern_trans.validate(kernel_psyir)
 
-    '''
+
+def test_validate_nosymbol(fortran_reader):
+    """Report the missing metadata symbol and the module searched."""
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM)
     kern_trans = RaisePSyIR2GOceanKernTrans("does_not_exist")
     with pytest.raises(TransformationError) as info:
         kern_trans.validate(kernel_psyir)
-    assert ("The metadata name (does_not_exist) provided to the "
-            "transformation does not correspond to a symbol in the "
-            "supplied PSyIR." in str(info.value))
+    assert ("Metadata symbol 'does_not_exist' was not found at module "
+            "scope in 'compute_cu_mod'." in str(info.value))
 
 
 def test_validate_metadata_in_routine(fortran_reader):
     '''Test that kernel metadata must be declared at module scope.'''
     code = (
-        f"subroutine test\n"
+        "module compute_cu_mod\n"
+        "contains\n"
+        "  subroutine test()\n"
         f"{METADATA}\n"
-        f"end subroutine test\n")
+        "  end subroutine test\n"
+        "end module compute_cu_mod\n")
     kernel_psyir = fortran_reader.psyir_from_source(code)
     kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
     with pytest.raises(TransformationError) as info:
         kern_trans.validate(kernel_psyir)
-    assert ("The metadata name (compute_cu) provided to the transformation "
-            "does not correspond to a symbol in the supplied PSyIR."
-            in str(info.value))
+    assert isinstance(info.value.__cause__, KeyError)
+    assert ("Metadata symbol 'compute_cu' was not found at module "
+            "scope in 'compute_cu_mod'." in str(info.value))
 
 
 def test_validate_iterates_over(fortran_reader):
@@ -226,7 +238,7 @@ def test_apply_ok(fortran_reader):
 
 
 def test_apply_parses_metadata_once(fortran_reader, monkeypatch):
-    """Raising uses the metadata parsed during validation."""
+    """Apply uses the metadata parsed during validation."""
     source = fortran_reader.psyir_from_source(PROGRAM)
     trans = RaisePSyIR2GOceanKernTrans("compute_cu")
     original = GOceanKernelMetadata.create_from_psyir
@@ -243,6 +255,7 @@ def test_apply_parses_metadata_once(fortran_reader, monkeypatch):
     assert len(parsed) == 1
     assert source.children[0].metadata is parsed[0]
 
+    # A second call to apply will parse again
     other = fortran_reader.psyir_from_source(PROGRAM)
     trans.apply(other)
     assert len(parsed) == 2

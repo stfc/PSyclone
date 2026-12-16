@@ -154,7 +154,7 @@ def test_no_vector_operator(fortran_reader):
     name = "testkern_qr_type"
     with pytest.raises(ParseError) as excinfo:
         _ = create_lfric_metadata(psyir, name=name)
-    assert "Vector notation is only supported for gh_field" in str(
+    assert "Vector notation is only supported for 'gh_field'" in str(
         excinfo.value)
     assert "'gh_operator'" in str(excinfo.value)
 

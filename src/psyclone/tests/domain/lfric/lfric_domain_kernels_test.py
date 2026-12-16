@@ -74,8 +74,9 @@ end module testkern_domain_mod
 ''')
     with pytest.raises(ParseError) as err:
         create_lfric_metadata(psyir, name="testkern_domain_type")
-    assert "Domain kernels may only contain scalar or field arguments" in str(
-        err.value)
+    assert ("Domain kernels may only contain scalar or field arguments, "
+            "but found: 'arg_type(gh_operator, gh_real, gh_read, w2, w2)'."
+            in str(err.value))
 
 
 def test_invalid_space_domain_kernel(fortran_reader):
@@ -100,7 +101,8 @@ end module testkern_domain_mod
     with pytest.raises(ParseError) as err:
         create_lfric_metadata(psyir, name="testkern_domain_type")
     assert ("Domain kernels only accept fields on discontinuous function "
-            "spaces but found 'w2'" in str(err.value))
+            "spaces but found 'w2' in "
+            "'arg_type(gh_field, gh_real, gh_read, w2)'." in str(err.value))
 
 
 def test_stencil_domain_kernel(fortran_reader):

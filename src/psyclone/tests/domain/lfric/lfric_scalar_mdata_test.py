@@ -196,7 +196,7 @@ def test_no_vector_scalar(fortran_reader):
         psyir = fortran_reader.psyir_from_source(code)
         with pytest.raises(ParseError) as excinfo:
             _ = create_lfric_metadata(psyir, name=name)
-        assert "Vector notation is only supported for gh_field" in str(
+        assert "Vector notation is only supported for 'gh_field'" in str(
             excinfo.value)
         assert f"'{argname}'" in str(excinfo.value)
 

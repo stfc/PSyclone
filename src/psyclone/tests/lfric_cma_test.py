@@ -227,7 +227,7 @@ def test_cma_mdata_asm_vector_error(fortran_reader):
     psyir = fortran_reader.psyir_from_source(code)
     with pytest.raises(ParseError) as excinfo:
         _ = create_lfric_metadata(psyir, name=name)
-    assert "Vector notation is only supported for gh_field" in str(
+    assert "Vector notation is only supported for 'gh_field'" in str(
         excinfo.value)
 
 
@@ -501,7 +501,7 @@ def test_cma_mdata_apply_vector_error(fortran_reader):
     psyir = fortran_reader.psyir_from_source(code)
     with pytest.raises(ParseError) as excinfo:
         _ = create_lfric_metadata(psyir, name=name)
-    assert "Vector notation is only supported for gh_field" in str(
+    assert "Vector notation is only supported for 'gh_field'" in str(
         excinfo.value)
 
 
@@ -695,7 +695,7 @@ def test_cma_mdata_matrix_vector_error(fortran_reader):
     psyir = fortran_reader.psyir_from_source(code)
     with pytest.raises(ParseError) as excinfo:
         _ = create_lfric_metadata(psyir, name=name)
-    assert "Vector notation is only supported for gh_field" in str(
+    assert "Vector notation is only supported for 'gh_field'" in str(
         excinfo.value)
 
 

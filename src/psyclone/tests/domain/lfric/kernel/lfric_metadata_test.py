@@ -722,13 +722,16 @@ def test_kernel_name_normalised():
     )),
     ("arg_type(gh_scalar*2, gh_real, gh_read)",
      (
-         r"Vector notation is only supported for gh_field metadata but "
+         r"Vector notation is only supported for 'gh_field' metadata but "
          r"found 'gh_scalar' in '"
      )),
     ("arg_type(gh_scalar, gh_real, gh_read, w0)",
      (
          r"Scalar metadata must have three arguments\."
      )),
+    ("arg_type(gh_scalar_array*3, gh_real, gh_read, 1)",
+     r"Vector notation is only supported for 'gh_field' metadata but "
+     r"found 'gh_scalar_array' in 'call arg_type\(gh_scalar_array \* 3,"),
     ("arg_type(gh_scalar_array, gh_real, gh_read)",
      (
          r"Scalar-array metadata must have four arguments\."
@@ -780,6 +783,36 @@ def test_argument_create_from_psyir_errors(expression, message):
     error = NotImplementedError if "fixed stencil" in message else ParseError
     with pytest.raises(error, match=message):
         LFRicArgumentMetadata.create_from_psyir(_expression(expression))
+
+
+@pytest.mark.parametrize("datatype, ndims", [
+    ("gh_real", 1), ("gh_integer", 2), ("gh_logical", 4)])
+def test_scalar_array_from_psyir(datatype, ndims):
+    """Parse and reproduce each supported scalar-array datatype."""
+    source = f"arg_type(gh_scalar_array, {datatype}, gh_read, {ndims})"
+    array = LFRicArgumentMetadata.create_from_psyir(_expression(source))
+    assert array == ScalarArrayArgMetadata(datatype, "gh_read", ndims)
+    assert array.label == "gh_scalar_array"
+    assert array.fortran_string() == source
+
+
+@pytest.mark.parametrize("arguments, message", [
+    ("gh_scalar_array, gh_real, gh_read, 0.5",
+     r"invalid literal for int\(\).*'0\.5'"),
+    ("gh_scalar_array, gh_real, gh_read, 0",
+     r"dimensions must be an integer greater than or equal to one"),
+    *[(f"gh_scalar_array, {datatype}, gh_read, 1",
+       f"scalar-array datatype descriptor.*'{datatype}'")
+      for datatype in ("gh_unreal", "gh_frac", "gh_illogical")],
+    *[(f"gh_scalar_array, gh_real, {access}, 1",
+       f"scalar-array access descriptor.*'{access}'")
+      for access in ("gh_write", "gh_inc", "gh_readwrite", "gh_reduction")],
+])
+def test_scalar_array_parse_errors(arguments, message):
+    """Reject invalid scalar-array dimensions, datatypes and access modes."""
+    node = _expression(f"arg_type({arguments})")
+    with pytest.raises(ValueError, match=message):
+        LFRicArgumentMetadata.create_from_psyir(node)
 
 
 def test_argument_metadata_abstract():

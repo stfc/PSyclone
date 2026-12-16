@@ -91,8 +91,10 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         :param options: a dictionary with options for transformations.
         :param kwargs: additional transformation options.
 
-        :raises TransformationError: if the metadata name has not been
-            set or does not exist in the code.
+        :raises TransformationError: if a file contains zero or multiple
+            modules.
+        :raises TransformationError: if the metadata symbol is missing
+            from module scope.
         :raises TransformationError: if the supplied node is not a Container.
         :raises TransformationError: if the supplied node argument has
             a parent.
@@ -120,19 +122,25 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
                 f"parent ({type(node.parent).__name__}).")
 
         container = node
+        if isinstance(node, FileContainer):
+            modules = [child for child in node.children
+                       if isinstance(child, Container)
+                       and not isinstance(child, FileContainer)]
+            if len(modules) != 1:
+                raise TransformationError(
+                    f"Error in {self.name} transformation. Expected exactly "
+                    f"one module in the supplied PSyIR but found "
+                    f"{len(modules)}.")
+            container = modules[0]
+
         try:
-            if isinstance(node, FileContainer):
-                container, = (child for child in node.children
-                              if isinstance(child, Container)
-                              and not isinstance(child, FileContainer))
             metadata_symbol = container.symbol_table.lookup(
                 self._metadata_name, scope_limit=container)
-        except (ValueError, KeyError) as err:
+        except KeyError as err:
             raise TransformationError(
-                f"Error in {self.name} transformation. The metadata name "
-                f"({self._metadata_name}) provided to the transformation "
-                f"does not correspond to a symbol in the supplied PSyIR."
-            ) from err
+                f"Error in {self.name} transformation. Metadata symbol "
+                f"'{self._metadata_name}' was not found at module scope "
+                f"in '{container.name}'.") from err
 
         try:
             metadata = GOceanKernelMetadata.create_from_psyir(metadata_symbol)

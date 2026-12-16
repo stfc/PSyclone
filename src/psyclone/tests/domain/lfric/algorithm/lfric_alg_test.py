@@ -261,8 +261,10 @@ def test_kernel_from_metadata():
     with pytest.raises(ValueError) as err:
         LFRicAlg().kernel_from_metadata("not fortran", "john")
     assert ("Failed to find kernel 'john' in supplied PSyIR: 'not fortran'. "
+            "Is it a valid LFRic kernel? Original error was 'In the find_container "
+            "function, expected the 'psyir' argument to be a PSyIR Node but found "
+            "'str'.'."
             in str(err.value))
-    assert "Is it a valid LFRic kernel?" in str(err.value)
     code = '''\
 module testkern_mod
 
@@ -295,7 +297,8 @@ end module testkern_mod
         LFRicAlg().kernel_from_metadata(psyir, "john")
     assert ("Failed to find kernel 'john' in supplied PSyIR: '"
             in str(err.value))
-    assert "Is it a valid LFRic kernel?" in str(err.value)
+    assert ("Is it a valid LFRic kernel? Original error was \'\"Could not find "
+            "\'john\' in the Symbol Table" in str(err.value))
     # Valid PSyIR and correct name.
     kern = LFRicAlg().kernel_from_metadata(psyir, "testkern_type")
     assert isinstance(kern, LFRicKern)

@@ -205,8 +205,8 @@ class LFRicArgumentMetadata(ABC):
             label = KernelMetadata.get_value(label_node)
         if is_vector and label != "gh_field":
             raise ParseError(
-                f"Vector notation is only supported for gh_field metadata but "
-                f"found '{label}'"
+                f"Vector notation is only supported for 'gh_field' metadata "
+                f"but found '{label}'"
                 f" in '{node.debug_string()}'.")
         named = {
             name.lower(): argument
