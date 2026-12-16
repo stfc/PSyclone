@@ -868,7 +868,7 @@ def test_create_language_metadata_from_psyir_errors():
             LFRicKernelMetadata.create_from_psyir(invalid)
     symbol = DataTypeSymbol("bad_type", ScalarType.real_type())
     with pytest.raises(TypeError, match=(
-        r"Expected kernel metadata to use StructureType but found "
+        r"Expected kernel metadata to use 'StructureType' but found "
         r"'ScalarType'\."
     )):
         LFRicKernelMetadata.create_from_psyir(symbol)

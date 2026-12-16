@@ -1412,5 +1412,5 @@ def test_go_kerneltype_str():
 
     kernel_call = invoke_info.calls[0].kcalls[0]
 
-    assert ("GOcean kernel bc_ssh, index-offset = go_offset_ne, "
+    assert ("GOcean kernel 'bc_ssh': index-offset = go_offset_ne, "
             "iterates-over = go_all_pts" == str(kernel_call.kernel.metadata))

@@ -49,7 +49,8 @@ def setup():
 
 def test_gokernelargument_invalid_type():
     """The argument consumer rejects an unexpected metadata record type."""
-    # Bypass metadata construction to exercise the consumer's own guard.
+    # Invalid metadata will fail to be created, so this test uses a SimpleNamespace
+    # object to bypass metadata construction to exercise the consumer's own guard.
     call = SimpleNamespace(kernel=SimpleNamespace(
         metadata=SimpleNamespace(meta_args=(None,))))
     with pytest.raises(ParseError,

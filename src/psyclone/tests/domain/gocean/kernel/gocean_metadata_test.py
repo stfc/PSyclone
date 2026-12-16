@@ -71,8 +71,7 @@ def _create_metadata(psyir):
 def test_metadata_from_psyir(fortran_reader):
     """Metadata is extracted from a complete language-level PSyIR tree."""
     root = fortran_reader.psyir_from_source(MODULE)
-    kernel = Kernel.create_from_psyir(
-        GOceanKernelMetadata, root)
+    kernel = Kernel.create_from_psyir(GOceanKernelMetadata, root)
     metadata = kernel.metadata
 
     assert metadata.name == "compute_cu"
@@ -80,8 +79,7 @@ def test_metadata_from_psyir(fortran_reader):
     assert metadata.iterates_over == "go_all_pts"
     assert metadata.index_offset == "go_offset_sw"
     assert isinstance(metadata.meta_args[0], GOceanFieldArgMetadata)
-    assert isinstance(
-        metadata.meta_args[0].stencil, GOceanPointwiseMetadata)
+    assert isinstance(metadata.meta_args[0].stencil, GOceanPointwiseMetadata)
     assert metadata.meta_args[1].stencil.rows == ("000", "011", "000")
     assert isinstance(metadata.meta_args[2], GOceanGridPropertyArgMetadata)
     assert isinstance(metadata.meta_args[3], GOceanScalarArgMetadata)
@@ -90,8 +88,7 @@ def test_metadata_from_psyir(fortran_reader):
         metadata.name = "changed"
 
     # Metadata lookup remains case-insensitive.
-    assert Kernel.create_from_psyir(
-        GOceanKernelMetadata, root).metadata == metadata
+    assert Kernel.create_from_psyir(GOceanKernelMetadata, root).metadata == metadata
 
 
 def test_gocean_container_create():
@@ -115,8 +112,7 @@ def test_gocean_container_create():
 def test_metadata_fortran_round_trip(fortran_reader):
     """Generated metadata remains valid Fortran and preserves its values."""
     source = f"module compute_cu_mod\n{METADATA}\nend module compute_cu_mod\n"
-    metadata = _create_metadata(
-        fortran_reader.psyir_from_source(source))
+    metadata = _create_metadata(fortran_reader.psyir_from_source(source))
     regenerated_source = (
         "module compute_cu_mod\n"
         f"{metadata.fortran_string()}"
@@ -258,7 +254,7 @@ def test_kernel_metadata_validation():
         GOceanKernelMetadata(
             "go_all_pts", "go_offset_sw", [object()], "code", "kernel")
     with pytest.raises(ParseError, match=(
-        r"Kernel kernel does not have any field objects as arguments\. A "
+        r"Kernel 'kernel' does not have any field objects as arguments\. A "
         r"GOcean kernel requires at least one field argument to define its "
         r"iteration space\."
     )):
@@ -271,7 +267,7 @@ def test_kernel_metadata_validation():
 def test_kernel_metadata_requires_field():
     """At least one field is requiered in each kernel metadata."""
     with pytest.raises(ParseError, match=(
-        r"Kernel kernel does not have any field objects as arguments\. A "
+        r"Kernel 'kernel' does not have any field objects as arguments\. A "
         r"GOcean kernel requires at least one field argument to define its "
         r"iteration space\."
     )):
@@ -292,7 +288,7 @@ def test_kernel_metadata_common_properties():
     assert metadata.meta_args[3].datatype == "go_r_scalar"
     assert metadata.algorithm_arg_count == 3
     assert str(metadata) == (
-        "GOcean kernel compute_cu, index-offset = go_offset_sw, "
+        "GOcean kernel 'compute_cu': index-offset = go_offset_sw, "
         "iterates-over = go_all_pts")
 
 
@@ -305,7 +301,7 @@ def test_create_from_psyir_errors():
             GOceanKernelMetadata.create_from_psyir(invalid)
     symbol = DataTypeSymbol("bad", ScalarType.real_type())
     with pytest.raises(TypeError, match=(
-        r"Expected kernel metadata to use StructureType but found "
+        r"Expected kernel metadata to use 'StructureType' but found "
         r"'ScalarType'\."
     )):
         GOceanKernelMetadata.create_from_psyir(symbol)

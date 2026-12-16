@@ -460,7 +460,7 @@ class GOceanKernelMetadata(KernelMetadata):
         )
         if not has_field:
             raise ParseError(
-                f"Kernel {self.name} does not have any field objects as "
+                f"Kernel '{self.name}' does not have any field objects as "
                 f"arguments. A GOcean kernel requires at least one field "
                 f"argument to define its iteration space."
             )
@@ -578,6 +578,6 @@ class GOceanKernelMetadata(KernelMetadata):
         :returns: a concise description of this kernel metadata.
         """
         return (
-            f"GOcean kernel {self.name}, index-offset = "
+            f"GOcean kernel '{self.name}': index-offset = "
             f"{self.index_offset}, iterates-over = {self.iterates_over}"
         )

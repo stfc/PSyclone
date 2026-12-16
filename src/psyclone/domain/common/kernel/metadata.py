@@ -160,7 +160,7 @@ class KernelMetadata(ABC):
             )
         if not isinstance(symbol.datatype, StructureType):
             raise TypeError(
-                f"Expected kernel metadata to use StructureType but found "
+                f"Expected kernel metadata to use 'StructureType' but found "
                 f"'{type(symbol.datatype).__name__}'."
             )
         datatype = symbol.datatype
