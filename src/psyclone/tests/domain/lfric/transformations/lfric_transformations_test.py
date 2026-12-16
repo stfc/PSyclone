@@ -2007,10 +2007,8 @@ def test_two_reductions_real_do(tmpdir, dist_mem, fuse):
     assert LFRicBuild(tmpdir).code_compiles(psy)
 
     if dist_mem and fuse:
-        # TODO - loop1_stop is unused after loop fusion. Can we remove it?
         assert """\
     loop0_stop = f2_proxy%vspace%get_last_dof_owned()
-    loop1_stop = f1_proxy%vspace%get_last_dof_owned()
 
     ! Initialise reduction variable
     asum = 0.0_r_def
@@ -2038,6 +2036,10 @@ def test_two_reductions_real_do(tmpdir, dist_mem, fuse):
     ! Perform global sum
     global_sum%value = bsum
     bsum = global_sum%get_sum()""" in result
+
+        # Upper loop bound of second loop should have been removed.
+        assert "loop1_stop" not in result
+
     elif dist_mem:
         assert "loop0_stop = f2_proxy%vspace%get_last_dof_owned()\n" in result
         assert "loop1_stop = f1_proxy%vspace%get_last_dof_owned()\n" in result

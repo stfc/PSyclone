@@ -13,7 +13,7 @@ from collections.abc import Iterable
 
 from psyclone.core import SymbolicMaths
 from psyclone.domain.common.psylayer import PSyLoop
-from psyclone.psyir.nodes import Loop, Reference, Routine
+from psyclone.psyir.nodes import Assignment, Loop, Reference, Routine
 from psyclone.psyir.tools import DependencyTools
 from psyclone.psyir.transformations.loop_trans import LoopTrans
 from psyclone.psyir.transformations.transformation_error import (
@@ -136,7 +136,7 @@ class LoopFuseTrans(LoopTrans):
 
     # -------------------------------------------------------------------------
     def apply(self, nodes: Iterable[Loop], options=None,
-              force: bool = False, **kwargs):
+              force: bool = False, **kwargs) -> None:
         # pylint: disable=arguments-differ
         ''' Fuses two loops represented by `psyclone.psyir.nodes.Loop` objects
         after performing validity checks.
@@ -149,7 +149,6 @@ class LoopFuseTrans(LoopTrans):
 
         :param nodes: the nodes to be fused.
         :param options: a dictionary with options for transformations.
-        :type options: Optional[Dict[str, Any]]
         :param force: whether to force fusion of the target loop
             (i.e. ignore any dependence analysis). This only skips a limited
             number of the checks, and does not fully force merging.
@@ -184,21 +183,34 @@ class LoopFuseTrans(LoopTrans):
         # need to look at the symbols appearing in the loop control of the
         # second loop, as these are the ones that have been detached.
         routine = node1.ancestor(Routine)
-        if routine:
-            all_accesses = routine.reference_accesses()
-            remaining_names = {sig.var_name for sig in all_accesses.all_signatures}
-            del_names = {sig.var_name for sig in
-                         node2.start_expr.reference_accesses().all_signatures +
-                         node2.stop_expr.reference_accesses().all_signatures +
-                         node2.step_expr.reference_accesses().all_signatures}
-            for name in del_names:
-                # Even though the loop and its bounds have been removed, there
-                # will still be assignments to the associated symbols.
-                # TODO
-                if name not in remaining_names:
-                    rsym = node1.scope.symbol_table.lookup(name)
-                    if rsym.is_automatic:
-                        symtab = rsym.find_symbol_table(node1)
-                        # TODO #898: Implement symbol removal
-                        # pylint: disable=protected-access
-                        symtab._symbols.pop(rsym.name)
+        if not routine:
+            return
+
+        all_accesses = routine.reference_accesses()
+
+        lb_accesses = node2.start_expr.reference_accesses()
+        lb_accesses.update(node2.stop_expr.reference_accesses())
+        lb_accesses.update(node2.step_expr.reference_accesses())
+
+        for sig in lb_accesses:
+
+            if sig in all_accesses and all_accesses.is_read(sig):
+                # Signature is read somewhere so symbol cannot be removed.
+                continue
+
+            # Remove it provided all other accesses are just assignments to it.
+            assigns: list[Assignment] = []
+            for access in all_accesses[sig]:
+                assign = access.node.ancestor(Assignment)
+                if not (assign and access.node is assign.lhs):
+                    break
+                assigns.append(assign)
+            else:
+                rsym = node1.scope.symbol_table.lookup(sig.var_name)
+                if rsym.is_automatic:
+                    for assign in assigns:
+                        assign.detach()
+                    symtab = rsym.find_symbol_table(node1)
+                    # TODO #898: Implement symbol removal
+                    # pylint: disable=protected-access
+                    symtab._symbols.pop(rsym.name)
