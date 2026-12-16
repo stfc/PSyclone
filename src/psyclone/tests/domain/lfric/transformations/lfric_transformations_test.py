@@ -677,7 +677,7 @@ def test_colouring_after_openmp(dist_mem, monkeypatch):
     assert "within an OpenMP parallel region" in str(excinfo.value)
 
 
-def test_colouring_multi_kernel(monkeypatch, annexed, dist_mem):
+def test_colouring_multi_kernel(monkeypatch, annexed, dist_mem, tmp_path):
     '''Test that we correctly generate all the map-lookups etc.  when an
     invoke contains more than one kernel. We test when distributed
     memory is on or off. We also test when annexed is False and True
@@ -697,13 +697,15 @@ def test_colouring_multi_kernel(monkeypatch, annexed, dist_mem):
     otrans = LFRicOMPParallelLoopTrans()
     mtrans = MoveTrans()
 
+    loops = schedule.walk(LFRicLoop)
+
     if dist_mem and not annexed:
-        # f is required but can be moved before the first loop
-        # TODO this needs fixing
-        mtrans.apply(schedule.children[7], schedule.children[6])
+        hexches = schedule.walk(LFRicHaloExchange)
+        f_exch = next(hexch for hexch in hexches if hexch.field.name == "f")
+        # f is required but can be moved before the immediately preceding loop
+        mtrans.apply(f_exch, schedule.children[f_exch.position - 1])
 
     # colour each loop
-    loops = schedule.walk(LFRicLoop)
     ctrans.apply(loops[0])
     ctrans.apply(loops[1])
 
@@ -718,6 +720,8 @@ def test_colouring_multi_kernel(monkeypatch, annexed, dist_mem):
     assert gen.count("cmap => mesh%get_colour_map()") == 1
     assert "private(cell)" in gen
     assert gen.count("private(cell)") == 2
+
+    assert LFRicBuild(tmp_path).code_compiles(psy)
 
 
 def test_omp_region_omp_do(dist_mem, tmp_path):
