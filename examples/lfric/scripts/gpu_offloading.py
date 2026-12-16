@@ -25,6 +25,7 @@ from psyclone.domain.lfric.transformations import (
 from psyclone.psyir.nodes import (
     Call,
     Directive,
+    FileContainer,
     IntrinsicCall,
     Loop,
     Routine,
@@ -51,6 +52,19 @@ from psyclone.transformations import (
 INVOKE_EXCLUSIONS = [
     # Uses globals arrays not annotated with "declare target"
     "invoke_6_nudging_ecmwf_vert_interp_kernel_type",
+    # Module inlining creates a name exceeding the Fortran identifier limit.
+    "invoke_6_blpert_increment_kernel_type",
+    # GPU validation cannot resolve aerosol_optical_depth.
+    "invoke_3_sw_kernel_type",
+    "invoke_6_lw_kernel_type",
+    # nvfortran cannot use pgf90_template_i8 on the device.
+    "invoke_16_eliminated_theta_q2t_kernel_type",
+]
+
+# nvfortran fails to compile target regions in these PSy-layer files.
+FILE_EXCLUSIONS = [
+    "conv_gr_alg_mod_psy",
+    "radiation_alg_mod_psy",
 ]
 
 # We won't attempt to inline calls to routines or kernels with these names
@@ -96,13 +110,12 @@ def _replace_matmuls(sched: Schedule):
                 print(f"Matmul2Code failed with: {err}")
 
 
-def trans(psyir):
+def trans(psyir: FileContainer) -> None:
     '''Applies PSyclone colouring and GPU offloading transformations. Any
     kernels that cannot be offloaded to GPU are parallelised using OpenMP
     on the CPU.
 
     :param psyir: the PSyIR of the PSy-layer.
-    :type psyir: :py:class:`psyclone.psyir.nodes.FileContainer`
 
     '''
     fusetrans = LFRicLoopFuseTrans()
@@ -152,7 +165,8 @@ def trans(psyir):
                     if loop.kernels()[0].name in ["setval_c"]:
                         rtrans.apply(loop, options={"depth": 1})
 
-        if subroutine.name.lower() in INVOKE_EXCLUSIONS:
+        if (subroutine.name.lower() in INVOKE_EXCLUSIONS or
+                psyir.name.lower() in FILE_EXCLUSIONS):
             print(f"Not adding GPU offloading to invoke '{subroutine.name}'")
             offload = False
         else:
@@ -213,8 +227,8 @@ def trans(psyir):
                         print(f"Kernel '{kern.name}' marked for deferred "
                               f"inlining")
                     except TransformationError:
-                        # If it fails continue as normal, as the kenrel will
-                        # still be in the GPU (just not inlined)
+                        # If it fails continue as normal, as the kernel will
+                        # still be on the GPU (just not inlined)
                         continue
                 except TransformationError as err:
                     failed_to_offload.add(kern.name.lower())
@@ -232,7 +246,7 @@ def trans(psyir):
                                  loops[current_index+1]))
                 kernel_names = [k.name.lower() for k in
                                 loops[current_index].kernels()]
-                # If fusion is successful then we have 1 less remaining
+                # If fusion is successful then we have 1 fewer remaining
                 # loop and continue at the same index to keep trying to
                 # fuse.
                 num_loops = num_loops - 1
@@ -260,13 +274,13 @@ def trans(psyir):
                         gpu_region_trans.apply(loop.ancestor(Directive))
                         print(f"Offload independent loop: {kernel_names}")
                     if loop.loop_type == "dof":
-                        # Loops over dofs can contains reductions
+                        # Loops over dofs can contain reductions
                         if kernels_trans:
                             # If kernel offloading is available it should
                             # manage them
                             kernels_trans.apply(loop)
                         else:
-                            # Otherwise, if the reductions exists, they will
+                            # Otherwise, if the reductions exist, they will
                             # be detected by the dependencyAnalysis and raise
                             # a TransformationError captured below
                             loop_offloading_trans.apply(
