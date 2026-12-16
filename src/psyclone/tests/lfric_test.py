@@ -3587,7 +3587,9 @@ def test_lfriccollection_get_cursor():
     # Put a comment on the 2nd assignment and use that as anchor.
     assigns[1].append_preceding_comment("a match")
     assert colln._get_cursor(assigns, comment="a match") == 2
-
+    # Without an invoke, it just returns its input.
+    colln._invoke = None
+    assert colln._get_cursor(assigns, 3) == 3
 
 # tests for class kerncallarglist position methods
 
