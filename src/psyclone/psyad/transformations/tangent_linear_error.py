@@ -25,7 +25,7 @@ class TangentLinearError(PSycloneError):
     '''
     def __init__(self, value):
 
-        super(TangentLinearError, self).__init__(value)
+        super().__init__(value)
         self.value = "TangentLinearError: "+str(value)
 
     def __str__(self):

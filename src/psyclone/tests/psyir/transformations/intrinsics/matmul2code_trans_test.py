@@ -7,17 +7,34 @@
 
 '''Module containing tests for the matmul2code transformation.'''
 
-import pytest
 import warnings
-from psyclone.psyir.transformations import Matmul2CodeTrans, \
-    TransformationError
-from psyclone.psyir.transformations.intrinsics.matmul2code_trans import (
-    _create_array_ref)
-from psyclone.psyir.nodes import BinaryOperation, Literal, ArrayReference, \
-    Assignment, Reference, Range, KernelSchedule, IntrinsicCall
-from psyclone.psyir.symbols import (DataSymbol, SymbolTable, ArrayType,
-                                    ScalarType)
+
+import pytest
+
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Range,
+    Reference,
+)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+)
+from psyclone.psyir.transformations import (
+    Matmul2CodeTrans,
+    TransformationError,
+)
+from psyclone.psyir.transformations.intrinsics.matmul2code_trans import (
+    _create_array_ref,
+)
 from psyclone.tests.utilities import Compile
 
 

@@ -10,8 +10,9 @@
     related entities within an Invoke or Kernel stub.'''
 
 from __future__ import annotations
+
 import abc
-from typing import List, TYPE_CHECKING, Union
+from typing import TYPE_CHECKING
 
 from psyclone.errors import InternalError
 from psyclone.psyGen import Kern
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from psyclone.domain.lfric.lfric_kern import LFRicKern
 
 
-class LFRicCollection():
+class LFRicCollection:
     '''
     Base class for managing the declaration and initialisation of a
     group of related entities within an Invoke or Kernel stub
@@ -33,7 +34,7 @@ class LFRicCollection():
                            LFRicKern.
 
     '''
-    def __init__(self, node: Union[LFRicInvoke, LFRicKern]):
+    def __init__(self, node: LFRicInvoke | LFRicKern):
         # Avoid circular dependencies
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.lfric.lfric_invoke import LFRicInvoke
@@ -70,7 +71,7 @@ class LFRicCollection():
         return self._kernel._stub_symbol_table
 
     @property
-    def kernel_calls(self) -> List[Kern]:
+    def kernel_calls(self) -> list[Kern]:
         '''
         :returns: associated kernels calls.
 
@@ -126,9 +127,3 @@ class LFRicCollection():
                 f"stub_declarations() can only be called with an "
                 f"{type(self).__name__} instantiated for a kernel (not an "
                 f"invoke).")
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicCollection']

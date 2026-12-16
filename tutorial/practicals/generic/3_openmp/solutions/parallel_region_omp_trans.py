@@ -19,8 +19,11 @@ Fortran.
 '''
 from psyclone.psyir.nodes import Loop
 from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.transformations import OMPParallelLoopTrans, OMPLoopTrans, \
-    TransformationError
+from psyclone.transformations import (
+    OMPLoopTrans,
+    OMPParallelLoopTrans,
+    TransformationError,
+)
 
 # Set up some loop_type inference rules in order to reference useful domain
 # loop constructs by name

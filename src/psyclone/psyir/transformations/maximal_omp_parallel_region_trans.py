@@ -8,22 +8,22 @@
 '''This module contains the MaximalOMPParallelRegionTrans.'''
 
 from psyclone.psyir.nodes import (
-        Assignment,
-        OMPTaskwaitDirective,
-        OMPBarrierDirective,
-        OMPSerialDirective,
-        OMPTaskloopDirective,
-        OMPDoDirective,
-        OMPLoopDirective,
-        OMPParallelDirective,
-        OMPTaskDirective,
-        DynamicOMPTaskDirective,
-        Node,
-        Reference,
-        Schedule
+    Assignment,
+    DynamicOMPTaskDirective,
+    Node,
+    OMPBarrierDirective,
+    OMPDoDirective,
+    OMPLoopDirective,
+    OMPParallelDirective,
+    OMPSerialDirective,
+    OMPTaskDirective,
+    OMPTaskloopDirective,
+    OMPTaskwaitDirective,
+    Reference,
+    Schedule,
 )
 from psyclone.psyir.transformations.maximal_region_trans import (
-        MaximalRegionTrans
+    MaximalRegionTrans,
 )
 from psyclone.psyir.transformations.omp_parallel_trans import OMPParallelTrans
 from psyclone.utils import transformation_documentation_wrapper

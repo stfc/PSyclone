@@ -9,6 +9,7 @@
 
 
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from psyclone.core.access_type import AccessType
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from psyclone.psyir.symbols import Symbol
 
 
-class AccessInfo():
+class AccessInfo:
     ''' This class stores information about an access to a variable (the node
     where it happens and the type of access, and the index accessed if
     available).
@@ -31,7 +32,7 @@ class AccessInfo():
     '''
     def __init__(
         self, access_type: AccessType,
-        node: 'Node' | Symbol
+        node: Node | Symbol
     ) -> None:
 
         self._access_type = access_type
@@ -40,7 +41,7 @@ class AccessInfo():
     def __str__(self) -> str:
         return f"{self._access_type}"
 
-    def component_indices(self):
+    def component_indices(self) -> tuple[tuple[Node, ...], ...]:
         '''
         :returns: a tuple of tuples of index expressions; one for every
             component in the accessor. For example, for a scalar it
@@ -62,8 +63,8 @@ class AccessInfo():
         of its components.
         '''
         # pylint: disable=import-outside-toplevel
-        from psyclone.psyir.nodes.array_mixin import ArrayMixin
         from psyclone.psyir.nodes import Reference
+        from psyclone.psyir.nodes.array_mixin import ArrayMixin
         if not isinstance(self._node, Reference):
             return False
         return self._node.has_descendant(ArrayMixin)
@@ -94,7 +95,7 @@ class AccessInfo():
 
     def is_any_read(self) -> bool:
         '''
-        :returns: whether this access represents a write of any kind.
+        :returns: whether this access represents a read of any kind.
         '''
         return self._access_type in AccessType.all_read_accesses()
 
@@ -102,7 +103,7 @@ class AccessInfo():
     def is_data_access(self) -> bool:
         '''
         :returns: whether or not this access is to the data associated with
-                  a signature (i.e. is not just an inquiry-type access).
+            a signature (i.e. is not just an inquiry-type access).
         '''
         return self._access_type not in AccessType.non_data_accesses()
 
@@ -116,7 +117,7 @@ class AccessInfo():
     def description(self) -> str:
         '''
         :returns: a textual description of this access for use in error
-                  messages.
+            messages.
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes import Assignment
@@ -142,7 +143,6 @@ class AccessSequence(list):
     ''' This class stores a list with all accesses to one variable.
 
     :param signature: signature of the variable.
-    :type signature: :py:class:`psyclone.core.Signature`
 
     '''
     def __init__(self, signature: Signature) -> None:
@@ -183,7 +183,7 @@ class AccessSequence(list):
     def is_called(self) -> bool:
         '''
         :returns: whether or not any accesses of this variable
-                  represent a call.
+            represent a call.
         '''
         return any(access.access_type == AccessType.CALL for access in self)
 
@@ -229,8 +229,7 @@ class AccessSequence(list):
     def has_read_write(self) -> bool:
         '''Checks if this variable has at least one READWRITE access.
 
-        :returns: True if this variable is read (at least once).
-        :rtype: bool
+        :returns: True if this variable has a READWRITE access.
         '''
         return any(access_info.access_type == AccessType.READWRITE
                    for access_info in self)
@@ -263,7 +262,7 @@ class AccessSequence(list):
         return [access for access in self
                 if access.access_type in AccessType.all_write_accesses()]
 
-    def add_access(self, access_type: AccessType, node: 'Node') -> None:
+    def add_access(self, access_type: AccessType, node: Node) -> None:
         '''Adds access information to this variable.
 
         :param access_type: the type of access (READ, WRITE, ....)
@@ -318,11 +317,3 @@ class AccessSequence(list):
 
         # The index variable is not used in any index in any access:
         return False
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ["AccessInfo",
-           "AccessSequence"
-           ]

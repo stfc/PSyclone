@@ -8,13 +8,14 @@
 ''' This module contains the GenericInterfaceSymbol.'''
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
 from psyclone.psyir.symbols.datatypes import DataType, UnresolvedType
-from psyclone.psyir.symbols.symbol import Symbol
 from psyclone.psyir.symbols.routinesymbol import RoutineSymbol
+from psyclone.psyir.symbols.symbol import Symbol
 
 if TYPE_CHECKING:
     from psyclone.psyir.symbols import SymbolTable
@@ -308,7 +309,3 @@ class GenericInterfaceSymbol(RoutineSymbol):
         for rt_info in self.routines:
             symbols.add(rt_info.symbol)
         return symbols
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["GenericInterfaceSymbol"]

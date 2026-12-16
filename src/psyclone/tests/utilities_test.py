@@ -11,20 +11,28 @@ tests/utilities.py.'''
 import os
 
 import pytest
-
 from fparser.one.block_statements import Program
 
 from psyclone.parse.algorithm import parse
 from psyclone.parse.module_manager import ModuleManager
 from psyclone.parse.utils import ParseError
-from psyclone.psyir.nodes.node import Node
 from psyclone.psyGen import PSyFactory
+from psyclone.psyir.nodes.node import Node
 from psyclone.tests.utilities import (
-    change_dir, check_links, count_lines, Compile, CompileError, get_ast,
-    get_base_path, get_examples_path, get_infrastructure_path, get_invoke,
+    Compile,
+    CompileError,
+    change_dir,
+    check_links,
+    count_lines,
+    get_ast,
+    get_base_path,
+    get_examples_path,
+    get_infrastructure_path,
+    get_invoke,
     line_number,
-    make_external_module, print_diffs)
-
+    make_external_module,
+    print_diffs,
+)
 
 HELLO_CODE = '''
 program hello

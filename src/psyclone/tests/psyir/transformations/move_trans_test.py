@@ -11,10 +11,7 @@ import pytest
 from psyclone.psyir.nodes import (
     Assignment,
 )
-from psyclone.psyir.transformations import (
-    MoveTrans,
-    TransformationError
-)
+from psyclone.psyir.transformations import MoveTrans, TransformationError
 
 
 def test_move_trans_properties():

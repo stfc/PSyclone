@@ -21,8 +21,10 @@ from psyclone.psyir.nodes import (
     StructureReference,
 )
 from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.psyir.transformations.loop_trans import LoopTrans, \
-    TransformationError
+from psyclone.psyir.transformations.loop_trans import (
+    LoopTrans,
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -140,7 +142,3 @@ class HoistLoopBoundExprTrans(LoopTrans):
     def __str__(self):
         return ("Hoist complex loop bound expressions outside the loop "
                 "construct")
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["HoistLoopBoundExprTrans"]

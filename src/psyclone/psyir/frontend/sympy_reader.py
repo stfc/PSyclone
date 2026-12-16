@@ -58,7 +58,7 @@ class FortranPrinter(Printer):
         return ".FALSE."
 
 
-class SymPyReader():
+class SymPyReader:
     '''This class converts a SymPy expression, that was created by the
     SymPyWriter, back to PSyIR. It basically allows to use SymPy to modify
     PSyIR expressions:

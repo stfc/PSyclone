@@ -7,10 +7,14 @@
 
 ''' This module contains the ScopingNode implementation.'''
 
-from psyclone.core import VariablesAccessMap, Signature, AccessType
+from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.symbols import (
-    RoutineSymbol, Symbol, SymbolError, SymbolTable)
+    RoutineSymbol,
+    Symbol,
+    SymbolError,
+    SymbolTable,
+)
 
 
 class ScopingNode(Node):
@@ -206,7 +210,3 @@ class ScopingNode(Node):
         :rtype: :py:class:`psyclone.psyGen.SymbolTable`
         '''
         return self._symbol_table
-
-
-# For AutoAPI documentation generation
-__all__ = ['ScopingNode']

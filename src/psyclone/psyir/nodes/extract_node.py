@@ -14,7 +14,7 @@ applied to all Nodes).
 There is currently only one class in this module: ExtractNode (see below).
 '''
 
-from typing import cast, TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from psyclone.configuration import Config
 from psyclone.core import AccessSequence, Signature
@@ -30,8 +30,15 @@ from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.nodes.structure_reference import StructureReference
 from psyclone.psyir.symbols import (
-    ArrayType, ContainerSymbol, DataSymbol, DataType, ImportInterface,
-    ScalarType, Symbol, SymbolTable)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    ImportInterface,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+)
 
 if TYPE_CHECKING:
     from psyclone.psyir.tools import ReadWriteInfo
@@ -461,7 +468,3 @@ class ExtractNode(PSyDataNode):
                 tag=f"{signature[0]}@{module_name}", root_name=signature[0],
                 symbol_type=DataSymbol, interface=interface,
                 datatype=container_symbol.datatype)
-
-
-# For AutoAPI documentation generation
-__all__ = ['ExtractNode']

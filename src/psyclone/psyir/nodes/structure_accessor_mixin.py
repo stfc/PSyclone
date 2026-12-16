@@ -9,9 +9,10 @@
 ''' This module contains the implementation of the StructureAccessor Mixin. '''
 
 import abc
+
+from psyclone.errors import InternalError
 from psyclone.psyir.nodes.member import Member
 from psyclone.psyir.nodes.node import Node
-from psyclone.errors import InternalError
 
 
 class StructureAccessorMixin(metaclass=abc.ABCMeta):

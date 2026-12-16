@@ -12,13 +12,17 @@
 It adds OpenACC directives to execute the code on GPUs.
 '''
 
-from psyclone.transformations import (ACCParallelTrans, ACCEnterDataTrans,
-                                      ACCLoopTrans, ACCRoutineTrans)
-from psyclone.psyir.nodes import FileContainer, Loop
+from copy_kernels_and_fuse_loops import trans as fuse_trans
+
 from psyclone.gocean1p0 import GOKern
 from psyclone.psyGen import InvokeSchedule
-
-from copy_kernels_and_fuse_loops import trans as fuse_trans
+from psyclone.psyir.nodes import FileContainer, Loop
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    ACCLoopTrans,
+    ACCParallelTrans,
+    ACCRoutineTrans,
+)
 
 
 def trans(psyir: FileContainer) -> None:

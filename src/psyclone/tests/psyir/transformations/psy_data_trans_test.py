@@ -12,7 +12,11 @@ import pytest
 from psyclone.configuration import Config
 from psyclone.psyir.nodes import Assignment, Loop, PSyDataNode, Routine
 from psyclone.psyir.transformations import (
-    OMPLoopTrans, PSyDataTrans, ReadOnlyVerifyTrans, TransformationError)
+    OMPLoopTrans,
+    PSyDataTrans,
+    ReadOnlyVerifyTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import get_invoke
 
 

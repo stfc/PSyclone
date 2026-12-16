@@ -7,40 +7,91 @@
 
 ''' Performs py.test tests on the OpenMP PSyIR Directive nodes. '''
 
-import re
 import logging
+import re
 
 import pytest
 
-from psyclone.errors import UnresolvedDependencyError
-from psyclone.psyir import nodes
 from psyclone import psyGen
+from psyclone.errors import (
+    GenerationError,
+    InternalError,
+    UnresolvedDependencyError,
+)
+from psyclone.psyir import nodes
 from psyclone.psyir.nodes import (
-    OMPDoDirective, OMPParallelDirective, BinaryOperation, Call,
-    ArrayReference, OMPTaskDirective, DynamicOMPTaskDirective,
-    IntrinsicCall, OMPSharedClause, Range, OMPDependClause,
-    OMPParallelDoDirective, OMPMasterDirective, OMPTaskloopDirective,
-    OMPTaskwaitDirective, OMPTargetDirective, OMPLoopDirective, Schedule,
-    Return, OMPSingleDirective, Loop, Literal, Routine, Assignment,
-    Reference, OMPDeclareTargetDirective, OMPNowaitClause,
-    OMPGrainsizeClause, OMPNumTasksClause, OMPNogroupClause,
-    OMPPrivateClause, OMPDefaultClause, OMPReductionClause,
-    OMPScheduleClause, OMPTeamsDistributeParallelDoDirective,
-    OMPAtomicDirective, OMPFirstprivateClause, OMPSimdDirective,
-    StructureReference, IfBlock, OMPTeamsLoopDirective, OMPBarrierDirective,
-    AtomicDirectiveType, OMPCriticalDirective)
+    ArrayReference,
+    Assignment,
+    AtomicDirectiveType,
+    BinaryOperation,
+    Call,
+    DynamicOMPTaskDirective,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    OMPAtomicDirective,
+    OMPBarrierDirective,
+    OMPCriticalDirective,
+    OMPDeclareTargetDirective,
+    OMPDeclareTargetVariable,
+    OMPDefaultClause,
+    OMPDependClause,
+    OMPDoDirective,
+    OMPFirstprivateClause,
+    OMPGrainsizeClause,
+    OMPLoopDirective,
+    OMPMasterDirective,
+    OMPNogroupClause,
+    OMPNowaitClause,
+    OMPNumTasksClause,
+    OMPParallelDirective,
+    OMPParallelDoDirective,
+    OMPPrivateClause,
+    OMPReductionClause,
+    OMPScheduleClause,
+    OMPSharedClause,
+    OMPSimdDirective,
+    OMPSingleDirective,
+    OMPTargetDirective,
+    OMPTaskDirective,
+    OMPTaskloopDirective,
+    OMPTaskwaitDirective,
+    OMPTeamsDistributeParallelDoDirective,
+    OMPTeamsLoopDirective,
+    Range,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, SymbolTable, ArrayType, RoutineSymbol, Symbol,
-    StructureType, DataTypeSymbol)
-from psyclone.psyir.transformations import ChunkLoopTrans, OMPTaskTrans
-from psyclone.errors import InternalError, GenerationError
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    RoutineSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+)
+from psyclone.psyir.transformations import (
+    ChunkLoopTrans,
+    OMPParallelTrans,
+    OMPTaskTrans,
+)
 from psyclone.psyir.transformations.omp_taskloop_trans import OMPTaskloopTrans
-from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import (
     LFRicOMPLoopTrans,
-    OMPParallelLoopTrans, LFRicOMPParallelLoopTrans, OMPSingleTrans,
-    OMPMasterTrans, OMPLoopTrans, TransformationError)
-from psyclone.tests.utilities import get_invoke
+    LFRicOMPParallelLoopTrans,
+    OMPLoopTrans,
+    OMPMasterTrans,
+    OMPParallelLoopTrans,
+    OMPSingleTrans,
+    TransformationError,
+)
 
 TEST_LOGGER_OMP = "psyclone.psyir.nodes.omp_directives"
 TEST_LOGGER_INF = "psyclone.psyir.tools.reduction_inference"
@@ -135,7 +186,7 @@ def test_ompparallel_lowering(fortran_reader, monkeypatch, caplog):
             "\n" in caplog.text)
 
 
-def test_omp_parallel_do_lowering(fortran_reader, monkeypatch, caplog):
+def test_omp_parallel_do_lowering(fortran_reader, monkeypatch):
     ''' Check that lowering an OMP Parallel Do leaves it with the
     appropriate begin_string and clauses for the backend to generate
     the right code'''
@@ -1480,6 +1531,26 @@ def test_omp_declare_target_directive_constructor_and_strings():
     target = OMPDeclareTargetDirective()
     assert target.begin_string() == "omp declare target"
     assert str(target) == "OMPDeclareTargetDirective[]"
+
+
+def test_omp_declare_target_variable_constructor_and_strings():
+    '''Test the OMPDeclareTargetVariable constructor and output string.'''
+    symbol = DataSymbol("var", ScalarType.integer_single_type())
+    target = OMPDeclareTargetVariable()
+    with pytest.raises(ValueError,
+                       match="OMPDeclareTargetVariable must have a symbol"):
+        target.begin_string()
+    assert str(target) == "OMPDeclareTargetVariable[NONE]"
+
+    symbol.directives = target
+    assert target.parent_symbol is symbol
+    assert target.begin_string() == "omp declare target(var)"
+    assert str(target) == "OMPDeclareTargetVariable[var]"
+
+    with pytest.raises(TypeError) as err:
+        target.parent_symbol = "var"
+    assert ("The OMPDeclareTargetVariable parent_symbol setter expects a "
+            "PSyIR DataSymbol but found 'str'." in str(err.value))
 
 
 def test_omp_declare_target_directive_validate_global_constraints():

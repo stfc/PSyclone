@@ -10,12 +10,16 @@ Python script intended to be passed to PSyclone via the -s option.
 It adds OpenMP offload directives to all kernels.
 '''
 
+from copy_kernels_and_fuse_loops import trans as fuse_trans
+
 from psyclone.gocean1p0 import GOKern
 from psyclone.psyir.nodes import Directive, FileContainer, Loop, Routine
-from psyclone.psyir.transformations import TransformationError, OMPTargetTrans
+from psyclone.psyir.transformations import (
+    OMPDeclareTargetTrans,
+    OMPTargetTrans,
+    TransformationError,
+)
 from psyclone.transformations import OMPLoopTrans
-from psyclone.psyir.transformations import OMPDeclareTargetTrans
-from copy_kernels_and_fuse_loops import trans as fuse_trans
 
 
 def trans(psyir: FileContainer) -> None:

@@ -11,11 +11,11 @@ PSyclone kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
-from psyclone.domain.gocean.kernel import GOceanKernelMetadata, GOceanContainer
+from psyclone.domain.gocean.kernel import GOceanContainer, GOceanKernelMetadata
 from psyclone.errors import PSycloneError
-from psyclone.gocean1p0 import GOSymbolTable, GOKernelSchedule
+from psyclone.gocean1p0 import GOKernelSchedule, GOSymbolTable
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Container, Routine, ScopingNode, FileContainer
+from psyclone.psyir.nodes import Container, FileContainer, Routine, ScopingNode
 from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
@@ -227,6 +227,3 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         for child in routine.pop_all_children():
             gokernsched.addchild(child)
         routine.replace_with(gokernsched)
-
-
-__all__ = ['RaisePSyIR2GOceanKernTrans', 'find_symbol']

@@ -7,13 +7,17 @@
 
 ''' This module contains the Container node implementation.'''
 
-from psyclone.psyir.nodes.scoping_node import ScopingNode
-from psyclone.psyir.nodes.routine import Routine
-from psyclone.psyir.nodes.codeblock import CodeBlock
-from psyclone.psyir.symbols import (GenericInterfaceSymbol, RoutineSymbol,
-                                    Symbol, SymbolTable)
 from psyclone.errors import GenerationError
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.nodes.codeblock import CodeBlock
+from psyclone.psyir.nodes.routine import Routine
+from psyclone.psyir.nodes.scoping_node import ScopingNode
+from psyclone.psyir.symbols import (
+    GenericInterfaceSymbol,
+    RoutineSymbol,
+    Symbol,
+    SymbolTable,
+)
 
 
 class Container(ScopingNode, CommentableMixin):
@@ -222,7 +226,3 @@ class Container(ScopingNode, CommentableMixin):
         raise TypeError(
             f"Expected '{name}' to correspond to a RoutineSymbol, a "
             f"GenericInterfaceSymbol or an imported Symbol but found: {rsym}")
-
-
-# For AutoAPI documentation generation
-__all__ = ['Container']

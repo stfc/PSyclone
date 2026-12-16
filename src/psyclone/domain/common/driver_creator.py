@@ -18,12 +18,29 @@ from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.backend.language_writer import LanguageWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Call, ExtractNode, FileContainer, Literal, Node, Reference, Routine,
-    StructureReference)
+    Call,
+    ExtractNode,
+    FileContainer,
+    Literal,
+    Node,
+    Reference,
+    Routine,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    ScalarType, ContainerSymbol, DataTypeSymbol, ImportInterface,
-    NoType, RoutineSymbol, DataSymbol, UnsupportedFortranType,
-    Symbol, AutomaticInterface, UnresolvedType, SymbolTable)
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 from psyclone.psyir.tools import ReadWriteInfo
 
 

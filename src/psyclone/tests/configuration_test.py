@@ -11,20 +11,18 @@ Module containing tests relating to PSyclone configuration handling.
 
 import logging
 import os
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 import pytest
 
 import psyclone
-
-from psyclone.configuration import BaseConfig, ConfigurationError, Config
+from psyclone.configuration import BaseConfig, Config, ConfigurationError
 from psyclone.domain.gocean import GOceanConstants
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.parse import ModuleManager
-
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),

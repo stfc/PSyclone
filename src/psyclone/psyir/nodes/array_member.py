@@ -7,9 +7,9 @@
 
 ''' This module contains the implementation of the ArrayMember node.'''
 
-from psyclone.psyir.nodes.member import Member
-from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.errors import GenerationError
+from psyclone.psyir.nodes.array_mixin import ArrayMixin
+from psyclone.psyir.nodes.member import Member
 
 
 class ArrayMember(ArrayMixin, Member):
@@ -59,7 +59,3 @@ class ArrayMember(ArrayMixin, Member):
         for child in indices:
             obj.addchild(child)
         return obj
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayMember']

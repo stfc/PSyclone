@@ -9,13 +9,13 @@
 
 from psyclone.psyir.nodes import (
     Loop,
-    Routine,
     OMPBarrierDirective,
     OMPParallelDirective,
+    Routine,
 )
 from psyclone.psyir.transformations import (
     MaximalOMPParallelRegionTrans,
-    OMPLoopTrans
+    OMPLoopTrans,
 )
 
 

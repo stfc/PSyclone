@@ -10,11 +10,12 @@
 
 import pytest
 
-
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes import Node, ValueRangeCheckNode, Schedule
-from psyclone.psyir.transformations import (ValueRangeCheckTrans,
-                                            TransformationError)
+from psyclone.psyir.nodes import Node, Schedule, ValueRangeCheckNode
+from psyclone.psyir.transformations import (
+    TransformationError,
+    ValueRangeCheckTrans,
+)
 from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import OMPParallelLoopTrans
 from psyclone.utils import colored

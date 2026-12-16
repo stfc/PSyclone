@@ -9,20 +9,29 @@
 
 import os
 import re
+
 import pytest
 
 from psyclone.configuration import Config
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import (
-    GOMoveIterationBoundariesInsideKernelTrans, GOOpenCLTrans)
+    GOMoveIterationBoundariesInsideKernelTrans,
+    GOOpenCLTrans,
+)
 from psyclone.errors import GenerationError
 from psyclone.gocean1p0 import GOKernelSchedule
-from psyclone.psyir.symbols import (DataSymbol, ArgumentInterface,
-                                    ScalarType, ArrayType)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+)
 from psyclone.tests.gocean_build import GOceanOpenCLBuild
-from psyclone.tests.utilities import (Compile, get_base_path, get_invoke)
-from psyclone.transformations import (TransformationError,
-                                      KernelImportsToArguments)
+from psyclone.tests.utilities import Compile, get_base_path, get_invoke
+from psyclone.transformations import (
+    KernelImportsToArguments,
+    TransformationError,
+)
 
 
 @pytest.fixture(scope="function", autouse=True)
