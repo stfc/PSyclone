@@ -83,11 +83,8 @@ class ModuleManager:
         """
         search_name = f"{module_name}.f90".lower()
         matches = set()
-        search_directory = (
-            os.path.abspath(os.path.dirname(alg_filename))
-            if alg_filename else os.getcwd()
-        )
 
+        # First explore specified kernel_paths
         for kernel_path in kernel_paths:
             search_directory = os.path.abspath(kernel_path)
             if not os.access(search_directory, os.R_OK):
@@ -95,6 +92,7 @@ class ModuleManager:
                     f"Supplied kernel search path does not exist or cannot be "
                     f"read: {search_directory}"
                 )
+            # Recursively check subdirectories
             for root, _, filenames in os.walk(search_directory):
                 matches.update(
                     os.path.join(root, filename)
@@ -103,6 +101,12 @@ class ModuleManager:
                 )
 
         if not kernel_paths:
+            # If no kernel_path is supplied, search the algorithm files directory,
+            # if not availabe, search the working directory.
+            search_directory = (
+                os.path.abspath(os.path.dirname(alg_filename))
+                if alg_filename else os.getcwd()
+            )
             matches.update(
                 os.path.join(search_directory, filename)
                 for filename in os.listdir(search_directory)

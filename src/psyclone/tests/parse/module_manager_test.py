@@ -598,8 +598,8 @@ def test_kernel_source_helpers(tmp_path):
 
 
 def test_find_kernel_file_search_paths(tmp_path):
-    """Preserve the generic kernel-file search behaviour of the legacy
-    parser helper.
+    """ Test kernel-file search behaviour: if no kernel_path is given it searches in
+    the algorithm file location.
     """
     algorithm_dir = tmp_path / "algorithm"
     algorithm_dir.mkdir()

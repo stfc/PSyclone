@@ -144,7 +144,7 @@ def generate_lfric_adjoint(
     ad_container = find_container(ad_psyir)
     metadata = ad_container.metadata
 
-    # Change the type and procedure names
+    # Change the metadata name and procedure names
     metadata = replace(
         metadata, name=create_adjoint_name(metadata.name))
     if metadata.procedure_name:

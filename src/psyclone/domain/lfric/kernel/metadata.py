@@ -108,9 +108,6 @@ from psyclone.psyir.symbols import (
     SymbolTable,
 )
 
-# Metadata records naturally contain more state than behavioural classes.
-# pylint: disable=too-many-instance-attributes,too-many-lines
-
 if TYPE_CHECKING:
     from psyclone.core import AccessType
 
