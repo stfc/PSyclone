@@ -10,13 +10,13 @@ Module containing pytest tests for the reference-element functionality
 of the LFRic API.
 '''
 
+import re
+
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.common.kernel import Kernel
-from psyclone.domain.lfric.kernel import LFRicKernelMetadata
+from psyclone.domain.lfric import LFRicConstants
 from psyclone.errors import InternalError
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Kern
 from psyclone.psyir.symbols import DataSymbol
 from psyclone.tests.lfric_build import LFRicBuild
@@ -25,67 +25,11 @@ from psyclone.tests.utilities import get_invoke
 # Constants
 TEST_API = "lfric"
 
-REF_ELEM_MDATA = '''
-module testkern_refelem_mod
-  type, extends(kernel_type) :: testkern_refelem_type
-    type(arg_type), dimension(2) :: meta_args =      &
-        (/ arg_type(gh_field, gh_real, gh_read, w1), &
-           arg_type(gh_field, gh_real, gh_inc, w0) /)
-    type(reference_element_data_type), dimension(3) ::               &
-      meta_reference_element =                                       &
-        (/ reference_element_data_type(outward_normals_to_faces),    &
-           reference_element_data_type(normals_to_horizontal_faces), &
-           reference_element_data_type(normals_to_vertical_faces) /)
-     integer :: operates_on = cell_column
-   contains
-     procedure, nopass :: code => testkern_refelem_code
-  end type testkern_refelem_type
-contains
-  subroutine testkern_refelem_code()
-  end subroutine testkern_refelem_code
-end module testkern_refelem_mod
-'''
-
-# Tests for parsing the metadata
-
 
 @pytest.fixture(scope="function", autouse=True)
 def setup():
     '''Make sure that all tests here use LFRic as API.'''
     Config.get().api = "lfric"
-
-
-def test_mdata_parse(fortran_reader):
-    """Preserve the requested reference-element properties and their order."""
-    metadata = Kernel.create_from_psyir(
-        LFRicKernelMetadata,
-        fortran_reader.psyir_from_source(REF_ELEM_MDATA)).metadata
-    assert [item.reference_element for item in metadata.meta_ref_element] == [
-        "outward_normals_to_faces", "normals_to_horizontal_faces",
-        "normals_to_vertical_faces"]
-
-
-@pytest.mark.parametrize("old, new, message", [
-    ("normals_to_vertical_faces", "not_a_property",
-     "reference-element property"),
-    ("element_data_type), dimension(3)", "element_data_type), dimension(4)",
-     "extent 4.*contains 3 values"),
-    ("meta_reference_element =", "meta_ref_elem =",
-     "Unexpected LFRic metadata component"),
-    ("reference_element_data_type(outward_normals_to",
-     "ref_element_data_type(outward_normals_to",
-     "must use the reference_element_data_type constructor"),
-    ("reference_element_data_type(normals_to_horizontal_faces)",
-     "reference_element_data_type(normals_to_vertical_faces)",
-     "must not contain duplicates"),
-], ids=["invalid-property", "extent", "component-name", "constructor",
-        "duplicate"])
-def test_mdata_invalid(old, new, message, fortran_reader):
-    """Reject invalid reference-element declarations through the PSyIR API."""
-    with pytest.raises(ParseError, match=message):
-        Kernel.create_from_psyir(
-            LFRicKernelMetadata,
-            fortran_reader.psyir_from_source(REF_ELEM_MDATA.replace(old, new)))
 
 
 def test_refelem_arglist_err():
@@ -100,11 +44,13 @@ def test_refelem_arglist_err():
     # Break the list of ref-element properties required by the Kernel
     object.__setattr__(kernel.reference_element[0],
                        "reference_element", "Not a property")
-    with pytest.raises(InternalError) as err:
+    message = (
+        f"Unsupported reference-element property ('Not a property') found "
+        f"when generating arguments for kernel 'testkern_ref_elem_code'. "
+        f"Supported properties are: "
+        f"{LFRicConstants().VALID_REF_ELEMENT_NAMES}")
+    with pytest.raises(InternalError, match=re.escape(message)):
         kernel.arguments.psyir_expressions()
-    assert ("Unsupported reference-element property ('Not a property') found "
-            "when generating arguments for kernel 'testkern_ref_elem_code'. "
-            "Supported properties are: ['normals_to_" in str(err.value))
 
 # Tests for generating the PSy-layer code
 

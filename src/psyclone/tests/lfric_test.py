@@ -10,7 +10,7 @@
 import copy
 import os
 import re
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -19,7 +19,6 @@ from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
 from psyclone.domain.lfric import FunctionSpace, LFRicConstants, LFRicKern, LFRicLoop
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
-from psyclone.gen_kernel_stub import generate
 from psyclone.lfric import (
     HaloDepth,
     HaloReadAccess,
@@ -31,10 +30,8 @@ from psyclone.lfric import (
     LFRicProxies,
 )
 from psyclone.parse.algorithm import Arg, parse
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import BuiltIn, HaloExchange, InvokeSchedule, PSyFactory
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
     BinaryOperation,
     Container,
@@ -50,24 +47,8 @@ from psyclone.psyir.symbols import (
     UnsupportedFortranType,
 )
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import create_lfric_metadata, get_invoke
+from psyclone.tests.utilities import get_invoke
 from psyclone.utils import colored
-
-
-def get_kernel_psyir(source):
-    """Create PSyIR from the supplied Fortran source."""
-    return FortranReader().psyir_from_source(source)
-
-
-def get_kernel_psyir_from_file(filename):
-    """Create PSyIR from the supplied Fortran file."""
-    return FortranReader().psyir_from_file(filename)
-
-
-def create_kernel_metadata(psyir, name=None):
-    """Create LFRic metadata from complete kernel PSyIR."""
-    return create_lfric_metadata(psyir, name)
-
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -85,189 +66,6 @@ TEST_API = "lfric"
 def setup():
     '''Make sure that all tests here use lfric as API.'''
     Config.get().api = "lfric"
-
-
-CODE = '''
-module testkern_qr
-  type, extends(kernel_type) :: testkern_qr_type
-     type(arg_type), dimension(6) :: meta_args =                 &
-          (/ arg_type(gh_scalar,   gh_real,    gh_read),         &
-             arg_type(gh_field,    gh_real,    gh_inc,  w1),     &
-             arg_type(gh_field,    gh_real,    gh_read, w2),     &
-             arg_type(gh_operator, gh_real,    gh_read, w2, w2), &
-             arg_type(gh_field,    gh_real,    gh_read, w3),     &
-             arg_type(gh_scalar,   gh_integer, gh_read)          &
-           /)
-     type(func_type), dimension(3) :: meta_funcs =  &
-          (/ func_type(w1, gh_basis),               &
-             func_type(w2, gh_diff_basis),          &
-             func_type(w3, gh_basis, gh_diff_basis) &
-           /)
-     integer :: operates_on = cell_column
-     integer :: gh_shape = gh_quadrature_XYoZ
-   contains
-     procedure, nopass :: code => testkern_qr_code
-  end type testkern_qr_type
-contains
-  subroutine testkern_qr_code()
-  end subroutine testkern_qr_code
-end module testkern_qr
-'''
-
-# Functions
-
-
-def test_arg_descriptor_wrong_type():
-    ''' Tests that an error is raised when the argument descriptor
-    metadata is not of type arg_type. '''
-    code = CODE.replace("arg_type(gh_field,    gh_real,    gh_read, w2)",
-                        "arg_typ(gh_field,    gh_real,    gh_read, w2)", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert "must use the arg_type constructor" in str(excinfo.value)
-
-
-def test_ad_invalid_access_type():
-    ''' Tests that an error is raised when an invalid access
-    name is provided as the third argument. '''
-    code = CODE.replace("(gh_scalar,   gh_integer, gh_read)",
-                        "(gh_scalar,   gh_integer, gh_ead)", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    message = (
-        f"Invalid kernel metadata in '{name}': Invalid scalar metadata in "
-        f"'arg_type(gh_scalar, gh_integer, gh_ead)'. Expected scalar access "
-        f"descriptor (argument 3 of arg_type) to be one of "
-        f"{LFRicConstants().VALID_SCALAR_ACCESS_TYPES} but found 'gh_ead'.")
-    with pytest.raises(ParseError, match=re.escape(message)):
-        create_kernel_metadata(ast, name=name)
-
-
-def test_ad_invalid_iteration_space():
-    '''Extracted argument descriptors are immutable.'''
-    ast = get_kernel_psyir(CODE)
-    metadata = create_kernel_metadata(ast, name="testkern_qr_type")
-    field_descriptor = metadata.meta_args[1]
-    with pytest.raises(FrozenInstanceError):
-        field_descriptor.function_space = "colours"
-
-
-# Testing that an error is raised when a vector value is not provided is
-# not required here as it causes a parse error in the generic code.
-
-
-def test_missing_shape_both():
-    ''' Check that we raise the correct error if a kernel requiring
-    quadrature/evaluator fails to specify the shape of the evaluator '''
-    # Remove the line specifying the shape of the evaluator
-    code = CODE.replace(
-        "     integer :: gh_shape = gh_quadrature_XYoZ\n",
-        "", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert "must also supply gh_shape" in str(excinfo.value)
-
-
-def test_missing_shape_basis_only():
-    ''' Check that we raise the correct error if a kernel specifying
-    that it needs gh_basis fails to specify the shape of the evaluator '''
-    # Alter metadata so only requires gh_basis
-    code1 = CODE.replace(
-        "     type(func_type), dimension(3) :: meta_funcs =  &\n"
-        "          (/ func_type(w1, gh_basis),               &\n"
-        "             func_type(w2, gh_diff_basis),          &\n"
-        "             func_type(w3, gh_basis, gh_diff_basis) &\n",
-        "     type(func_type), dimension(1) :: meta_funcs =  &\n"
-        "          (/ func_type(w1, gh_basis)                &\n", 1)
-    # Remove the line specifying the shape of the evaluator
-    code = code1.replace(
-        "     integer :: gh_shape = gh_quadrature_XYoZ\n",
-        "", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert "must also supply gh_shape" in str(excinfo.value)
-
-
-def test_missing_eval_shape_diff_basis_only():
-    ''' Check that we raise the correct error if a kernel specifying
-    that it needs gh_diff_basis fails to specify the shape of the evaluator '''
-    # Alter metadata so only requires gh_diff_basis
-    code1 = CODE.replace(
-        "     type(func_type), dimension(3) :: meta_funcs =  &\n"
-        "          (/ func_type(w1, gh_basis),               &\n"
-        "             func_type(w2, gh_diff_basis),          &\n"
-        "             func_type(w3, gh_basis, gh_diff_basis) &\n",
-        "     type(func_type), dimension(1) :: meta_funcs =  &\n"
-        "          (/ func_type(w1, gh_diff_basis)           &\n", 1)
-    # Remove the line specifying the shape of the evaluator
-    code = code1.replace(
-        "     integer :: gh_shape = gh_quadrature_XYoZ\n",
-        "", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert "must also supply gh_shape" in str(excinfo.value)
-
-
-def test_invalid_shape():
-    ''' Check that we raise the correct error if a kernel requiring
-    quadrature/evaluator specifies an unrecognised shape for the evaluator '''
-    # Specify an invalid shape for the evaluator
-    code = CODE.replace(
-        "gh_shape = gh_quadrature_XYoZ",
-        "gh_shape = quadrature_wrong", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert "evaluator shape to be one of" in str(excinfo.value)
-
-
-def test_unnecessary_shape():
-    ''' Check that we raise the correct error if a kernel metadata specifies
-    an evaluator shape but does not require quadrature or an evaluator '''
-    # Remove the need for basis or diff-basis functions
-    code = CODE.replace(
-        "     type(func_type), dimension(3) :: meta_funcs =  &\n"
-        "          (/ func_type(w1, gh_basis),               &\n"
-        "             func_type(w2, gh_diff_basis),          &\n"
-        "             func_type(w3, gh_basis, gh_diff_basis) &\n"
-        "           /)\n",
-        "", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert "specifies gh_shape but does not need an evaluator" in str(
-        excinfo.value
-    )
-
-
-def test_kernel_call_invalid_iteration_space():
-    ''' Check that we raise an exception if we attempt to generate kernel
-    call for a kernel with an unsupported iteration space.
-    '''
-    ast = get_kernel_psyir_from_file(
-        os.path.join(BASE_PATH, "testkern_dofs_mod.f90"))
-    metadata = create_kernel_metadata(ast)
-    kernel = LFRicKern()
-    kernel.load_meta(metadata)
-    # set iterates_over to something unsupported
-    kernel._iterates_over = "vampires"
-    with pytest.raises(GenerationError) as excinfo:
-        kernel.validate_global_constraints()
-    assert ("The LFRic API supports calls to user-supplied kernels that "
-            "operate on one of ['domain', 'dof', 'owned_dof', 'cell_column', "
-            "'owned_cell_column', 'halo_cell_column', "
-            "'owned_and_halo_cell_column'], but kernel 'testkern_dofs_code' "
-            "operates on 'vampires'." in str(excinfo.value))
 
 
 def test_any_space_1(tmpdir):
@@ -959,114 +757,6 @@ def test_named_psy_routine(dist_mem, tmpdir):
     # Name should be all lower-case and with spaces replaced by underscores
     assert "subroutine invoke_important_invoke" in code
 
-# Tests for LFRic stub generator
-
-
-def test_stub_non_existent_filename():
-    ''' Fail if the file does not exist '''
-    with pytest.raises(IOError) as excinfo:
-        generate("non_existent_file.f90", api=TEST_API)
-    assert "File 'non_existent_file.f90' not found" in str(excinfo.value)
-
-
-def test_stub_invalid_api():
-    ''' fail if the specified api is not supported '''
-    with pytest.raises(GenerationError) as excinfo:
-        generate(os.path.join(BASE_PATH, "ru_kernel_mod.f90"), api="nemo")
-    assert "Unsupported API 'nemo' specified" in str(excinfo.value)
-
-
-def test_stub_file_content_not_fortran():
-    ''' fail if the kernel file does not contain fortran '''
-    with pytest.raises(ParseError) as excinfo:
-        generate(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                              "lfric_test.py"), api=TEST_API)
-    assert "Code appears to be invalid Fortran" in str(excinfo.value)
-
-
-def test_stub_file_fortran_invalid():
-    ''' fail if the fortran in the kernel is not valid '''
-    with pytest.raises(ParseError) as excinfo:
-        generate(os.path.join(BASE_PATH, "testkern_invalid_fortran_mod.f90"),
-                 api=TEST_API)
-    assert "Code appears to be invalid Fortran" in str(excinfo.value)
-
-
-def test_file_fortran_not_kernel():
-    ''' fail if file is valid fortran but is not a kernel file '''
-    with pytest.raises(ParseError) as excinfo:
-        generate(os.path.join(BASE_PATH, "1_single_invoke.f90"),
-                 api=TEST_API)
-    assert 'Expected exactly one kernel module.' in str(excinfo.value)
-
-
-def test_module_name_too_short():
-    ''' fail if length of kernel module name is too short '''
-    with pytest.raises(ParseError) as excinfo:
-        generate(os.path.join(BASE_PATH, "testkern_short_name_mod.f90"),
-                 api=TEST_API)
-    assert "does not have '_mod' as an extension" in str(excinfo.value)
-
-
-def test_module_name_convention():
-    ''' Fail if kernel module name does not have _mod at end. '''
-    with pytest.raises(ParseError) as excinfo:
-        generate(os.path.join(BASE_PATH, "testkern_wrong_mod_name.F90"),
-                 api=TEST_API)
-    assert "does not have '_mod' as an extension" in str(excinfo.value)
-
-
-def test_kernel_datatype_not_found():
-    ''' fail if kernel datatype is not found '''
-    with pytest.raises(ParseError) as excinfo:
-        generate(os.path.join(BASE_PATH, "testkern_no_datatype_mod.f90"),
-                 api=TEST_API)
-    assert ("Kernel metadata 'testkern_no_datatype_type' or "
-            "'testkern_no_datatype' does not exist or does not extend "
-            "'kernel_type'." in str(excinfo.value))
-
-
-def test_arg_descriptor_funcs_method_error():
-    '''An argument descriptor cannot be corrupted after extraction.'''
-    ast = get_kernel_psyir(CODE)
-    metadata = create_kernel_metadata(ast, name="testkern_qr_type")
-    field_descriptor = metadata.meta_args[0]
-    with pytest.raises(FrozenInstanceError):
-        field_descriptor.label = "gh_fire_starter"
-
-
-def test_lfrickernmetadata_read_fs_error():
-    '''Tests that an exception is raised if a field on a read only
-    function space is specified as being written to by the kernel
-    metadata.
-
-    '''
-    code = (
-        "module testkern_chi_write_mod\n"
-        "  use argument_mod\n"
-        "  use kernel_mod\n"
-        "  use constants_mod\n"
-        "  type, extends(kernel_type) :: testkern_chi_write_type\n"
-        "     type(arg_type), dimension(2) :: meta_args =          &\n"
-        "          (/ arg_type(gh_field, gh_real, gh_write, wchi), &\n"
-        "             arg_type(gh_field, gh_real, gh_read,  wchi)  &\n"
-        "           /)\n"
-        "     integer :: operates_on = cell_column\n"
-        "   contains\n"
-        "     procedure, nopass :: code => testkern_chi_write_code\n"
-        "  end type testkern_chi_write_type\n"
-        "contains\n"
-        "  subroutine testkern_chi_write_code()\n"
-        "  end subroutine testkern_chi_write_code\n"
-        "end module testkern_chi_write_mod\n")
-    ast = get_kernel_psyir(code)
-    with pytest.raises(ParseError, match=(
-        r"In 'testkern_chi_write_type': "
-        r"arg_type\(gh_field, gh_real, gh_write, wchi\) specifies writing "
-        r"to the read-only function space 'wchi'\."
-    )):
-        _ = create_kernel_metadata(ast)
-
 # LFRicKernelArgument tests
 
 
@@ -1380,8 +1070,10 @@ def test_arg_ref_name_method_error2():
 def test_kernel_argument_invalid_metadata_datatype():
     """The argument consumer diagnoses an unsupported metadata data type."""
     metadata = SimpleNamespace(label="gh_scalar", datatype="gh_triple")
-    with pytest.raises(InternalError,
-                       match="Found unsupported data type 'gh_triple'") as err:
+    message = (
+        f"Found unsupported data type 'gh_triple' in the kernel argument "
+        f"descriptor '{metadata}'.")
+    with pytest.raises(InternalError, match=re.escape(message)) as err:
         LFRicKernelArgument(None, metadata, None, None, metadata_index=0)
     assert isinstance(err.value.__cause__, KeyError)
 
@@ -2048,33 +1740,6 @@ def test_no_arg_on_space(monkeypatch):
             in str(excinfo.value))
 
 
-def test_arg_descriptor_func_method_error():
-    '''An argument descriptor cannot be corrupted after extraction.'''
-    ast = get_kernel_psyir(CODE)
-    metadata = create_kernel_metadata(ast, name="testkern_qr_type")
-    scalar_descriptor = metadata.meta_args[0]
-    with pytest.raises(FrozenInstanceError):
-        scalar_descriptor.label = "gh_fire_starter"
-
-
-@pytest.mark.usefixtures("lfric_config")
-def test_arg_descriptor_str_error():
-    '''String conversion has no mutable internal state to corrupt.'''
-    ast = get_kernel_psyir(CODE)
-    metadata = create_kernel_metadata(ast, name="testkern_qr_type")
-    scalar_descriptor = metadata.meta_args[0]
-    assert "ScalarArgMetadata" in str(scalar_descriptor)
-
-
-def test_arg_desc_func_space_tofrom_err():
-    '''Non-operator arguments do not expose to/from function spaces.'''
-    ast = get_kernel_psyir(CODE)
-    metadata = create_kernel_metadata(ast, name="testkern_qr_type")
-    scalar_descriptor = metadata.meta_args[0]
-    assert not hasattr(scalar_descriptor, "function_space_to")
-    assert not hasattr(scalar_descriptor, "function_space_from")
-
-
 def test_unrecognised_fspace_error():
     ''' Tests that an error is raised in FunctionSpace initialisation when
     an unrecognised function space or invalid type is supplied.
@@ -2206,32 +1871,6 @@ def test_function_space_metadata_lookup():
     assert kernel.fs_descriptors["w2"].diff_basis_function
     for entry in kernel._func_descriptors:
         assert kernel.fs_descriptors[entry.function_space] is entry
-
-
-def test_arg_descriptor_init_error():
-    '''An extracted descriptor cannot be mutated into an invalid state.'''
-    ast = get_kernel_psyir(CODE)
-    metadata = create_kernel_metadata(ast, name="testkern_qr_type")
-    field_descriptor = metadata.meta_args[1]
-    with pytest.raises(FrozenInstanceError):
-        field_descriptor.label = "gh_invalid"
-
-
-def test_func_descriptor_repr():
-    ''' Tests the __repr__ output of a func_descriptor '''
-    ast = get_kernel_psyir(CODE)
-    metadata = create_kernel_metadata(ast, name="testkern_qr_type")
-    func_descriptor = metadata.meta_funcs[0]
-    func_str = repr(func_descriptor)
-    assert "MetaFuncsArgMetadata" in func_str
-
-
-def test_func_descriptor_str():
-    ''' Tests the __str__ output of a func_descriptor '''
-    ast = get_kernel_psyir(CODE)
-    metadata = create_kernel_metadata(ast, name="testkern_qr_type")
-    func_descriptor = metadata.meta_funcs[0]
-    assert func_descriptor.fortran_string() == "func_type(w1, gh_basis)"
 
 
 def test_dist_memory_true():
@@ -2627,19 +2266,6 @@ def test_mesh_mod(tmpdir):
 # object from an operator
 
 
-def test_operator_gh_sum_invalid():
-    ''' Tests that an error is raised when an operator is specified with
-    access type 'gh_sum'. '''
-    code = CODE.replace(
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2)",
-        "arg_type(gh_operator, gh_real,    gh_reduction, w2, w2)", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert "operator access descriptor to be one of" in str(excinfo.value)
-
-
 def test_derived_type_arg(dist_mem, tmpdir):
     ''' Test that we generate a suitable name for a dummy variable
     in the PSy layer when its value in the algorithm layer is
@@ -2767,65 +2393,6 @@ def test_haloexchange_correct_parent():
     schedule = psy.invokes.invoke_list[0].schedule
     for child in schedule.children:
         assert child.parent == schedule
-
-
-def test_no_updated_args():
-    ''' Check that we raise the expected exception when we encounter a
-    kernel that does not write to any of its arguments '''
-    code = CODE.replace("arg_type(gh_field,    gh_real,    gh_inc,  w1)",
-                        "arg_type(gh_field,    gh_real,    gh_read, w1)", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert ("An LFRic kernel must have at least one argument that is "
-            "updated (written to) but found none for kernel "
-            "'testkern_qr_type' in " in str(excinfo.value))
-
-
-def test_scalars_only_invalid():
-    ''' Check that we raise the expected exception if we encounter a
-    kernel that only has (read-only) scalar arguments '''
-    code = '''
-module testkern
-  type, extends(kernel_type) :: testkern_type
-     type(arg_type), dimension(2) :: meta_args =       &
-          (/ arg_type(gh_scalar, gh_real,    gh_read), &
-             arg_type(gh_scalar, gh_integer, gh_read)  &
-           /)
-     integer :: operates_on = cell_column
-   contains
-     procedure, nopass :: code => testkern_code
-  end type testkern_type
-contains
-  subroutine testkern_code()
-  end subroutine testkern_code
-end module testkern
-'''
-    ast = get_kernel_psyir(code)
-    name = "testkern_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_kernel_metadata(ast, name=name)
-    assert "must contain at least one field or operator" in str(
-        excinfo.value
-    )
-
-
-def test_multiple_updated_op_args():
-    ''' Check that we successfully parse the metadata for a kernel that
-    writes to more than one of its field and operator arguments '''
-    code = CODE.replace(
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2)",
-        "arg_type(gh_operator, gh_real,    gh_write, w1, w1)", 1)
-    ast = get_kernel_psyir(code)
-    name = "testkern_qr_type"
-    metadata = create_kernel_metadata(ast, name=name)
-    count = 0
-    for descriptor in metadata.meta_args:
-        if (descriptor.label in ["gh_field", "gh_operator"] and
-                descriptor.access_type != AccessType.READ):
-            count += 1
-    assert count == 2
 
 
 def test_kernel_args_has_op():

@@ -12,6 +12,7 @@
 
 import copy
 import os
+import re
 
 import pytest
 
@@ -21,7 +22,6 @@ from psyclone.domain.lfric import LFRicConstants, LFRicKern
 from psyclone.errors import GenerationError, InternalError
 from psyclone.lfric import FunctionSpace
 from psyclone.parse.algorithm import parse
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory, args_filter
 from psyclone.psyir import symbols
 from psyclone.psyir.backend.visitor import VisitorError
@@ -71,262 +71,11 @@ def setup():
 def test_get_op_wrong_name():
     ''' Tests that the get_operator_name() utility raises an error
     if passed the name of something that is not a valid operator '''
-    with pytest.raises(GenerationError) as err:
+    message = (
+        f"Unsupported name 'not_an_op' found. Expected one of "
+        f"{LFRicConstants().VALID_METAFUNC_NAMES}")
+    with pytest.raises(GenerationError, match=re.escape(message)):
         FunctionSpace("w3", None).get_operator_name("not_an_op")
-    assert "Unsupported name 'not_an_op' found" in str(err.value)
-
-
-def test_ad_op_type_invalid_data_type(fortran_reader):
-    ''' Tests that an error is raised when the argument descriptor
-    metadata for an operator has an invalid data type. '''
-    code = CODE.replace(
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2)",
-        "arg_type(gh_operator, gh_clear,    gh_read, w2, w2)", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "operator datatype descriptor" in str(excinfo.value)
-    assert "'gh_clear'" in str(excinfo.value)
-
-
-def test_ad_op_type_too_few_args(fortran_reader):
-    ''' Tests that an error is raised when the operator descriptor
-    metadata has fewer than 5 args. '''
-    code = CODE.replace(
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2)",
-        "arg_type(gh_operator, gh_real,    gh_read, w2)", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Operator metadata must have five arguments" in str(excinfo.value)
-
-
-def test_ad_op_type_too_many_args(fortran_reader):
-    ''' Tests that an error is raised when the operator descriptor
-    metadata has more than 5 args. '''
-    code = CODE.replace(
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2)",
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2, w2)", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Operator metadata must have five arguments" in str(excinfo.value)
-
-
-def test_ad_op_type_4th_arg_not_space(fortran_reader):
-    ''' Tests that an error is raised when the 4th entry in the operator
-    metadata contains something that is not a valid function space. '''
-    code = CODE.replace(
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2)",
-        "arg_type(gh_operator, gh_real,    gh_read, wbroke, w2)", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "function_space_to" in str(excinfo.value)
-    assert "'wbroke'" in str(excinfo.value)
-
-
-def test_ad_op_type_5th_arg_not_space(fortran_reader):
-    ''' Tests that an error is raised when the 5th entry in the operator
-    metadata contains something that is not a valid function space. '''
-    code = CODE.replace(
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2)",
-        "arg_type(gh_operator, gh_real,    gh_read, w2, wbroke)", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "function_space_from" in str(excinfo.value)
-    assert "'wbroke'" in str(excinfo.value)
-
-
-def test_no_vector_operator(fortran_reader):
-    ''' Test that we raise an error when kernel metadata erroneously
-    specifies a vector operator argument. '''
-    code = CODE.replace(
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2)",
-        "arg_type(gh_operator*3, gh_real,    gh_read, w2, w2)", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Vector notation is only supported for 'gh_field'" in str(
-        excinfo.value)
-    assert "'gh_operator'" in str(excinfo.value)
-
-
-def test_ad_op_type_wrong_access(fortran_reader):
-    ''' Test that an error is raised if an operator has 'gh_inc' access. '''
-    code = CODE.replace(
-        "arg_type(gh_operator, gh_real,    gh_read, w2, w2)",
-        "arg_type(gh_operator, gh_real,    gh_inc, w2, w2)", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "operator access descriptor" in str(excinfo.value)
-    assert "'gh_inc'" in str(excinfo.value)
-
-
-def test_ad_op_invalid_field_data_type(fortran_reader):
-    ''' Check that we raise the expected error if the metadata for a kernel
-    that has an LMA operator argument contains a field argument with an
-    invalid data type (other than 'gh_real'). '''
-    code = CODE.replace(
-        "arg_type(gh_field,    gh_real,    gh_read, w3)",
-        "arg_type(gh_field,    gh_integer, gh_read, w3)", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert ("A kernel with an operator argument must only contain "
-            "real-valued field arguments" in str(excinfo.value))
-
-
-def test_arg_descriptor_op(fortran_reader):
-    ''' Test that the argument-metadata representation works
-    as expected when we have an operator. '''
-    psyir = fortran_reader.psyir_from_source(CODE)
-    name = "testkern_qr_type"
-    metadata = create_lfric_metadata(psyir, name=name)
-    operator_descriptor = metadata.meta_args[3]
-
-    assert operator_descriptor.label == "gh_operator"
-    assert operator_descriptor.datatype == "gh_real"
-    assert operator_descriptor.function_space_to == "w2"
-    assert operator_descriptor.function_space_from == "w2"
-    assert operator_descriptor.access == "gh_read"
-    assert operator_descriptor.fortran_string() == (
-        "arg_type(gh_operator, gh_real, gh_read, w2, w2)")
-
-
-def test_fs_descriptor_wrong_type(fortran_reader):
-    ''' Tests that an error is raised when the function space descriptor
-    metadata is not of type func_type. '''
-    code = CODE.replace("func_type(w2", "funced_up_type(w2", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Each meta_funcs entry must use the func_type constructor" in str(
-        excinfo.value)
-
-
-def test_fs_descriptor_too_few_args(fortran_reader):
-    ''' Tests that an error is raised when there are two few arguments in
-    the function space descriptor metadata (must be at least 2). '''
-    code = CODE.replace("w1, gh_basis", "w1", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "func_type requires a function space" in str(excinfo.value)
-
-
-def test_fs_desc_invalid_fs_type(fortran_reader):
-    ''' Tests that an error is raised when an invalid function space name
-    is provided as the first argument. '''
-    code = CODE.replace("w3, gh_basis", "w4, gh_basis", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "meta_funcs function space" in str(excinfo.value)
-    assert "'w4'" in str(excinfo.value)
-
-
-def test_fs_desc_replicated_fs_type(fortran_reader):
-    ''' Tests that an error is raised when a function space name
-    is replicated. '''
-    code = CODE.replace("w3, gh_basis", "w1, gh_basis", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Function space 'w1' is repeated in meta_funcs" in str(
-        excinfo.value)
-
-
-def test_fs_desc_invalid_op_type(fortran_reader):
-    ''' Tests that an error is raised when an invalid function space
-    operator name is provided as an argument. '''
-    code = CODE.replace("w2, gh_diff_basis", "w2, gh_dif_basis", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Invalid meta_funcs operator(s)" in str(excinfo.value)
-
-
-def test_fs_desc_replicated_op_type(fortran_reader):
-    ''' Tests that an error is raised when a function space
-    operator name is replicated as an argument. '''
-    code = CODE.replace("w3, gh_basis, gh_diff_basis",
-                        "w3, gh_basis, gh_basis", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "must not be repeated in func_type" in str(excinfo.value)
-
-
-def test_fsdesc_fs_not_in_argdesc(fortran_reader):
-    ''' Tests that an error is raised when a function space
-    name is provided that has not been used in the arg descriptor. '''
-    code = CODE.replace("w3, gh_basis", "w0, gh_basis", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_qr_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Function space 'w0' in meta_funcs does not exist" in str(
-        excinfo.value)
-
-
-def test_invoke_uniq_declns_valid_access_op():
-    ''' Tests that all valid access modes for user-defined LMA operator
-    arguments (AccessType.READ, AccessType.WRITE, AccessType.READWRITE)
-    are accepted by Invoke.unique_declarations(). Also tests the
-    correctness of names of arguments and their proxies.
-
-    '''
-    # Test READ
-    _, invoke_info = parse(
-        os.path.join(BASE_PATH, "4.5.2_multikernel_invokes.f90"),
-        api=TEST_API)
-    psy = PSyFactory(TEST_API, distributed_memory=True).create(invoke_info)
-    ops_read_args = (psy.invokes.invoke_list[0].unique_declarations(
-        ["gh_operator"], access=AccessType.READ))
-    ops_read = [arg.declaration_name for arg in ops_read_args]
-    ops_proxy_read = [arg.proxy_declaration_name for arg in ops_read_args]
-    assert ops_read == ["op", "op3", "op4", "op5"]
-    assert ops_proxy_read == ["op_proxy", "op3_proxy",
-                              "op4_proxy", "op5_proxy"]
-
-    # Test READWRITE
-    ops_readwritten_args = (psy.invokes.invoke_list[0].unique_declarations(
-        ["gh_operator"], access=AccessType.READWRITE))
-    ops_readwritten = [arg.declaration_name for arg in ops_readwritten_args]
-    ops_proxy_readwritten = [arg.proxy_declaration_name for arg in
-                             ops_readwritten_args]
-    assert ops_readwritten == ["op", "op2"]
-    assert ops_proxy_readwritten == ["op_proxy", "op2_proxy"]
-
-    # Test WRITE
-    _, invoke_info = parse(
-        os.path.join(BASE_PATH, "11.4_any_discontinuous_space.f90"),
-        api=TEST_API)
-    psy = PSyFactory(TEST_API, distributed_memory=True).create(invoke_info)
-    ops_written_args = (psy.invokes.invoke_list[0].unique_declarations(
-        ["gh_operator"], access=AccessType.WRITE))
-    ops_written = [arg.declaration_name for arg in ops_written_args]
-    ops_proxy_written = [arg.proxy_declaration_name for arg
-                         in ops_written_args]
-    assert ops_written == ["op4"]
-    assert ops_proxy_written == ["op4_proxy"]
 
 
 def test_operator_arg_lfricconst_properties(monkeypatch, fortran_reader):
@@ -355,10 +104,11 @@ def test_operator_arg_lfricconst_properties(monkeypatch, fortran_reader):
     monkeypatch.setattr(LFRicConstants, "VALID_OPERATOR_NAMES",
                         ["tuxedo"])
     monkeypatch.setattr(op_arg, "_argument_type", "tuxedo")
-    with pytest.raises(InternalError) as err:
+    with pytest.raises(InternalError, match=(
+        r"Expected 'gh_operator' or 'gh_columnwise_operator' "
+        r"argument type but found 'tuxedo'\."
+    )):
         op_arg._init_data_type_properties(None, check=False)
-    assert ("Expected 'gh_operator' or 'gh_columnwise_operator' "
-            "argument type but found 'tuxedo'." in str(err.value))
 
 
 def test_operator(tmpdir):
@@ -639,12 +389,12 @@ def test_operator_read_level1_halo(tmpdir):
     # (of the operator)
     loop.set_upper_bound("cell_halo", halo_depth=2)
     # Attempt to generate the code
-    with pytest.raises(VisitorError) as excinfo:
+    message = (
+        "Kernel 'testkern_operator_read_code' reads from an operator and "
+        "therefore cannot be used for cells beyond the level 1 halo. "
+        "However the containing loop goes out to level 2")
+    with pytest.raises(VisitorError, match=re.escape(message)):
         _ = psy.gen
-    assert ("Kernel 'testkern_operator_read_code' reads from an operator and "
-            "therefore cannot be used for cells beyond the level 1 halo. "
-            "However the containing loop goes out to level 2"
-            in str(excinfo.value))
 
 
 def test_operator_bc_kernel(tmpdir):
@@ -738,16 +488,15 @@ def test_operator_bc_kernel_multi_args_err(dist_mem):
     # this argument. We take a copy because otherwise, when we change
     # the type of arg 1 below, we change it for both.
     call.arguments.args.append(copy.copy(arg))
-    with pytest.raises(VisitorError) as excinfo:
+    message = (
+        "Kernel enforce_operator_bc_code has 2 arguments when it "
+        "should only have 1 (an LMA operator)")
+    with pytest.raises(VisitorError, match=re.escape(message)):
         _ = psy.gen
-    assert ("Kernel enforce_operator_bc_code has 2 arguments when it "
-            "should only have 1 (an LMA operator)") in str(excinfo.value)
     # And again but make the second argument a field this time
     call.arguments.args[1]._argument_type = "gh_field"
-    with pytest.raises(VisitorError) as excinfo:
+    with pytest.raises(VisitorError, match=re.escape(message)):
         _ = psy.gen
-    assert ("Kernel enforce_operator_bc_code has 2 arguments when it "
-            "should only have 1 (an LMA operator)") in str(excinfo.value)
 
 
 def test_operator_bc_kernel_wrong_access_err(dist_mem, monkeypatch):
@@ -767,11 +516,12 @@ def test_operator_bc_kernel_wrong_access_err(dist_mem, monkeypatch):
     # we want to exercise.
     monkeypatch.setattr(call.arguments, "iteration_space_arg",
                         lambda: symbols.Symbol("var"))
-    with pytest.raises(VisitorError) as excinfo:
+    message = (
+        "Kernel enforce_operator_bc_code is recognised as a kernel which "
+        "applies boundary conditions to an operator. However its "
+        "operator argument has access gh_read rather than gh_readwrite.")
+    with pytest.raises(VisitorError, match=re.escape(message)):
         _ = psy.gen
-    assert ("applies boundary conditions to an operator. However its "
-            "operator argument has access gh_read rather than "
-            "gh_readwrite") in str(excinfo.value)
 
 
 # Operators : spaces and intent (except for Wchi space as the fields on

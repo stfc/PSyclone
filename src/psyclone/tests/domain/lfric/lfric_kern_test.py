@@ -577,3 +577,18 @@ def test_validate_kernel_code_arg_against_alg_arg(monkeypatch):
             "'scalar_r_solver' does not match that (8 bytes) of the "
             "corresponding kernel subroutine argument 'scalar' for kernel "
             "'mixed_code'" in str(err.value))
+
+
+def test_kernel_call_invalid_iteration_space(fortran_reader):
+    """Reject an unsupported iteration space during kernel call generation."""
+    psyir = fortran_reader.psyir_from_file(
+        os.path.join(BASE_PATH, "testkern_dofs_mod.f90"))
+    kernel = LFRicKern()
+    kernel.load_meta(create_lfric_metadata(psyir))
+    kernel._iterates_over = "vampires"
+    message = (
+        f"The LFRic API supports calls to user-supplied kernels that "
+        f"operate on one of {LFRicConstants().VALID_ITERATION_SPACES}, "
+        f"but kernel 'testkern_dofs_code' operates on 'vampires'.")
+    with pytest.raises(GenerationError, match=re.escape(message)):
+        kernel.validate_global_constraints()

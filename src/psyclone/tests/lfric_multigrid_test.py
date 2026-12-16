@@ -10,22 +10,18 @@
 
 import os
 
-import fparser
 import pytest
 
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicConstants
-from psyclone.errors import InternalError
 from psyclone.gen_kernel_stub import generate
 from psyclone.lfric import HaloReadAccess, LFRicHaloExchange
 from psyclone.parse.algorithm import parse
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.nodes import Loop, Node
 from psyclone.psyir.symbols import Symbol
 from psyclone.psyir.transformations import ACCKernelsTrans
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import create_lfric_metadata
 from psyclone.transformations import (
     ACCEnterDataTrans,
     LFRicColourTrans,
@@ -40,24 +36,6 @@ BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 API = "lfric"
 
-RESTRICT_MDATA = '''
-module restrict_mod
-type, public, extends(kernel_type) :: restrict_kernel_type
-   private
-   type(arg_type) :: meta_args(2) = (/                                        &
-       arg_type(GH_FIELD, GH_REAL, GH_INC,  ANY_SPACE_1, mesh_arg=GH_COARSE), &
-       arg_type(GH_FIELD, GH_REAL, GH_READ, ANY_SPACE_2, mesh_arg=GH_FINE  )  &
-       /)
-  integer :: operates_on = cell_column
-contains
-  procedure, nopass :: restrict_kernel_code
-end type restrict_kernel_type
-contains
-  subroutine restrict_kernel_code()
-  end subroutine restrict_kernel_code
-end module restrict_mod
-'''
-
 
 @pytest.fixture(scope="function", autouse=True)
 def setup():
@@ -70,146 +48,6 @@ def test_check_intergrid():
     supplied node has no children. '''
     tnode = Node()
     check_intergrid(tnode)
-
-
-def test_invalid_mesh_type(fortran_reader):
-    ''' Check that we raise an error if an unrecognised name is supplied
-    for the mesh associated with a field argument '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    code = RESTRICT_MDATA.replace("GH_COARSE", "GH_RUBBISH", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "restrict_kernel_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Expected mesh_arg to be one of" in str(excinfo.value)
-    assert "'gh_rubbish'" in str(excinfo.value)
-
-
-def test_invalid_mesh_specifier(fortran_reader):
-    ''' Check that we raise an error if "mesh_arg" is misspelt '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    code = RESTRICT_MDATA.replace("mesh_arg=GH_COARSE",
-                                  "mesh_ar=GH_COARSE", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "restrict_kernel_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert ("Unexpected named arg_type metadata argument(s): ['mesh_ar']" in
-            str(excinfo.value))
-
-
-def test_all_args_same_mesh_error(fortran_reader):
-    ''' Check that we reject a kernel if all arguments are specified
-    as being on the same mesh (coarse or fine). '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    # Both on fine mesh
-    code = RESTRICT_MDATA.replace("GH_COARSE", "GH_FINE", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "restrict_kernel_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Inter-grid kernels must have arguments on both mesh types" in str(
-        excinfo.value)
-    # Both on coarse mesh
-    code = RESTRICT_MDATA.replace("GH_FINE", "GH_COARSE", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Inter-grid kernels must have arguments on both mesh types" in str(
-        excinfo.value)
-
-
-def test_all_fields_have_mesh(fortran_reader):
-    ''' Check that we reject an inter-grid kernel if any of its field
-    arguments are missing a mesh specifier '''
-    # Add a field argument that is missing a mesh_arg specifier
-    code = RESTRICT_MDATA.replace(
-        "       arg_type(GH_FIELD, GH_REAL, GH_READ, ANY_SPACE_2, "
-        "mesh_arg=GH_FINE  )  &",
-        "       arg_type(GH_FIELD, GH_REAL, GH_READ, ANY_SPACE_2, "
-        "mesh_arg=GH_FINE  ), &\n"
-        "       arg_type(GH_FIELD, GH_REAL, GH_READ, ANY_SPACE_2) &\n", 1)
-    code = code.replace("(2)", "(3)", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "restrict_kernel_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Inter-grid kernels may only contain inter-grid fields" in str(
-        excinfo.value)
-
-
-def test_args_same_space_error(fortran_reader):
-    ''' Check that we reject a kernel if arguments on different meshes
-    are specified as being on the same function space '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    code = RESTRICT_MDATA.replace("ANY_SPACE", "ANY_DISCONTINUOUS_SPACE")
-    code = code.replace("_2", "_1")
-    code = code.replace("GH_INC", "GH_READWRITE")
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "restrict_kernel_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert ("Inter-grid fields on different meshes must use different "
-            "function spaces" in str(excinfo.value))
-
-
-def test_only_field_args(fortran_reader):
-    ''' Check that we reject an inter-grid kernel if it has any arguments
-    that are not fields '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    # Add a scalar argument to the kernel
-    code = RESTRICT_MDATA.replace(
-        "       arg_type(GH_FIELD, GH_REAL, GH_READ, ANY_SPACE_2, "
-        "mesh_arg=GH_FINE  )  &",
-        "       arg_type(GH_FIELD, GH_REAL, GH_READ, ANY_SPACE_2, "
-        "mesh_arg=GH_FINE  ),  &\n"
-        "       arg_type(GH_SCALAR, GH_REAL, GH_READ) &", 1)
-    code = code.replace("(2)", "(3)", 1)
-
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "restrict_kernel_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Inter-grid kernels may only contain inter-grid fields" in str(
-        excinfo.value)
-
-
-def test_field_vector(fortran_reader):
-    ''' Check that we accept an inter-grid kernel with field-vector
-    arguments '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    # Change both of the arguments to be vectors
-    code = RESTRICT_MDATA.replace("GH_FIELD,", "GH_FIELD*2,", 2)
-    psyir = fortran_reader.psyir_from_source(code)
-    name = "restrict_kernel_type"
-    dkm = create_lfric_metadata(psyir, name=name)
-    for arg in dkm.meta_args:
-        assert arg.vector_length == "2"
-    # Change only one of the arguments to be a vector
-    code = RESTRICT_MDATA.replace("GH_FIELD,", "GH_FIELD*3,", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    dkm = create_lfric_metadata(psyir, name=name)
-    assert dkm.meta_args[0].vector_length == "3"
-    assert not hasattr(dkm.meta_args[1], "vector_length")
-
-
-def test_two_grid_types(monkeypatch, fortran_reader):
-    ''' Check that PSyclone raises an error if the number of grid types
-    supported for inter-grid kernels is not two. '''
-    # Change LFRicConstants.VALID_MESH_TYPES so that it contains
-    # three values
-    LFRicConstants()
-    monkeypatch.setattr(
-        target=LFRicConstants, name="VALID_MESH_TYPES",
-        value=["gh_coarse", "gh_fine", "gh_medium"])
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    psyir = fortran_reader.psyir_from_source(RESTRICT_MDATA)
-    name = "restrict_kernel_type"
-    with pytest.raises(InternalError) as err:
-        _ = create_lfric_metadata(psyir, name=name)
-    assert "Inter-grid support requires exactly two mesh types" in str(
-        err.value)
-    assert "['gh_coarse', 'gh_fine', 'gh_medium']" in str(err.value)
 
 
 def test_lfricintergrid():

@@ -10,15 +10,13 @@ evaluators in the LFRic API '''
 
 import os
 
-import fparser
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import LFRicConstants, LFRicKern, LFRicKernelMetadata
+from psyclone.domain.lfric import LFRicConstants, LFRicKern
 from psyclone.errors import GenerationError, InternalError
 from psyclone.lfric import LFRicBasisFunctions
 from psyclone.parse.algorithm import parse
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.tests.lfric_build import LFRicBuild
@@ -30,127 +28,11 @@ BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 API = "lfric"
 
-CODE = '''
-module testkern_eval
-  type, extends(kernel_type) :: testkern_eval_type
-    type(arg_type) :: meta_args(2) = (/            &
-         arg_type(GH_FIELD, GH_REAL, GH_INC,  W0), &
-         arg_type(GH_FIELD, GH_REAL, GH_READ, W1)  &
-         /)
-    type(func_type) :: meta_funcs(2) = (/          &
-         func_type(W0, GH_BASIS),                  &
-         func_type(W1, GH_DIFF_BASIS)              &
-         /)
-    integer :: gh_shape = gh_evaluator
-    integer :: gh_evaluator_targets(2) = [W0, W1]
-    integer :: operates_on = cell_column
-  contains
-    procedure, nopass :: code => testkern_eval_code
-  end type testkern_eval_type
-contains
-  subroutine testkern_eval_code()
-  end subroutine testkern_eval_code
-end module testkern_eval
-'''
-
 
 @pytest.fixture(scope="function", autouse=True)
 def setup():
     '''Make sure that all tests here use lfric as API.'''
     Config.get().api = "lfric"
-
-
-def test_eval_mdata(fortran_reader):
-    ''' Check that we recognise "evaluator" as a valid gh_shape '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    psyir = fortran_reader.psyir_from_source(CODE)
-    dkm = create_lfric_metadata(psyir, name="testkern_eval_type")
-    assert dkm.shapes == ("gh_evaluator",)
-
-
-def test_multi_updated_arg(fortran_reader):
-    ''' Check that we handle any kernel requiring an evaluator
-    if it writes to more than one argument. (This used to be rejected.) '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    # Change the access of the read-only argument
-    code = CODE.replace("GH_READ", "GH_INC", 1)
-    psyir = fortran_reader.psyir_from_source(code)
-    dkm = create_lfric_metadata(psyir, name="testkern_eval_type")
-    # Evaluator targets list remains unchanged
-    assert dkm.eval_targets == ("w0", "w1")
-    # Change the gh_shape element to specify quadrature and then test again
-    qr_code = code.replace(
-        "    integer :: gh_evaluator_targets(2) = [W0, W1]\n", "")
-    qr_code = qr_code.replace(
-        "integer :: gh_shape = gh_evaluator",
-        "integer :: gh_shape = gh_quadrature_xyoz")
-    psyir = fortran_reader.psyir_from_source(qr_code)
-    dkm = create_lfric_metadata(psyir, name="testkern_eval_type")
-    assert dkm.shapes == ("gh_quadrature_xyoz",)
-
-
-def test_eval_targets(fortran_reader):
-    ''' Check that we can specify multiple evaluator targets using
-    the 'gh_evaluator_targets' metadata entry. '''
-    psyir = fortran_reader.psyir_from_source(CODE)
-    dkm = create_lfric_metadata(psyir, name="testkern_eval_type")
-    assert dkm.eval_targets == ("w0", "w1")
-
-
-def test_eval_targets_err(fortran_reader):
-    ''' Check that needlessly specifying 'gh_evaluator_targets' raises the
-    expected errors. '''
-    # When the shape is gh_quadrature_* instead of gh_evaluator
-    code = CODE.replace("gh_evaluator\n", "gh_quadrature_xyoz\n")
-    psyir = fortran_reader.psyir_from_source(code)
-    with pytest.raises(ParseError) as err:
-        _ = create_lfric_metadata(psyir, name="testkern_eval_type")
-    assert "gh_evaluator_targets requires gh_shape=gh_evaluator" in str(
-        err.value)
-    # When there are no basis/diff-basis functions required
-    code = CODE.replace(
-        "    type(func_type) :: meta_funcs(2) = (/          &\n"
-        "         func_type(W0, GH_BASIS),                  &\n"
-        "         func_type(W1, GH_DIFF_BASIS)              &\n"
-        "         /)\n", "")
-    code = code.replace("    integer :: gh_shape = gh_evaluator\n",
-                        "")
-    psyir = fortran_reader.psyir_from_source(code)
-    with pytest.raises(ParseError) as err:
-        _ = create_lfric_metadata(psyir, name="testkern_eval_type")
-    assert "gh_evaluator_targets requires gh_shape=gh_evaluator" in str(
-        err.value)
-
-
-def test_eval_targets_wrong_space(fortran_reader):
-    ''' Check that we reject metadata where there is no argument for one of
-    the function spaces listed in gh_evaluator_targets. '''
-    code = CODE.replace("[W0, W1]", "[W0, W3]")
-    psyir = fortran_reader.psyir_from_source(code)
-    with pytest.raises(ParseError) as err:
-        _ = create_lfric_metadata(psyir, name="testkern_eval_type")
-    assert "Evaluator targets are not present in meta_args: ['w3']" in str(
-        err.value)
-
-
-def test_eval_targets_op_space(fortran_reader):
-    ''' Check that listing a space associated with an operator in
-    gh_evaluator_targets works OK. '''
-    opstring = "    arg_type(GH_OPERATOR, GH_REAL, GH_READ, W2, W1), &"
-    code = CODE.split("\n")
-    code.insert(5, opstring)
-    code = "\n".join(code).replace("meta_args(2)", "meta_args(3)")
-    code = code.replace("[W0, W1]", "[W0, W3]")
-    psyir = fortran_reader.psyir_from_source(code)
-    with pytest.raises(ParseError) as err:
-        _ = create_lfric_metadata(psyir, name="testkern_eval_type")
-    assert "Evaluator targets are not present in meta_args: ['w3']" in str(
-        err.value)
-    # Change to a space that is referenced by an operator
-    code = code.replace("[W0, W3]", "[W0, W2]")
-    psyir = fortran_reader.psyir_from_source(code)
-    dkm = create_lfric_metadata(psyir, name="testkern_eval_type")
-    assert isinstance(dkm, LFRicKernelMetadata)
 
 
 def test_single_kern_eval(tmpdir):

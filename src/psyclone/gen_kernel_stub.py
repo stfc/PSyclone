@@ -62,8 +62,9 @@ def generate(filename: str, api: str = '') -> str:
     try:
         kernel_info = Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     except ParseError as error:
-        raise ParseError(f"Kernel stub generator: Code appears to be invalid "
-                         f"Fortran: {error}.") from error
+        raise ParseError(
+            f"Kernel stub generator: Invalid kernel in '{filename}'. "
+            f"{error.args[0]}") from error
 
     kernel = LFRicKern()
     kernel.load_meta(kernel_info.metadata)

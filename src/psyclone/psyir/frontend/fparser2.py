@@ -298,16 +298,16 @@ def _find_or_create_unresolved_symbol(location, name, scope_limit=None,
 
 def _refine_symbols_with_usage_location(
     location: Node,
-    execution_part: Fortran2003.Execution_Part
-):
-    ''' Refine the symbol information that we obtained from parsing
-    the declarations sections by knowledge inferred by looking at the
-    usage location of the symbols in the execution_part
+    execution_part: Fortran2003.Execution_Part | Fortran2003.Part_Ref
+) -> None:
+    """Refine symbol types using their occurrence in Fortran expressions.
 
-    :param location: scope to enhance information for.
+    :param location: scope in which to refine symbols.
     :param execution_part: fparser nodes to analyse for symbol usage.
 
-    '''
+    :raises GenerationError: if a derived-type constructor contains an
+        array section triplet in place of a component value.
+    """
     # The top-reference of an assignment lhs is guaranteed to be a DataSymbol
     # This is not true for statement functions, but fparser and psyclone
     # currently don't support them.
@@ -339,12 +339,20 @@ def _refine_symbols_with_usage_location(
                 # If any of its direct children is a triplet "<lb>:<up>:<step>"
                 # we know its a DataSymbol, for now of UnresolvedType, as we
                 # don't know enough to infer the whole shape.
-                if any(isinstance(subchild, Fortran2003.Subscript_Triplet)
-                       for subchild in child.items):
-                    _find_or_create_unresolved_symbol(
-                        location, name,
-                        symbol_type=DataSymbol,
-                        datatype=UnresolvedType())
+                for index, subscript in enumerate(child.items, start=1):
+                    if not isinstance(
+                            subscript, Fortran2003.Subscript_Triplet):
+                        continue
+                    symbol = _find_or_create_unresolved_symbol(location, name)
+                    if isinstance(symbol, DataTypeSymbol):
+                        raise GenerationError(
+                            f"Expected a component value for argument {index} "
+                            f"of derived-type constructor '{name}' but found "
+                            f"array section '{subscript}' in '{part_ref}'.")
+                    if not isinstance(symbol, DataSymbol):
+                        symbol.specialise(
+                            DataSymbol, datatype=UnresolvedType())
+                    break
         if name in direct_refnames_in_exprs:
             # If any other expression has the same reference name without
             # parenthesis, e.g.: a + a(3), we know a is an array and not a

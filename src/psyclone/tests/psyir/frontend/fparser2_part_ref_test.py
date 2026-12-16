@@ -13,6 +13,7 @@ import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two.Fortran2003 import Execution_Part
 
+from psyclone.errors import GenerationError
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import ArrayReference, Call, KernelSchedule, Routine
 from psyclone.psyir.symbols import (
@@ -159,3 +160,20 @@ def test_handling_part_ref_function(fortran_reader):
     assert isinstance(symbol, RoutineSymbol)
     assert isinstance(symbol.datatype, ScalarType)
     assert symbol.datatype is function.return_symbol.datatype
+
+
+def test_constructor_with_array_section(fortran_reader):
+    """Reject a bare triplet in a constructor without retyping the type."""
+    source = """
+module kernel_mod
+  type :: kernel_type
+    type(arg_type) :: meta_args(1) = (/ arg_type(:, gh_real, gh_read) /)
+  end type kernel_type
+end module kernel_mod
+"""
+    with pytest.raises(GenerationError, match=(
+        r"Expected a component value for argument 1 of derived-type "
+        r"constructor 'arg_type' but found array section ':' in "
+        r"'arg_type\(:, gh_real, gh_read\)'\."
+    )):
+        fortran_reader.psyir_from_source(source)

@@ -12,6 +12,7 @@ import re
 import pytest
 
 from psyclone.configuration import Config
+from psyclone.core import AccessType
 from psyclone.domain.lfric import FunctionSpace, LFRicConstants
 from psyclone.domain.lfric.lfric_global_reductions import (
     LFRicGlobalMax,
@@ -167,6 +168,29 @@ def test_lfricinvoke_uniq_declns_intent_ops(tmp_path):
     assert args['in'] == []
 
     assert LFRicBuild(tmp_path).code_compiles(psy)
+
+
+@pytest.mark.parametrize("label, filename, access, names", [
+    ("gh_operator", "4.5.2_multikernel_invokes.f90", AccessType.READ,
+     ["op", "op3", "op4", "op5"]),
+    ("gh_operator", "4.5.2_multikernel_invokes.f90", AccessType.READWRITE,
+     ["op", "op2"]),
+    ("gh_operator", "11.4_any_discontinuous_space.f90", AccessType.WRITE,
+     ["op4"]),
+    ("gh_columnwise_operator", "20.5_multi_cma_invoke.f90", AccessType.READ,
+     ["cma_op1", "cma_opb"]),
+    ("gh_columnwise_operator", "20.5_multi_cma_invoke.f90",
+     AccessType.READWRITE, ["cma_opc"]),
+    ("gh_columnwise_operator", "20.0_cma_assembly.f90", AccessType.WRITE,
+     ["cma_op1"]),
+])
+def test_operator_declarations_by_access(label, filename, access, names):
+    """Select LMA and CMA operators and proxies for each supported access."""
+    _, invoke = get_invoke(filename, api=TEST_API, dist_mem=True, idx=0)
+    args = invoke.unique_declarations([label], access=access)
+    assert [arg.declaration_name for arg in args] == names
+    assert [arg.proxy_declaration_name for arg in args] == [
+        f"{name}_proxy" for name in names]
 
 
 def test_lfricinvoke_uniq_declns_intent_cma_ops(tmp_path):
