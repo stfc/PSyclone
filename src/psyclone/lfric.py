@@ -5,16 +5,14 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-''' This module implements the PSyclone LFRic API by 1) specialising the
-    required base classes in parser.py (KernelType) and
-    metadata and 2) specialising the required base classes in psyGen.py
-    (PSy, Invokes, Invoke, InvokeSchedule, Loop, Kern, Inf, Arguments and
-    Argument). '''
+''' This module implements the PSyclone LFRic API by specialising the required base
+    classes in psyGen.py (PSy, Invokes, Invoke, InvokeSchedule, Loop, Kern, Inf,
+    Arguments and Argument). '''
 
 from __future__ import annotations
 
 from collections import OrderedDict, namedtuple
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
@@ -4146,7 +4144,7 @@ class HaloReadAccess(HaloDepth):
             # Loop is coloured but does not access the halo.
             pass
         elif loop.upper_bound_name in ["ncells", "nannexed"]:
-            if field.metadata_stencil:
+            if field.stencil:
                 # no need to worry about annexed dofs (if they exist)
                 # as the stencil will cover these (this is currently
                 # guaranteed as halo exchanges only exchange full
@@ -4187,18 +4185,18 @@ class HaloReadAccess(HaloDepth):
             # is what is done when performing redundant computation
             # with no stencil.
             self._stencil_type = "region"
-        if field.metadata_stencil:
+        if field.stencil:
             # field has a stencil access
             if self._max_depth:
                 raise GenerationError(
                     "redundant computation to max depth with a stencil is "
                     "invalid")
-            self._stencil_type = field.metadata_stencil['type']
+            self._stencil_type = field.stencil.name
             if self._var_depth:
                 # halo exchange does not support mixed accesses to the halo
                 # so we simply set the stencil type as 'region'.
                 self._stencil_type = "region"
-            stencil_depth = field.metadata_stencil['extent']
+            stencil_depth = field.stencil.extent
             if stencil_depth:
                 # stencil_depth is provided in the kernel metadata
                 st_depth = Literal(str(stencil_depth),
@@ -4304,23 +4302,17 @@ def check_args(call: ParsedCall, parent_call: Kern) -> None:
 @dataclass(frozen=True)
 class LFRicArgStencil:
     '''
-    Provides stencil information about an LFRic kernel argument.
-    LFRicArgStencil can provide the extent, algorithm argument for the extent,
-    and the direction argument of a stencil or set any of these properties.
+    Combine the kernel's stencil metadata with its Algorithm arguments.
 
-    :param name:            the name of the stencil.
-    :param extent:          the extent of the stencil if it is known. It will
-                            be known if it is specified in the metadata.
-    :param extent_arg:      the algorithm argument associated with the extent
-                            value if extent was not found in the metadata.
-    :param direction_arg:   the direction argument associated with the
-                            direction of the stencil if the direction of the
-                            stencil is not known.
+    :param name: the stencil type specified in the kernel metadata.
+    :param extent: the fixed extent, if specified in the metadata.
+    :param extent_arg: the Algorithm argument supplying the extent.
+    :param direction_arg: the direction argument for an ``xory1d`` stencil.
     '''
     name: str
-    extent: str = None
-    extent_arg: Any = None
-    direction_arg: Any = None
+    extent: int | None = None
+    extent_arg: Arg | None = None
+    direction_arg: Arg | None = None
 
 
 class LFRicKernelArguments(Arguments):
@@ -4355,31 +4347,18 @@ class LFRicKernelArguments(Arguments):
             lfric_argument = LFRicKernelArgument(
                 self, arg, call.args[idx], parent_call, metadata_index, check)
             idx += 1
-            if lfric_argument.metadata_stencil:
-                if lfric_argument.metadata_stencil['extent']:
+            stencil = lfric_argument.stencil
+            if stencil:
+                if stencil.extent is not None:
                     raise GenerationError("extent metadata not yet supported")
-                    # if supported we would add the following
-                    # line: stencil.extent =
-                    # lfric_argument.metadata_stencil['extent']
-                # An extent argument has been added.
-                stencil_extent_arg = call.args[idx]
+                extent_arg = call.args[idx]
                 idx += 1
-                if lfric_argument.metadata_stencil['type'] == 'xory1d':
-                    # a direction argument has been added
-                    stencil = LFRicArgStencil(
-                        name=lfric_argument.metadata_stencil['type'],
-                        extent_arg=stencil_extent_arg,
-                        direction_arg=call.args[idx]
-                        )
+                direction_arg = None
+                if stencil.name == "xory1d":
+                    direction_arg = call.args[idx]
                     idx += 1
-                else:
-                    # Create a stencil object and store a reference to it in
-                    # our new LFRicKernelArgument object.
-                    stencil = LFRicArgStencil(
-                        name=lfric_argument.metadata_stencil['type'],
-                        extent_arg=stencil_extent_arg
-                        )
-                lfric_argument.stencil = stencil
+                lfric_argument.stencil = replace(
+                    stencil, extent_arg=extent_arg, direction_arg=direction_arg)
             self._args.append(lfric_argument)
 
         # We have now completed the construction of the kernel arguments so
@@ -4398,7 +4377,7 @@ class LFRicKernelArguments(Arguments):
             symtab = SymbolTable()
         const = LFRicConstants()
         for arg in self._args:
-            if not arg.metadata_stencil:
+            if not arg.stencil:
                 continue
             if not arg.stencil.extent_arg.is_literal():
                 if arg.stencil.extent_arg.varname:
@@ -4411,7 +4390,7 @@ class LFRicKernelArguments(Arguments):
                         datatype=LFRicTypes("LFRicIntegerScalarDataType")()
                     )
                     arg.stencil.extent_arg.varname = symbol.name
-            if arg.metadata_stencil['type'] == 'xory1d':
+            if arg.stencil.name == 'xory1d':
                 # a direction argument has been added
                 if arg.stencil.direction_arg.varname and \
                    arg.stencil.direction_arg.varname not in \
@@ -4693,11 +4672,11 @@ class LFRicKernelArgument(KernelArgument):
         self._argument_type = arg_meta_data.label
         self._metadata_datatype = arg_meta_data.datatype
         stencil_type = getattr(arg_meta_data, "stencil", None)
-        self._metadata_stencil = (
-            {"type": stencil_type,
-             "extent": getattr(arg_meta_data, "stencil_extent", None)}
-            if stencil_type else None)
         self._stencil = None
+        if stencil_type:
+            self._stencil = LFRicArgStencil(
+                name=stencil_type,
+                extent=getattr(arg_meta_data, "stencil_extent", None))
         mesh = getattr(arg_meta_data, "mesh_arg", None)
         if mesh:
             self._mesh = mesh.lower()
@@ -5182,11 +5161,6 @@ class LFRicKernelArgument(KernelArgument):
         return self._argument_type in const.VALID_OPERATOR_NAMES
 
     @property
-    def metadata_stencil(self) -> dict[str, str | int] | None:
-        """:returns: stencil information from the metadata record."""
-        return self._metadata_stencil
-
-    @property
     def metadata_datatype(self) -> str:
         """:returns: the API datatype from the metadata record."""
         return self._metadata_datatype
@@ -5367,6 +5341,23 @@ class LFRicKernelArgument(KernelArgument):
         return self._proxy_data_type
 
     @property
+    def space(self) -> str | None:
+        """
+        :returns: the original function space name for a field, the source
+            space name for an operator, or ``None`` for a scalar or scalar array.
+
+        :raises InternalError: if the argument type is invalid.
+        """
+        if self.is_field:
+            return self._arg.function_space
+        if self.is_operator:
+            return self._arg.function_space_from
+        if self.is_scalar or self.is_scalar_array:
+            return None
+        raise InternalError(
+            f"Expected a valid argument type but got '{self._argument_type}'.")
+
+    @property
     def function_space(self) -> FunctionSpace:
         '''
         Returns the expected finite element function space for a kernel
@@ -5471,22 +5462,16 @@ class LFRicKernelArgument(KernelArgument):
         return False
 
     @property
-    def stencil(self):
-        '''
-        :returns: stencil information for this argument if it exists.
-        :rtype: :py:class:`psyclone.lfric.LFRicArgStencil`
-        '''
+    def stencil(self) -> LFRicArgStencil | None:
+        """:returns: the stencil for this argument, if any."""
         return self._stencil
 
     @stencil.setter
-    def stencil(self, value):
-        '''
-        Sets stencil information for this kernel argument.
+    def stencil(self, value: LFRicArgStencil | None) -> None:
+        """Set the stencil for this kernel argument.
 
-        :param value: stencil information for this argument.
-        :type value: :py:class:`psyclone.lfric.LFRicArgStencil`
-
-        '''
+        :param value: the stencil information, or ``None`` to clear it.
+        """
         self._stencil = value
 
     def infer_datatype(self, proxy: bool = False) -> DataType:

@@ -148,13 +148,13 @@ class LFRicStencils(LFRicCollection):
         '''
         unique = context
         unique += arg.function_space.tag_name
-        unique += arg.metadata_stencil['type']
-        if arg.metadata_stencil['extent']:
+        unique += arg.stencil.name
+        if arg.stencil.extent:
             raise GenerationError(
                 "Found a stencil with an extent specified in the metadata. "
                 "This is not coded for.")
         unique += arg.stencil.extent_arg.text.lower()
-        if arg.metadata_stencil['type'] == 'xory1d':
+        if arg.stencil.name == 'xory1d':
             unique += arg.stencil.direction_arg.text.lower()
         return unique
 
@@ -286,7 +286,7 @@ class LFRicStencils(LFRicCollection):
         if self._unique_extent_vars:
             if self._kernel:
                 for arg in self._kern_args:
-                    if arg.metadata_stencil['type'] == "cross2d":
+                    if arg.stencil.name == "cross2d":
                         for var in self._unique_extent_vars:
                             symbol = self.symtab.lookup(var)
                             symbol.datatype = ArrayType(
@@ -396,7 +396,7 @@ class LFRicStencils(LFRicCollection):
             if map_name not in stencil_map_names:
                 # Only initialise maps once.
                 stencil_map_names.append(map_name)
-                stencil_type = arg.metadata_stencil['type']
+                stencil_type = arg.stencil.name
                 symtab = self.symtab
                 if stencil_type == "xory1d":
                     direction_name = arg.stencil.direction_arg.varname
@@ -448,7 +448,7 @@ class LFRicStencils(LFRicCollection):
                     except KeyError as err:
                         raise GenerationError(
                             f"Unsupported stencil type "
-                            f"'{arg.metadata_stencil['type']}' supplied. "
+                            f"'{arg.stencil.name}' supplied. "
                             f"Supported mappings are "
                             f"{str(const.STENCIL_MAPPING)}") from err
 
@@ -476,7 +476,7 @@ class LFRicStencils(LFRicCollection):
 
                 # Add look-up of stencil size
                 size_symbol = self.dofmap_size_symbol(self.symtab, arg)
-                if arg.metadata_stencil['type'] == "cross2d":
+                if arg.stencil.name == "cross2d":
                     num_dimensions = 2
                 else:
                     num_dimensions = 1
@@ -524,7 +524,7 @@ class LFRicStencils(LFRicCollection):
             symbol = self.symtab.new_symbol(
                 root_name=f"{arg.name}_stencil_map", tag=unique_tag)
             name = symbol.name
-            stencil_type = arg.metadata_stencil['type']
+            stencil_type = arg.stencil.name
             if stencil_type == "cross2d":
                 smap_mod = self.symtab.find_or_create(
                         const.STENCIL_TYPE_MAP["stencil_2D_dofmap"]["module"],
@@ -587,7 +587,7 @@ class LFRicStencils(LFRicCollection):
                     except KeyError as err:
                         raise GenerationError(
                             f"Unsupported stencil type "
-                            f"'{arg.metadata_stencil['type']}' supplied. "
+                            f"'{arg.stencil.name}' supplied. "
                             f"Supported mappings are "
                             f"{const.STENCIL_MAPPING}") from err
                     self.symtab.find_or_create(
@@ -614,7 +614,7 @@ class LFRicStencils(LFRicCollection):
         symtab = self.symtab
         for arg in self._kern_args:
             symbol = self.dofmap_symbol(symtab, arg)
-            if arg.metadata_stencil['type'] == "cross2d":
+            if arg.stencil.name == "cross2d":
                 max_length = self.max_branch_length(symtab, arg)
                 if max_length not in symtab.argument_list:
                     max_length.interface = ArgumentInterface(

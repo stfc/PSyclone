@@ -12,7 +12,6 @@ import logging
 import os
 import warnings
 from dataclasses import replace
-from types import SimpleNamespace
 
 import pytest
 
@@ -2144,11 +2143,9 @@ def test_walk(fortran_reader):
     assert not binary_op_list
 
 
-def test_kernel_argument_legacy_metadata_index(monkeypatch):
-    """An explicit index takes precedence over a legacy descriptor's index."""
-    _, invoke = get_invoke("1_single_invoke.f90", "lfric", idx=0)
-    argument = invoke.schedule.coded_kernels()[0].arguments.args[0]
-    monkeypatch.setattr(argument, "_arg", SimpleNamespace(metadata_index=7))
-    assert argument.metadata_index == 0
-    monkeypatch.setattr(argument, "_metadata_index", None)
-    assert argument.metadata_index == 7
+def test_kernel_argument_metadata_index():
+    """An Algorithm stencil extent does not occupy a metadata position."""
+    _, invoke = get_invoke("19.1_single_stencil.f90", "lfric", idx=0)
+    args = invoke.schedule.coded_kernels()[0].args
+    assert [(arg.name, arg.metadata_index) for arg in args] == [
+        ("f1", 0), ("f2", 1), ("f3", 2), ("f4", 3)]

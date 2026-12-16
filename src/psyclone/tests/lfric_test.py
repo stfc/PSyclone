@@ -1859,6 +1859,28 @@ def test_function_space_shorten_name(name, shortened):
     assert fs._shorten_name(name) == shortened
 
 
+@pytest.mark.parametrize("filename, expected", [
+    ("10_operator.f90", ["w0", "w0", None]),
+    ("20.1_cma_apply.f90", ["any_space_1", "any_space_2", "any_space_2"]),
+    ("28.scalar_array_invoke.f90", ["w1", None, None, None, None]),
+])
+def test_kernel_argument_space(filename, expected):
+    """Check the original field and operator source names and scalar spaces."""
+    _, invoke = get_invoke(filename, TEST_API, idx=0, dist_mem=False)
+    args = invoke.schedule.coded_kernels()[0].args
+    assert [arg.space for arg in args] == expected
+
+
+def test_kernel_argument_space_invalid(monkeypatch):
+    """Reject an invalid argument type when looking up its space."""
+    _, invoke = get_invoke("10_operator.f90", TEST_API, idx=0, dist_mem=False)
+    arg = invoke.schedule.coded_kernels()[0].args[0]
+    monkeypatch.setattr(arg, "_argument_type", "invalid")
+    with pytest.raises(InternalError, match=(
+            r"Expected a valid argument type but got 'invalid'\.")):
+        _ = arg.space
+
+
 def test_function_space_metadata_lookup():
     """Function-space lookup uses original names and metadata entries."""
     _, invoke_info = parse(
@@ -2377,8 +2399,9 @@ def test_haloexchange_unknown_halo_depth():
     schedule = psy.invokes.invoke_list[0].schedule
     kernel = schedule.children[4].loop_body[0]
     stencil_arg = kernel.arguments.args[1]
-    # Supply a fixed extent through the kernel argument's metadata view.
-    stencil_arg._metadata_stencil = {"type": "cross", "extent": 10}
+    # Simulate a fixed extent supplied by the kernel metadata.
+    stencil_arg.stencil = replace(stencil_arg.stencil, extent=10,
+                                  extent_arg=None)
     halo_exchange = schedule.children[1]
     assert halo_exchange._compute_halo_depth().value == '11'
 

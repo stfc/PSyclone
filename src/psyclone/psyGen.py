@@ -2312,28 +2312,23 @@ class KernelArgument(Argument):
     :param arg_info: information on how this argument is specified in
         the Algorithm layer.
     :param call: the PSyIR kernel node to which this argument pertains.
-    :param metadata_index: optional argument position in the kernel metadata.
+    :param metadata_index: the zero-based position in the kernel metadata.
     """
     def __init__(
             self,
             arg: LFRicArgumentMetadata | GOceanArgumentMetadata,
             arg_info: Arg,
             call: Kern,
-            metadata_index: int | None = None,
+            metadata_index: int,
     ) -> None:
         self._arg = arg
         self._metadata_index = metadata_index
         super().__init__(call, arg_info, arg.access_type)
 
     @property
-    def space(self) -> str:
-        """:returns: the function space, grid-point type or scalar datatype.
-        """
-        if hasattr(self._arg, "function_space"):
-            return self._arg.function_space
-        if hasattr(self._arg, "grid_point_type"):
-            return self._arg.grid_point_type
-        return self._arg.datatype
+    @abc.abstractmethod
+    def space(self) -> str | None:
+        """:returns: the API-specific space name, if applicable."""
 
     @property
     def stencil(
@@ -2353,12 +2348,10 @@ class KernelArgument(Argument):
     @property
     def metadata_index(self) -> int:
         '''
-        :returns: the position of the corresponding argument descriptor in
-            the kernel metadata.
+        :returns: the zero-based position of this argument in the kernel
+            metadata.
         '''
-        if self._metadata_index is not None:
-            return self._metadata_index
-        return self._arg.metadata_index
+        return self._metadata_index
 
 
 class TransInfo:

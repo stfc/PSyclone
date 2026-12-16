@@ -9,6 +9,7 @@
 
 import os
 import re
+from dataclasses import replace
 
 import pytest
 
@@ -371,6 +372,14 @@ def test_single_stencil_xory1d(dist_mem, tmpdir):
         api=TEST_API)
     psy = PSyFactory(TEST_API,
                      distributed_memory=dist_mem).create(invoke_info)
+    args = psy.invokes.invoke_list[0].schedule.coded_kernels()[0].args
+    assert args[0].stencil is None
+    stencil = args[1].stencil
+    assert stencil.name == "xory1d"
+    assert stencil.extent is None
+    assert stencil.extent_arg.varname == "f2_extent"
+    assert stencil.direction_arg.varname == "f2_direction"
+
     result = str(psy.gen)
 
     assert LFRicBuild(tmpdir).code_compiles(psy)
@@ -1336,7 +1345,7 @@ def test_stencil_extent_specified():
     kernel = schedule.children[4].loop_body[0]
     stencil_arg = kernel.arguments.args[1]
     # artificially add an extent to the stencil metadata info
-    stencil_arg._metadata_stencil["extent"] = "1"
+    stencil_arg.stencil = replace(stencil_arg.stencil, extent=1)
     stencils = LFRicStencils(psy.invokes.invoke_list[0])
     message = (
         "Found a stencil with an extent specified in the metadata. "
@@ -1518,7 +1527,7 @@ def test_lfrickernargs_unexpected_stencil_extent(monkeypatch):
     # add an extent to the stencil metadata
     descriptor_type = type(call.kernel.metadata.meta_args[1])
     monkeypatch.setattr(
-        descriptor_type, "stencil_extent", "2", raising=False)
+        descriptor_type, "stencil_extent", 2, raising=False)
     # remove the extra argument (as the extent value no longer needs
     # to be passed so an associated error will be raised)
     del call.args[2]
@@ -1553,7 +1562,7 @@ def test_lfricstencils_err():
     stencils = LFRicStencils(invoke)
     # Break internal state
     argument = stencils._kern_args[0]
-    argument._metadata_stencil["type"] = "not-a-type"
+    argument.stencil = replace(argument.stencil, name="not-a-type")
     message = (
         f"Unsupported stencil type 'not-a-type' supplied. Supported mappings "
         f"are {LFRicConstants().STENCIL_MAPPING}")

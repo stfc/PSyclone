@@ -26,6 +26,7 @@ from fparser.two.parser import ParserFactory
 
 from psyclone.configuration import Config, ConfigurationError
 from psyclone.core import Signature
+from psyclone.domain.common.kernel.metadata import KernelMetadata
 from psyclone.domain.common.psylayer import PSyLoop
 from psyclone.domain.gocean import GOceanConstants, GOSymbolTable
 from psyclone.domain.gocean.kernel import (
@@ -439,8 +440,7 @@ class GOLoop(PSyLoop):
         '''
         return (arg.argument_type == 'field' and
                 isinstance(arg.stencil, GOceanStencilMetadata) and
-                arg.access in [AccessType.READ, AccessType.READWRITE,
-                               AccessType.INC])
+                arg.access in [AccessType.READ, AccessType.READWRITE, AccessType.INC])
 
     def create_halo_exchanges(self):
         '''Add halo exchanges before this loop as required by fields within
@@ -1076,6 +1076,8 @@ class GOKern(CodedKern):
                                 arg.stencil, GOceanPointwiseMetadata):
                             depth = int(i == 0 and j == 0)
                         else:
+                            # j is stored south to north, so the (j+1) has to be
+                            # reversed: 2 - (j + 1) -> 1 - j
                             depth = int(arg.stencil.rows[1 - j][i + 1])
                         for offset in range(1, depth+1):
 
@@ -1301,12 +1303,13 @@ class GOKernelArguments(Arguments):
         return [arg.name for arg in args]
 
     def append(self, name: str, argument_type: str) -> None:
-        ''' Create and append a GOKernelArgument to the Argument list.
+        '''Append a read-only scalar or a field with pointwise read access.
 
         :param name: name of the appended argument.
-        :param argument_type: type of the appended argument.
+        :param argument_type: the scalar datatype or field grid-point type.
 
-        :raises TypeError: if the given name is not a string.
+        :raises TypeError: if either parameter is not a string.
+        :raises ValueError: if the argument type is invalid.
 
         '''
         if not isinstance(name, str):
@@ -1315,15 +1318,20 @@ class GOKernelArguments(Arguments):
                 f"method should be a string, but found "
                 f"'{type(name).__name__}' instead.")
 
-        # Create a descriptor with the given type. `len(self.args)` gives the
-        # position in the argument list of the argument to which this
-        # descriptor corresponds. (This argument is appended in the code
-        # below.)
-        descriptor = GOceanScalarArgMetadata("go_read", argument_type)
+        # Create a descriptor with the given type.
+        const = GOceanConstants()
+        argument_type = KernelMetadata.get_label(
+            argument_type, "GOcean argument type",
+            const.VALID_FIELD_GRID_TYPES + const.VALID_SCALAR_TYPES)
+        if argument_type in const.VALID_FIELD_GRID_TYPES:
+            descriptor = GOceanFieldArgMetadata("go_read", argument_type)
+        else:
+            descriptor = GOceanScalarArgMetadata("go_read", argument_type)
 
         # Create the argument and append it to the argument list
         arg = Arg("variable", name)
-        argument = GOKernelArgument(descriptor, arg, self._parent_call)
+        argument = GOKernelArgument(
+            descriptor, arg, self._parent_call, metadata_index=len(self.args))
         self.args.append(argument)
 
 
@@ -1334,7 +1342,7 @@ class GOKernelArgument(KernelArgument):
     :param arg: the field or scalar argument metadata.
     :param arg_info: the corresponding argument in the Algorithm layer.
     :param call: the kernel call to which the argument belongs.
-    :param metadata_index: optional position in the kernel metadata.
+    :param metadata_index: the zero-based position in the kernel metadata.
     """
 
     def __init__(
@@ -1342,7 +1350,7 @@ class GOKernelArgument(KernelArgument):
             arg: GOceanFieldArgMetadata | GOceanScalarArgMetadata,
             arg_info: Arg,
             call: GOKern,
-            metadata_index: int | None = None,
+            metadata_index: int,
     ) -> None:
 
         self._arg = arg
@@ -1471,17 +1479,20 @@ class GOKernelArgument(KernelArgument):
 
     @property
     def argument_type(self) -> str:
-        '''
-        Return the type of this kernel argument - whether it is a field,
-        a scalar or a grid_property (to be supplied by the PSy layer).
-        If it has no type it defaults to scalar.
-
-        :returns: the type of the argument.
-
-        '''
+        """
+        :returns: the type of this argument, either ``"field"`` or
+            ``"scalar"``.
+        """
         if isinstance(self._arg, GOceanFieldArgMetadata):
             return "field"
         return "scalar"
+
+    @property
+    def space(self) -> str:
+        """:returns: the grid-point type for a field or the scalar datatype."""
+        if isinstance(self._arg, GOceanFieldArgMetadata):
+            return self._arg.grid_point_type
+        return self._arg.datatype
 
     @property
     def function_space(self) -> str:

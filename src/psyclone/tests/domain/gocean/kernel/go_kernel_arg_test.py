@@ -15,7 +15,10 @@ import pytest
 
 from psyclone.configuration import Config
 from psyclone.domain.gocean import GOSymbolTable
-from psyclone.domain.gocean.kernel import GOceanScalarArgMetadata
+from psyclone.domain.gocean.kernel import (
+    GOceanPointwiseMetadata,
+    GOceanScalarArgMetadata,
+)
 from psyclone.errors import GenerationError, InternalError
 from psyclone.gocean1p0 import GOKernelArgument, GOKernelArguments
 from psyclone.parse.algorithm import Arg
@@ -86,11 +89,35 @@ def test_gokernelarguments_append():
     assert isinstance(kernelcall.args[-2], GOKernelArgument)
     assert kernelcall.args[-1].name == "var2"
     assert kernelcall.args[-2].name == "var1"
+    assert [arg.metadata_index for arg in kernelcall.args] == [0, 1, 2, 3, 4]
+    assert kernelcall.args[-2].space == "go_r_scalar"
+    assert kernelcall.args[-1].space == "go_i_scalar"
 
     # And the generated code looks as expected
     generated_code = str(psy.gen)
     assert "call compute_cu_code(i, j, cu_fld%data, p_fld%data, u_fld%data," \
            " var1, var2)" in generated_code
+
+
+def test_gokernelarguments_append_field():
+    """Check that an appended field passes its data array to the kernel."""
+    psy, invoke = get_invoke("single_invoke.f90", API, idx=0)
+    arguments = invoke.schedule.coded_kernels()[0].arguments
+    symtab = invoke.schedule.symbol_table
+    field = symtab.new_symbol("extra_fld", symbol_type=DataSymbol,
+                              datatype=symtab.lookup("p_fld").datatype)
+    with pytest.raises(ValueError, match="Expected GOcean argument type "
+                       "to be one of .*go_unknown"):
+        arguments.append(field.name, "go_unknown")
+
+    arguments.append(field.name, "GO_CT")
+    arg = arguments.args[-1]
+    assert arg.argument_type == "field"
+    assert arg.metadata_index == 3
+    assert arg.space == "go_ct"
+    assert arg.function_space == "go_ct"
+    assert isinstance(arg.stencil, GOceanPointwiseMetadata)
+    assert "u_fld%data, extra_fld%data)" in str(psy.gen)
 
 
 def test_gokernelargument_infer_datatype(monkeypatch):
@@ -263,9 +290,8 @@ def test_gokernelargument_type():
     # Create a dummy GOKernelArgument
     descriptor = GOceanScalarArgMetadata("go_read", "go_r_scalar")
     arg = Arg("variable", "arg", "arg")
-    argument = GOKernelArgument(descriptor, arg, dummy_node)
+    argument = GOKernelArgument(descriptor, arg, dummy_node, metadata_index=0)
 
-    # If the descriptor does not have a type it defaults to 'scalar'
     assert argument.argument_type == "scalar"
 
     # Descriptors are immutable so consumers cannot silently invalidate
