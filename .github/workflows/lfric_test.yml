@@ -65,8 +65,8 @@ jobs:
       gungho_model_cpu_tiling_omp_gfortran: ${{ steps.gungho_model_cpu_tiling_omp_gfortran.outputs.time }}
       lfric_atm_cpu_omp_gfortran: ${{ steps.lfric_atm_cpu_omp_gfortran.outputs.time }}
       lfric_atm_cpu_omp_gfortran_build: ${{ steps.lfric_atm_cpu_omp_gfortran.outputs.build_time }}
-      lfric_atm_cpu_omp_nvfortran: ${{ steps.lfric_atm_cpu_omp_nvfortran.outputs.time }}
-      lfric_atm_cpu_omp_nvfortran_build: ${{ steps.lfric_atm_cpu_omp_nvfortran.outputs.build_time }}
+      lfric_atm_gpu_omp_nvfortran: ${{ steps.lfric_atm_gpu_omp_nvfortran.outputs.time }}
+      lfric_atm_gpu_omp_nvfortran_build: ${{ steps.lfric_atm_gpu_omp_nvfortran.outputs.build_time }}
 
     steps:
     - uses: actions/checkout@v7
@@ -309,30 +309,54 @@ jobs:
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
         echo "build_time=${BUILD_ELAPSED}" >> "${GITHUB_OUTPUT}"
 
-    - name: "[lfric_atm][cpu][omp][nvfortran]"
-      id: lfric_atm_cpu_omp_nvfortran
+    - name: "[lfric_atm][gpu][omp][nvfortran]"
+      id: lfric_atm_gpu_omp_nvfortran
       run: |
         # Set up environment
         source ${SPACK_SETUP}
         spack unload && spack load lfric-build-environment %${NVHPC_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
+        export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone.cfg
         cd ${LFRIC_DIR}
-
-        # Currently we just compile the 'cpu' with the nvidia compiler
-        rm -rf working-atm-cpu
+        # PSyclone scripts must now be under 'optimisation/psykal' and be called 'global.py'
+        export OPT_DIR=${LFRIC_DIR}/applications/lfric_atm/optimisation/psyclone-test/psykal
+        mkdir -p ${OPT_DIR}
+        cp ${PSYCLONE_LFRIC_DIR}/gpu_offloading.py ${OPT_DIR}/global.py
+        # The physics build also requires Transmute scripts.
+        cp -R ${LFRIC_DIR}/applications/lfric_atm/optimisation/cpu/transmute \
+          ${LFRIC_DIR}/applications/lfric_atm/optimisation/psyclone-test/
+        # Clean previous logs and build artifacts, and compile again
+        rm -f output_omp_gpu.txt
+        rm -rf working-atm-ompoffload
         export BUILD_START="${SECONDS}"
-        ./build/local_build.py -p cpu -j 16 -w working-atm-cpu lfric_atm
+        # Attempt the build twice to workaround any signal 11 compiler failures on the first attempt
+        # Note the second attempt only compiles any leftovers from the first attempt, so we append any logs
+        for attempt in 1 2; do
+          # '!' Suppress errexit for the build command (as we always want to do the 'tee')
+          ! LFRIC_OFFLOAD_DIRECTIVES=omp_uniform ./build/local_build.py -j ${NUM_PARALLEL} -p psyclone-test \
+            -w working-atm-ompoffload lfric_atm |& tee -a output_omp_gpu.txt
+          # Then we can explictly check what was the status of the first part of the pipeline
+          BUILD_STATUS=${PIPESTATUS[0]}
+          if [[ ${BUILD_STATUS} -eq 0 ]]; then
+            break
+          fi
+          if [[ ${attempt} -eq 1 ]]; then
+            echo "OpenMP offload build failed (exit ${BUILD_STATUS}); retrying once."
+          fi
+        done
+        if [[ ${BUILD_STATUS} -ne 0 ]]; then
+          exit "${BUILD_STATUS}"
+        fi
         export BUILD_ELAPSED=$((${SECONDS}-${BUILD_START}))
-
-         # Run the app with 8 threads and no MPI
-        # (with MPI it currently fails to initialise the mesh - even with no psyclone)
-        cd applications/lfric_atm/example/
+        ${PSYCLONE_LFRIC_DIR}/aggregate_gpu_stats.sh output_omp_gpu.txt
+        cd applications/lfric_atm/example
+        rm -f timer.txt lfric_atm-checksums.txt  # In case there were from a previous run
+        export OMP_NUM_THREADS=12
+        export CUDA_VISIBLE_DEVICES=1
         export START_TIME=$SECONDS
-        OMP_NUM_THREADS=8 mpirun -n 1 ../bin/lfric_atm configuration.nml
-
-        # And *do not* compare the results
-        # diff ${PSYCLONE_LFRIC_DIR}/KGOs/lfric_atm-checksums-gnu-1r-8t.txt lfric_atm-checksums.txt
+        mpirun -n 1 ../bin/lfric_atm configuration.nml
+        #python ${PSYCLONE_LFRIC_DIR}/compare_output.py ${PSYCLONE_LFRIC_DIR}/KGOs/lfric_atm-checksums-nvhpc-1r-12t.txt lfric_atm-checksums.txt
         export VAR_TIME=$((${SECONDS}-${START_TIME}))
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
         echo "build_time=${BUILD_ELAPSED}" >> "${GITHUB_OUTPUT}"
@@ -409,15 +433,15 @@ jobs:
                 '"${COMMON_FIELDS}"'
               },
               {
-                ci_test: "[lfric_atm][cpu][omp][nvfortran]",
+                ci_test: "[lfric_atm][gpu][omp][nvfortran]",
                 compiler:"'"${NVHPC_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_cpu_omp_nvfortran}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_gpu_omp_nvfortran}}"',
                 '"${COMMON_FIELDS}"'
               },
               {
-                ci_test: "[lfric_atm][cpu][omp][nvfortran] (build)",
+                ci_test: "[lfric_atm][gpu][omp][nvfortran] (build)",
                 compiler:"'"${NVHPC_TOOLCHAIN}"'",
-                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_cpu_omp_nvfortran_build}}"',
+                elapsed_time: '"${{needs.run_if_on_mirror.outputs.lfric_atm_gpu_omp_nvfortran_build}}"',
                 '"${COMMON_FIELDS}"'
               }
               ])'
