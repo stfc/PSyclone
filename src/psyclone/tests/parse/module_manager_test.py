@@ -10,6 +10,7 @@
 
 import logging
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -597,24 +598,36 @@ def test_kernel_source_helpers(tmp_path):
         ModuleManager.find_kernel_file("demo_mod", [str(tmp_path)])
 
 
+@pytest.mark.parametrize(
+    "use_algorithm", [False, True], ids=["cwd", "algorithm"])
+def test_find_kernel_file_fallback(tmp_path, monkeypatch, use_algorithm):
+    """Search only the top level of the selected fallback directory."""
+    monkeypatch.chdir(tmp_path)
+    directory = tmp_path
+    algorithm_file = None
+    if use_algorithm:
+        directory = tmp_path / "algorithm"
+        directory.mkdir()
+        algorithm_file = directory / "algorithm.f90"
+        algorithm_file.touch()
+
+    kernel_file = directory / "Demo_Mod.F90"
+    kernel_file.touch()
+    assert ModuleManager.find_kernel_file(
+        "DEMO_MOD", [], algorithm_file) == str(kernel_file)
+
+    nested = directory / "nested"
+    nested.mkdir()
+    kernel_file.rename(nested / kernel_file.name)
+    message = f"Kernel file 'demo_mod.[fF]90' not found in {directory}"
+    with pytest.raises(ParseError, match=re.escape(message)):
+        ModuleManager.find_kernel_file("demo_mod", [], algorithm_file)
+
+
 def test_find_kernel_file_search_paths(tmp_path):
-    """ Test kernel-file search behaviour: if no kernel_path is given it searches in
-    the algorithm file location.
-    """
+    """Search explicit paths recursively and deduplicate matches."""
     algorithm_dir = tmp_path / "algorithm"
     algorithm_dir.mkdir()
-    algorithm_file = algorithm_dir / "algorithm.f90"
-    algorithm_file.write_text("program algorithm\nend program algorithm\n",
-                              encoding="utf-8")
-    kernel_file = algorithm_dir / "Demo_Mod.F90"
-    kernel_file.write_text("module demo_mod\nend module demo_mod\n",
-                           encoding="utf-8")
-
-    # With no explicit search path, use the algorithm-file directory and
-    # match the kernel module name case-insensitively.
-    assert ModuleManager.find_kernel_file(
-        "DEMO_MOD", [], str(algorithm_file)) == str(kernel_file)
-
     search_root = tmp_path / "kernels"
     nested = search_root / "nested"
     nested.mkdir(parents=True)

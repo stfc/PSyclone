@@ -120,7 +120,7 @@ def test_kern_getter_errors():
             in str(err.value))
 
 
-def test_kern_get_callees(monkeypatch):
+def test_kern_get_callees(fortran_writer):
     '''Test that a PSyIR kernel schedule is created by get_callees
     if one does not exist and that the same kernel schedule is
     returned if one has already been created.
@@ -151,8 +151,9 @@ def test_kern_get_callees(monkeypatch):
     kernel._module_code = Container("dummy_mod")
     with pytest.raises(InternalError) as err:
         kernel.get_callees()
-    assert ("Failed to find any routines for Kernel 'matrix_vector_code'"
-            in str(err.value))
+    source = fortran_writer(kernel._module_code)
+    assert ("Failed to find any routines for Kernel 'matrix_vector_code'. "
+            f"Source of Kernel is:\n{source}" in str(err.value))
 
 
 def test_get_callees_same_container(monkeypatch):

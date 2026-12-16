@@ -70,8 +70,10 @@ class ModuleManager:
         This independent lookup does not inspect module declarations or use
         or update the manager's caches, search paths or ignore settings.
 
-        Search paths are recursive. If no paths are supplied then only the
-        directory containing the algorithm file is searched.
+        Explicit kernel paths are searched recursively. With no kernel paths,
+        the search is limited to the directory containing the algorithm file
+        or, if no algorithm filename is supplied, the current working
+        directory. Neither fallback searches subdirectories.
 
         :param module_name: name of the kernel module.
         :param kernel_paths: directories in which to search.
@@ -101,8 +103,6 @@ class ModuleManager:
                 )
 
         if not kernel_paths:
-            # If no kernel_path is supplied, search the algorithm files directory,
-            # if not availabe, search the working directory.
             search_directory = (
                 os.path.abspath(os.path.dirname(alg_filename))
                 if alg_filename else os.getcwd()

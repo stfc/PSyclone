@@ -25,6 +25,7 @@ from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import Arg, KernelCall
 from psyclone.psyGen import CodedKern, InvokeSchedule, args_filter
+from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
     Container,
@@ -879,7 +880,8 @@ class LFRicKern(CodedKern):
             else:
                 raise InternalError(
                     f"Failed to find any routines for Kernel '{self.name}'. "
-                    f"Source of Kernel is:\n{self.ast}")
+                    "Source of Kernel is:\n"
+                    f"{FortranWriter()(self._module_code)}")
 
         new_schedules = []
         for routine in routines[:]:

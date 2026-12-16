@@ -64,8 +64,6 @@ from psyclone.utils import stringify_annotation
 # may have
 
 if TYPE_CHECKING:
-    from fparser.two.Fortran2003 import Program
-
     from psyclone.domain.gocean.kernel.metadata import (
         GOceanArgumentMetadata,
         GOceanPointwiseMetadata,
@@ -1263,7 +1261,6 @@ class CodedKern(Kern):
         self._module_code = call.kernel.psyir
         self._kernel_code = (
             call.kernel.procedures[0] if call.kernel.procedures else None)
-        self._fp2_ast = None  #: The fparser2 AST for the kernel
         #: PSyIR schedule(s) for the kernel
         self._schedules = None
         #: Whether or not this kernel has been transformed
@@ -1499,32 +1496,6 @@ class CodedKern(Kern):
                                  f"argument with "
                                  f"{AccessType.INC.api_specific_name()} "
                                  f"access")
-
-    @property
-    def ast(self) -> Program:
-        '''
-        Generate and return the fparser2 AST of the kernel source.
-
-        :returns: fparser2 AST of the Fortran file containing this kernel.
-        '''
-        from fparser.common.readfortran import FortranStringReader
-        from fparser.two import parser
-        # If we've already got the AST then just return it
-        if self._fp2_ast:
-            return self._fp2_ast
-        # New parsers retain the source as language-level PSyIR. Keep this
-        # compatibility property for callers that still require fparser2.
-        if isinstance(self._module_code, Node):
-            fortran = FortranWriter()(self._module_code)
-        else:
-            fortran = self._module_code.tofortran()
-        # Create an fparser2 Fortran parser
-        std = Config.get().fortran_standard
-        my_parser = parser.ParserFactory().create(std=std)
-        # Parse that Fortran using our parser
-        reader = FortranStringReader(fortran)
-        self._fp2_ast = my_parser(reader)
-        return self._fp2_ast
 
 
 class InlinedKern(Kern):
