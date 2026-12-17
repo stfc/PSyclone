@@ -44,3 +44,7 @@ jobs:
           print(str(value).lower())
           ')
           echo "enabled=${enabled}" >> "${GITHUB_OUTPUT}"
+          if [ "${enabled}" != "true" ]; then
+            echo "::notice title=Skipped::External test '${TEST_NAME}' is disabled in external-tests.json"
+            echo "### Skipped: external test '${TEST_NAME}' is disabled in external-tests.json" >> "${GITHUB_STEP_SUMMARY}"
+          fi
