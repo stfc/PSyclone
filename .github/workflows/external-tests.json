@@ -2,6 +2,6 @@
   "compilation": true,
   "extraction": true,
   "lfric": true,
-  "nemo": false,
+  "nemo": true,
   "nemo_v5": true
 }
