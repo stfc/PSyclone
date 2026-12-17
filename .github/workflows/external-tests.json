@@ -1,7 +1,7 @@
 {
-  "compilation": false,
-  "extraction": false,
+  "compilation": true,
+  "extraction": true,
   "lfric": true,
   "nemo": false,
-  "nemo_v5": false
+  "nemo_v5": true
 }
