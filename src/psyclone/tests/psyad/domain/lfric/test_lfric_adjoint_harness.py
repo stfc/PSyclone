@@ -9,7 +9,6 @@
    functionality.'''
 
 import pytest
-from fparser import api as fpapi
 
 from psyclone.domain.lfric import LFRicTypes
 from psyclone.domain.lfric.algorithm import (
@@ -31,6 +30,7 @@ from psyclone.psyad.domain.lfric.lfric_adjoint_harness import (
     generate_lfric_adjoint_harness,
 )
 from psyclone.psyir import nodes
+from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.symbols import (
     ArrayType,
     ContainerSymbol,
@@ -379,8 +379,8 @@ contains
   end subroutine testkern_code
 end module testkern_mod
 '''
-    ptree = fpapi.parse(code)
-    kern = LFRicAlg().kernel_from_metadata(ptree, "testkern_type")
+    psyir = FortranReader().psyir_from_source(code)
+    kern = LFRicAlg().kernel_from_metadata(psyir, "testkern_type")
     # Invalid argument index.
     with pytest.raises(ValueError) as err:
         _validate_geom_arg(kern, -1, "var", None, None)

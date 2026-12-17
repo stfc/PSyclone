@@ -9,6 +9,8 @@
 kernel calls.
 '''
 
+from __future__ import annotations
+
 import abc
 
 from psyclone import psyGen
@@ -328,9 +330,10 @@ class ArgOrdering:
         '''
         return self._arg_index_to_metadata_index[idx]
 
-    def generate(self,
-                 var_accesses: VariablesAccessMap | None = None
-                 ) -> None:
+    def generate(
+            self,
+            var_accesses: VariablesAccessMap | None = None,
+    ) -> None:
         # pylint: disable=too-many-statements, too-many-branches
         '''
         Specifies which arguments appear in an argument list, their type
@@ -345,7 +348,7 @@ class ArgOrdering:
             stores the information about variable accesses.
 
         :raises GenerationError: if the kernel arguments break the
-                                 rules for the LFRic API.
+            rules for the LFRic API.
 
         '''
         # Setting this first is important, since quite a few derived classes
@@ -403,9 +406,9 @@ class ArgOrdering:
                     self.field_vector(arg, var_accesses=var_accesses)
                 else:
                     self.field(arg, var_accesses=var_accesses)
-                if arg.descriptor.stencil:
-                    if not arg.descriptor.stencil['extent']:
-                        if arg.descriptor.stencil['type'] == "cross2d":
+                if arg.stencil:
+                    if not arg.stencil.extent:
+                        if arg.stencil.name == "cross2d":
                             # stencil extent is not provided in the
                             # metadata so must be passed from the Algorithm
                             # layer.
@@ -422,13 +425,13 @@ class ArgOrdering:
                             # layer.
                             self.stencil_unknown_extent(
                                 arg, var_accesses=var_accesses)
-                    if arg.descriptor.stencil['type'] == "xory1d":
+                    if arg.stencil.name == "xory1d":
                         # if "xory1d is specified then the actual
                         # direction must be passed from the Algorithm layer.
                         self.stencil_unknown_direction(arg, var_accesses)
                     # stencil information that is always passed from the
                     # Algorithm layer.
-                    if arg.descriptor.stencil['type'] == "cross2d":
+                    if arg.stencil.name == "cross2d":
                         self.stencil_2d(arg, var_accesses=var_accesses)
                     else:
                         self.stencil(arg, var_accesses=var_accesses)
@@ -473,12 +476,11 @@ class ArgOrdering:
             # Provide any optional arguments. These arguments are
             # associated with the keyword arguments (basis function
             # and differential basis function) for a function space.
-            if self._kern.fs_descriptors.exists(unique_fs):
-                descriptors = self._kern.fs_descriptors
-                descriptor = descriptors.get_descriptor(unique_fs)
-                if descriptor.requires_basis:
+            descriptor = self._kern.fs_descriptors.get(unique_fs.orig_name)
+            if descriptor is not None:
+                if descriptor.basis_function:
                     self.basis(unique_fs, var_accesses=var_accesses)
-                if descriptor.requires_diff_basis:
+                if descriptor.diff_basis_function:
                     self.diff_basis(unique_fs, var_accesses=var_accesses)
             # Fix for boundary_dofs array to the boundary condition
             # kernel (enforce_bc_kernel) arguments
@@ -950,17 +952,18 @@ class ArgOrdering:
         self.append_array_reference(map_name, [":"], tag=tag)
         self.append(map_name, var_accesses)
 
-    def ref_element_properties(self, var_accesses=None):
+    def ref_element_properties(
+            self,
+            var_accesses: VariablesAccessMap | None = None,
+    ) -> None:
         '''Add kernel arguments relating to properties of the reference
         element. If supplied it also stores this access in var_accesses.
 
-        :param var_accesses: optional VariablesAccessMap instance to store \
+        :param var_accesses: optional VariablesAccessMap instance to store
             the information about variable accesses.
-        :type var_accesses: \
-            :py:class:`psyclone.core.VariablesAccessMap`
 
         '''
-        if self._kern.reference_element.properties:
+        if self._kern.reference_element:
             # Avoid circular import
             # pylint: disable=import-outside-toplevel
             from psyclone.lfric import LFRicReferenceElement

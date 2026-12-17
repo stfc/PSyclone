@@ -8,6 +8,8 @@
 ''' This module implements the stencil information and code generation
     associated with a PSy-layer routine or Kernel stub in the LFRic API.  '''
 
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from psyclone.domain.lfric import LFRicTypes
@@ -51,10 +53,10 @@ class LFRicStencils(LFRicCollection):
     :param node: the Invoke or Kernel stub for which to provide stencil info.
 
     :raises GenerationError: if a literal has been supplied for a stencil
-                             direction.
+        direction.
 
     '''
-    def __init__(self, node: "LFRicInvoke | LFRicKern"):
+    def __init__(self, node: LFRicInvoke | LFRicKern) -> None:
         # pylint: disable=too-many-branches
         super().__init__(node)
 
@@ -110,7 +112,7 @@ class LFRicStencils(LFRicCollection):
                     if not arg.stencil.extent:
                         self._kern_args.append(arg)
 
-    def extent_value(self, arg: "LFRicKernelArgument") -> DataNode:
+    def extent_value(self, arg: LFRicKernelArgument) -> DataNode:
         '''
         Returns the content of the stencil extent which may be a literal
         value (a number) or a variable name. This function simplifies this
@@ -127,8 +129,7 @@ class LFRicStencils(LFRicCollection):
         return Reference(self.symtab.lookup(extent_arg.varname))
 
     @staticmethod
-    def tag_name(arg: "LFRicKernelArgument",
-                 context: str) -> str:
+    def tag_name(arg: LFRicKernelArgument, context: str) -> str:
         '''
         Creates a unique identifier for a stencil. As a stencil
         differs due to the function space it operates on, type of
@@ -137,27 +138,27 @@ class LFRicStencils(LFRicCollection):
 
         :param arg: kernel argument with which stencil is associated.
         :param context: a context for this stencil (e.g. "size" or
-                        "direction").
+            "direction").
 
         :returns: unique string identifying the stencil for this argument.
 
         :raises GenerationError: if an explicit stencil extent is found in
-                                 the metadata for the kernel argument.
+            the metadata for the kernel argument.
 
         '''
         unique = context
         unique += arg.function_space.tag_name
-        unique += arg.descriptor.stencil['type']
-        if arg.descriptor.stencil['extent']:
+        unique += arg.stencil.name
+        if arg.stencil.extent:
             raise GenerationError(
                 "Found a stencil with an extent specified in the metadata. "
                 "This is not coded for.")
         unique += arg.stencil.extent_arg.text.lower()
-        if arg.descriptor.stencil['type'] == 'xory1d':
+        if arg.stencil.name == 'xory1d':
             unique += arg.stencil.direction_arg.text.lower()
         return unique
 
-    def map_name(self, arg: "LFRicKernelArgument") -> str:
+    def map_name(self, arg: LFRicKernelArgument) -> str:
         '''
         Creates and registers a name for the stencil map associated with the
         supplied kernel argument.
@@ -172,13 +173,13 @@ class LFRicStencils(LFRicCollection):
 
     @staticmethod
     def dofmap_symbol(symtab: SymbolTable,
-                      arg: "LFRicKernelArgument") -> DataSymbol:
+                      arg: LFRicKernelArgument) -> DataSymbol:
         '''
         Creates and registers a symbol for the stencil dofmap associated with
         the supplied kernel argument.
 
         :param symtab: symbol table that will contain (or already contains)
-                       the symbol with this name.
+            the symbol with this name.
         :param arg: kernel argument with which the stencil is associated.
 
         :returns: a dofmap symbol for a stencil in the PSy layer.
@@ -194,13 +195,13 @@ class LFRicStencils(LFRicCollection):
 
     @staticmethod
     def dofmap_size_symbol(symtab: SymbolTable,
-                           arg: "LFRicKernelArgument") -> DataSymbol:
+                           arg: LFRicKernelArgument) -> DataSymbol:
         '''
         Create a valid symbol for the size (in cells) of a stencil
         dofmap in the PSy layer.
 
         :param symtab: symbol table that will contain (or already contains)
-                       the symbol with this name.
+            the symbol with this name.
         :param arg: the kernel argument with which the stencil is associated.
 
         :returns: a symbol for the stencil size.
@@ -216,7 +217,7 @@ class LFRicStencils(LFRicCollection):
 
     @staticmethod
     def max_branch_length(symtab: SymbolTable,
-                          arg: "LFRicKernelArgument") -> DataSymbol:
+                          arg: LFRicKernelArgument) -> DataSymbol:
         '''
         Create a valid unique name for the maximum length of a stencil branch
         (in cells) of a 2D stencil dofmap in the PSy layer. This is required
@@ -224,7 +225,7 @@ class LFRicStencils(LFRicCollection):
         dofmap array dimensions.
 
         :param symtab: symbol table that will contain (or already contains)
-                       the symbol with this name.
+            the symbol with this name.
         :param arg: the kernel argument with which the stencil is associated.
 
         :returns: the symbol representing the max stencil branch length.
@@ -237,13 +238,13 @@ class LFRicStencils(LFRicCollection):
                 datatype=LFRicTypes("LFRicIntegerScalarDataType")())
 
     @staticmethod
-    def direction_name(symtab: SymbolTable, arg: "LFRicKernelArgument") -> str:
+    def direction_name(symtab: SymbolTable, arg: LFRicKernelArgument) -> str:
         '''
         Creates a Fortran variable name to hold the direction of the stencil
         associated with the supplied kernel argument.
 
         :param symtab: symbol table that will contain (or already contains)
-                       the symbol with this name.
+            the symbol with this name.
         :param arg: the kernel argument with which the stencil is associated.
 
         :returns: a Fortran variable name for the stencil direction.
@@ -285,7 +286,7 @@ class LFRicStencils(LFRicCollection):
         if self._unique_extent_vars:
             if self._kernel:
                 for arg in self._kern_args:
-                    if arg.descriptor.stencil['type'] == "cross2d":
+                    if arg.stencil.name == "cross2d":
                         for var in self._unique_extent_vars:
                             symbol = self.symtab.lookup(var)
                             symbol.datatype = ArrayType(
@@ -379,7 +380,7 @@ class LFRicStencils(LFRicCollection):
         :param cursor: position where to add the next initialisation
             statements.
 
-        :returns: Updated cursor value.
+        :returns: the updated cursor value.
 
         :raises GenerationError: if an unsupported stencil type is encountered.
 
@@ -395,7 +396,7 @@ class LFRicStencils(LFRicCollection):
             if map_name not in stencil_map_names:
                 # Only initialise maps once.
                 stencil_map_names.append(map_name)
-                stencil_type = arg.descriptor.stencil['type']
+                stencil_type = arg.stencil.name
                 symtab = self.symtab
                 if stencil_type == "xory1d":
                     direction_name = arg.stencil.direction_arg.varname
@@ -447,7 +448,7 @@ class LFRicStencils(LFRicCollection):
                     except KeyError as err:
                         raise GenerationError(
                             f"Unsupported stencil type "
-                            f"'{arg.descriptor.stencil['type']}' supplied. "
+                            f"'{arg.stencil.name}' supplied. "
                             f"Supported mappings are "
                             f"{str(const.STENCIL_MAPPING)}") from err
 
@@ -475,7 +476,7 @@ class LFRicStencils(LFRicCollection):
 
                 # Add look-up of stencil size
                 size_symbol = self.dofmap_size_symbol(self.symtab, arg)
-                if arg.descriptor.stencil['type'] == "cross2d":
+                if arg.stencil.name == "cross2d":
                     num_dimensions = 2
                 else:
                     num_dimensions = 1
@@ -523,7 +524,7 @@ class LFRicStencils(LFRicCollection):
             symbol = self.symtab.new_symbol(
                 root_name=f"{arg.name}_stencil_map", tag=unique_tag)
             name = symbol.name
-            stencil_type = arg.descriptor.stencil['type']
+            stencil_type = arg.stencil.name
             if stencil_type == "cross2d":
                 smap_mod = self.symtab.find_or_create(
                         const.STENCIL_TYPE_MAP["stencil_2D_dofmap"]["module"],
@@ -586,7 +587,7 @@ class LFRicStencils(LFRicCollection):
                     except KeyError as err:
                         raise GenerationError(
                             f"Unsupported stencil type "
-                            f"'{arg.descriptor.stencil['type']}' supplied. "
+                            f"'{arg.stencil.name}' supplied. "
                             f"Supported mappings are "
                             f"{const.STENCIL_MAPPING}") from err
                     self.symtab.find_or_create(
@@ -613,7 +614,7 @@ class LFRicStencils(LFRicCollection):
         symtab = self.symtab
         for arg in self._kern_args:
             symbol = self.dofmap_symbol(symtab, arg)
-            if arg.descriptor.stencil['type'] == "cross2d":
+            if arg.stencil.name == "cross2d":
                 max_length = self.max_branch_length(symtab, arg)
                 if max_length not in symtab.argument_list:
                     max_length.interface = ArgumentInterface(

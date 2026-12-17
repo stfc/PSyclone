@@ -8,11 +8,15 @@
 ''' This module implements the PSyclone LFRic API by specialising the required
     base class Kern in psyGen.py '''
 
+from __future__ import annotations
+
 from collections import OrderedDict
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType, VariablesAccessMap
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric.kern_call_arg_list import KernCallArgList
 from psyclone.domain.lfric.kern_stub_arg_list import KernStubArgList
 from psyclone.domain.lfric.kernel_interface import KernelInterface
@@ -21,8 +25,8 @@ from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import Arg, KernelCall
 from psyclone.psyGen import CodedKern, InvokeSchedule, args_filter
+from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
     Container,
     KernelSchedule,
@@ -44,6 +48,14 @@ from psyclone.psyir.symbols import (
     UnresolvedType,
     UnsupportedFortranType,
 )
+
+if TYPE_CHECKING:
+    from psyclone.domain.lfric.kernel import (
+        LFRicKernelMetadata,
+        MetaFuncsArgMetadata,
+        MetaRefElementArgMetadata,
+    )
+    from psyclone.psyir.nodes import Node
 
 
 class LFRicKern(CodedKern):
@@ -140,78 +152,77 @@ class LFRicKern(CodedKern):
         var_accesses.update(super().reference_accesses())
         return var_accesses
 
-    def load(self, call, parent=None):
+    def load(self, call: KernelCall, parent: Node | None = None) -> None:
         '''
         Sets up kernel information with the call object which is
         created by the parser. This object includes information about
         the invoke call and the associated kernel.
 
-        :param call: The KernelCall object from which to extract information
-                     about this kernel
-        :type call: :py:class:`psyclone.parse.algorithm.KernelCall`
-        :param parent: The parent node of the kernel call in the AST
-                       we are constructing. This will be a loop.
-        :type parent: :py:class:`psyclone.domain.lfric.LFRicLoop`
+        :param call: the parsed call describing this kernel.
+        :param parent: the parent node of the kernel call in the AST
+            we are constructing. This will be a loop.
         '''
-        self._setup_basis(call.ktype)
-        self._setup(call.ktype, call.module_name, call.args, parent)
+        self._setup_basis(call.kernel.metadata)
+        self._setup(call.kernel, call.module_name, call.args, parent)
 
-    def load_meta(self, ktype):
+    def load_meta(self, ktype: LFRicKernelMetadata) -> None:
         '''
         Sets up kernel information with the kernel type object
         which is created by the parser. The object includes the
         metadata describing the kernel code.
 
-        :param ktype: the kernel metadata object produced by the parser
-        :type ktype: :py:class:`psyclone.domain.lfric.LFRicKernMetadata`
+        :param ktype: the kernel metadata object produced by the parser.
 
         :raises InternalError: for an invalid data type of a scalar argument.
-        :raises GenerationError: if an invalid argument type is found \
-                                 in the kernel.
+        :raises GenerationError: if an invalid argument type is found
+            in the kernel.
+        :raises TypeError: if the metadata procedure name is not a string.
+        :raises ValueError: if the metadata procedure name is empty.
 
         '''
         # pylint: disable=too-many-branches
         # Create a name for each argument
         args = []
         const = LFRicConstants()
-        for idx, descriptor in enumerate(ktype.arg_descriptors):
+        for idx, meta_arg in enumerate(ktype.meta_args):
             pre = None
-            if descriptor.argument_type.lower() == "gh_operator":
+            if meta_arg.label == "gh_operator":
                 pre = "op_"
-            elif descriptor.argument_type.lower() == "gh_columnwise_operator":
+            elif meta_arg.label == "gh_columnwise_operator":
                 pre = "cma_op_"
-            elif descriptor.argument_type.lower() == "gh_field":
+            elif meta_arg.label == "gh_field":
                 pre = "field_"
-            elif (descriptor.argument_type.lower() in
+            elif (meta_arg.label in
                   (const.VALID_SCALAR_NAMES +
                    const.VALID_ARRAY_NAMES)):
-                if descriptor.data_type.lower() == "gh_real":
+                if meta_arg.datatype == "gh_real":
                     pre = "rscalar_"
-                elif descriptor.data_type.lower() == "gh_integer":
+                elif meta_arg.datatype == "gh_integer":
                     pre = "iscalar_"
-                elif descriptor.data_type.lower() == "gh_logical":
+                elif meta_arg.datatype == "gh_logical":
                     pre = "lscalar_"
                 else:
                     raise InternalError(
                         f"Expected one of {const.VALID_SCALAR_DATA_TYPES} "
                         f"data types for a scalar argument but found "
-                        f"'{descriptor.data_type}'.")
-                if (descriptor.argument_type.lower() in
+                        f"'{meta_arg.datatype}'.")
+                if (meta_arg.label in
                         const.VALID_ARRAY_NAMES):
                     pre += "array_"
             else:
                 raise GenerationError(
                     f"LFRicKern.load_meta() expected one of "
                     f"{const.VALID_ARG_TYPE_NAMES} but found "
-                    f"'{descriptor.argument_type}'")
+                    f"'{meta_arg.label}'")
             args.append(Arg("variable", pre+str(idx+1)))
 
-            if descriptor.stencil:
-                if not descriptor.stencil["extent"]:
+            stencil = getattr(meta_arg, "stencil", None)
+            if stencil:
+                if not getattr(meta_arg, "stencil_extent", None):
                     # Stencil size (in cells) is passed in
                     args.append(Arg("variable",
                                     pre+str(idx+1)+"_stencil_size"))
-                if descriptor.stencil["type"] == "xory1d":
+                if stencil == "xory1d":
                     # Direction is passed in
                     args.append(Arg("variable", pre+str(idx+1)+"_direction"))
 
@@ -230,39 +241,38 @@ class LFRicKern(CodedKern):
         if "halo" in ktype.iterates_over:
             args.append(Arg("variable", "halo_depth"))
 
-        self._setup(ktype, "dummy_name", args, None, check=False)
+        self._setup(
+            Kernel(ktype, procedure_name=ktype.procedure_name),
+            "dummy_name", args, None, check=False)
 
-    def _setup_basis(self, kmetadata):
+    def _setup_basis(self, kmetadata: LFRicKernelMetadata) -> None:
         '''
         Initialisation of the basis/diff basis information. This may be
         needed before general setup so is computed in a separate method.
 
-        :param kmetadata: The kernel metadata object produced by the parser.
-        :type kmetadata: :py:class:`psyclone.domain.lfric.LFRicKernMetadata`
+        :param kmetadata: the kernel metadata object produced by the parser.
         '''
-        for descriptor in kmetadata.func_descriptors:
-            if len(descriptor.operator_names) > 0:
+        for meta_func in kmetadata.meta_funcs:
+            if meta_func.basis_function or meta_func.diff_basis_function:
                 self._basis_required = True
-                self._eval_shapes = kmetadata.eval_shapes[:]
+                self._eval_shapes = list(kmetadata.eval_shapes)
                 break
 
     def _setup(self,
-               ktype,
+               kernel: Kernel,
                module_name: str,
                args: list[Arg],
-               parent,
-               check: bool = True):
+               parent: Node | None,
+               check: bool = True) -> None:
         # pylint: disable=too-many-arguments
         # pylint: disable=too-many-branches, too-many-locals
         '''Internal setup of kernel information.
 
-        :param ktype: information on the parsed metadata for this kernel.
-        :type ktype: :py:class:`psyclone.domain.lfric.LFRicKernMetadata`
+        :param kernel: parsed metadata and implementation information.
         :param module_name: name of the Fortran module containing this Kernel.
         :param args: the Arg objects produced by the parser for the
-                     arguments of this kernel call.
+            arguments of this kernel call.
         :param parent: the parent loop of this kernel call in the PSyIR.
-        :type parent: :py:class:`psyclone.domain.lfric.LFRicLoop`
         :param check: whether to check for consistency between the
             kernel metadata and the algorithm layer. Defaults to True.
 
@@ -273,12 +283,18 @@ class LFRicKern(CodedKern):
             does not support redundant computation.
 
         '''
-        # Import here to avoid circular dependency
-        # pylint: disable=import-outside-toplevel
-        from psyclone.lfric import FSDescriptors, LFRicKernelArguments
+        # The LFRic module imports this kernel class.
+        # pylint: disable-next=import-outside-toplevel
+        from psyclone.lfric import (
+            LFRicInterGrid,
+            LFRicKernelArguments,
+            MeshProperty,
+        )
+
         super().__init__(LFRicKernelArguments,
-                         KernelCall(module_name, ktype, args),
+                         KernelCall(module_name, kernel, args),
                          parent, check)
+        self.arg_metadata = kernel.metadata.meta_args
 
         # Remove "_code" from the name if it exists to determine the
         # base name which (if LFRic naming conventions are
@@ -289,15 +305,16 @@ class LFRicKern(CodedKern):
         else:
             # TODO: #11 add a warning here when logging is added
             self._base_name = self.name
-        self._func_descriptors = ktype.func_descriptors
+        self._func_descriptors = kernel.metadata.meta_funcs
         # Keep a record of the type of CMA kernel identified when
         # parsing the kernel metadata
-        self._cma_operation = ktype.cma_operation
-        self._fs_descriptors = FSDescriptors(ktype.func_descriptors)
+        self._cma_operation = kernel.metadata.cma_operation
+        self._fs_descriptors = {
+            entry.function_space: entry for entry in kernel.metadata.meta_funcs}
 
         # If the kernel metadata specifies that this is an inter-grid kernel
         # create the associated LFRicInterGrid
-        if ktype.is_intergrid:
+        if kernel.metadata.is_intergrid:
             if not self.ancestor(InvokeSchedule):
                 raise NotImplementedError(
                     f"Intergrid kernels can only be setup inside an "
@@ -307,7 +324,6 @@ class LFRicKern(CodedKern):
             coarse_args = args_filter(self.arguments.args,
                                       arg_meshes=["gh_coarse"])
 
-            from psyclone.lfric import LFRicInterGrid
             intergrid = LFRicInterGrid(fine_args[0], coarse_args[0])
             self._intergrid_ref = intergrid
 
@@ -327,7 +343,7 @@ class LFRicKern(CodedKern):
         freader = FortranReader()
         invoke_schedule = self.ancestor(InvokeSchedule)
         symtab = invoke_schedule.symbol_table if invoke_schedule else None
-        if "halo" in ktype.iterates_over and Config.get().distributed_memory:
+        if "halo" in kernel.metadata.iterates_over and Config.get().distributed_memory:
             self._halo_depth = freader.psyir_from_expression(
                 args[-1].text.lower(), symbol_table=symtab)
             if isinstance(self._halo_depth, Reference):
@@ -345,11 +361,11 @@ class LFRicKern(CodedKern):
         # only on owned entities.
         api_conf = Config.get().api_conf()
         if (api_conf.compute_annexed_dofs and
-                ktype.iterates_over in
+                kernel.metadata.iterates_over in
                 api_conf.get_constants().NO_RC_ITERATION_SPACES):
             raise GenerationError(
                 f"Kernel '{self.name}' cannot perform redundant computation "
-                f"(has OPERATES_ON={ktype.iterates_over}) but the 'COMPUTE_"
+                f"(has OPERATES_ON={kernel.metadata.iterates_over}) but the 'COMPUTE_"
                 f"ANNEXED_DOFS' configuration option is set to True.")
 
         # If there are any quadrature rule(s), what are the names of the
@@ -422,7 +438,7 @@ class LFRicKern(CodedKern):
             # then that specifies the function spaces for which the evaluator
             # is required. Otherwise, the FS of the updated argument(s) tells
             # us upon which nodal points the evaluator will be required
-            for fs_name in ktype.eval_targets:
+            for fs_name in kernel.metadata.eval_targets:
                 arg, fspace = self.arguments.get_arg_on_space_name(fs_name)
                 # Set up our dict of evaluator targets, one entry per
                 # target FS.
@@ -430,10 +446,11 @@ class LFRicKern(CodedKern):
                     self._eval_targets[fspace.tag_name] = (fspace, arg)
 
         # Properties of the reference element required by this kernel
-        self._reference_element = ktype.reference_element
+        self._reference_element = kernel.metadata.meta_ref_element
 
         # Properties of the mesh required by this kernel
-        self._mesh_properties = ktype.mesh
+        self._mesh_properties = tuple(
+            MeshProperty[entry.mesh.upper()] for entry in kernel.metadata.meta_mesh)
 
     @property
     def halo_depth(self):
@@ -621,14 +638,11 @@ class LFRicKern(CodedKern):
         return symbol.name
 
     @property
-    def fs_descriptors(self):
-        '''
-        :return: a list of function space descriptor objects of
-                 type FSDescriptors which contain information about
-                 the function spaces.
-        :rtype: List[:py:class:`psyclone.FSDescriptors`].
+    def fs_descriptors(self) -> dict[str, MetaFuncsArgMetadata] | None:
+        """Return basis-function metadata indexed by function-space name.
 
-        '''
+        :returns: the original metadata entries indexed by their names.
+        """
         return self._fs_descriptors
 
     @property
@@ -662,10 +676,10 @@ class LFRicKern(CodedKern):
         return self._eval_targets
 
     @property
-    def reference_element(self):
+    def reference_element(
+            self) -> tuple[MetaRefElementArgMetadata, ...] | None:
         '''
         :returns: the reference-element properties required by this kernel.
-        :rtype: :py:class:`psyclone.lfric.RefElementMetaData`
         '''
         return self._reference_element
 
@@ -849,11 +863,9 @@ class LFRicKern(CodedKern):
                 if rt_psyir:
                     routines.append(rt_psyir)
 
-        # Otherwise, get the PSyIR Kernel Schedule(s) from the original
-        # parse tree.
+        # Otherwise, search the kernel module code
         if not routines:
-            orig_psyir = Fparser2Reader().generate_psyir(self.ast)
-            for container in orig_psyir.walk(Container):
+            for container in self._module_code.walk(Container):
                 names = container.resolve_routine(self.name)
                 routines = []
                 can_be_private = len(names) > 1
@@ -867,7 +879,8 @@ class LFRicKern(CodedKern):
             else:
                 raise InternalError(
                     f"Failed to find any routines for Kernel '{self.name}'. "
-                    f"Source of Kernel is:\n{self.ast}")
+                    "Source of Kernel is:\n"
+                    f"{FortranWriter()(self._module_code)}")
 
         new_schedules = []
         for routine in routines[:]:

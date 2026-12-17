@@ -11,44 +11,14 @@ LFRic kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
-from psyclone.domain.lfric.kernel.lfric_kernel_metadata import (
-    LFRicKernelMetadata,
-)
-from psyclone.domain.lfric.kernel.psyir import LFRicKernelContainer
+from psyclone.domain.common.kernel import Kernel, KernelContainer
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
+from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Container, FileContainer, ScopingNode
+from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
-
-
-# TODO issue #1877. Find an appropriate place for the find_symbol()
-# method as it can be useful beyond this particular
-# transformation. Although the generic one would probably not return
-# the scoping node as well.
-def find_symbol(node, name):
-    '''Utility method to find the symbol associated with the supplied
-    name. The supplied node and all of its descendants are searched
-    and the symbol and its scoping node are returned if the symbol is
-    found. If not found, None is returned for the symbol and scoping
-    node.
-
-    :param node: the starting node for the search.
-    :type: :py:class:`psyclone.psyir.nodes.node`
-    :param str name: the name of the symbol being searched.
-
-    :returns: a tuple containing the symbol with the same name as the \
-        supplied name and the scoping node for that symbol.
-    :rtype: Tuple[Optional[:py:class:`psyclone.psyir.symbols.datasymbol], \
-        Optional[:py:class:`psyclone.psyir.nodes.node`]]
-
-    '''
-    for test_node in node.walk(ScopingNode):
-        if name in test_node.symbol_table:
-            symbol = test_node.symbol_table.lookup(name)
-            scoping_node = test_node
-            return (symbol, scoping_node)
-    return (None, None)
 
 
 @transformation_documentation_wrapper
@@ -85,16 +55,21 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
     >>> trans.apply(kernel_container, {"metadata_name": "compute_cu"})
 
     '''
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
-    def validate(self, node: Container,
-                 options: dict[str, str] | None = None,
-                 **kwargs: Any) -> None:
+        # Pass the parsed kernel to apply without parsing the metadata twice.
+        self._cached_kernel: Kernel | None = None
+
+    def validate(
+            self, node: Container, options: dict[str, str] | None = None,
+            **kwargs: Any,
+    ) -> None:
         '''Validate the supplied PSyIR tree.
 
         :param node: a PSyIR node that is the root of a PSyIR tree.
         :param options: a dictionary with options for transformations.
+        :param kwargs: additional transformation options.
 
         :raises TransformationError: if the supplied node is not a
             Container.
@@ -104,10 +79,11 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
             provided in the options argument.
         :raises TransformationError: if the metadata name has not been
             set or does not exist in the code.
-        :raises TransformationError: if the metadata symbol does not
-            reside in a Container (as opposed to a FileContainer).
+        :raises TransformationError: if the kernel module, metadata or
+            implementing routines cannot be resolved.
 
         '''
+        self._cached_kernel = None
         super().validate(node, options=options, **kwargs)
 
         if not options:
@@ -144,27 +120,14 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
                 f"containing the metadata to be set to a "
                 f"valid Fortran name, but found '{metadata_name}'.") from err
 
-        metadata_symbol, scoping_node = find_symbol(node, metadata_name)
-        if not metadata_symbol:
+        try:
+            self._cached_kernel = Kernel.create_from_psyir(
+                LFRicKernelMetadata, node, metadata_name)
+        except ParseError as err:
             raise TransformationError(
-                f"Error in {self.name} transformation. The metadata name "
-                f"'{metadata_name}' provided to the transformation "
-                f"does not correspond to a symbol in the supplied PSyIR.")
-
-        # Find the nearest ancestor container including self. There
-        # will always be at least one ancestor container as otherwise
-        # an earlier test will fail.
-        # TODO issue #1886. Avoid replicating tests (see gocean
-        # raising transformation).
-        container = scoping_node.ancestor(Container, include_self=True)
-        if isinstance(container, FileContainer):
-            raise TransformationError(
-                f"Error in {self.name} transformation. The Container in "
-                f"which the metadata symbol resides is a FileContainer, "
-                f"but should be a generic Container.")
-
-        # Check that the metadata can be generated without any errors.
-        _ = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
+                f"Error in {self.name} transformation. Failed to create "
+                f"kernel '{metadata_name}' from PSyIR. "
+                f"Error was:\n{err.value}") from err
 
     def apply(self, node: Container,
               options: dict[str, str] | None = None,
@@ -178,35 +141,23 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
 
         :param node: a kernel represented in generic PSyIR.
         :param options: a dictionary with options for transformations.
+        :param kwargs: additional transformation options.
 
         '''
         self.validate(node, options=options, **kwargs)
+        kernel = self._cached_kernel
+        container = kernel.container
 
-        # The name of the PSyIR symbol containing the metadata.
-        metadata_name = options["metadata_name"]
-
-        # Find the metadata symbol based on the supplied name.
-        metadata_symbol, scoping_node = find_symbol(node, metadata_name)
-
-        # Find the container in which this metadata resides.
-        container = scoping_node.ancestor(Container, include_self=True)
-
-        # Create the metadata.
-        metadata = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
-
-        # Remove metadata symbol.
-        # TODO issue #898: support needs to be added for removing a
-        # DataSymbol from the symbol table. At the moment we need to
-        # use internal methods.
-        symbol_table = scoping_node.symbol_table
+        # Remove the metadata symbol.
+        # TODO #898: SymbolTable.remove does not support DataTypeSymbols.
+        symbol_table = container.symbol_table
         # pylint: disable=protected-access
-        norm_name = symbol_table._normalize(metadata_symbol.name)
+        norm_name = symbol_table._normalize(kernel.metadata.name)
         symbol_table._symbols.pop(norm_name)
         # pylint: enable=protected-access
 
-        # Replace container
+        # Replace the container.
         children = container.pop_all_children()
-        lfric_container = LFRicKernelContainer.create(
-            container.name, metadata, container.symbol_table.detach(),
-            children)
+        lfric_container = KernelContainer.create(
+            container.name, kernel.metadata, symbol_table.detach(), children)
         container.replace_with(lfric_container)

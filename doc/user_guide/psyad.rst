@@ -698,6 +698,16 @@ needed are:
 2) Update the :ref:`access mode <lfric-kernel-valid-access>`
    of each argument passed to the kernel.
 
+PSyAD can emit adjoints whose metadata describes writable stencil fields or
+scalar reductions (``gh_reduction``). These accesses are not yet supported
+for user-supplied LFRic kernels. PSyAD defers these two validation checks
+while updating adjoint metadata so that the generated source can be used
+as a starting point for manual implementation. Input metadata and all other
+metadata constraints are still validated normally. Parsing the generated
+kernel through the normal LFRic API will reject these unsupported accesses.
+The affected examples write their output to ``adjoint_partial``; successful
+generation does not imply that these kernels can be executed with LFRic.
+
 Multiple Subroutines
 ++++++++++++++++++++
 

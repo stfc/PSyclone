@@ -10,12 +10,11 @@
 
 # The order here is not alphabetical, but important because
 # there are various dependencies between the modules (e.g.
-# KernCallAccArgList imports KernCallArgList, ArgOrdering
-# imports LFRicArgDescriptor, ...).
+# KernCallAccArgList imports KernCallArgList and ArgOrdering).
 # ruff: noqa: I001
 from psyclone.domain.lfric.function_space import FunctionSpace
-from psyclone.domain.lfric.lfric_arg_descriptor import LFRicArgDescriptor
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.domain.lfric.lfric_halo_depths import LFRicHaloDepths
 from psyclone.domain.lfric.arg_ordering import ArgOrdering
 from psyclone.domain.lfric.kern_call_arg_list import KernCallArgList
@@ -25,7 +24,9 @@ from psyclone.domain.lfric.kern_call_invoke_arg_list import (
 )
 from psyclone.domain.lfric.kernel_interface import KernelInterface
 from psyclone.domain.lfric.lfric_cell_iterators import LFRicCellIterators
-from psyclone.domain.lfric.lfric_driver_creator import LFRicDriverCreator
+from psyclone.domain.lfric.lfric_driver_creator import (
+    LFRicDriverCreator,
+)
 from psyclone.domain.lfric.lfric_types import LFRicTypes
 from psyclone.domain.lfric.kern_stub_arg_list import KernStubArgList
 from psyclone.domain.lfric.lfric_invoke import LFRicInvoke
@@ -42,16 +43,12 @@ from psyclone.domain.lfric.lfric_kern_call_factory import LFRicKernCallFactory
 from psyclone.domain.lfric.lfric_collection import LFRicCollection
 from psyclone.domain.lfric.lfric_fields import LFRicFields
 from psyclone.domain.lfric.lfric_global_reductions import (
-    LFRicGlobalMax,
-    LFRicGlobalMin,
-    LFRicGlobalSum,
-)
+    LFRicGlobalMax, LFRicGlobalMin, LFRicGlobalSum)
 from psyclone.domain.lfric.lfric_run_time_checks import LFRicRunTimeChecks
 from psyclone.domain.lfric.lfric_invokes import LFRicInvokes
 from psyclone.domain.lfric.lfric_scalar_args import LFRicScalarArgs
 from psyclone.domain.lfric.lfric_scalar_array_args import LFRicScalarArrayArgs
 from psyclone.domain.lfric.lfric_loop_bounds import LFRicLoopBounds
-from psyclone.domain.lfric.lfric_kern_metadata import LFRicKernMetadata
 from psyclone.domain.lfric.lfric_psy import LFRicPSy
 from psyclone.domain.lfric.lfric_invoke_schedule import LFRicInvokeSchedule
 from psyclone.domain.lfric.lfric_dofmaps import LFRicDofmaps

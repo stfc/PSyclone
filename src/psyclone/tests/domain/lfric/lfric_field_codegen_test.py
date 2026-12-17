@@ -11,7 +11,14 @@ LFRic field arguments.
 """
 
 import os
+import re
 
+import pytest
+
+from psyclone.configuration import Config
+from psyclone.domain.lfric import LFRicConstants, LFRicFields, LFRicKern
+from psyclone.domain.lfric.kernel import FieldArgMetadata, LFRicKernelMetadata
+from psyclone.errors import InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.tests.lfric_build import LFRicBuild
@@ -1258,3 +1265,94 @@ ndata_precip, a, f1_data, df8_data, df9_data, ndf_w1, undf_w1, map_w1(:,cell),\
     enddo''' in output
 
     assert LFRicBuild(tmp_path).code_compiles(psy)
+
+
+def test_lfricfields_call_err():
+    ''' Check that the LFRicFields constructor raises the expected internal
+    error if it encounters an unrecognised intrinsic type of a field
+    argument when generating a kernel call.
+
+    '''
+    _, invoke = get_invoke("1.5_single_invoke_fs.f90", api=TEST_API,
+                           dist_mem=True, idx=0)
+    kernel = invoke.schedule.coded_kernels()[0]
+    # Sabotage the field argument to make it have an invalid intrinsic type
+    fld_arg = kernel.arguments.args[0]
+    fld_arg._intrinsic_type = "triple-type"
+    message = (
+        "Found unsupported intrinsic types for the field arguments "
+        "['f1'] to Invoke 'invoke_0_testkern_fs_type'. Supported "
+        "types are ['real', 'integer', 'logical'].")
+    with pytest.raises(InternalError, match=re.escape(message)):
+        LFRicFields(invoke).invoke_declarations()
+
+
+@pytest.mark.parametrize("stencil", [None, "cross"])
+def test_field_arg_lfricconst_properties(monkeypatch, stencil):
+    """Check real and integer field properties with and without stencils."""
+    if stencil:
+        metadata = LFRicKernelMetadata(
+            name="stencil_type", procedure_name="stencil_code",
+            operates_on="cell_column",
+            meta_args=(FieldArgMetadata("gh_real", "gh_inc", "w1"),
+                       FieldArgMetadata("gh_real", "gh_read", "w2",
+                                        stencil=stencil),
+                       FieldArgMetadata("gh_integer", "gh_read", "w2",
+                                        stencil=stencil)))
+        kernel = LFRicKern()
+        kernel.load_meta(metadata)
+        real, integer = kernel.arguments.args[1:]
+    else:
+        _, invoke = get_invoke(
+            "4.14_multikernel_invokes_real_int_field_fs.f90",
+            api=TEST_API, dist_mem=True, idx=0)
+        kernels = invoke.schedule.kernels()
+        real = kernels[1].arguments.args[0]
+        integer = kernels[0].arguments.args[0]
+
+    assert real.module_name == "field_mod"
+    assert real.data_type == "field_type"
+    assert real.proxy_data_type == "field_proxy_type"
+    assert real.intrinsic_type == "real"
+    assert real.precision == "r_def"
+    assert integer.module_name == "integer_field_mod"
+    assert integer.data_type == "integer_field_type"
+    assert integer.proxy_data_type == "integer_field_proxy_type"
+    assert integer.intrinsic_type == "integer"
+    assert integer.precision == "i_def"
+
+    monkeypatch.setattr(integer, "_intrinsic_type", "black")
+    message = (
+        f"Expected one of {LFRicConstants().VALID_FIELD_INTRINSIC_TYPES} "
+        f"intrinsic types for a field argument but found 'black'.")
+    with pytest.raises(InternalError, match=re.escape(message)):
+        integer._init_data_type_properties(None, False)
+
+
+@pytest.mark.parametrize("filename, loop_index, halo_count, fields", [
+    ("1_single_invoke_w3.f90", 0, 3, [(4, "w3", True)]),
+    ("1_single_invoke_wtheta.f90", 0, 0, [(0, "wtheta", True)]),
+    ("1_single_invoke_w2v.f90", 0, 0, [(0, "w2v", True)]),
+    ("1.5.1_single_invoke_write_multi_fs.f90", 12, 1,
+     [(7, "w2broken", True), (11, "w2vtrace", True), (4, "wchi", False)]),
+    ("1_single_invoke_any_discontinuous_space.f90", 0, 2,
+     [(0, "any_discontinuous_space_1", True)]),
+    ("11_any_space.f90", 4, 1, [(0, "any_space_1", False)]),
+    ("1_single_invoke.f90", 3, 1, [(1, "w1", False)]),
+    ("1.5.4_single_invoke_write_anyspace_w2trace.f90", 6, 2,
+     [(3, "w2trace", False), (7, "w2htrace", False)]),
+])
+def test_field_arg_discontinuous(monkeypatch, annexed, filename, loop_index,
+                                 halo_count, fields):
+    """Check field continuity with and without computing annexed DoFs."""
+    api_config = Config.get().api_conf(TEST_API)
+    monkeypatch.setattr(api_config, "_compute_annexed_dofs", annexed)
+    _, invoke = get_invoke(filename, api=TEST_API, dist_mem=True, idx=0)
+    # Extra halo exchanges precede the loop when annexed DoFs are omitted.
+    if not annexed:
+        loop_index += halo_count
+    kernel = invoke.schedule.children[loop_index].loop_body[0]
+    for index, space, discontinuous in fields:
+        field = kernel.arguments.args[index]
+        assert field.space == space
+        assert field.discontinuous is discontinuous

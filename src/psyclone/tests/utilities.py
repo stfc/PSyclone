@@ -7,6 +7,8 @@
 
 ''' Test utilities including support for testing that code compiles. '''
 
+from __future__ import annotations
+
 import difflib
 import os
 import subprocess
@@ -16,8 +18,6 @@ from pathlib import Path
 from pprint import pprint
 
 import pytest
-from fparser import api as fpapi
-from fparser.one.block_statements import BeginSource
 
 from psyclone.configuration import Config
 from psyclone.errors import PSycloneError
@@ -609,23 +609,6 @@ def get_examples_path(relative_path: str):
         os.path.dirname(os.path.abspath(__file__)),
         "../../../examples",
         relative_path)
-
-
-def get_ast(api: str, filename: str) -> BeginSource:
-    '''Returns the fparser1 parse tree for a filename that is stored in the
-    test files for the specified API.
-
-    :param api: the API to use, which determines the directory \
-        where files are stored.
-    :param filename: the file name to parse.
-
-    :returns: the parse tree for the specified Fortran source file.
-
-    '''
-    Config.get().api = api
-    ast = fpapi.parse(os.path.join(get_base_path(api), filename),
-                      ignore_comments=False)
-    return ast
 
 
 def check_links(parent: Node, children: list[Node]) -> None:

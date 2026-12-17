@@ -11,9 +11,12 @@ translation of PSyIR to PSyclone Algorithm PSyIR and PSyclone
 Algorithm PSyIR to processed PSyIR.
 
 '''
+from unittest.mock import Mock
+
 import pytest
 
 from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
+from psyclone.domain.common.kernel import KernelMetadata
 from psyclone.domain.common.transformations import AlgTrans
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.frontend.fortran import FortranReader
@@ -358,6 +361,25 @@ def test_kernelfunctor():
     assert klr._colour == "yellow"
     assert klr._text_name == "KernelFunctor"
     assert klr.parent is None
+
+
+def test_kernelfunctor_metadata():
+    """Check that a functor can receive, replace and clear its metadata."""
+    functor = KernelFunctor(DataTypeSymbol("kern", StructureType()))
+    assert functor.metadata is None
+    for _ in range(2):
+        metadata = Mock(spec=KernelMetadata)
+        functor.metadata = metadata
+        assert functor.metadata is metadata
+
+    with pytest.raises(TypeError, match=(
+            r"KernelFunctor metadata must be a KernelMetadata instance "
+            r"or None but found 'str'\.")):
+        functor.metadata = "invalid"
+    assert functor.metadata is metadata
+
+    functor.metadata = None
+    assert functor.metadata is None
 
 
 def test_kernelfunctor_parent():

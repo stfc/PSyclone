@@ -8,21 +8,15 @@
 ''' Module containing tests of LFRic stencils through the LFRic API '''
 
 import os
+import re
+from dataclasses import replace
 
-import fparser
 import pytest
-from fparser import api as fpapi
 
-from psyclone.domain.lfric import (
-    LFRicConstants,
-    LFRicKern,
-    LFRicKernMetadata,
-    LFRicStencils,
-)
+from psyclone.domain.lfric import LFRicConstants, LFRicStencils
 from psyclone.errors import GenerationError, InternalError
 from psyclone.lfric import LFRicKernelArguments
 from psyclone.parse.algorithm import parse
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
 from psyclone.tests.lfric_build import LFRicBuild
 
@@ -31,145 +25,6 @@ BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          "../..", "test_files", "lfric")
 
 TEST_API = "lfric"
-
-STENCIL_CODE = '''
-module stencil_mod
-  type, extends(kernel_type) :: stencil_type
-     type(arg_type), meta_args(2) =                                   &
-          (/ arg_type(gh_field, gh_real, gh_inc,  w1),                &
-             arg_type(gh_field, gh_real, gh_read, w2, stencil(cross)) &
-           /)
-     integer :: operates_on = cell_column
-   contains
-     procedure, nopass :: code => stencil_code
-  end type stencil_type
-contains
-  subroutine stencil_code()
-  end subroutine stencil_code
-end module stencil_mod
-'''
-
-
-def test_stencil_metadata():
-    ''' Check that we can parse Kernels with stencil metadata. '''
-    ast = fpapi.parse(STENCIL_CODE, ignore_comments=False)
-    metadata = LFRicKernMetadata(ast)
-
-    stencil_descriptor_0 = metadata.arg_descriptors[0]
-    assert stencil_descriptor_0.stencil is None
-    stencil_descriptor_1 = metadata.arg_descriptors[1]
-    assert stencil_descriptor_1.stencil['type'] == 'cross'
-    # stencil extent is not provided in the above metadata
-    assert stencil_descriptor_1.stencil['extent'] is None
-
-    # Check other LFRicArgDescriptor argument properties for a
-    # field stencil argument
-    assert stencil_descriptor_1.argument_type == "gh_field"
-    assert stencil_descriptor_1.data_type == "gh_real"
-    assert stencil_descriptor_1.function_space == "w2"
-    assert stencil_descriptor_1.function_spaces == ['w2']
-    assert str(stencil_descriptor_1.access) == "READ"
-    assert stencil_descriptor_1.mesh is None
-    assert stencil_descriptor_1.vector_size == 1
-
-
-def test_stencil_field_metadata_too_many_arguments():
-    ''' Check that we raise an exception if more than 7 arguments
-    are provided in the metadata for a 'gh_field' argument type
-    with stencil access.
-
-    '''
-    result = STENCIL_CODE.replace(
-        "(gh_field, gh_real, gh_read, w2, stencil(cross))",
-        "(gh_field, gh_real, gh_read, w2, stencil(cross), w1, w1, w2)", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert ("each 'meta_arg' entry must have at most 7 arguments" in
-            str(excinfo.value))
-
-
-def test_unsupported_second_argument():
-    '''Check that we raise an exception if stencil extent is specified, as
-    we do not currently support it'''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil(x1d,1)", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(NotImplementedError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "Kernels with fixed stencil extents are not currently supported" \
-        in str(excinfo.value)
-
-
-def test_valid_stencil_types():
-    ''' Check that we successfully parse all valid stencil types. '''
-    const = LFRicConstants()
-    for stencil_type in const.VALID_STENCIL_TYPES:
-        result = STENCIL_CODE.replace("stencil(cross)",
-                                      "stencil(" + stencil_type + ")", 1)
-        ast = fpapi.parse(result, ignore_comments=False)
-        _ = LFRicKernMetadata(ast)
-
-
-def test_stencil_read_only():
-    ''' Test that an error is raised if a field with a stencil is not
-    accessed as 'gh_read'. '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    code = STENCIL_CODE.replace("gh_read, w2, stencil(cross)",
-                                "gh_inc, w2, stencil(cross)", 1)
-    ast = fpapi.parse(code, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast, name="stencil_type")
-    assert ("In the LFRic API a field with a stencil access must be "
-            "read-only ('gh_read'), but found 'gh_inc'" in
-            str(excinfo.value))
-
-
-def test_stencil_field_arg_lfricconst_properties(monkeypatch):
-    ''' Tests that properties of all supported types of field arguments
-    with stencil access ('real'-valued 'field_type' and 'integer'-valued
-    'integer_field_type') defined in LFRicConstants are correctly set up
-    in the LFRicKernelArgument class.
-
-    '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    name = "stencil_type"
-
-    # Test 'real'-valued field of 'field_type' with stencil access
-    ast = fpapi.parse(STENCIL_CODE, ignore_comments=False)
-    metadata = LFRicKernMetadata(ast, name=name)
-    kernel = LFRicKern()
-    kernel.load_meta(metadata)
-    stencil_arg = kernel.arguments.args[1]
-    assert stencil_arg.module_name == "field_mod"
-    assert stencil_arg.data_type == "field_type"
-    assert stencil_arg.proxy_data_type == "field_proxy_type"
-    assert stencil_arg.intrinsic_type == "real"
-    assert stencil_arg.precision == "r_def"
-
-    # Test 'integer'-valued fields of 'integer_field_type' with
-    # stencil access
-    code = STENCIL_CODE.replace("gh_field, gh_real",
-                                "gh_field, gh_integer")
-    ast = fpapi.parse(code, ignore_comments=False)
-    metadata = LFRicKernMetadata(ast, name=name)
-    kernel = LFRicKern()
-    kernel.load_meta(metadata)
-    stencil_arg = kernel.arguments.args[1]
-    assert stencil_arg.module_name == "integer_field_mod"
-    assert stencil_arg.data_type == "integer_field_type"
-    assert stencil_arg.proxy_data_type == "integer_field_proxy_type"
-    assert stencil_arg.intrinsic_type == "integer"
-    assert stencil_arg.precision == "i_def"
-
-    # Monkeypatch to check with an invalid intrinsic type of a
-    # field stencil argument
-    const = LFRicConstants()
-    monkeypatch.setattr(stencil_arg, "_intrinsic_type", "tortoiseshell")
-    with pytest.raises(InternalError) as err:
-        stencil_arg._init_data_type_properties(None, False)
-    assert (f"Expected one of {const.VALID_FIELD_INTRINSIC_TYPES} intrinsic "
-            f"types for a field argument but found 'tortoiseshell'." in
-            str(err.value))
 
 
 def test_single_kernel_any_dscnt_space_stencil(dist_mem, tmpdir):
@@ -460,140 +315,6 @@ def test_stencil_xory_vector(dist_mem, tmpdir):
     assert LFRicBuild(tmpdir).code_compiles(psy)
 
 
-def test_invalid_stencil_form_1():
-    '''Check that we raise an exception if the stencil does not obey the
-    stencil(<type>[,<extent>]) format by being a literal integer or
-    just "stencil" '''
-    result = STENCIL_CODE.replace("stencil(cross)", "1", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "entry must be either a valid stencil specification" \
-           in str(excinfo.value)
-    assert "Unrecognised metadata entry" in str(excinfo.value)
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "entry must be either a valid stencil specification" \
-           in str(excinfo.value)
-    assert "Expecting format stencil(<type>[,<extent>]) but found stencil" \
-           in str(excinfo.value)
-
-
-def test_invalid_stencil_form_2():
-    '''Check that we raise an exception if the stencil does not obey the
-    stencil(<type>[,<extent>]) format by having an invalid name'''
-    result = STENCIL_CODE.replace("stencil(cross)", "stenci(cross)", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "entry must be either a valid stencil specification" \
-           in str(excinfo.value)
-
-
-def test_invalid_stencil_form_3():
-    '''Check that we raise an exception if the stencil does not obey the
-    stencil(<type>[,<extent>]) format by not having brackets'''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "entry must be either a valid stencil specification" \
-           in str(excinfo.value)
-
-
-def test_invalid_stencil_form_4():
-    '''Check that we raise an exception if the stencil does not obey the
-    stencil(<type>[,<extent>]) format by containing no values in
-    the brackets '''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil()", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "but found stencil()" in str(excinfo.value)
-
-
-def test_invalid_stencil_form_5():
-    '''Check that we raise an exception if the stencil does not obey the
-    stencil(<type>[,<extent>]) format by containing no values in
-    the brackets, with a separator '''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil(,)", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "Kernel metadata has an invalid format" \
-           in str(excinfo.value)
-
-
-def test_invalid_stencil_form_6():
-    '''Check that we raise an exception if the stencil does not obey the
-    stencil(<type>[,<extent>]) format by containing more than two
-    values in in the brackets '''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil(cross,1,1)", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "entry must be either a valid stencil specification" \
-           in str(excinfo.value)
-    assert "there must be at most two arguments inside the brackets" \
-           in str(excinfo.value)
-
-
-def test_invalid_stencil_first_arg_1():
-    '''Check that we raise an exception if the value of the stencil type in
-    stencil(<type>[,<extent>]) is not valid and is an integer'''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil(1)", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "not one of the valid types" in str(excinfo.value)
-    assert "is a literal" in str(excinfo.value)
-
-
-def test_invalid_stencil_first_arg_2():
-    '''Check that we raise an exception if the value of the stencil type in
-    stencil(<type>[,<extent>]) is not valid and is a name'''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil(cros)", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "not one of the valid types" in str(excinfo.value)
-
-
-def test_invalid_stencil_first_arg_3():
-    '''Check that we raise an exception if the value of the stencil type in
-    stencil(<type>[,<extent>]) is not valid and has brackets'''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil(x1d(xx))", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "the specified <type>" in str(excinfo.value)
-    assert "includes brackets" in str(excinfo.value)
-
-
-def test_invalid_stencil_second_arg_1():
-    '''Check that we raise an exception if the value of the stencil extent in
-    stencil(<type>[,<extent>]) is not an integer'''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil(x1d,x1d)", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "the specified <extent>" in str(excinfo.value)
-    assert "is not an integer" in str(excinfo.value)
-
-
-def test_invalid_stencil_second_arg_2():
-    '''Check that we raise an exception if the value of the stencil extent in
-    stencil(<type>[,<extent>]) is less than 1'''
-    result = STENCIL_CODE.replace("stencil(cross)", "stencil(x1d,0)", 1)
-    ast = fpapi.parse(result, ignore_comments=False)
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast)
-    assert "the specified <extent>" in str(excinfo.value)
-    assert "is less than 1" in str(excinfo.value)
-
-
 def test_single_stencil_extent(dist_mem, tmpdir):
     ''' Test a single stencil access with an extent value passed from the
     algorithm layer is treated correctly in the PSy layer. Test both
@@ -651,6 +372,14 @@ def test_single_stencil_xory1d(dist_mem, tmpdir):
         api=TEST_API)
     psy = PSyFactory(TEST_API,
                      distributed_memory=dist_mem).create(invoke_info)
+    args = psy.invokes.invoke_list[0].schedule.coded_kernels()[0].args
+    assert args[0].stencil is None
+    stencil = args[1].stencil
+    assert stencil.name == "xory1d"
+    assert stencil.extent is None
+    assert stencil.extent_arg.varname == "f2_extent"
+    assert stencil.direction_arg.varname == "f2_direction"
+
     result = str(psy.gen)
 
     assert LFRicBuild(tmpdir).code_compiles(psy)
@@ -1616,12 +1345,13 @@ def test_stencil_extent_specified():
     kernel = schedule.children[4].loop_body[0]
     stencil_arg = kernel.arguments.args[1]
     # artificially add an extent to the stencil metadata info
-    stencil_arg.descriptor.stencil['extent'] = 1
+    stencil_arg.stencil = replace(stencil_arg.stencil, extent=1)
     stencils = LFRicStencils(psy.invokes.invoke_list[0])
-    with pytest.raises(GenerationError) as err:
+    message = (
+        "Found a stencil with an extent specified in the metadata. "
+        "This is not coded for.")
+    with pytest.raises(GenerationError, match=re.escape(message)):
         stencils.tag_name(stencil_arg, "")
-    assert ("Found a stencil with an extent specified in the metadata. "
-            "This is not coded for." in str(err.value))
 
 
 def test_one_kern_multi_field_same_stencil(tmpdir, dist_mem):
@@ -1781,7 +1511,7 @@ def test_multi_kernel_any_space_stencil_1(dist_mem):
     assert output3 in result
 
 
-def test_lfrickernargs_unexpected_stencil_extent():
+def test_lfrickernargs_unexpected_stencil_extent(monkeypatch):
     '''This test checks that we raise an error in LFRicKernelArguments if
     metadata is provided with an extent value. This is a little tricky
     to raise as the parser does not allow this to happen. We therefore
@@ -1795,15 +1525,15 @@ def test_lfrickernargs_unexpected_stencil_extent():
     # find the parsed code's call class
     call = invoke_info.calls[0].kcalls[0]
     # add an extent to the stencil metadata
-    kernel_metadata = call.ktype
-    kernel_metadata._arg_descriptors[1].stencil['extent'] = 2
+    descriptor_type = type(call.kernel.metadata.meta_args[1])
+    monkeypatch.setattr(
+        descriptor_type, "stencil_extent", 2, raising=False)
     # remove the extra argument (as the extent value no longer needs
     # to be passed so an associated error will be raised)
     del call.args[2]
-    # finally call our object to raise the error
-    with pytest.raises(GenerationError) as err:
-        _ = LFRicKernelArguments(call, None)
-    assert "extent metadata not yet supported" in str(err.value)
+    with pytest.raises(GenerationError,
+                       match="extent metadata not yet supported"):
+        LFRicKernelArguments(call, None)
 
 
 def test_lfricstencils_extent_vars_err(monkeypatch):
@@ -1816,27 +1546,27 @@ def test_lfricstencils_extent_vars_err(monkeypatch):
     stencils = LFRicStencils(invoke)
     # Monkeypatch it to break internal state
     monkeypatch.setattr(stencils, "_invoke", None)
-    with pytest.raises(InternalError) as err:
+    message = (
+        "LFRicStencils._unique_extent_vars: have neither Invoke or Kernel. "
+        "Should be impossible.")
+    with pytest.raises(InternalError, match=re.escape(message)):
         _ = stencils._unique_extent_vars
-    assert ("_unique_extent_vars: have neither Invoke or Kernel"
-            in str(err.value))
 
 
 def test_lfricstencils_err():
-    ''' Check that LFRicStencils.initialise and
-    LFRicStencils._declare_maps_invoke raises the expected
-    InternalError if an unsupported stencil type is encountered. '''
+    """Report supported stencil mappings at declaration and initialisation."""
     _, info = parse(os.path.join(BASE_PATH, "19.1_single_stencil.f90"),
                     api=TEST_API)
     psy = PSyFactory(TEST_API, distributed_memory=True).create(info)
     invoke = psy.invokes.invoke_list[0]
     stencils = LFRicStencils(invoke)
     # Break internal state
-    stencils._kern_args[0].descriptor.stencil['type'] = "not-a-type"
-    with pytest.raises(GenerationError) as err:
+    argument = stencils._kern_args[0]
+    argument.stencil = replace(argument.stencil, name="not-a-type")
+    message = (
+        f"Unsupported stencil type 'not-a-type' supplied. Supported mappings "
+        f"are {LFRicConstants().STENCIL_MAPPING}")
+    with pytest.raises(GenerationError, match=re.escape(message)):
         stencils._declare_maps_invoke()
-    assert "Unsupported stencil type 'not-a-type' supplied. Supported " \
-        "mappings are" in str(err.value)
-    with pytest.raises(GenerationError) as err:
+    with pytest.raises(GenerationError, match=re.escape(message)):
         stencils.initialise(0)
-    assert "Unsupported stencil type 'not-a-type' supplied." in str(err.value)

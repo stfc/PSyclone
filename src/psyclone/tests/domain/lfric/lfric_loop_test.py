@@ -11,17 +11,17 @@
 import os
 
 import pytest
-from fparser import api as fpapi
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import (
     LFRicConstants,
     LFRicInvokeSchedule,
     LFRicKern,
-    LFRicKernMetadata,
     LFRicLoop,
 )
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import InvokeSchedule, Kern, PSyFactory
@@ -728,7 +728,7 @@ def test_lfricloop_halo_read_access_error2(monkeypatch):
 
 
 @pytest.mark.usefixtures("lfric_config")
-def test_null_loop():
+def test_null_loop(fortran_reader):
     ''' Check that we can create a 'null'-type loop and that the validation
     check in the 'load()' method behaves as expected.
 
@@ -738,10 +738,10 @@ def test_null_loop():
     assert loop.node_str(colour=False) == "Loop[type='null']"
 
     # Create a kernel by parsing some metadata
-    ast = fpapi.parse('''
+    source = '''
 module testkern_mod
   type, extends(kernel_type) :: testkern_type
-     type(arg_type), meta_args(2) =                         &
+     type(arg_type), dimension(2) :: meta_args =            &
           (/ arg_type(gh_scalar, gh_real, gh_read),         &
              arg_type(gh_field,  gh_real, gh_readwrite, w3) &
            /)
@@ -751,10 +751,12 @@ module testkern_mod
   end type testkern_type
 contains
   subroutine testkern_code(a, b, c, d)
+    real, intent(inout) :: a, b, c, d
   end subroutine testkern_code
 end module testkern_mod
-''', ignore_comments=False)
-    dkm = LFRicKernMetadata(ast, name="testkern_type")
+'''
+    psyir = fortran_reader.psyir_from_source(source)
+    dkm = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kern = LFRicKern()
     kern.load_meta(dkm)
     with pytest.raises(GenerationError) as err:

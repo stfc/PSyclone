@@ -10,12 +10,13 @@
 import os
 
 import pytest
-from fparser import api as fpapi
 
 from psyclone.configuration import Config
 from psyclone.domain.lfric import KernCallInvokeArgList, LFRicKern
 from psyclone.domain.lfric.algorithm.lfric_alg import LFRicAlg
 from psyclone.errors import InternalError
+from psyclone.parse.utils import ParseError
+from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Container, Routine
 from psyclone.psyir.symbols import (
     ArrayType,
@@ -59,6 +60,19 @@ def create_prog_fixture() -> Routine:
                                  datatype=UnresolvedType(),
                                  interface=ImportInterface(fsc_mod))
     return prog
+
+
+@pytest.mark.parametrize("source", [
+    "subroutine test_code()\nend subroutine",
+    "module one_mod\nend module\nmodule two_mod\nend module",
+], ids=["no-module", "multiple-modules"])
+def test_create_from_kernel_module_count(tmp_path, source):
+    """Algorithm generation requires exactly one kernel module."""
+    kernel = tmp_path / "kernel.f90"
+    kernel.write_text(source, encoding="utf-8")
+    with pytest.raises(ParseError,
+                       match=r"Expected exactly one kernel module\."):
+        LFRicAlg().create_from_kernel("test_alg", str(kernel))
 
 
 def test_create_alg_routine_wrong_arg_type():
@@ -243,12 +257,14 @@ def test_kernel_from_metadata():
     Tests for the kernel_from_metadata() utility.
 
     '''
-    # Invalid parse tree should raise an error.
+    # Invalid PSyIR should raise an error.
     with pytest.raises(ValueError) as err:
         LFRicAlg().kernel_from_metadata("not fortran", "john")
-    assert ("Failed to find kernel 'john' in supplied code: 'not fortran'. "
-            "Is it a valid LFRic kernel? Original error was 'Parse Error: "
-            "Kernel type john does not exist'." in str(err.value))
+    assert ("Failed to find kernel 'john' in supplied PSyIR: 'not fortran'. "
+            "Is it a valid LFRic kernel? Original error was 'In the find_container "
+            "function, expected the 'psyir' argument to be a PSyIR Node but found "
+            "'str'.'."
+            in str(err.value))
     code = '''\
 module testkern_mod
 
@@ -275,15 +291,16 @@ contains
   end subroutine testkern_code
 end module testkern_mod
 '''
-    # Valid parse tree but wrong name.
-    ptree = fpapi.parse(code)
+    # Valid PSyIR but wrong name.
+    psyir = FortranReader().psyir_from_source(code)
     with pytest.raises(ValueError) as err:
-        LFRicAlg().kernel_from_metadata(ptree, "john")
-    assert "Failed to find kernel 'john' in supplied code: '" in str(err.value)
-    assert ("Is it a valid LFRic kernel? Original error was 'Parse Error: "
-            "Kernel type john does not exist'." in str(err.value))
-    # Valid parse tree and correct name.
-    kern = LFRicAlg().kernel_from_metadata(ptree, "testkern_type")
+        LFRicAlg().kernel_from_metadata(psyir, "john")
+    assert ("Failed to find kernel 'john' in supplied PSyIR: '"
+            in str(err.value))
+    assert ("Is it a valid LFRic kernel? Original error was \'\"Could not find "
+            "\'john\' in the Symbol Table" in str(err.value))
+    # Valid PSyIR and correct name.
+    kern = LFRicAlg().kernel_from_metadata(psyir, "testkern_type")
     assert isinstance(kern, LFRicKern)
 
 
@@ -315,18 +332,15 @@ def test_construct_kernel_args(prog, lfrickern, fortran_writer):
     # TODO #284 - test for compilation.
 
 
-def test_create_from_kernel_invalid_kernel(tmpdir):
-    ''' Check that the create_from_kernel() function raises
-    NotImplementedError if the supplied kernel file does not follow LFRic
-    naming conventions. '''
-    kern_file = os.path.join(tmpdir, "fake_kern.f90")
-    with open(kern_file, "w", encoding='utf-8') as ffile:
-        print('''module my_mod_wrong
-end module my_mod_wrong''', file=ffile)
-    with pytest.raises(NotImplementedError) as err:
-        LFRicAlg().create_from_kernel("test", kern_file)
-    assert ("fake_kern.f90) contains a module named 'my_mod_wrong' which does "
-            "not follow " in str(err.value))
+def test_create_from_kernel_invalid_kernel(tmp_path):
+    """Report the common parser error for an invalid kernel module name."""
+    kernel = tmp_path / "fake_kern.f90"
+    kernel.write_text("module my_mod_wrong\nend module my_mod_wrong\n",
+                      encoding="utf-8")
+    with pytest.raises(ParseError, match=(
+        r"Module name 'my_mod_wrong' does not have '_mod' as an extension\."
+    )):
+        LFRicAlg().create_from_kernel("test", str(kernel))
 
 
 def test_create_from_kernel_invalid_field_type(monkeypatch):
@@ -400,3 +414,17 @@ def test_create_from_kernel_with_vector(fortran_writer):
             "setval_c(field_3, 1.0_r_def), "
             "testkern_coord_w0_type(field_1, field_2, field_3))\n"
             in code)
+
+
+def test_reject_metadata_only(tmp_path):
+    """Algorithm generation requires the named kernel implementation."""
+    with open(os.path.join(BASE_PATH, "testkern_mod.F90"),
+              encoding="utf-8") as source:
+        declaration = source.read().split("\ncontains\n")[0]
+    kernel = tmp_path / "testkern_mod.f90"
+    kernel.write_text(declaration + "\nend module testkern_mod\n",
+                      encoding="utf-8")
+    with pytest.raises(ParseError, match=(
+        r"Kernel subroutine 'testkern_code' not found\."
+    )):
+        LFRicAlg().create_from_kernel("test_alg", str(kernel))

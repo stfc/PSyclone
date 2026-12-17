@@ -10,32 +10,23 @@ pytest. At the moment the tests here do not fully cover LFRicKern as
 tests for other classes end up covering the rest.'''
 
 import os
+import re
+from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
-from fparser import api as fpapi
 
 import psyclone
 from psyclone.configuration import Config
 from psyclone.core import AccessType
-from psyclone.domain.lfric import (
-    LFRicConstants,
-    LFRicKern,
-    LFRicKernMetadata,
-    LFRicLoop,
-    LFRicTypes,
-)
+from psyclone.domain.common.kernel import Kernel
+from psyclone.domain.lfric import LFRicConstants, LFRicKern, LFRicLoop, LFRicTypes
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
-from psyclone.psyir.nodes import (
-    Container,
-    KernelSchedule,
-    Literal,
-    Reference,
-    Routine,
-)
+from psyclone.psyir.nodes import Container, KernelSchedule, Literal, Reference, Routine
 from psyclone.psyir.symbols import (
     ArgumentInterface,
     ArrayType,
@@ -52,9 +43,9 @@ BASE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
 TEST_API = "lfric"
 
 CODE = '''
-module testkern_qr
+module testkern_qr_mod
   type, extends(kernel_type) :: testkern_qr_type
-     type(arg_type), meta_args(6) =                              &
+     type(arg_type), dimension(6) :: meta_args =                 &
           (/ arg_type(gh_scalar,   gh_real,    gh_read),         &
              arg_type(gh_field,    gh_real,    gh_inc, w1),      &
              arg_type(gh_field,    gh_real,    gh_read, w2),     &
@@ -74,29 +65,36 @@ module testkern_qr
   end type testkern_qr_type
 contains
   subroutine testkern_qr_code(a, b, c, d)
+    real, intent(inout) :: a, b, c, d
   end subroutine testkern_qr_code
-end module testkern_qr
+end module testkern_qr_mod
 '''
 
 
-def test_scalar_kernel_load_meta_err():
+def test_scalar_kernel_load_meta_err(fortran_reader):
     ''' Check that the LFRicKern.load_meta() method raises the expected
     internal error if it encounters an unrecognised data type for
     a scalar descriptor.
 
     '''
-    ast = fpapi.parse(CODE, ignore_comments=False)
-    name = "testkern_qr_type"
-    metadata = LFRicKernMetadata(ast, name=name)
-    kernel = LFRicKern()
+    psyir = fortran_reader.psyir_from_source(CODE)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     # Get a scalar argument descriptor and set an invalid data type
-    scalar_arg = metadata.arg_descriptors[5]
-    scalar_arg._data_type = "gh_triple"
-    with pytest.raises(InternalError) as err:
-        kernel.load_meta(metadata)
     const = LFRicConstants()
-    assert (f"Expected one of {const.VALID_SCALAR_DATA_TYPES} data types for "
-            f"a scalar argument but found 'gh_triple'." in str(err.value))
+    message = (
+        f"Expected scalar datatype descriptor (argument 2 of arg_type) "
+        f"to be one of {const.VALID_SCALAR_DATA_TYPES} but found 'gh_triple'.")
+    with pytest.raises(ValueError, match=re.escape(message)):
+        replace(metadata.meta_args[5], datatype="gh_triple")
+
+
+@pytest.mark.parametrize("label", ["gh_scalar", "gh_scalar_array"])
+def test_load_meta_invalid_scalar_record(label):
+    """Loading kernel metadata independently checks scalar data types."""
+    metadata = SimpleNamespace(meta_args=(
+        SimpleNamespace(label=label, datatype="gh_triple"),))
+    with pytest.raises(InternalError, match="scalar argument.*gh_triple"):
+        LFRicKern().load_meta(metadata)
 
 
 def test_kern_getter_errors():
@@ -123,7 +121,7 @@ def test_kern_getter_errors():
             in str(err.value))
 
 
-def test_kern_get_callees(monkeypatch):
+def test_kern_get_callees(fortran_writer):
     '''Test that a PSyIR kernel schedule is created by get_callees
     if one does not exist and that the same kernel schedule is
     returned if one has already been created.
@@ -150,13 +148,13 @@ def test_kern_get_callees(monkeypatch):
     # Check the internal error for the case where we fail to get any
     # implementation for the kernel.
     kernel._schedules = None
-    # Monkeypatch the frontend so that it just returns an empty Container.
-    monkeypatch.setattr(Fparser2Reader, "generate_psyir",
-                        lambda _1, _2: Container("dummy_mod"))
+    # Replace the retained source PSyIR with an empty Container.
+    kernel._module_code = Container("dummy_mod")
     with pytest.raises(InternalError) as err:
         kernel.get_callees()
-    assert ("Failed to find any routines for Kernel 'matrix_vector_code'"
-            in str(err.value))
+    source = fortran_writer(kernel._module_code)
+    assert ("Failed to find any routines for Kernel 'matrix_vector_code'. "
+            f"Source of Kernel is:\n{source}" in str(err.value))
 
 
 def test_get_callees_same_container(monkeypatch):
@@ -581,3 +579,19 @@ def test_validate_kernel_code_arg_against_alg_arg(monkeypatch):
             "'scalar_r_solver' does not match that (8 bytes) of the "
             "corresponding kernel subroutine argument 'scalar' for kernel "
             "'mixed_code'" in str(err.value))
+
+
+def test_kernel_call_invalid_iteration_space(fortran_reader):
+    """Reject an unsupported iteration space during kernel call generation."""
+    psyir = fortran_reader.psyir_from_file(
+        os.path.join(BASE_PATH, "testkern_dofs_mod.f90"))
+    kernel = LFRicKern()
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
+    kernel.load_meta(metadata)
+    kernel._iterates_over = "vampires"
+    message = (
+        f"The LFRic API supports calls to user-supplied kernels that "
+        f"operate on one of {LFRicConstants().VALID_ITERATION_SPACES}, "
+        f"but kernel 'testkern_dofs_code' operates on 'vampires'.")
+    with pytest.raises(GenerationError, match=re.escape(message)):
+        kernel.validate_global_constraints()

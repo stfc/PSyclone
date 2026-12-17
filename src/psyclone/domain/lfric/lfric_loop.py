@@ -9,6 +9,10 @@
     base class from psyGen.py.
     '''
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from psyclone.configuration import Config
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.domain.common.psylayer import PSyLoop
@@ -38,6 +42,9 @@ from psyclone.psyir.symbols import (
     ScalarType,
     UnresolvedType,
 )
+
+if TYPE_CHECKING:
+    from psyclone.lfric import LFRicKernelArgument
 
 
 class LFRicLoop(PSyLoop):
@@ -672,20 +679,17 @@ class LFRicLoop(PSyLoop):
             f"Unsupported upper bound name '{self._upper_bound_name}' found "
             f"in lfricloop.upper_bound_fortran()")
 
-    def _halo_read_access(self, arg):
+    def _halo_read_access(self, arg: LFRicKernelArgument) -> bool:
         '''
         Determines whether the supplied argument has (or might have) its
         halo data read within this loop. Returns True if it does, or if
         it might and False if it definitely does not.
 
         :param arg: an argument contained within this loop.
-        :type arg: :py:class:`psyclone.lfric.LFRicArgument`
 
-        :returns: True if the argument reads, or might read from the \
-            halo and False otherwise.
-        :rtype: bool
+        :returns: whether the argument may read from the halo.
 
-        :raises GenerationError: if an unsupported upper loop bound name is \
+        :raises GenerationError: if an unsupported upper loop bound name is
             provided for kernels with stencil access.
         :raises InternalError: if an unsupported field access is found.
         :raises InternalError: if an unsupported argument type is found.
@@ -702,7 +706,7 @@ class LFRicLoop(PSyLoop):
                 return False
             if arg.access in AccessType.all_read_accesses():
                 # This is a read access
-                if arg.descriptor.stencil:
+                if arg.stencil:
                     if self._upper_bound_name not in ["cell_halo", "ncells"]:
                         raise GenerationError(
                             f"Loop bounds other than 'cell_halo' and 'ncells' "

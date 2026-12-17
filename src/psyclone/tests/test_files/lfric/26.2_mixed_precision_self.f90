@@ -11,7 +11,7 @@ module self_example
   use r_solver_field_mod, only : r_solver_field_type
   use r_solver_operator_mod, only : r_solver_operator_type
   use quadrature_xyoz_mod, only : quadrature_xyoz_type
-  use testkern_operator_real_mod, only : testkern_operator_type
+  use testkern_operator_real_mod, only : testkern_operator_real_type
 
   type :: my_type
      type(r_solver_field_type) :: coord(3)
@@ -26,7 +26,7 @@ contains
 
   subroutine my_sub(self)
     class (my_type), intent(in) :: self
-    call invoke(testkern_operator_type(self%mm_w0, self%coord, self%a, self%qr))
+    call invoke(testkern_operator_real_type(self%mm_w0, self%coord, self%a, self%qr))
   end subroutine my_sub
 
 end module self_example

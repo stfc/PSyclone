@@ -13,15 +13,13 @@ classes.
 '''
 import pytest
 
-from psyclone.domain.gocean.transformations import (
-    raise_psyir_2_gocean_kern_trans as gocean_kern_trans,
-)
-from psyclone.domain.lfric.kernel.psyir import LFRicKernelContainer
-from psyclone.domain.lfric.transformations import (
+from psyclone.domain.common.kernel import KernelContainer
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
+from psyclone.domain.lfric.transformations.raise_psyir_2_lfric_kern_trans import (
     RaisePSyIR2LFRicKernTrans,
 )
-from psyclone.psyir.nodes import Container, FileContainer, Routine
-from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
+from psyclone.psyir.nodes import Container, FileContainer
+from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
 
 METADATA = (
@@ -36,12 +34,12 @@ METADATA = (
 
 
 PROGRAM = (
-    f"module dummy\n"
+    f"module testkern_mod\n"
     f"{METADATA}"
     f"contains\n"
-    f"  subroutine compute_cu_code()\n"
-    f"  end subroutine compute_cu_code\n"
-    f"end module dummy\n")
+    f"  subroutine testkern_code()\n"
+    f"  end subroutine testkern_code\n"
+    f"end module testkern_mod\n")
 
 
 METADATA_MULTI = (
@@ -54,7 +52,7 @@ METADATA_MULTI = (
 
 
 PROGRAM_MULTI = (
-    f"module dummy\n"
+    f"module testkern_mod\n"
     f"{METADATA_MULTI}"
     f"public :: testkern_code\n"
     f"interface testkern_code\n"
@@ -67,34 +65,7 @@ PROGRAM_MULTI = (
     f"  end subroutine testkern_code_r_single\n"
     f"  subroutine testkern_code_r_double()\n"
     f"  end subroutine testkern_code_r_double\n"
-    f"end module dummy\n")
-
-
-# find_symbol function
-
-def test_find_symbol(fortran_reader):
-    '''Test that the PSyIR tree walk to find the metadata symbol works if
-    multiple symbol tables need to be searched before finding the
-    correct one.
-
-    '''
-    my_program = (f"module dummy\n"
-                  f"contains\n"
-                  f"subroutine dummy1()\n"
-                  f"end subroutine\n"
-                  f"  subroutine dummy2()\n"
-                  f"{METADATA}"
-                  f"  end subroutine\n"
-                  f"end module\n")
-    kernel_psyir = fortran_reader.psyir_from_source(my_program)
-    symbol, node = gocean_kern_trans.find_symbol(kernel_psyir, "testkern_type")
-    assert isinstance(symbol, DataTypeSymbol)
-    assert symbol.name == "testkern_type"
-    assert isinstance(node, Routine)
-    assert node.name == "dummy2"
-    symbol, node = gocean_kern_trans.find_symbol(kernel_psyir, "not_here")
-    assert symbol is None
-    assert node is None
+    f"end module testkern_mod\n")
 
 
 def test_kerntrans_init():
@@ -114,49 +85,33 @@ def test_validate_nosymbol(fortran_reader):
     '''
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM)
     kern_trans = RaisePSyIR2LFRicKernTrans()
-    with pytest.raises(TransformationError) as info:
+    with pytest.raises(TransformationError, match=(
+            "Kernel type 'does_not_exist' does not exist in "
+            "module 'testkern_mod'")):
         kern_trans.validate(kernel_psyir, {"metadata_name": "does_not_exist"})
-    assert ("The metadata name 'does_not_exist' provided to the "
-            "transformation does not correspond to a symbol in the "
-            "supplied PSyIR." in str(info.value))
 
 
-def test_validate_container1(fortran_reader):
-    '''Test that the validate method raises the expected exceptions if the
-    metadata symbol does not reside within a Container node or resides
-    within a FileContainer node.
-
-    '''
+def test_validate_metadata_in_routine(fortran_reader):
+    """Kernel metadata must be declared at module scope."""
     code = (
-        f"subroutine test\n"
+        f"module test_mod\ncontains\nsubroutine test\n"
         f"{METADATA}\n"
-        f"end subroutine test\n")
+        f"end subroutine test\nend module test_mod\n")
     kernel_psyir = fortran_reader.psyir_from_source(code)
     kern_trans = RaisePSyIR2LFRicKernTrans()
-    with pytest.raises(TransformationError) as info:
+    with pytest.raises(TransformationError, match=(
+            "Kernel type 'testkern_type' does not exist in module 'test_mod'")):
         kern_trans.validate(kernel_psyir, {"metadata_name": "testkern_type"})
-    assert ("The Container in which the metadata symbol resides is a "
-            "FileContainer, but should be a generic Container."
-            in str(info.value))
 
 
-def test_validate_keyerror(fortran_reader):
-    '''Test that the PSyIR tree walk to find the metadata symbol works if
-    multiple symbol tables need to be searched before finding the
-    correct one.
-
-    '''
-    my_program = (f"module dummy\n"
-                  f"contains\n"
-                  f"subroutine dummy1()\n"
-                  f"end subroutine\n"
-                  f"  subroutine dummy2()\n"
-                  f"{METADATA}"
-                  f"  end subroutine\n"
-                  f"end module\n")
-    kernel_psyir = fortran_reader.psyir_from_source(my_program)
+def test_validate_missing_routine(fortran_reader):
+    """Reject metadata that names a missing kernel routine."""
+    source = PROGRAM.replace("code => testkern_code", "code => missing_code")
+    kernel_psyir = fortran_reader.psyir_from_source(source)
     kern_trans = RaisePSyIR2LFRicKernTrans()
-    kern_trans.validate(kernel_psyir, {"metadata_name": "testkern_type"})
+    with pytest.raises(TransformationError, match=(
+            "Kernel subroutine 'missing_code' not found")):
+        kern_trans.validate(kernel_psyir, {"metadata_name": "testkern_type"})
 
 
 def test_validate_container2(fortran_reader):
@@ -242,7 +197,14 @@ def test_validate_ok(fortran_reader):
     '''Test that the validate method accepts valid psyir.'''
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM)
     kern_trans = RaisePSyIR2LFRicKernTrans()
-    kern_trans.validate(kernel_psyir, {"metadata_name": "testkern_type"})
+    assert kern_trans.validate(
+        kernel_psyir, {"metadata_name": "testkern_type"}) is None
+    assert kern_trans._cached_kernel.container is kernel_psyir.children[0]
+
+    # Failed validation must discard the previous kernel.
+    with pytest.raises(TransformationError, match="should be a Container"):
+        kern_trans.validate(None, {"metadata_name": "testkern_type"})
+    assert kern_trans._cached_kernel is None
 
 
 def test_validate_multi_ok(fortran_reader):
@@ -251,6 +213,9 @@ def test_validate_multi_ok(fortran_reader):
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM_MULTI)
     kern_trans = RaisePSyIR2LFRicKernTrans()
     kern_trans.validate(kernel_psyir, {"metadata_name": "testkern_type"})
+    routines = kern_trans._cached_kernel.procedures
+    assert [routine.name for routine in routines] == [
+        "testkern_code_r_single", "testkern_code_r_double"]
 
 
 def test_apply_validate(fortran_reader, monkeypatch):
@@ -284,7 +249,7 @@ def test_apply_ok(fortran_reader):
     kern_trans = RaisePSyIR2LFRicKernTrans()
     container = kernel_psyir.children[0]
     assert isinstance(container, Container)
-    assert not isinstance(container, LFRicKernelContainer)
+    assert not isinstance(container, KernelContainer)
     # The symbol should exist
     _ = container.symbol_table.lookup("testkern_type")
     kern_trans.apply(kernel_psyir, {"metadata_name": "testkern_type"})
@@ -292,18 +257,16 @@ def test_apply_ok(fortran_reader):
     # The symbol should be removed
     with pytest.raises(KeyError):
         _ = container.symbol_table.lookup("testkern_type")
-    # The container should now be an LFRicKernelContainer
-    assert isinstance(container, LFRicKernelContainer)
+    # The container should now be a KernelContainer
+    assert isinstance(container, KernelContainer)
     # and should contain the metadata
-    expected = (
-        "TYPE, PUBLIC, EXTENDS(kernel_type) :: testkern_type\n"
-        "  type(ARG_TYPE) :: META_ARGS(1) = (/ &\n"
-        "    arg_type(gh_field, gh_real, gh_inc, w1)/)\n"
-        "  INTEGER :: OPERATES_ON = cell_column\n"
-        "  CONTAINS\n"
-        "    PROCEDURE, NOPASS :: testkern_code\n"
-        "END TYPE testkern_type\n")
-    assert container.metadata.fortran_string() == expected
+    metadata = container.metadata
+    assert metadata.name == "testkern_type"
+    assert metadata.procedure_name == "testkern_code"
+    assert metadata.operates_on == "cell_column"
+    assert len(metadata.meta_args) == 1
+    assert metadata.meta_args[0].fortran_string() == (
+        "arg_type(gh_field, gh_real, gh_inc, w1)")
 
 
 def test_apply_multi_ok(fortran_reader):
@@ -316,7 +279,7 @@ def test_apply_multi_ok(fortran_reader):
     kern_trans = RaisePSyIR2LFRicKernTrans()
     container = kernel_psyir.children[0]
     assert isinstance(container, Container)
-    assert not isinstance(container, LFRicKernelContainer)
+    assert not isinstance(container, KernelContainer)
     # The symbol should exist
     _ = container.symbol_table.lookup("testkern_type")
     kern_trans.apply(kernel_psyir, {"metadata_name": "testkern_type"})
@@ -324,13 +287,36 @@ def test_apply_multi_ok(fortran_reader):
     # The symbol should be removed
     with pytest.raises(KeyError):
         _ = container.symbol_table.lookup("testkern_type")
-    # The container should now be an LFRicKernelContainer
-    assert isinstance(container, LFRicKernelContainer)
+    # The container should now be a KernelContainer
+    assert isinstance(container, KernelContainer)
     # and should contain the metadata
-    expected = (
-        "TYPE, PUBLIC, EXTENDS(kernel_type) :: testkern_type\n"
-        "  type(ARG_TYPE) :: META_ARGS(1) = (/ &\n"
-        "    arg_type(gh_field, gh_real, gh_inc, w1)/)\n"
-        "  INTEGER :: OPERATES_ON = cell_column\n"
-        "END TYPE testkern_type\n")
-    assert container.metadata.fortran_string() == expected
+    metadata = container.metadata
+    assert metadata.name == "testkern_type"
+    assert metadata.procedure_name is None
+    assert metadata.operates_on == "cell_column"
+    assert len(metadata.meta_args) == 1
+    assert metadata.meta_args[0].fortran_string() == (
+        "arg_type(gh_field, gh_real, gh_inc, w1)")
+
+
+def test_apply_parses_metadata_once(fortran_reader, monkeypatch):
+    """Raising uses the metadata parsed during validation."""
+    source = fortran_reader.psyir_from_source(PROGRAM)
+    trans = RaisePSyIR2LFRicKernTrans()
+    original = LFRicKernelMetadata.create_from_psyir
+    parsed = []
+
+    def record_parse(symbol):
+        """Record metadata creation for each declaration."""
+        parsed.append(original(symbol))
+        return parsed[-1]
+
+    monkeypatch.setattr(LFRicKernelMetadata, "create_from_psyir", record_parse)
+    trans.apply(source, {"metadata_name": "testkern_type"})
+    assert len(parsed) == 1
+    assert source.children[0].metadata is parsed[0]
+
+    other = fortran_reader.psyir_from_source(PROGRAM)
+    trans.apply(other, {"metadata_name": "testkern_type"})
+    assert len(parsed) == 2
+    assert other.children[0].metadata is parsed[1]

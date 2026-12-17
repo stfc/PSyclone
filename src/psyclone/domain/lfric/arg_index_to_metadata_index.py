@@ -10,6 +10,8 @@ index of a kernel argument to the index of its associated meta_arg
 kernel metadata.
 
 '''
+
+from psyclone.domain.lfric.kernel import LFRicArgumentMetadata
 from psyclone.domain.lfric.metadata_to_arguments_rules import (
     MetadataToArgumentsRules,
 )
@@ -107,17 +109,19 @@ class ArgIndexToMetadataIndex(MetadataToArgumentsRules):
         cls._index += 5  # bandwidth, alpha, beta, gamma_m, gamma_p
 
     @classmethod
-    def _add_arg(cls, meta_arg):
+    def _add_arg(cls, meta_arg: LFRicArgumentMetadata) -> None:
         '''Utility method to add a mapping (to the _info dictionary) from the
         current argument index (_index) to the index of the supplied
         meta_arg metadata argument.
 
         :param meta_arg: the current meta_arg metadata.
-        :type meta_arg: \
-            :py:class:`psyclone.domain.lfric.kernel.CommonMetaArgMetadata`
 
         '''
-        meta_arg_index = cls._metadata.meta_args.index(meta_arg)
+        # Distinct arguments can have equal metadata, so find this entry
+        # by identity rather than using value-based dataclass equality.
+        meta_arg_index = next(
+            idx for idx, arg in enumerate(cls._metadata.meta_args)
+            if arg is meta_arg)
         cls._info[cls._index] = meta_arg_index
         cls._index += 1
 
