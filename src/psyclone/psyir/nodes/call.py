@@ -670,13 +670,14 @@ class Call(Statement, DataNode):
             ) -> None:
         """Checks whether the supplied call and routine arguments are
         compatible. This also supports 'optional' arguments by using
-        partial types. Array arguments are only required to have the same
+        partial types. Array elements must match in type and precision.
+        Array arguments are only required to have the same
         rank if we are dealing with an interface call (polymorphism) or
         the dummy argument does not have an explicit shape (in which
         case Fortran permits implicit reshaping).
 
-        :param call_arg: One argument of the call
-        :param routine_arg: One argument of the routine
+        :param call_arg: an actual argument of the call.
+        :param routine_arg: the corresponding dummy argument of the routine.
 
         :raises CallMatchingArgumentsNotFound: if the supplied arguments
             do not match.
@@ -728,6 +729,12 @@ class Call(Statement, DataNode):
                     f"Array argument type mismatch of call argument "
                     f"'{call_arg_str}' ({actual_type.intrinsic}) and routine "
                     f"argument '{routine_arg_str}' ({dummy_type.intrinsic})")
+            if actual_type.precision != dummy_type.precision:
+                raise CallMatchingArgumentsNotFound(
+                    f"Array precision mismatch of call argument "
+                    f"'{call_arg.debug_string().strip()}' "
+                    f"({actual_type.precision}) and routine argument "
+                    f"'{routine_arg.name}' ({dummy_type.precision})")
             return
 
         if isinstance(dummy_type, UnsupportedFortranType):

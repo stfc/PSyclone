@@ -538,6 +538,43 @@ end subroutine bar
     assert reaches[c_sig][2] is routine.walk(Assignment)[6].rhs.children[1]
 
 
+@pytest.mark.parametrize("kind", [4, 8])
+def test_forward_accesses_generic_array_kind(fortran_reader, kind):
+    """Only the read-only array overload preserves the initial definition."""
+    psyir = fortran_reader.psyir_from_source(f"""
+    module my_mod
+      interface foo
+        module procedure foo4, foo8
+      end interface
+    contains
+      subroutine caller()
+        real(kind={kind}) :: a(10), b(10)
+        a = 0
+        call foo(a)
+        b = a
+      end subroutine
+      subroutine foo4(x)
+        real(kind=4), intent(in) :: x(:)
+      end subroutine
+      subroutine foo8(x)
+        real(kind=8), intent(out) :: x(:)
+        x = 1
+      end subroutine
+    end module
+    """)
+    routine = psyir.walk(Routine)[0]
+    initial, call, final = routine.children
+    sig = initial.lhs.get_signature_and_indices()[0]
+    reaches = DefinitionUseChain(initial.lhs, [routine]).find_forward_accesses()
+    assert reaches[sig][0] is call.arguments[0]
+    if kind == 4:
+        assert len(reaches[sig]) == 2
+        assert reaches[sig][1] is final.rhs
+    else:
+        assert len(reaches[sig]) == 1
+    assert call.get_callee()[0].name == f"foo{kind}"
+
+
 def test_definition_use_chain_find_forward_accesses_assignment(
     fortran_reader,
 ):
