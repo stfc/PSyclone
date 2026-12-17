@@ -16,12 +16,10 @@ import sys
 from contextlib import contextmanager
 from pathlib import Path
 from pprint import pprint
-from typing import TYPE_CHECKING
 
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.common.kernel import Kernel
 from psyclone.errors import PSycloneError
 from psyclone.line_length import FortLineLength
 from psyclone.parse import FileInfo, ModuleInfo, ModuleManager
@@ -31,11 +29,6 @@ from psyclone.psyir.nodes import ScopingNode
 from psyclone.psyir.nodes.node import Node
 
 # The various file suffixes we recognise as being Fortran
-
-if TYPE_CHECKING:
-    from psyclone.domain.lfric.kernel import LFRicKernelMetadata
-
-
 FORTRAN_SUFFIXES = ["f90", "F90", "x90"]
 
 
@@ -616,27 +609,6 @@ def get_examples_path(relative_path: str):
         os.path.dirname(os.path.abspath(__file__)),
         "../../../examples",
         relative_path)
-
-
-def create_lfric_metadata(
-        psyir: Node,
-        name: str | None = None,
-) -> LFRicKernelMetadata:
-    """Create and validate LFRic metadata from PSyIR.
-
-    :param psyir: the PSyIR containing an LFRic metadata declaration.
-    :param name: optional name of the metadata declaration to validate.
-
-    :returns: validated LFRic kernel metadata.
-    """
-    # Keep this test helper dependency local so that importing the general
-    # test utilities does not initialise an API-specific domain package.
-    # pylint: disable-next=import-outside-toplevel
-    from psyclone.domain.lfric import LFRicKernelMetadata
-
-    return Kernel.create_from_psyir(
-        LFRicKernelMetadata, psyir, metadata_name=name
-    ).metadata
 
 
 def check_links(parent: Node, children: list[Node]) -> None:

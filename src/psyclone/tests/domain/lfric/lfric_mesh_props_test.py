@@ -15,13 +15,14 @@ import os
 import fparser
 import pytest
 
+from psyclone.domain.common.kernel import Kernel
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import InternalError
 from psyclone.lfric import LFRicMeshProperties
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Kern, PSyFactory
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import create_lfric_metadata
 
 # Constants
 BASE_PATH = os.path.join(
@@ -56,8 +57,7 @@ def test_mdata_parse(fortran_reader):
     fparser.logging.disable(fparser.logging.CRITICAL)
     code = MESH_PROPS_MDATA
     psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_mesh_type"
-    dkm = create_lfric_metadata(psyir, name=name)
+    dkm = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     assert len(dkm.meta_mesh) == 1
     assert dkm.meta_mesh[0].mesh == "adjacent_face"
 
@@ -69,9 +69,8 @@ def test_mdata_invalid_property(property_name, fortran_reader):
     property but is not supported in kernel metadata. '''
     code = MESH_PROPS_MDATA.replace("adjacent_face", property_name)
     psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_mesh_type"
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name=name)
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert "Expected mesh property to be one of" in str(err.value)
     assert f"'{property_name}'" in str(err.value)
 
@@ -82,9 +81,8 @@ def test_mdata_wrong_arg_count(fortran_reader):
     code = MESH_PROPS_MDATA.replace("mesh_data_type), dimension(1)",
                                     "mesh_data_type), dimension(4)")
     psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_mesh_type"
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name=name)
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert ("Metadata component 'meta_mesh' has extent 4 but its constructor "
             "contains 1 values" in str(err.value))
 
@@ -94,9 +92,8 @@ def test_mdata_wrong_name(fortran_reader):
     of the mesh is given the wrong name. '''
     code = MESH_PROPS_MDATA.replace("meta_mesh =", "meta_meshes =")
     psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_mesh_type"
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name=name)
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert "Unexpected LFRic metadata component(s): ['meta_meshes']" in str(
         err.value)
 
@@ -108,9 +105,8 @@ def test_mdata_wrong_type_var(fortran_reader):
         "mesh_data_type(adjacent_face",
         "ref_element_data_type(adjacent_face")
     psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_mesh_type"
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name=name)
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert "meta_mesh entries must use the mesh_data_type constructor" in str(
         err.value)
 
@@ -124,9 +120,8 @@ def test_mdata_duplicate_var(fortran_reader):
                         "adjacent_face), mesh_data_type(adjacent_face) ")
 
     psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_mesh_type"
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name=name)
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert "meta_mesh must not contain duplicates" in str(err.value)
 
 

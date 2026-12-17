@@ -16,13 +16,13 @@ import pytest
 from psyclone.configuration import Config
 from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import LFRicConstants, LFRicKern
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import InternalError
 from psyclone.lfric import LFRicBasisFunctions, qr_basis_alloc_args
 from psyclone.parse.algorithm import KernelCall, parse
 from psyclone.psyGen import CodedKern, PSyFactory
 from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import create_lfric_metadata
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -731,14 +731,12 @@ def test_lfrickern_setup(monkeypatch, fortran_reader):
     monkeypatch.setattr(kern, "_eval_shapes", value=["gh_wrong_shape"])
     # Rather than try and mock-up an LFRicKernelMetadata object, it's easier
     # to make one properly by parsing the kernel code.
-    name = "testkern_qr_type"
     psyir = fortran_reader.psyir_from_file(
         os.path.join(BASE_PATH, "testkern_qr_mod.F90"))
-    dkm = create_lfric_metadata(psyir, name=name)
+    kernel = Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     # Finally, call the _setup() method
     with pytest.raises(InternalError) as excinfo:
-        kern._setup(Kernel(dkm, procedure_name=dkm.procedure_name),
-                    "my module", None, None)
+        kern._setup(kernel, "my module", None, None)
     assert ("Evaluator shape(s) ['gh_wrong_shape'] is/are not "
             "recognised" in str(excinfo.value))
 
@@ -795,7 +793,7 @@ def test_qr_basis_stub(fortran_writer, fortran_reader):
 
     '''
     psyir = fortran_reader.psyir_from_source(BASIS)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)
@@ -912,7 +910,7 @@ def test_stub_basis_wrong_shape(monkeypatch, fortran_reader):
     for quadrature raises the correct errors if the kernel metadata is
     broken '''
     psyir = fortran_reader.psyir_from_source(BASIS)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     monkeypatch.setattr(kernel, "_eval_shapes",
@@ -942,7 +940,7 @@ def test_stub_dbasis_wrong_shape(monkeypatch, fortran_reader):
     diff_basis = BASIS.replace("gh_basis", "gh_diff_basis")
 
     psyir = fortran_reader.psyir_from_source(diff_basis)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     monkeypatch.setattr(kernel, "_eval_shapes",

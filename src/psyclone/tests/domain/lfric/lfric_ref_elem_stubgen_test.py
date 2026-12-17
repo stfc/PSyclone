@@ -12,8 +12,9 @@ functionality of the LFRic API.
 
 import os
 
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import LFRicKern
-from psyclone.tests.utilities import create_lfric_metadata
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 
 # Constants
 BASE_PATH = os.path.join(
@@ -51,7 +52,7 @@ def test_refelem_stub_gen(fortran_writer, fortran_reader):
     metadata contain reference element properties. """
     psyir = fortran_reader.psyir_from_file(
         os.path.join(BASE_PATH, "testkern_ref_elem_mod.F90"))
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     gen: str = fortran_writer(kernel.gen_stub)
@@ -104,7 +105,7 @@ def test_refelem_quad_stub_gen(fortran_writer, fortran_reader):
     contain reference element and quadrature properties (quadrature
     properties should be placed at the end of subroutine argument list). """
     psyir = fortran_reader.psyir_from_source(REF_ELEM_QUAD_MDATA)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     gen = fortran_writer(kernel.gen_stub)

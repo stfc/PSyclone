@@ -13,11 +13,12 @@ import os
 
 import pytest
 
+from psyclone.domain.common.kernel import Kernel
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import create_lfric_metadata
 
 BASE_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(
@@ -48,7 +49,7 @@ contains
 end subroutine testkern_domain_code
 end module testkern_domain_mod
 ''')
-    dkm = create_lfric_metadata(psyir, name="testkern_domain_type")
+    dkm = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     assert dkm.operates_on == "domain"
 
 
@@ -73,7 +74,7 @@ end subroutine testkern_domain_code
 end module testkern_domain_mod
 ''')
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name="testkern_domain_type")
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert ("Domain kernels may only contain scalar or field arguments, "
             "but found: 'arg_type(gh_operator, gh_real, gh_read, w2, w2)'."
             in str(err.value))
@@ -99,7 +100,7 @@ end subroutine testkern_domain_code
 end module testkern_domain_mod
 ''')
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name="testkern_domain_type")
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert ("Domain kernels only accept fields on discontinuous function "
             "spaces but found 'w2' in "
             "'arg_type(gh_field, gh_real, gh_read, w2)'." in str(err.value))
@@ -123,7 +124,7 @@ contains
 end subroutine testkern_domain_code
 end module testkern_domain_mod
 ''')
-    metadata = create_lfric_metadata(psyir, name="testkern_domain_type")
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     assert metadata.iterates_over == "domain"
     assert metadata.meta_args[2].stencil == 'cross'
     assert metadata.meta_args[2].label == "gh_field"
@@ -154,7 +155,7 @@ end subroutine testkern_domain_code
 end module testkern_domain_mod
 ''')
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name="testkern_domain_type")
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert "Domain kernels may not request basis functions" in str(err.value)
 
 
@@ -180,7 +181,7 @@ end subroutine testkern_domain_code
 end module testkern_domain_mod
 ''')
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name="testkern_domain_type")
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert "Domain kernels may not request basis functions or mesh" in str(
         err.value)
 
@@ -208,7 +209,7 @@ end subroutine testkern_domain_code
 end module testkern_domain_mod
 ''')
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name="testkern_domain_type")
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert ("Kernels operating on 'domain' may not request evaluator, "
             "reference-element or mesh data" in str(err.value))
 
@@ -217,7 +218,7 @@ def test_invalid_mg_domain_kernel(fortran_reader):
     ''' Check that we reject a kernel with operates_on=domain if it involves
     multi-grid (fields on different grids). '''
     psyir = fortran_reader.psyir_from_source('''
-module restrict_mod
+module restrict_kernel_mod
 type, public, extends(kernel_type) :: restrict_kernel_type
    private
    type(arg_type) :: meta_args(2) = (/                          &
@@ -233,10 +234,10 @@ end type restrict_kernel_type
 contains
   subroutine restrict_kernel_code()
   end subroutine restrict_kernel_code
-end module restrict_mod
+end module restrict_kernel_mod
 ''')
     with pytest.raises(ParseError) as err:
-        create_lfric_metadata(psyir, name="restrict_kernel_type")
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert "An inter-grid kernel must operate on cell_column" in str(err.value)
 
 

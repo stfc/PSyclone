@@ -19,7 +19,9 @@ import pytest
 import psyclone
 from psyclone.configuration import Config
 from psyclone.core import AccessType
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import LFRicConstants, LFRicKern, LFRicLoop, LFRicTypes
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
@@ -33,7 +35,7 @@ from psyclone.psyir.symbols import (
     ScalarType,
 )
 from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
-from psyclone.tests.utilities import create_lfric_metadata, get_invoke
+from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import LFRicColourTrans
 
 BASE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
@@ -41,7 +43,7 @@ BASE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
 TEST_API = "lfric"
 
 CODE = '''
-module testkern_qr
+module testkern_qr_mod
   type, extends(kernel_type) :: testkern_qr_type
      type(arg_type), dimension(6) :: meta_args =                 &
           (/ arg_type(gh_scalar,   gh_real,    gh_read),         &
@@ -65,7 +67,7 @@ contains
   subroutine testkern_qr_code(a, b, c, d)
     real, intent(inout) :: a, b, c, d
   end subroutine testkern_qr_code
-end module testkern_qr
+end module testkern_qr_mod
 '''
 
 
@@ -75,9 +77,8 @@ def test_scalar_kernel_load_meta_err(fortran_reader):
     a scalar descriptor.
 
     '''
-    name = "testkern_qr_type"
     psyir = fortran_reader.psyir_from_source(CODE)
-    metadata = create_lfric_metadata(psyir, name=name)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     # Get a scalar argument descriptor and set an invalid data type
     const = LFRicConstants()
     message = (
@@ -585,7 +586,8 @@ def test_kernel_call_invalid_iteration_space(fortran_reader):
     psyir = fortran_reader.psyir_from_file(
         os.path.join(BASE_PATH, "testkern_dofs_mod.f90"))
     kernel = LFRicKern()
-    kernel.load_meta(create_lfric_metadata(psyir))
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
+    kernel.load_meta(metadata)
     kernel._iterates_over = "vampires"
     message = (
         f"The LFRic API supports calls to user-supplied kernels that "

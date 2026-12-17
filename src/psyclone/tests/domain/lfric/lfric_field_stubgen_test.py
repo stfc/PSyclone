@@ -14,9 +14,10 @@ import os
 
 import pytest
 
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import LFRicConstants, LFRicFields, LFRicKern
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import InternalError
-from psyclone.tests.utilities import create_lfric_metadata
 
 # Constants
 BASE_PATH = os.path.join(
@@ -64,7 +65,7 @@ def test_lfricfields_stub_err(fortran_reader):
 
     """
     psyir = fortran_reader.psyir_from_source(FIELD_CODE)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
 
@@ -117,7 +118,7 @@ def test_int_field_gen_stub(fortran_writer, fortran_reader):
 
     """
     psyir = fortran_reader.psyir_from_source(INTEGER_FIELD_CODE)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)
@@ -181,7 +182,7 @@ def test_int_field_all_stencils_gen_stub(fortran_writer, fortran_reader):
     contain integer-valued fields with all supported stencil accesses. """
     psyir = fortran_reader.psyir_from_file(
         os.path.join(BASE_PATH, "testkern_stencil_multi_int_field_mod.f90"))
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)
@@ -249,7 +250,7 @@ def test_real_int_field_gen_stub(fortran_writer, fortran_reader):
         "func_type(w1, gh_basis),",
         "func_type(w1, gh_basis, gh_diff_basis),", 1)
     psyir = fortran_reader.psyir_from_source(code)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)

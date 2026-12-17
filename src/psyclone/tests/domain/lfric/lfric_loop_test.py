@@ -14,12 +14,14 @@ import pytest
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import (
     LFRicConstants,
     LFRicInvokeSchedule,
     LFRicKern,
     LFRicLoop,
 )
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import GenerationError, InternalError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import InvokeSchedule, Kern, PSyFactory
@@ -28,7 +30,7 @@ from psyclone.psyir.symbols import RoutineSymbol
 from psyclone.psyir.tools import DependencyTools
 from psyclone.psyir.tools.dependency_tools import DTCode, Message
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import create_lfric_metadata, get_invoke
+from psyclone.tests.utilities import get_invoke
 from psyclone.transformations import LFRicColourTrans
 
 BASE_PATH = os.path.join(
@@ -754,8 +756,7 @@ contains
 end module testkern_mod
 '''
     psyir = fortran_reader.psyir_from_source(source)
-    dkm = create_lfric_metadata(
-        psyir, name="testkern_type")
+    dkm = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kern = LFRicKern()
     kern.load_meta(dkm)
     with pytest.raises(GenerationError) as err:

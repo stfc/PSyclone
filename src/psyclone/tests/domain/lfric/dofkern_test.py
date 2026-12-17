@@ -15,7 +15,9 @@ import os
 import pytest
 
 from psyclone.configuration import Config
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import LFRicLoop
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.domain.lfric.transformations import (
     LFRicRedundantComputationTrans,
 )
@@ -24,7 +26,6 @@ from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import create_lfric_metadata
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -73,14 +74,13 @@ def test_dof_kernel_mixed_function_spaces(fortran_reader):
     """
 
     psyir = fortran_reader.psyir_from_source(CODE)
-    name = "testkern_dofs_type"
     with pytest.raises(ParseError, match=(
         r"In 'testkern_dofs_type': All of the arguments to a dof kernel "
         r"must be on a single function space, but found: "
         r"'\['arg_type\(gh_field, gh_real, gh_write, w1\)', "
         r"'arg_type\(gh_field, gh_real, gh_read, w2\)'\]'\."
     )):
-        _ = create_lfric_metadata(psyir, name=name)
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
 
 
 def test_dof_kernel_invalid_arg(fortran_reader):
@@ -101,9 +101,8 @@ def test_dof_kernel_invalid_arg(fortran_reader):
         """,
         1)
     psyir = fortran_reader.psyir_from_source(code)
-    name = "testkern_dofs_type"
     with pytest.raises(ParseError) as excinfo:
-        _ = create_lfric_metadata(psyir, name=name)
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
     assert ("Kernels operating on 'dof' may only contain scalar and field "
             "arguments" in str(excinfo.value))
 

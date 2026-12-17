@@ -13,14 +13,15 @@ import os
 import pytest
 
 from psyclone.configuration import Config
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import LFRicConstants, LFRicKern
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import GenerationError, InternalError
 from psyclone.lfric import LFRicBasisFunctions
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import create_lfric_metadata
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -1342,7 +1343,7 @@ def test_basis_evaluator(fortran_writer, fortran_reader):
 
     '''
     psyir = fortran_reader.psyir_from_source(BASIS_EVAL)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     code = fortran_writer(kernel.gen_stub)
@@ -1477,7 +1478,7 @@ def test_basis_unsupported_space(fortran_reader):
     PSy layer to the kernels (see issue #461). '''
     # Test any_space_*
     psyir = fortran_reader.psyir_from_source(BASIS_UNSUPPORTED_SPACE)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     with pytest.raises(GenerationError) as excinfo:
@@ -1491,7 +1492,7 @@ def test_basis_unsupported_space(fortran_reader):
                                            "any_discontinuous_space_5")
     code = code.replace("gh_inc", "gh_readwrite")
     psyir = fortran_reader.psyir_from_source(code)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     with pytest.raises(GenerationError) as excinfo:
@@ -1553,7 +1554,7 @@ def test_diff_basis(fortran_writer, fortran_reader):
 
     '''
     psyir = fortran_reader.psyir_from_source(DIFF_BASIS)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     code = fortran_writer(kernel.gen_stub)
@@ -1729,7 +1730,7 @@ def test_diff_basis_eval(fortran_writer, fortran_reader):
 
     '''
     psyir = fortran_reader.psyir_from_source(DIFF_BASIS_EVAL)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)
@@ -1847,7 +1848,7 @@ def test_2eval_stubgen(fortran_writer, fortran_reader):
         "     integer :: gh_shape = gh_evaluator\n"
         "     integer :: gh_evaluator_targets(2) = (/w2h, wtheta/)\n")
     psyir = fortran_reader.psyir_from_source(twoeval_meta)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)
@@ -2007,7 +2008,7 @@ def test_diff_basis_unsupp_space(fortran_reader):
     kernels (see issue #461). '''
     # Test any_space_*
     psyir = fortran_reader.psyir_from_source(DIFF_BASIS_UNSUPPORTED_SPACE)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     with pytest.raises(GenerationError) as excinfo:
@@ -2021,7 +2022,7 @@ def test_diff_basis_unsupp_space(fortran_reader):
                                                 "any_discontinuous_space_5")
     code = code.replace("gh_inc", "gh_readwrite")
     psyir = fortran_reader.psyir_from_source(code)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     with pytest.raises(GenerationError) as excinfo:
@@ -2036,7 +2037,7 @@ def test_lfricbasisfns_unsupp_qr(monkeypatch, fortran_reader):
     LFRicBasisFunctions.stub_declarations() if an un-supported quadrature
     shape is encountered. '''
     psyir = fortran_reader.psyir_from_source(DIFF_BASIS)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     dbasis = LFRicBasisFunctions(kernel)
@@ -2060,7 +2061,7 @@ def test_lfricbasisfns_declns(monkeypatch, fortran_reader):
     ''' Check the various internal errors that
     LFRicBasisFunctions._basis_fn_declns can raise. '''
     psyir = fortran_reader.psyir_from_source(DIFF_BASIS)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     dbasis = LFRicBasisFunctions(kernel)

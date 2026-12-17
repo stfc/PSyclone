@@ -18,7 +18,9 @@ import pytest
 
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
+from psyclone.domain.common.kernel import Kernel
 from psyclone.domain.lfric import LFRicConstants, LFRicKern
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import GenerationError, InternalError
 from psyclone.lfric import FunctionSpace
 from psyclone.parse.algorithm import parse
@@ -26,7 +28,6 @@ from psyclone.psyGen import PSyFactory, args_filter
 from psyclone.psyir import symbols
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.tests.utilities import create_lfric_metadata
 
 # Constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -35,7 +36,7 @@ BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 TEST_API = "lfric"
 
 CODE = '''
-module testkern_qr
+module testkern_qr_mod
   type, extends(kernel_type) :: testkern_qr_type
      type(arg_type), dimension(6) :: meta_args =                              &
           (/ arg_type(gh_scalar,   gh_real,    gh_read),         &
@@ -58,7 +59,7 @@ module testkern_qr
 contains
   subroutine testkern_qr_code()
 end subroutine testkern_qr_code
-end module testkern_qr
+end module testkern_qr_mod
 '''
 
 
@@ -85,8 +86,7 @@ def test_operator_arg_lfricconst_properties(monkeypatch, fortran_reader):
 
     '''
     psyir = fortran_reader.psyir_from_source(CODE)
-    name = "testkern_qr_type"
-    metadata = create_lfric_metadata(psyir, name=name)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
 
@@ -568,7 +568,7 @@ def test_operators(fortran_writer, fortran_reader):
 
     '''
     psyir = fortran_reader.psyir_from_source(OPERATORS)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)
@@ -690,7 +690,7 @@ def test_stub_operator_different_spaces(fortran_writer, fortran_reader):
     '''
     # Check the original code (to- and from- spaces both continuous)
     psyir = fortran_reader.psyir_from_source(OPERATOR_DIFFERENT_SPACES)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     result = fortran_writer(kernel.gen_stub)
@@ -702,7 +702,7 @@ def test_stub_operator_different_spaces(fortran_writer, fortran_reader):
         "(gh_operator, gh_real, gh_write, w0, w1)",
         "(gh_operator, gh_real, gh_write, w3, any_discontinuous_space_2)", 1)
     psyir = fortran_reader.psyir_from_source(code)
-    metadata = create_lfric_metadata(psyir)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     result = fortran_writer(kernel.gen_stub)
