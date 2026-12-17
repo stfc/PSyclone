@@ -37,8 +37,8 @@ PROGRAM = (
     f"module testkern_mod\n"
     f"{METADATA}"
     f"contains\n"
-    f"  subroutine compute_cu_code()\n"
-    f"  end subroutine compute_cu_code\n"
+    f"  subroutine testkern_code()\n"
+    f"  end subroutine testkern_code\n"
     f"end module testkern_mod\n")
 
 
@@ -85,26 +85,33 @@ def test_validate_nosymbol(fortran_reader):
     '''
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM)
     kern_trans = RaisePSyIR2LFRicKernTrans()
-    with pytest.raises(TransformationError) as info:
+    with pytest.raises(TransformationError, match=(
+            "Kernel type 'does_not_exist' does not exist in "
+            "module 'testkern_mod'")):
         kern_trans.validate(kernel_psyir, {"metadata_name": "does_not_exist"})
-    assert ("The metadata name 'does_not_exist' provided to the "
-            "transformation does not correspond to a symbol in the "
-            "supplied PSyIR." in str(info.value))
 
 
 def test_validate_metadata_in_routine(fortran_reader):
-    '''Test that kernel metadata must be declared at module scope.'''
+    """Kernel metadata must be declared at module scope."""
     code = (
-        f"subroutine test\n"
+        f"module test_mod\ncontains\nsubroutine test\n"
         f"{METADATA}\n"
-        f"end subroutine test\n")
+        f"end subroutine test\nend module test_mod\n")
     kernel_psyir = fortran_reader.psyir_from_source(code)
     kern_trans = RaisePSyIR2LFRicKernTrans()
-    with pytest.raises(TransformationError) as info:
+    with pytest.raises(TransformationError, match=(
+            "Kernel type 'testkern_type' does not exist in module 'test_mod'")):
         kern_trans.validate(kernel_psyir, {"metadata_name": "testkern_type"})
-    assert ("The metadata name 'testkern_type' provided to the transformation "
-            "does not correspond to a symbol in the supplied PSyIR."
-            in str(info.value))
+
+
+def test_validate_missing_routine(fortran_reader):
+    """Reject metadata that names a missing kernel routine."""
+    source = PROGRAM.replace("code => testkern_code", "code => missing_code")
+    kernel_psyir = fortran_reader.psyir_from_source(source)
+    kern_trans = RaisePSyIR2LFRicKernTrans()
+    with pytest.raises(TransformationError, match=(
+            "Kernel subroutine 'missing_code' not found")):
+        kern_trans.validate(kernel_psyir, {"metadata_name": "testkern_type"})
 
 
 def test_validate_container2(fortran_reader):
@@ -192,7 +199,7 @@ def test_validate_ok(fortran_reader):
     kern_trans = RaisePSyIR2LFRicKernTrans()
     assert kern_trans.validate(
         kernel_psyir, {"metadata_name": "testkern_type"}) is None
-    assert kern_trans._cached_kernel[0] is kernel_psyir.children[0]
+    assert kern_trans._cached_kernel.container is kernel_psyir.children[0]
 
     # Failed validation must discard the previous kernel.
     with pytest.raises(TransformationError, match="should be a Container"):
@@ -206,6 +213,9 @@ def test_validate_multi_ok(fortran_reader):
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM_MULTI)
     kern_trans = RaisePSyIR2LFRicKernTrans()
     kern_trans.validate(kernel_psyir, {"metadata_name": "testkern_type"})
+    routines = kern_trans._cached_kernel.procedures
+    assert [routine.name for routine in routines] == [
+        "testkern_code_r_single", "testkern_code_r_double"]
 
 
 def test_apply_validate(fortran_reader, monkeypatch):

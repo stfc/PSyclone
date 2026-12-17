@@ -16,6 +16,7 @@ import pytest
 from psyclone.domain.common.kernel import Kernel, KernelContainer
 from psyclone.domain.gocean.kernel import GOceanKernelMetadata
 from psyclone.domain.gocean.transformations import RaisePSyIR2GOceanKernTrans
+from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import Container, FileContainer
 from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
@@ -62,17 +63,16 @@ def test_kerntrans_init():
             "valid value, but found '1dummy'." in str(info.value))
 
 
-@pytest.mark.parametrize("source, count", [
-    ("subroutine test()\nend subroutine test\n", 0),
-    (PROGRAM + "module other_mod\nend module other_mod\n", 2),
+@pytest.mark.parametrize("source", [
+    "subroutine test()\nend subroutine test\n",
+    PROGRAM + "module other_mod\nend module other_mod\n",
 ])
-def test_validate_module_count(fortran_reader, source, count):
+def test_validate_module_count(fortran_reader, source):
     """A file must contain exactly one module for metadata lookup."""
     kernel_psyir = fortran_reader.psyir_from_source(source)
     kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
-    with pytest.raises(TransformationError, match=(
-            f"Expected exactly one module in the supplied PSyIR but found "
-            f"{count}")):
+    with pytest.raises(TransformationError,
+                       match="Expected exactly one kernel module"):
         kern_trans.validate(kernel_psyir)
 
 
@@ -80,10 +80,11 @@ def test_validate_nosymbol(fortran_reader):
     """Report the missing metadata symbol and the module searched."""
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM)
     kern_trans = RaisePSyIR2GOceanKernTrans("does_not_exist")
-    with pytest.raises(TransformationError) as info:
+    with pytest.raises(TransformationError, match=(
+            "Kernel type 'does_not_exist' does not exist in "
+            "module 'compute_cu_mod'")) as info:
         kern_trans.validate(kernel_psyir)
-    assert ("Metadata symbol 'does_not_exist' was not found at module "
-            "scope in 'compute_cu_mod'." in str(info.value))
+    assert isinstance(info.value.__cause__, ParseError)
 
 
 def test_validate_metadata_in_routine(fortran_reader):
@@ -97,11 +98,11 @@ def test_validate_metadata_in_routine(fortran_reader):
         "end module compute_cu_mod\n")
     kernel_psyir = fortran_reader.psyir_from_source(code)
     kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
-    with pytest.raises(TransformationError) as info:
+    with pytest.raises(TransformationError, match=(
+            "Kernel type 'compute_cu' does not exist in "
+            "module 'compute_cu_mod'")) as info:
         kern_trans.validate(kernel_psyir)
-    assert isinstance(info.value.__cause__, KeyError)
-    assert ("Metadata symbol 'compute_cu' was not found at module "
-            "scope in 'compute_cu_mod'." in str(info.value))
+    assert isinstance(info.value.__cause__, ParseError)
 
 
 def test_validate_iterates_over(fortran_reader):
@@ -116,7 +117,7 @@ def test_validate_iterates_over(fortran_reader):
     with pytest.raises(TransformationError) as info:
         kern_trans.validate(kernel_psyir)
     err_txt = str(info.value)
-    assert ("Failed to create metadata for kernel 'compute_cu' from PSyIR"
+    assert ("Failed to create kernel 'compute_cu' from PSyIR"
             in err_txt)
     assert ("Missing GOcean metadata component(s): ['iterates_over']"
             in err_txt)
@@ -168,11 +169,9 @@ def test_validate_missing_routine(fortran_reader):
         f"end module compute_cu_mod\n")
     psyir = fortran_reader.psyir_from_source(code)
     kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
-    with pytest.raises(TransformationError) as info:
+    with pytest.raises(TransformationError, match=(
+            "Kernel subroutine 'compute_cu_code' not found")):
         kern_trans.validate(psyir)
-    assert ("The Container in which the metadata symbol resides does not "
-            "contain the routine that it names as implementing the kernel "
-            "('compute_cu_code')" in str(info.value))
 
 
 def test_validate_ok(fortran_reader):
@@ -180,7 +179,7 @@ def test_validate_ok(fortran_reader):
     kernel_psyir = fortran_reader.psyir_from_source(PROGRAM)
     kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
     assert kern_trans.validate(kernel_psyir) is None
-    assert kern_trans._cached_kernel[0] is kernel_psyir.children[0]
+    assert kern_trans._cached_kernel.container is kernel_psyir.children[0]
 
     # Failed validation must discard the previous kernel.
     with pytest.raises(TransformationError, match="should be a Container"):
@@ -215,7 +214,9 @@ def test_apply_ok(fortran_reader):
     symbol.
 
     '''
-    kernel_psyir = fortran_reader.psyir_from_source(PROGRAM)
+    # The metadata name need not follow the module naming convention.
+    kernel_psyir = fortran_reader.psyir_from_source(
+        PROGRAM.replace("compute_cu_mod", "other_mod"))
     kern_trans = RaisePSyIR2GOceanKernTrans("compute_cu")
     container = kernel_psyir.children[0]
     assert isinstance(container, Container)

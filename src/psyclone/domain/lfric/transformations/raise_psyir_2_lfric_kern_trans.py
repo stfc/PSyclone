@@ -11,11 +11,12 @@ LFRic kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
-from psyclone.domain.common.kernel import KernelContainer
+from psyclone.domain.common.kernel import Kernel, KernelContainer
 from psyclone.domain.lfric.kernel import LFRicKernelMetadata
+from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Container, FileContainer
-from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
+from psyclone.psyir.nodes import Container
+from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -58,8 +59,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
         super().__init__()
 
         # Pass the parsed kernel to apply without parsing the metadata twice.
-        self._cached_kernel: tuple[
-            Container, DataTypeSymbol, LFRicKernelMetadata] | None = None
+        self._cached_kernel: Kernel | None = None
 
     def validate(
             self, node: Container, options: dict[str, str] | None = None,
@@ -79,8 +79,8 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
             provided in the options argument.
         :raises TransformationError: if the metadata name has not been
             set or does not exist in the code.
-        :raises TransformationError: if the metadata symbol does not
-            reside in a Container (as opposed to a FileContainer).
+        :raises TransformationError: if the kernel module, metadata or
+            implementing routines cannot be resolved.
 
         '''
         self._cached_kernel = None
@@ -120,23 +120,14 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
                 f"containing the metadata to be set to a "
                 f"valid Fortran name, but found '{metadata_name}'.") from err
 
-        container = node
         try:
-            if isinstance(node, FileContainer):
-                container, = (child for child in node.children
-                              if isinstance(child, Container)
-                              and not isinstance(child, FileContainer))
-            metadata_symbol = container.symbol_table.lookup(
-                metadata_name, scope_limit=container)
-        except (ValueError, KeyError) as err:
+            self._cached_kernel = Kernel.create_from_psyir(
+                LFRicKernelMetadata, node, metadata_name)
+        except ParseError as err:
             raise TransformationError(
-                f"Error in {self.name} transformation. The metadata name "
-                f"'{metadata_name}' provided to the transformation "
-                f"does not correspond to a symbol in the supplied PSyIR."
-            ) from err
-
-        metadata = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
-        self._cached_kernel = (container, metadata_symbol, metadata)
+                f"Error in {self.name} transformation. Failed to create "
+                f"kernel '{metadata_name}' from PSyIR. "
+                f"Error was:\n{err.value}") from err
 
     def apply(self, node: Container,
               options: dict[str, str] | None = None,
@@ -154,21 +145,19 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
 
         '''
         self.validate(node, options=options, **kwargs)
-        container, metadata_symbol, metadata = self._cached_kernel
+        kernel = self._cached_kernel
+        container = kernel.container
 
-        # Remove metadata symbol.
-        # TODO issue #898: support needs to be added for removing a
-        # DataSymbol from the symbol table. At the moment we need to
-        # use internal methods.
+        # Remove the metadata symbol.
+        # TODO #898: SymbolTable.remove does not support DataTypeSymbols.
         symbol_table = container.symbol_table
         # pylint: disable=protected-access
-        norm_name = symbol_table._normalize(metadata_symbol.name)
+        norm_name = symbol_table._normalize(kernel.metadata.name)
         symbol_table._symbols.pop(norm_name)
         # pylint: enable=protected-access
 
-        # Replace container
+        # Replace the container.
         children = container.pop_all_children()
         lfric_container = KernelContainer.create(
-            container.name, metadata, container.symbol_table.detach(),
-            children)
+            container.name, kernel.metadata, symbol_table.detach(), children)
         container.replace_with(lfric_container)

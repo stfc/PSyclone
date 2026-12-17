@@ -19,16 +19,17 @@ from dataclasses import replace
 # pylint: disable=too-many-locals
 from typing import TYPE_CHECKING
 
+from psyclone.domain.common.kernel import KernelContainer
 from psyclone.domain.lfric import ArgIndexToMetadataIndex, LFRicConstants
 from psyclone.domain.lfric.kernel import (
     ColumnwiseOperatorArgMetadata,
     FieldArgMetadata,
     FieldVectorArgMetadata,
+    LFRicKernelMetadata,
     OperatorArgMetadata,
     ScalarArgMetadata,
 )
 from psyclone.domain.lfric.kernel.metadata import defer_adjoint_access_validation
-from psyclone.domain.lfric.transformations import RaisePSyIR2LFRicKernTrans
 from psyclone.domain.lfric.utils import find_container
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyad import AdjointVisitor
@@ -42,7 +43,6 @@ from psyclone.psyir.symbols.symbol import (
 )
 
 if TYPE_CHECKING:
-    from psyclone.domain.lfric.kernel import LFRicKernelMetadata
     from psyclone.domain.lfric.kernel.metadata import LFRicArgumentMetadata
     from psyclone.psyir.symbols import DataSymbol
 
@@ -127,22 +127,23 @@ def generate_lfric_adjoint(
 
         logger.debug("AD LFRic kernel will be named '%s'", routine.name)
 
-    # Now we modify the kernel metadata.
-
     # Find the argument symbols. These will be used to determine the
     # metadata index of a particular symbol.
     arg_symbols = ad_container.children[0].symbol_table.argument_list
 
-    # Raise the PSyIR from generic to LFRic-specific. This gives us
-    # access to the metadata.
-    raise_trans = RaisePSyIR2LFRicKernTrans()
-    raise_trans.apply(
-        ad_psyir, options={"metadata_name": tl_metadata_name})
-
-    # Find the kernel metadata. Get ad_container again as it may have
-    # become invalid when we raised the PSyIR.
-    ad_container = find_container(ad_psyir)
-    metadata = ad_container.metadata
+    # Adjoint generation processes all routines, even when there is no
+    # unique generic interface from which to resolve a kernel implementation.
+    metadata = LFRicKernelMetadata.create_from_psyir(
+        ctr_table.lookup(tl_metadata_name))
+    # TODO #898: SymbolTable.remove does not support DataTypeSymbols.
+    # pylint: disable=protected-access
+    ctr_table._symbols.pop(ctr_table._normalize(metadata.name))
+    # pylint: enable=protected-access
+    children = ad_container.pop_all_children()
+    kernel_container = KernelContainer.create(
+        ad_container.name, metadata, ctr_table.detach(), children)
+    ad_container.replace_with(kernel_container)
+    ad_container = kernel_container
 
     # Change the metadata name and procedure names
     metadata = replace(

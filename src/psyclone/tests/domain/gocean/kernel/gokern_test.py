@@ -172,8 +172,7 @@ def test_gok_get_callees():
     err_text = str(err.value)
     assert ("Failed to raise the PSyIR for kernel 'compute_cu_code' to GOcean "
             "PSyIR" in err_text)
-    assert ("does not contain the routine that it names as implementing the "
-            "kernel ('compute_cu_code')" in err_text)
+    assert "Kernel subroutine 'compute_cu_code' not found." in err_text
 
 
 # -----------------------------------------------------------------------------

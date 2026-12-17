@@ -11,13 +11,13 @@ PSyclone kernel-layer-specific PSyIR which uses specialised classes.
 '''
 from typing import Any
 
-from psyclone.domain.common.kernel import KernelContainer
+from psyclone.domain.common.kernel import Kernel, KernelContainer
 from psyclone.domain.gocean.kernel import GOceanKernelMetadata
-from psyclone.errors import PSycloneError
 from psyclone.gocean1p0 import GOKernelSchedule, GOSymbolTable
+from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Container, FileContainer, Routine
-from psyclone.psyir.symbols import DataTypeSymbol, SymbolTable
+from psyclone.psyir.nodes import Container
+from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -77,9 +77,7 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
         self._metadata_name = metadata_name
 
         # Pass the parsed kernel to apply without parsing the metadata twice.
-        self._cached_kernel: tuple[
-            Container, DataTypeSymbol, GOceanKernelMetadata, Routine
-        ] | None = None
+        self._cached_kernel: Kernel | None = None
 
     def validate(
             self, node: Container, options: dict[str, str] | None = None,
@@ -121,46 +119,14 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
                 f"should be the root of a PSyIR tree but this node has a "
                 f"parent ({type(node.parent).__name__}).")
 
-        container = node
-        if isinstance(node, FileContainer):
-            modules = [child for child in node.children
-                       if isinstance(child, Container)
-                       and not isinstance(child, FileContainer)]
-            if len(modules) != 1:
-                raise TransformationError(
-                    f"Error in {self.name} transformation. Expected exactly "
-                    f"one module in the supplied PSyIR but found "
-                    f"{len(modules)}.")
-            container = modules[0]
-
         try:
-            metadata_symbol = container.symbol_table.lookup(
-                self._metadata_name, scope_limit=container)
-        except KeyError as err:
-            raise TransformationError(
-                f"Error in {self.name} transformation. Metadata symbol "
-                f"'{self._metadata_name}' was not found at module scope "
-                f"in '{container.name}'.") from err
-
-        try:
-            metadata = GOceanKernelMetadata.create_from_psyir(metadata_symbol)
-        except PSycloneError as err:
+            self._cached_kernel = Kernel.create_from_psyir(
+                GOceanKernelMetadata, node, self._metadata_name)
+        except ParseError as err:
             raise TransformationError(
                 f"Error in {self.name} transformation. Failed to create "
-                f"metadata for kernel '{metadata_symbol.name}' from "
-                f"PSyIR. Error was:\n{err.value}") from err
-
-        proc_name = metadata.procedure_name.lower()
-        for routine in container.walk(Routine):
-            if routine.name.lower() == proc_name:
-                # TODO #288: Validate kernel arguments against metadata.
-                self._cached_kernel = (
-                    container, metadata_symbol, metadata, routine)
-                return
-        raise TransformationError(
-            f"Error in {self.name} transformation. The Container in which"
-            f" the metadata symbol resides does not contain the routine "
-            f"that it names as implementing the kernel ('{proc_name}').")
+                f"kernel '{self._metadata_name}' from PSyIR. "
+                f"Error was:\n{err.value}") from err
 
     def apply(self, node: Container,
               options: dict[str, str] | None = None,
@@ -178,25 +144,25 @@ class RaisePSyIR2GOceanKernTrans(Transformation):
 
         '''
         self.validate(node, options=options, **kwargs)
-        # After a successful validate, we can populate this values
-        container, metadata_symbol, metadata, routine = self._cached_kernel
+        kernel = self._cached_kernel
+        container = kernel.container
 
-        # Remove metadata symbol.
-        # TODO #898: support needs to be added for removing a DataSymbol from
-        # the symbol table. At the moment we need to use internal methods.
-        # pylint: disable=protected-access
+        # Remove the metadata symbol.
+        # TODO #898: SymbolTable.remove does not support DataTypeSymbols.
         symbol_table = container.symbol_table
-        norm_name = symbol_table._normalize(metadata_symbol.name)
+        # pylint: disable=protected-access
+        norm_name = symbol_table._normalize(kernel.metadata.name)
         symbol_table._symbols.pop(norm_name)
         # pylint: enable=protected-access
 
-        # Replace container
+        # Replace the container.
         children = container.pop_all_children()
         gocean_container = KernelContainer.create(
-            container.name, metadata, container.symbol_table.detach(),
-            children)
+            container.name, kernel.metadata, symbol_table.detach(), children)
         container.replace_with(gocean_container)
 
+        # TODO #288: Validate kernel arguments against metadata.
+        routine = kernel.procedures[0]
         gotable = GOSymbolTable.create_from_table(routine.symbol_table)
         gokernsched = GOKernelSchedule(routine.symbol,
                                        symbol_table=gotable.detach())
