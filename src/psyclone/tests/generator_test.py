@@ -403,10 +403,10 @@ def test_script_gocean_no_output(tmp_path, capsys):
     '''
     alg_script = script_factory(tmp_path, dedent("""
         def trans_alg(psyir):
-            print("trans_alg file_path:", psyir.file_path)
+            print("trans_alg file_path:", psyir.filepath)
 
         def trans(psyir):
-            print("trans file_path:", psyir.file_path)
+            print("trans file_path:", psyir.filepath)
         """))
 
     _, _ = generate(str(GOCEAN_BASE_PATH / "single_invoke.f90"),
@@ -425,10 +425,10 @@ def test_script_gocean_with_output(tmp_path, capsys):
     '''
     alg_script = script_factory(tmp_path, dedent("""
         def trans_alg(psyir):
-            print("trans_alg file_path:", psyir.file_path)
+            print("trans_alg file_path:", psyir.filepath)
 
         def trans(psyir):
-            print("trans file_path:", psyir.file_path)
+            print("trans file_path:", psyir.filepath)
         """))
     alg = tmp_path / "alg.f90"
     psy = tmp_path / "psy.f90"
@@ -2051,11 +2051,11 @@ def test_script_arguments_generic(tmp_path, capsys):
     recipe = dedent('''
         def trans(psyir, **kwargs):
             print("trans args:", kwargs)
-            print("trans file_path:", psyir.file_path)
+            print("trans file_path:", psyir.filepath)
 
         def trans_alg(psyir, **kwargs):
             print("trans_alg args:", kwargs)
-            print("trans_alg file_path:", psyir.file_path)
+            print("trans_alg file_path:", psyir.filepath)
         ''')
     script_path = tmp_path / "print_args_lfric_testing.py"
     script_path.write_text(recipe)
@@ -2111,7 +2111,7 @@ def test_script_arguments_lfric_testing(tmp_path, capsys, monkeypatch):
 
         def trans_alg(psyir, **kwargs):
             print("trans_alg args:", kwargs)
-            print("trans_alg file_path:", psyir.file_path)
+            print("trans_alg file_path:", psyir.filepath)
         ''')
     script_path = tmp_path / "print_args_lfric_testing.py"
     script_path.write_text(recipe)

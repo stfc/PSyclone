@@ -177,6 +177,6 @@ class FortranReader:
         file_container = self._processor.generate_psyir(tree)
         # Since we are parsing a file, we have a FileContainer:
         file_container = cast(FileContainer, file_container)
-        file_container.file_path = path
+        file_container.filepath = path
         file_container.name = path.name
         return file_container

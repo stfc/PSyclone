@@ -18,11 +18,11 @@ import argparse
 import importlib
 import logging
 import os
-from pathlib import Path
 import shutil
 import sys
 import traceback
 from collections.abc import Callable, Iterable
+from pathlib import Path
 
 from fparser.api import get_reader
 from fparser.two import Fortran2003
@@ -294,7 +294,7 @@ def generate(filename: str,
     if api in LFRIC_API_NAMES and not LFRIC_TESTING:
         psy = PSyFactory(api, distributed_memory=distributed_memory)\
             .create(invoke_info)
-        psy.container.parent.file_path = opsy
+        psy.container.parent.filepath = opsy
         if script_name is not None:
             # Apply provided recipe to PSyIR. Note that trans_func is always
             # defined, otherwise an exception is raised.
@@ -337,7 +337,7 @@ def generate(filename: str,
         # the PSyIR is later converted to become the algorithm layer (i.e.
         # replacing the invokes with the actual calls), the user algorithm
         # transformation should see the filename as which it will be saved.
-        psyir.file_path = oalg
+        psyir.filepath = oalg
         # Raise to Algorithm PSyIR
         if api in GOCEAN_API_NAMES:
             alg_trans = AlgTrans()
@@ -448,7 +448,7 @@ def generate(filename: str,
         psy = PSyFactory(api, distributed_memory=distributed_memory)\
             .create(invoke_info)
 
-        psy.container.root.file_path = opsy
+        psy.container.root.filepath = opsy
         if script_name is not None:
             # Call the optimisation script for psy-layer optimisations. Note
             # that trans_func is always defined, otherwise an exception is
@@ -1007,7 +1007,7 @@ def code_transformation_mode(input_file: str,
             sys.exit(1)
 
         if output_file:
-            psyir.file_path = Path(output_file)
+            psyir.filepath = Path(output_file)
         # Modify file
         if trans_recipe:
             trans_recipe(psyir, **kwargs)

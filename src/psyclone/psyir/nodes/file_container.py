@@ -26,7 +26,7 @@ class FileContainer(Container):
     _text_name = "FileContainer"
     _colour = "yellow"
 
-    def __init__(self, name, file_path: Path | None = None, **kwargs):
+    def __init__(self, name, filepath: Path | None = None, **kwargs):
         super().__init__(name, **kwargs)
 
         # This attribute stores the path of the file, but it can be None
@@ -35,17 +35,17 @@ class FileContainer(Container):
         # after the whole PSyIR is constructed. But at the time the
         # user script is called, it will always contain the correct
         # path (or None if going to stdout).
-        self._file_path = file_path
+        self._filepath = filepath
 
     @property
-    def file_path(self) -> Path | None:
+    def filepath(self) -> Path | None:
         '''Return the path of the source file represented by this node.'''
-        return self._file_path
+        return self._filepath
 
-    @file_path.setter
-    def file_path(self, value: Path):
+    @filepath.setter
+    def filepath(self, value: Path):
         '''Set the path of the source file represented by this node.'''
-        self._file_path = value
+        self._filepath = value
 
     def __str__(self):
         return f"FileContainer[name='{self.name}']\n"

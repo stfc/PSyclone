@@ -167,7 +167,7 @@ def test_file_info_source_fparser_psyir(tmp_path):
     file_container2 = file_info.get_psyir()
     assert file_container is file_container2
     assert isinstance(file_container, FileContainer)
-    assert file_container.file_path == file_path
+    assert file_container.filepath == file_path
 
     # For coverage check
     file_info._cache_save()
@@ -195,7 +195,7 @@ def test_file_info_load_from_cache(tmp_path):
     # Load file which triggers storing things to cache
     file_container = file_info.get_psyir()
     assert isinstance(file_container, FileContainer)
-    assert file_container.file_path == file_path
+    assert file_container.filepath == file_path
 
     # Save cache is used
     assert file_info._cache_data_load is None
@@ -211,7 +211,7 @@ def test_file_info_load_from_cache(tmp_path):
     # Load file which triggers storing things to cache
     file_container = file_info.get_psyir()
     assert isinstance(file_container, FileContainer)
-    assert file_container.file_path == file_path
+    assert file_container.filepath == file_path
 
     # Loaded and saved to cache
     assert file_info._cache_data_load is not None
@@ -414,7 +414,7 @@ def test_file_info_source_psyir_test(tmp_path):
     file_info: FileInfo = FileInfo(file_path, cache_active=True)
     file_container = file_info.get_psyir()
     assert isinstance(file_container, FileContainer)
-    assert file_container.file_path == file_path
+    assert file_container.filepath == file_path
 
     # Load again for coverage case
     file_info.get_psyir()

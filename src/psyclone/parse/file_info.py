@@ -15,8 +15,8 @@ import copy
 import hashlib
 import logging
 import pickle
-from pathlib import Path
 from collections.abc import Iterable
+from pathlib import Path
 
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
@@ -469,7 +469,7 @@ class FileInfo:
             resolve_modules=self._resolve_imports
         )
         self._psyir_node = processor.generate_psyir(fparse_tree)
-        self._psyir_node.file_path = self._file_path
+        self._psyir_node.filepath = self._filepath
         self._psyir_node.name = self._filepath.name
 
         # TODO #2786: Uncomment if psyir nodes are serializable

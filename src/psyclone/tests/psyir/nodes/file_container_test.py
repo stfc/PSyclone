@@ -28,14 +28,14 @@ def test_file_container_init():
     assert isinstance(file_container, FileContainer)
     assert isinstance(file_container, Container)
     assert file_container.name == "test"
-    assert file_container.file_path is None
+    assert file_container.filepath is None
 
     file_path = Path("test.f90")
-    file_container = FileContainer("test", file_path=file_path)
-    assert file_container.file_path == file_path
+    file_container = FileContainer("test", filepath=file_path)
+    assert file_container.filepath == file_path
     new_file_path = Path("other.f90")
-    file_container.file_path = new_file_path
-    assert file_container.file_path == new_file_path
+    file_container.filepath = new_file_path
+    assert file_container.filepath == new_file_path
 
 
 def test_file_container_node_str():

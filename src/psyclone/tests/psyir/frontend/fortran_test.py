@@ -244,7 +244,7 @@ def test_fortran_psyir_from_file(fortran_reader, tmp_path):
     # Check with a proper file
     file_container = fortran_reader.psyir_from_file(file_path)
     assert isinstance(file_container, FileContainer)
-    assert file_container.file_path == file_path
+    assert file_container.filepath == file_path
     assert file_container.name == "testfile.f90"
     subroutine = file_container.children[0]
     assert isinstance(subroutine, Routine)
@@ -255,7 +255,7 @@ def test_fortran_psyir_from_file(fortran_reader, tmp_path):
     file_container = fortran_reader.psyir_from_file(file_path)
     assert isinstance(file_container, FileContainer)
     assert file_container.name == "empty.f90"
-    assert file_container.file_path == file_path
+    assert file_container.filepath == file_path
 
     # Check with a file containing invalid Fortran
     file_path = tmp_path / "wrong.f90"
