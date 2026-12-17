@@ -18,11 +18,11 @@ import argparse
 import importlib
 import logging
 import os
-import pathlib
 import shutil
 import sys
 import traceback
 from collections.abc import Callable, Iterable
+from pathlib import Path
 
 from fparser.api import get_reader
 from fparser.two import Fortran2003
@@ -162,7 +162,7 @@ def load_script(
     # with the same name, which is required if PSyclone is called
     # repeatedly from the same Python process (and each call might
     # have different scripts with the same name, e.g. local.py in LFRic).
-    script_path = pathlib.Path(script_name)
+    script_path = Path(script_name)
     spec = importlib.util.spec_from_file_location(module_name, script_path)
     recipe_module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(recipe_module)
@@ -201,6 +201,8 @@ def load_script(
 
 def generate(filename: str,
              api: str = "",
+             opsy: Path | None = None,
+             oalg: Path | None = None,
              kernel_paths: list[str] | None = None,
              script_name: str | None = None,
              kwargs_str: str | None = None,
@@ -221,6 +223,8 @@ def generate(filename: str,
 
     :param filename: the file containing the algorithm specification.
     :param api: the name of the API to use. Defaults to empty string.
+    :param opsy: the output filename for the PSy layer.
+    :param oalg: the outpu filename for the Algorithm layer.
     :param kernel_paths: the directories from which to recursively
         search for the files containing the kernel source (if
         different from the location of the algorithm specification).
@@ -290,6 +294,7 @@ def generate(filename: str,
     if api in LFRIC_API_NAMES and not LFRIC_TESTING:
         psy = PSyFactory(api, distributed_memory=distributed_memory)\
             .create(invoke_info)
+        psy.container.parent.filepath = opsy
         if script_name is not None:
             # Apply provided recipe to PSyIR. Note that trans_func is always
             # defined, otherwise an exception is raised.
@@ -328,6 +333,11 @@ def generate(filename: str,
                 logger.error(err, exc_info=True)
                 sys.exit(1)
 
+        # Technically, at this stage the PSyIR is of the input file. But since
+        # the PSyIR is later converted to become the algorithm layer (i.e.
+        # replacing the invokes with the actual calls), the user algorithm
+        # transformation should see the filename as which it will be saved.
+        psyir.filepath = oalg
         # Raise to Algorithm PSyIR
         if api in GOCEAN_API_NAMES:
             alg_trans = AlgTrans()
@@ -438,6 +448,7 @@ def generate(filename: str,
         psy = PSyFactory(api, distributed_memory=distributed_memory)\
             .create(invoke_info)
 
+        psy.container.root.filepath = opsy
         if script_name is not None:
             # Call the optimisation script for psy-layer optimisations. Note
             # that trans_func is always defined, otherwise an exception is
@@ -786,9 +797,21 @@ def main(arguments: list[str]) -> None:
             # We write any transformed kernels to the current working directory
             kern_out_path = os.getcwd()
 
+        opsy: Path | None
+        if args.opsy is not None:
+            opsy = Path(args.opsy)
+        else:
+            opsy = None
+        if args.oalg is not None:
+            oalg = Path(args.oalg)
+        else:
+            oalg = None
         try:
             alg, psy = generate(
-                args.filename, api=api,
+                args.filename,
+                opsy=opsy,
+                oalg=oalg,
+                api=api,
                 kernel_paths=args.directory,
                 script_name=args.script,
                 kwargs_str=args.script_kwargs,
@@ -983,6 +1006,8 @@ def code_transformation_mode(input_file: str,
             logger.error(err, exc_info=True)
             sys.exit(1)
 
+        if output_file:
+            psyir.filepath = Path(output_file)
         # Modify file
         if trans_recipe:
             trans_recipe(psyir, **kwargs)
