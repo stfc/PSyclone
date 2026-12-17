@@ -358,7 +358,8 @@ class CopyRoutineToLocalContainerTrans(Transformation):
             for symbol in all_symbols:
                 if (symbol.is_unresolved or
                         symbol.is_import or
-                        symbol.is_modulevar):
+                        (isinstance(symbol, DataSymbol) and
+                             symbol.is_modulevar)):
                     # This symbol may already be in the local symbol table,
                     # but adding it to the 'symbols_to_bring_in' will make the
                     # next step bring into the subroutine all modules that it
