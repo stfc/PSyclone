@@ -13,7 +13,6 @@ import re
 import pytest
 
 from psyclone.configuration import Config
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import (
     GOMoveIterationBoundariesInsideKernelTrans,
     GOOpenCLTrans,
@@ -26,6 +25,7 @@ from psyclone.psyir.symbols import (
     DataSymbol,
     ScalarType,
 )
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.tests.gocean_build import GOceanOpenCLBuild
 from psyclone.tests.utilities import Compile, get_base_path, get_invoke
 from psyclone.transformations import (
@@ -112,7 +112,7 @@ def test_ocl_apply(kernel_outputdir):
     # for the GOcean gen_ocl() code generation. Module-inlining of the kernel
     # is a prerequisite for any kernel transformation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in schedule.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -151,7 +151,7 @@ def test_invoke_use_stmts_and_decls(kernel_outputdir, monkeypatch, debug_mode,
     # for the GOcean gen_ocl() code generation and module-inlining is a
     # prerequisite for that.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -204,7 +204,7 @@ def test_invoke_opencl_initialisation(kernel_outputdir, fortran_writer):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation. Module inlining is also a
     # prerequisite.
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     trans = GOMoveIterationBoundariesInsideKernelTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
@@ -286,7 +286,7 @@ def test_invoke_opencl_initialisation_grid(kernel_outputdir):
     # for the GOcean gen_ocl() code generation and module-inlining the kernel
     # is a prerequisite for that.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
 
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
@@ -416,7 +416,7 @@ def test_opencl_routines_initialisation(kernel_outputdir):
     # for the GOcean gen_ocl() code generation and module-inlining of the
     # kernel is a prerequisite for that.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -558,7 +558,7 @@ def test_psy_init_defaults(kernel_outputdir):
     # for the GOcean gen_ocl() code generation. Module-inlining of the kernel
     # is a prerequisite for that.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
 
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
@@ -591,7 +591,7 @@ def test_psy_init_multiple_kernels(kernel_outputdir, do_all):
     ''' Check that we create a psy_init() routine that sets-up the
     kernel_names correctly when there are multiple kernels, some of
     them repeated. Tests both with and without the 'update_all' flag
-    to KernelModuleInlineTrans. '''
+    to CopyRoutineToLocalContainerTrans. '''
     # This example has 2 unique kernels, one of them repeated twice
     psy, _ = get_invoke("single_invoke_three_kernels_with_use.f90",
                         API, idx=0, dist_mem=True)
@@ -600,7 +600,7 @@ def test_psy_init_multiple_kernels(kernel_outputdir, do_all):
     # and removing kernel imports are prerequisites for this test.
     trans1 = GOMoveIterationBoundariesInsideKernelTrans()
     trans2 = KernelImportsToArguments()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         try:
             mod_inline_trans.apply(kernel, update_all=do_all)
@@ -648,7 +648,7 @@ def test_psy_init_multiple_devices_per_node(kernel_outputdir, monkeypatch):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel, update_all=True)
         trans.apply(kernel)
@@ -692,7 +692,7 @@ def test_psy_init_with_options(kernel_outputdir):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -716,7 +716,7 @@ def test_psy_init_with_kwargs_options(kernel_outputdir):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -743,7 +743,7 @@ def test_invoke_opencl_kernel_call(kernel_outputdir, monkeypatch, debug_mode):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -826,7 +826,7 @@ def test_opencl_kernel_boundaries_validation():
 
     # After move the boundaries the OpenCL transformation should pass
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -842,7 +842,7 @@ def test_opencl_options_validation():
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -905,7 +905,7 @@ def test_opencl_multi_invoke_options_validation(option_to_check):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in invoke1_schedule.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -934,7 +934,7 @@ def test_opencl_options_effects():
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -955,7 +955,7 @@ def test_opencl_options_effects():
     psy, _ = get_invoke("single_invoke.f90", API, idx=0)
     sched = psy.invokes.invoke_list[0].schedule
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -970,7 +970,7 @@ def test_opencl_options_effects():
     psy, _ = get_invoke("single_invoke.f90", API, idx=0)
     sched = psy.invokes.invoke_list[0].schedule
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -990,7 +990,7 @@ def test_opencl_options_effects():
     psy, _ = get_invoke("single_invoke.f90", API, idx=0)
     sched = psy.invokes.invoke_list[0].schedule
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -1015,7 +1015,7 @@ def test_multiple_command_queues(dist_mem):
 
     # Set the boundaries inside the kernel
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
 
     # Set each kernel to run in a different OpenCL queue (kernel1 will run in
     # queue 2 and kernel2 will run in queue 3. This is also different from the
@@ -1058,7 +1058,7 @@ def test_set_kern_args(kernel_outputdir):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -1136,7 +1136,7 @@ def test_set_kern_args_real_grid_property(kernel_outputdir):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
 
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
@@ -1176,7 +1176,7 @@ def test_set_kern_float_arg(kernel_outputdir):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
@@ -1283,7 +1283,7 @@ def test_opencl_kernel_output_file(kernel_outputdir):
     # Currently, moving the boundaries inside the kernel is a prerequisite
     # for the GOcean gen_ocl() code generation.
     trans = GOMoveIterationBoundariesInsideKernelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     for kernel in sched.coded_kernels():
         mod_inline_trans.apply(kernel)
         trans.apply(kernel)
