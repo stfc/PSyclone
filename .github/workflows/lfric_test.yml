@@ -34,7 +34,8 @@
 # Author S. Siso, STFC Daresbury Lab
 
 # This workflow will use a self-hosted runner to perform the more expensive
-# integrations tests that are not run on GHA systems.
+# integration tests that are not run on GHA systems. LFRic apps are built
+# with the default optimisation level, fast-debug.
 
 name: LFRic Integration Tests
 
