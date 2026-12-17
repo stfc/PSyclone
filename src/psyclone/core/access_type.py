@@ -88,7 +88,7 @@ class AccessType(Enum):
     def all_write_accesses() -> list[AccessType]:
         '''
         :returns: A list of all access types that involve writing to an
-                  argument in some form.
+            argument in some form.
         '''
         return [AccessType.WRITE, AccessType.READWRITE, AccessType.INC,
                 AccessType.READINC, AccessType.REDUCTION]
@@ -97,7 +97,7 @@ class AccessType(Enum):
     def all_read_accesses() -> list[AccessType]:
         '''
         :returns: A list of all access types that involve reading an
-                  argument in some form.
+            argument in some form.
         '''
         return [AccessType.READ, AccessType.READWRITE, AccessType.INC,
                 AccessType.READINC]
@@ -106,6 +106,6 @@ class AccessType(Enum):
     def non_data_accesses() -> list[AccessType]:
         '''
         :returns: all access types that do not touch any data associated with
-                  a symbol.
+            a symbol.
         '''
         return [AccessType.CALL, AccessType.CONSTANT, AccessType.INQUIRY]
