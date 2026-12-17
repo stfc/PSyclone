@@ -273,6 +273,7 @@ def _update_access_metadata(
             f"Found unexpected access '{var_access}' for "
             f"'{found_symbol.name}'.")
     with defer_adjoint_access_validation():
+        # meta_arg is immutable, create a replacement with the intended change
         replacement = replace(meta_arg, access=access)
     arguments = (
         arguments[:meta_arg_index]

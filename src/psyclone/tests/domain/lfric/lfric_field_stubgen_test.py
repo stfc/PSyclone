@@ -70,7 +70,7 @@ def test_lfricfields_stub_err(fortran_reader):
 
     # Sabotage the field argument to make it have an invalid intrinsic type
     fld_arg = kernel.arguments.args[1]
-    fld_arg._metadata_datatype = "gh_invalid_type"
+    fld_arg._argument_datatype = "gh_invalid_type"
     with pytest.raises(InternalError) as err:
         LFRicFields(kernel).stub_declarations()
     const = LFRicConstants()

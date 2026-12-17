@@ -4670,7 +4670,7 @@ class LFRicKernelArgument(KernelArgument):
         elif arg_meta_data.label == "gh_scalar_array":
             self._vector_size = 0
         self._argument_type = arg_meta_data.label
-        self._metadata_datatype = arg_meta_data.datatype
+        self._argument_datatype = arg_meta_data.datatype
         stencil_type = getattr(arg_meta_data, "stencil", None)
         self._stencil = None
         if stencil_type:
@@ -5161,9 +5161,9 @@ class LFRicKernelArgument(KernelArgument):
         return self._argument_type in const.VALID_OPERATOR_NAMES
 
     @property
-    def metadata_datatype(self) -> str:
+    def argument_datatype(self) -> str:
         """:returns: the API datatype from the metadata record."""
-        return self._metadata_datatype
+        return self._argument_datatype
 
     @property
     def argument_type(self):
@@ -5463,7 +5463,11 @@ class LFRicKernelArgument(KernelArgument):
 
     @property
     def stencil(self) -> LFRicArgStencil | None:
-        """:returns: the stencil for this argument, if any."""
+        """
+        :returns: the stencil for this argument, or ``None`` if it has no
+            stencil. The stencil's ``name`` is one of ``x1d``, ``y1d``,
+            ``xory1d``, ``cross``, ``region`` or ``cross2d``.
+        """
         return self._stencil
 
     @stencil.setter

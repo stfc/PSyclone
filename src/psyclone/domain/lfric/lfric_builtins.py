@@ -2321,6 +2321,8 @@ class LFRicSetvalRandomKern(LFRicBuiltIn):
         return cls._builtin_metadata(
             [FieldArgMetadata(
                 gh_datatype, "gh_write", "any_space_1")],
+            # This Kernel only operates on owned dofs as it has no way of generating
+            # the pseudo-random values that neighbouring MPI domains may use
             operates_on="owned_dof")
 
     def __str__(self):

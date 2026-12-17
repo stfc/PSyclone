@@ -11,8 +11,6 @@ declarations of scalar arguments to the kernel found in either
 an Invoke or a Kernel stub.
 '''
 
-from __future__ import annotations
-
 # Imports
 from collections import Counter, OrderedDict
 
@@ -132,16 +130,16 @@ class LFRicScalarArgs(LFRicCollection):
         # Filter scalar arguments by intent and data type
         for intent in FORTRAN_INTENT_NAMES:
             for arg in self._scalar_args[intent]:
-                if arg.metadata_datatype == "gh_real":
+                if arg.argument_datatype == "gh_real":
                     self._real_scalars[intent].append(arg)
-                elif arg.metadata_datatype == "gh_integer":
+                elif arg.argument_datatype == "gh_integer":
                     self._integer_scalars[intent].append(arg)
-                elif arg.metadata_datatype == "gh_logical":
+                elif arg.argument_datatype == "gh_logical":
                     self._logical_scalars[intent].append(arg)
                 else:
                     raise InternalError(
                         f"Found an unsupported data type "
-                        f"'{arg.metadata_datatype}' for the scalar "
+                        f"'{arg.argument_datatype}' for the scalar "
                         f"argument '{arg.declaration_name}'. Supported types "
                         f"are {const.VALID_SCALAR_DATA_TYPES}.")
 

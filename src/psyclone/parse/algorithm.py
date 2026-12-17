@@ -922,7 +922,7 @@ class InvokeCall:
 
 
 class ParsedCall:
-    """Base class for information about a user-supplied or built-in
+    """Base class for information about a call to a user-supplied or built-in
     kernel.
 
     :param kernel: metadata and optional implementation of the kernel.
@@ -993,7 +993,7 @@ class KernelCall(ParsedCall):
             kernel: Kernel,
             args: list[Arg],
     ) -> None:
-        ParsedCall.__init__(self, kernel, args)
+        super().__init__(kernel, args)
         self._module_name = module_name
 
     @property

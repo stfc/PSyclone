@@ -50,7 +50,7 @@ def test_lfricscalars_stub_err(fortran_reader):
     kernel.load_meta(metadata)
     # Sabotage the scalar argument to make it have an invalid data type
     arg = kernel.arguments.args[1]
-    arg._metadata_datatype = "gh_invalid_scalar"
+    arg._argument_datatype = "gh_invalid_scalar"
     with pytest.raises(InternalError) as err:
         LFRicScalarArgs(kernel).stub_declarations()
     const = LFRicConstants()
@@ -74,7 +74,7 @@ def test_lfricscalararray_stub_err(fortran_reader):
     kernel.load_meta(metadata)
     # Sabotage the scalar argument to make it have an invalid data type
     arg = kernel.arguments.args[1]
-    arg._metadata_datatype = "gh_invalid_scalar"
+    arg._argument_datatype = "gh_invalid_scalar"
     with pytest.raises(InternalError) as err:
         LFRicScalarArrayArgs(kernel).stub_declarations()
     const = LFRicConstants()

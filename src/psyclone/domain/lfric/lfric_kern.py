@@ -291,11 +291,10 @@ class LFRicKern(CodedKern):
             MeshProperty,
         )
 
-        ktype = kernel.metadata
         super().__init__(LFRicKernelArguments,
                          KernelCall(module_name, kernel, args),
                          parent, check)
-        self.arg_metadata = ktype.meta_args
+        self.arg_metadata = kernel.metadata.meta_args
 
         # Remove "_code" from the name if it exists to determine the
         # base name which (if LFRic naming conventions are
@@ -306,16 +305,16 @@ class LFRicKern(CodedKern):
         else:
             # TODO: #11 add a warning here when logging is added
             self._base_name = self.name
-        self._func_descriptors = ktype.meta_funcs
+        self._func_descriptors = kernel.metadata.meta_funcs
         # Keep a record of the type of CMA kernel identified when
         # parsing the kernel metadata
-        self._cma_operation = ktype.cma_operation
+        self._cma_operation = kernel.metadata.cma_operation
         self._fs_descriptors = {
-            entry.function_space: entry for entry in ktype.meta_funcs}
+            entry.function_space: entry for entry in kernel.metadata.meta_funcs}
 
         # If the kernel metadata specifies that this is an inter-grid kernel
         # create the associated LFRicInterGrid
-        if ktype.is_intergrid:
+        if kernel.metadata.is_intergrid:
             if not self.ancestor(InvokeSchedule):
                 raise NotImplementedError(
                     f"Intergrid kernels can only be setup inside an "
@@ -344,7 +343,7 @@ class LFRicKern(CodedKern):
         freader = FortranReader()
         invoke_schedule = self.ancestor(InvokeSchedule)
         symtab = invoke_schedule.symbol_table if invoke_schedule else None
-        if "halo" in ktype.iterates_over and Config.get().distributed_memory:
+        if "halo" in kernel.metadata.iterates_over and Config.get().distributed_memory:
             self._halo_depth = freader.psyir_from_expression(
                 args[-1].text.lower(), symbol_table=symtab)
             if isinstance(self._halo_depth, Reference):
@@ -362,11 +361,11 @@ class LFRicKern(CodedKern):
         # only on owned entities.
         api_conf = Config.get().api_conf()
         if (api_conf.compute_annexed_dofs and
-                ktype.iterates_over in
+                kernel.metadata.iterates_over in
                 api_conf.get_constants().NO_RC_ITERATION_SPACES):
             raise GenerationError(
                 f"Kernel '{self.name}' cannot perform redundant computation "
-                f"(has OPERATES_ON={ktype.iterates_over}) but the 'COMPUTE_"
+                f"(has OPERATES_ON={kernel.metadata.iterates_over}) but the 'COMPUTE_"
                 f"ANNEXED_DOFS' configuration option is set to True.")
 
         # If there are any quadrature rule(s), what are the names of the
@@ -439,7 +438,7 @@ class LFRicKern(CodedKern):
             # then that specifies the function spaces for which the evaluator
             # is required. Otherwise, the FS of the updated argument(s) tells
             # us upon which nodal points the evaluator will be required
-            for fs_name in ktype.eval_targets:
+            for fs_name in kernel.metadata.eval_targets:
                 arg, fspace = self.arguments.get_arg_on_space_name(fs_name)
                 # Set up our dict of evaluator targets, one entry per
                 # target FS.
@@ -447,11 +446,11 @@ class LFRicKern(CodedKern):
                     self._eval_targets[fspace.tag_name] = (fspace, arg)
 
         # Properties of the reference element required by this kernel
-        self._reference_element = ktype.meta_ref_element
+        self._reference_element = kernel.metadata.meta_ref_element
 
         # Properties of the mesh required by this kernel
         self._mesh_properties = tuple(
-            MeshProperty[entry.mesh.upper()] for entry in ktype.meta_mesh)
+            MeshProperty[entry.mesh.upper()] for entry in kernel.metadata.meta_mesh)
 
     @property
     def halo_depth(self):
