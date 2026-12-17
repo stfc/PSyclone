@@ -1,3 +1,8 @@
+   49) #3699 for #2683. Rename (and move) KernelModuleInlineTrans.
+ 
+    48) #3677 for #3670. Adds support for INTRINSIC and EXTERNAL properties
+   of Symbols.
+ 
    47) #3636 towards #3634. Adds PSyIR and backend support for associating
    Directives with Symbols.
  

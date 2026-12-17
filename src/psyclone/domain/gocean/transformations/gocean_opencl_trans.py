@@ -13,7 +13,6 @@ import warnings
 from typing import Any
 
 from psyclone.configuration import Config
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.errors import GenerationError
 from psyclone.gocean1p0 import GOInvokeSchedule, GOLoop
 from psyclone.psyGen import (
@@ -51,6 +50,7 @@ from psyclone.psyir.symbols import (
     ScalarType,
     UnsupportedFortranType,
 )
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.psyir.transformations.transformation_error import (
     TransformationError,
 )
@@ -71,10 +71,10 @@ class GOOpenCLTrans(Transformation):
     >>> from psyclone.domain.gocean.transformations import (
     ...     GOMoveIterationBoundariesInsideKernelTrans,
     ...     GOOpenCLTrans)
-    >>> from psyclone.domain.common.transformations import (
-    ...     KernelModuleInlineTrans)
+    >>> from psyclone.psyir.transformations import (
+    ...     CopyRoutineToLocalContainerTrans)
     >>> move_trans = GOMoveIterationBoundariesInsideKernelTrans()
-    >>> mod_inline_trans = KernelModuleInlineTrans()
+    >>> mod_inline_trans = CopyRoutineToLocalContainerTrans()
     >>> ocl_trans = GOOpenCLTrans()
     >>> for kern in schedule.kernels():
     ...    # Put kernels in same container and iterate the whole space
@@ -206,7 +206,7 @@ class GOOpenCLTrans(Transformation):
         # type information).
         for kern in node.kernels():
             if kern.routine.symbol.is_import:
-                KernelModuleInlineTrans().validate(kern)
+                CopyRoutineToLocalContainerTrans().validate(kern)
             for ksched in kern.get_callees():
 
                 global_variables = set(ksched.symbol_table.imported_symbols)
