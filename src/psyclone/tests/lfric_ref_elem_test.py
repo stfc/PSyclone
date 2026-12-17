@@ -10,15 +10,14 @@ Module containing pytest tests for the reference-element functionality
 of the LFRic API.
 '''
 
-import pytest
 import fparser
-
+import pytest
 from fparser import api as fpapi
 
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicKernMetadata
-from psyclone.lfric import RefElementMetaData
 from psyclone.errors import InternalError
+from psyclone.lfric import RefElementMetaData
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Kern
 from psyclone.psyir.symbols import DataSymbol

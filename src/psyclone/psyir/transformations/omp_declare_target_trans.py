@@ -11,12 +11,14 @@ This module provides the implementation of OMPDeclareTargetTrans
 '''
 from typing import Any
 
+from psyclone.psyGen import Kern, Transformation
 from psyclone.psyir.nodes import OMPDeclareTargetDirective, Routine
 from psyclone.psyir.transformations.callee_transformation_mixin import (
-    CalleeTransformationMixin)
-from psyclone.psyGen import Transformation, Kern
+    CalleeTransformationMixin,
+)
 from psyclone.psyir.transformations.mark_routine_for_gpu_mixin import (
-    MarkRoutineForGPUMixin)
+    MarkRoutineForGPUMixin,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -31,7 +33,7 @@ class OMPDeclareTargetTrans(Transformation,
 
     >>> from psyclone.psyir.frontend.fortran import FortranReader
     >>> from psyclone.psyir.backend.fortran import FortranWriter
-    >>> from psyclone.psyir.nodes import Loop
+    >>> from psyclone.psyir.nodes import Routine
     >>> from psyclone.psyir.transformations import OMPDeclareTargetTrans
     >>>
     >>> tree = FortranReader().psyir_from_source("""

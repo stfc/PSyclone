@@ -11,7 +11,9 @@
 import pytest
 
 from psyclone.domain.lfric.lfric_global_reductions import (
-    _LFRicGlobalReduction, LFRicGlobalSum)
+    LFRicGlobalSum,
+    _LFRicGlobalReduction,
+)
 from psyclone.errors import GenerationError
 from psyclone.tests.utilities import get_invoke
 

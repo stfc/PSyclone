@@ -12,8 +12,9 @@ values for the LFRic kernel GH_SHAPE metadata.
 from fparser.two import Fortran2003
 
 from psyclone.domain.lfric import LFRicConstants
-from psyclone.domain.lfric.kernel.common_declaration_metadata import \
-    CommonDeclarationMetadata
+from psyclone.domain.lfric.kernel.common_declaration_metadata import (
+    CommonDeclarationMetadata,
+)
 
 
 class ShapesMetadata(CommonDeclarationMetadata):
@@ -122,6 +123,3 @@ class ShapesMetadata(CommonDeclarationMetadata):
         # Take a copy of the list so that it can't be modified
         # externally. Also make all values lower case.
         self._shapes = [value.lower() for value in values]
-
-
-__all__ = ["ShapesMetadata"]

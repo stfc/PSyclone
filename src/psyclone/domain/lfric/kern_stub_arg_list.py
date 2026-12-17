@@ -12,6 +12,7 @@ for a kernel subroutine.
 from typing import TYPE_CHECKING
 
 from psyclone.core import VariablesAccessMap
+
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
 from psyclone.domain.lfric.arg_ordering import ArgOrdering
@@ -562,8 +563,3 @@ class KernStubArgList(ArgOrdering):
                 f"A CMA operator (gh_columnwise_operator) must "
                 f"be supplied but got '{operator.argument_type}'.")
         super().indirection_dofmap(function_space, operator, var_accesses)
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["KernStubArgList"]

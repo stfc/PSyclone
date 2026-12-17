@@ -8,6 +8,7 @@
 API-agnostic tests for OpenMP task transformation class.
 '''
 import os
+
 import pytest
 
 from psyclone.errors import GenerationError
@@ -15,12 +16,12 @@ from psyclone.parse.algorithm import parse
 from psyclone.psyGen import Kern, PSyFactory
 from psyclone.psyir.nodes import Call, CodeBlock, Loop
 from psyclone.psyir.transformations import (
-    TransformationError,
     OMPParallelTrans,
+    OMPTaskTrans,
+    TransformationError,
 )
-from psyclone.transformations import OMPSingleTrans
-from psyclone.psyir.transformations import OMPTaskTrans
 from psyclone.tests.utilities import get_invoke
+from psyclone.transformations import OMPSingleTrans
 
 GOCEAN_BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 os.pardir, os.pardir, "test_files",

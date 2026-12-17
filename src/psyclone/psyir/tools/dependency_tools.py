@@ -9,16 +9,21 @@
     dependency analysis.'''
 
 from enum import IntEnum
+
 import sympy
 
 from psyclone.configuration import Config
-from psyclone.core import (AccessType, Signature, SymbolicMaths,
-                           AccessInfo, AccessSequence)
+from psyclone.core import (
+    AccessInfo,
+    AccessSequence,
+    AccessType,
+    Signature,
+    SymbolicMaths,
+)
 from psyclone.errors import InternalError, LazyString
 from psyclone.psyir.backend.sympy_writer import SymPyWriter
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import Loop, Node, Range, Reference
-
 
 # pylint: disable=too-many-lines
 
@@ -114,7 +119,7 @@ class Message:
 
 
 # ============================================================================
-class DependencyTools():
+class DependencyTools:
     '''This class provides some useful dependency tools, allowing a user to
     overwrite/modify functions depending on the application. It includes
     a messaging system where functions can store messages that might be

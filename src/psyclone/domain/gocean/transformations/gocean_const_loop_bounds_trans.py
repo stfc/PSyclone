@@ -9,14 +9,14 @@
 
 from typing import Any
 
+from psyclone.configuration import Config
 from psyclone.errors import InternalError
 from psyclone.gocean1p0 import GOInvokeSchedule, GOLoop
 from psyclone.psyGen import Transformation
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Assignment, Reference, StructureReference
-from psyclone.psyir.symbols import ScalarType, DataSymbol, DataTypeSymbol
+from psyclone.psyir.symbols import DataSymbol, DataTypeSymbol, ScalarType
 from psyclone.psyir.transformations import TransformationError
-from psyclone.configuration import Config
 from psyclone.utils import transformation_documentation_wrapper
 
 

@@ -52,20 +52,13 @@ class ReadOnlyVerifyNode(PSyDataNode):
         '''
         # Avoid circular dependency
         # pylint: disable=import-outside-toplevel
-        from psyclone.psyir.tools.call_tree_utils import CallTreeUtils
-        # Determine the variables to write:
-        # Avoid circular dependency
-        # pylint: disable=import-outside-toplevel
         from psyclone.psyir.tools import ReadWriteInfo
+        from psyclone.psyir.tools.call_tree_utils import CallTreeUtils
         ctu = CallTreeUtils()
         read_write_info = ReadWriteInfo()
+        # Determine the variables to write:
         ctu.get_input_parameters(read_write_info, [self],
                                  include_non_data_accesses=True)
         return super().lower_to_language_level(
             pre_var_list=read_write_info.read_list,
             post_var_list=read_write_info.read_list)
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["ReadOnlyVerifyNode"]

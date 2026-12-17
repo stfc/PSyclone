@@ -125,6 +125,11 @@ Test functions and nested methods must have concise docstrings describing their
 purpose; but type annotations and full interface documentation are optional
 for these functions.
 
+Class "__init__" methods must have typehints, but they do not need docstrings,
+their "params" and "raises" should be documented in the class docstring. Similarly,
+dataclasses should document the "params" that the immplicit constructor has in
+their class docstring.
+
 - Start the description with a capital letter and use proper punctuation.
   For a simple method whose description would repeat its return-value
   documentation, the description may be omitted.

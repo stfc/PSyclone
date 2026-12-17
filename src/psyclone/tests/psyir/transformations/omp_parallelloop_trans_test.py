@@ -8,11 +8,11 @@
 '''Contains the tests for the OMPParallelLoopTrans transformations.'''
 
 import logging
+
 import pytest
-from psyclone.psyir.nodes import (
-    CodeBlock, Literal, Loop)
-from psyclone.psyir.symbols import (
-     ScalarType, DataSymbol)
+
+from psyclone.psyir.nodes import CodeBlock, Literal, Loop
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations import TransformationError
 from psyclone.tests.utilities import Compile
 from psyclone.transformations import OMPParallelLoopTrans

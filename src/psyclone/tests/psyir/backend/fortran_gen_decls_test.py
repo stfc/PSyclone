@@ -9,17 +9,37 @@
     PSyIR backend. '''
 
 import pytest
+
 from psyclone.errors import InternalError
 from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.nodes import (
-    BinaryOperation, Container, IntrinsicCall, Literal, Reference, Routine,
-    Return)
+    BinaryOperation,
+    Container,
+    IntrinsicCall,
+    Literal,
+    OMPDeclareTargetVariable,
+    Reference,
+    Return,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, DataTypeSymbol, ContainerSymbol,
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
     GenericInterfaceSymbol,
-    RoutineSymbol, ScalarType, Symbol, SymbolTable, UnresolvedType,
-    StructureType, ImportInterface, UnresolvedInterface, ArgumentInterface,
-    StaticInterface, PreprocessorInterface)
+    ImportInterface,
+    PreprocessorInterface,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 from psyclone.tests.utilities import Compile
 
 
@@ -235,6 +255,17 @@ def test_gen_decls(fortran_writer):
             "from a module and there are no wildcard imports, generic "
             "interfaces or CodeBlocks which could be bringing them into scope:"
             " 'unknown'" in str(excinfo.value))
+
+
+def test_gen_decls_with_symbol_directive(fortran_writer):
+    '''Check that a symbol's directive follows its declaration.'''
+    symbol = DataSymbol("var", ScalarType.integer_type())
+    symbol.directives = OMPDeclareTargetVariable()
+    symbol_table = SymbolTable()
+    symbol_table.add(symbol)
+
+    result = fortran_writer.gen_decls(symbol_table)
+    assert result == "integer :: var\n!$omp declare target(var)\n"
 
 
 def test_gen_decls_char(fortran_writer):
@@ -734,3 +765,43 @@ def test_structure_initialiser(fortran_reader, fortran_writer):
     table = psyir.walk(Routine)[0].symbol_table
     result = fortran_writer.gen_decls(table)
     assert "type(some_type), parameter :: x = some_type()\n" in result
+
+
+def test_subroutine_with_external_interface_module(fortran_reader,
+                                                   fortran_writer):
+    '''Test that we get the correct output when we have an unamed interface
+    in the containing module.
+    '''
+    code = """module interface_example
+    implicit none
+    interface
+       subroutine func(i)
+          integer, intent(inout) :: i
+        end subroutine func
+    end interface
+
+    contains
+
+    subroutine test()
+      real func
+    end subroutine test
+    end module"""
+    psyir = fortran_reader.psyir_from_source(code)
+    correct = """module interface_example
+  implicit none
+  interface
+  subroutine func(i)
+    integer, intent(inout) :: i
+  end subroutine func
+end interface
+  public
+
+  contains
+  subroutine test()
+    real :: func
+
+
+  end subroutine test
+
+end module interface_example"""
+    assert correct in fortran_writer(psyir)

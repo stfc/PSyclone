@@ -11,12 +11,17 @@ GOceanAlgInvoke2PSyCallTrans transformation.
 '''
 import pytest
 
-from psyclone.domain.common.algorithm import (
-    AlgorithmInvokeCall, KernelFunctor)
-from psyclone.psyir.nodes import Reference, Literal, ArrayReference
-from psyclone.psyir.symbols import RoutineSymbol, DataTypeSymbol, \
-    ScalarType, Symbol, DataSymbol, ArrayType
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
 from psyclone.domain.gocean.transformations import GOceanAlgInvoke2PSyCallTrans
+from psyclone.psyir.nodes import ArrayReference, Literal, Reference
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+)
 
 
 def test_get_arguments(monkeypatch):

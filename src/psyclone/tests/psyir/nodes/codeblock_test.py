@@ -8,19 +8,31 @@
 """ Performs py.test tests on the CodeBlock PSyIR node. """
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
+from fparser.two import Fortran2003
+from fparser.two.utils import walk
+
 from psyclone.configuration import Config
-from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import Reference, Schedule
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
-from psyclone.psyir.frontend.fortran_treesitter_reader import \
-    FortranTreeSitterReader
-from psyclone.psyir.nodes.codeblock import (
-    CodeBlock, Fparser2CodeBlock, TreeSitterCodeBlock
-)
 from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.fortran_treesitter_reader import (
+    FortranTreeSitterReader,
+)
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.psyir.nodes import Assignment, Reference, Schedule
+from psyclone.psyir.nodes.codeblock import (
+    CodeBlock,
+    Fparser2CodeBlock,
+    TreeSitterCodeBlock,
+)
 from psyclone.utils import colored
+
+
+def test_codeblock_annotations():
+    '''The constructor accepts user-defined annotation tags.'''
+    node = CodeBlock([], CodeBlock.Structure.STATEMENT,
+                     annotations=["user_tag", "psy-data-start", 42])
+    assert node.annotations == ["user_tag", "psy-data-start", 42]
 
 
 def test_codeblock_create():
@@ -212,6 +224,30 @@ def test_codeblock_get_symbol_names_and_representative_references(parser):
         assert scope.symbol_table.lookup(name, otherwise=None) is None
 
 
+@pytest.mark.parametrize("component, expected", [
+    ("self%field", {"self"}),
+    ("self%fields(index)%field", {"self", "index"}),
+    ("self%fields(indices%value)%field", {"self", "indices"})])
+def test_codeblock_constructor_component_symbols(component, expected):
+    '''Constructor components are not symbols, but their indices are.'''
+    # The DataRef inside a constructor are Proc_Component_Ref
+    scope = Schedule()
+    block = CodeBlock.create(
+        f"invoke({component}, 1.0)", partial_code="expression",
+        parent=scope)
+
+    # Sanity check that the expression has a Proc_Component_Ref
+    assert walk(block.parse_tree_nodes, Fortran2003.Proc_Component_Ref)
+
+    # The top-level constructor is also a symbol name
+    expected = expected | {"invoke"}
+    assert set(block.get_symbol_names()) == expected
+
+    # Only the symbols are declared and inserted as a Reference child
+    assert {ref.symbol.name for ref in block.walk(Reference)} == expected
+    assert {symbol.name for symbol in scope.symbol_table.symbols} == expected
+
+
 def test_codeblock_get_symbol_names_comments_and_directives():
     """
     Test that Codeblock.get_symbol_names returns any symbols in directives.
@@ -339,6 +375,50 @@ def test_codeblock_has_potential_control_flow_jump(fortran_reader):
     assert codeblocks[2].has_potential_control_flow_jump()
     # labelled statement
     assert codeblocks[3].has_potential_control_flow_jump()
+
+
+def test_codeblock_next_accesses(fortran_reader):
+    """Test that the next_accesses method works correctly for CodeBlocks."""
+    code = """subroutine test()
+    integer :: i, j, k
+    print *, i
+    k = 0 ! Extra assignment to separate the CodeBlocks.
+    print *, j, i
+    j = 3
+    i = 1
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    codeblocks = psyir.walk(CodeBlock)
+    assigns = psyir.walk(Assignment)
+    accesses = codeblocks[0].next_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is codeblocks[1].children[1]
+    accesses = codeblocks[1].next_accesses()
+    assert len(accesses) == 2
+    assert accesses[0] is assigns[1].lhs
+    assert accesses[1] is assigns[2].lhs
+
+
+def test_codeblock_previous_accesses(fortran_reader):
+    """Test that the previous_accesses method works correctly for
+    CodeBlocks."""
+    code = """subroutine test()
+    integer :: i, j, k
+    i = 1
+    j = 3
+    print *, j, i
+    k = 0 ! Extra assignment to separate the CodeBlocks.
+    print *, i
+    end subroutine test"""
+    psyir = fortran_reader.psyir_from_source(code)
+    codeblocks = psyir.walk(CodeBlock)
+    assigns = psyir.walk(Assignment)
+    accesses = codeblocks[1].previous_accesses()
+    assert len(accesses) == 1
+    assert accesses[0] is codeblocks[0].children[1]
+    accesses = codeblocks[0].previous_accesses()
+    assert accesses[0] is assigns[1].lhs
+    assert accesses[1] is assigns[0].lhs
 
 
 def test_fparser_codeblock_contains_stmt(fortran_reader):

@@ -11,7 +11,7 @@ pytest tests for the lfric.HaloDepth class.
 '''
 
 from psyclone.lfric import HaloDepth
-from psyclone.psyir import symbols, nodes
+from psyclone.psyir import nodes, symbols
 from psyclone.tests.utilities import get_invoke
 
 

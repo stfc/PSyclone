@@ -7,15 +7,15 @@
 
 ''' This module contains the Loop node implementation.'''
 
-from psyclone.core import VariablesAccessMap
-from psyclone.psyir.nodes.datanode import DataNode
-from psyclone.psyir.nodes.statement import Statement
-from psyclone.psyir.nodes.routine import Routine
-from psyclone.psyir.nodes.reference import Reference
+from psyclone.core import AccessType, Signature, VariablesAccessMap
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import Schedule
+from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.reference import Reference
+from psyclone.psyir.nodes.routine import Routine
+from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.core import AccessType, Signature
-from psyclone.errors import InternalError, GenerationError
 
 
 class Loop(Statement):
@@ -33,37 +33,36 @@ class Loop(Statement):
     before the loop starts. See WhileLoop for while loops, including the
     Fortran do while and do loop with no condition.)
 
-    :param variable: optional reference to the loop iterator \
-        variable. Defaults to None.
-    :type variable: Optional[:py:class:`psyclone.psyir.symbols.DataSymbol`]
-    :param annotations: One or more labels that provide additional information\
-        about the node (primarily relating to the input code that it was \
-        created from).
-    :type annotations: Optional[List[str]]
-    :param kwargs: additional keyword arguments provided to the PSyIR node.
-    :type kwargs: unwrapped dict.
+    :param variable: optional reference to the loop iterator variable.
+        Defaults to None.
+    :param annotations: arbitrary objects providing additional information
+        about the node (primarily relating to the input code it was created
+        from).
+    :param kwargs: additional keyword arguments passed to the base class.
 
-    :raises InternalError: if the 'was_single_stmt' annotation is supplied \
-                           without the 'was_where' annotation.
+    :raises InternalError: if the 'was_single_stmt' annotation is supplied
+        without the 'was_where' annotation.
 
     '''
-    valid_annotations = ('was_where', 'was_single_stmt', 'chunked')
     # Textual description of the node.
     _children_valid_format = (
         "Reference, DataNode, DataNode, DataNode, Schedule")
     _text_name = "Loop"
     _colour = "red"
 
+    # The PSyIR frontend and backends recognise the following annotations:
+    # - 'was_where' originally written with the 'where' Fortran construct
+    # - 'was_single_stmt' originally written in a single line
+
     # Set of rules that give a loop a certain loop_type by inspecting
     # its variable name
     _loop_type_inference_rules = {}
 
-    def __init__(self, variable=None, annotations=None, **kwargs):
-        # Although the base class checks on the annotations individually, we
-        # need to do further checks here
+    def __init__(self, variable: DataSymbol | None = None,
+                 annotations: list[object] | None = None, **kwargs) -> None:
         if annotations:
-            if 'was_single_stmt' in annotations and \
-               'was_where' not in annotations:
+            if ('was_single_stmt' in annotations and
+                    'was_where' not in annotations):
                 raise InternalError(
                     f"A Loop with the 'was_single_stmt' annotation "
                     f"must also have the 'was_where' annotation but"
@@ -454,3 +453,55 @@ class Loop(Statement):
         return dtools.can_loop_be_parallelised(
             self, test_all_variables=test_all_variables,
             signatures_to_ignore=signatures_to_ignore)
+
+    def next_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing next accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        access_nodes = []
+        # Find all the nodes contained in the loop body that make up the Loop's
+        # next accesses.
+        for child in self.loop_body:
+            access_nodes.append(child)
+        next_accesses = self._get_next_accesses(access_nodes)
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any next_accesses
+        # from the loop's variable, start, stop and step.
+        for child in self.children[0:4]:
+            for ref in child.walk(Reference):
+                refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_forward_accesses()
+        self._merge_accesses_dict(next_accesses, var_accesses)
+        return next_accesses
+
+    def previous_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        # Find all the nodes contained in the loop body that make up the
+        # Loop's previous accesses.
+        access_nodes = []
+        for child in self.loop_body:
+            access_nodes.append(child)
+        prev_accesses = self._get_prev_accesses(access_nodes)
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        refs = []
+        # Use a single call to the DUC's to compute any previous_accesses
+        # from the loop's variable, start, stop and step.
+        for child in self.children[0:4]:
+            for ref in child.walk(Reference):
+                refs.append(ref)
+        chain = DefinitionUseChain(refs)
+        var_accesses = chain.find_backward_accesses()
+        self._merge_accesses_dict(prev_accesses, var_accesses)
+        return prev_accesses

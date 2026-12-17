@@ -10,10 +10,11 @@
 from pathlib import Path
 
 import pytest
+
 from psyclone.alg_gen import NoInvokesError
-from psyclone.psyir.nodes import Routine, FileContainer, Container
-from psyclone.psyir.symbols import SymbolTable, DataSymbol, ScalarType
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import Container, FileContainer, Routine
+from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
 from psyclone.tests.utilities import get_invoke
 from psyclone.utils import colored
 

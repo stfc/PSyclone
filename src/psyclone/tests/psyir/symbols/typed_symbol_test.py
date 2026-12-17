@@ -9,11 +9,25 @@
 
 import pytest
 
-from psyclone.psyir.symbols import (
-    AutomaticInterface, ArrayType, TypedSymbol, ContainerSymbol, DataSymbol,
-    ImportInterface, UnresolvedInterface, ScalarType, DataTypeSymbol, NoType,
-    RoutineSymbol, Symbol, SymbolTable, UnresolvedType, UnsupportedFortranType)
 from psyclone.psyir.nodes import Literal, Reference
+from psyclone.psyir.symbols import (
+    ArrayType,
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    TypedSymbol,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 class TSymbol(TypedSymbol):
@@ -287,3 +301,24 @@ def test_typed_symbol_get_all_accessed_symbols():
     # Dependencies are ignored for imported symbols.
     struct_sym.interface = ImportInterface(ContainerSymbol("somewhere"))
     assert not struct_sym.get_all_accessed_symbols()
+
+
+def test_typed_symbol_is_external_intrinsic():
+    '''
+    Test the is_external and is_intrinsic properties of TypedSymbol.
+    '''
+    dtype = ScalarType(ScalarType.Intrinsic.INTEGER,
+                       ScalarType.Precision.SINGLE,
+                       intrinsic_external_property =
+                       DataType.IntrinsicExternalProperty.EXTERNAL)
+    external_sym = TSymbol("b", dtype)
+    assert external_sym.is_external
+    assert not external_sym.is_intrinsic
+
+    dtype = ScalarType(ScalarType.Intrinsic.INTEGER,
+                       ScalarType.Precision.SINGLE,
+                       intrinsic_external_property =
+                       DataType.IntrinsicExternalProperty.INTRINSIC)
+    internal_sym = TSymbol("b", dtype)
+    assert internal_sym.is_intrinsic
+    assert not internal_sym.is_external

@@ -8,8 +8,8 @@
 
 '''A very simple Python program that reads and writes a Fortran program
 '''
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.frontend.fortran import FortranReader
 
 # This could also be read from a file:
 code = """

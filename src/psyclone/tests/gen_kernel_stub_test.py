@@ -8,6 +8,7 @@
 ''' Tests for the gen_kernel_stub module. '''
 
 import os
+
 import pytest
 
 from psyclone.errors import GenerationError

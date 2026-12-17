@@ -8,10 +8,18 @@
 ''' This module contains the ArrayConstructor node implementation.'''
 
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
-from psyclone.psyir.symbols import (
-    UnresolvedType, DataType, ScalarType, ArrayType, DataTypeSymbol)
+
 from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataType,
+    DataTypeSymbol,
+    ScalarType,
+    UnresolvedType,
+)
+
 if TYPE_CHECKING:
     from psyclone.psyir.nodes import Node
 
@@ -93,7 +101,3 @@ class ArrayConstructor(DataNode):
         :returns: description of this PSyIR node.
         '''
         return f"{self.coloured_name(colour)}[]"
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayConstructor']

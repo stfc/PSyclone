@@ -10,11 +10,13 @@ PSyIR to the Stencil intermediate representation (SIR).
 
 '''
 from psyclone.psyir.backend.sir import SIRWriter
-
 from psyclone.psyir.nodes import Assignment, Loop, Routine
 from psyclone.psyir.transformations import (
-    HoistTrans, AllArrayAccess2LoopTrans, ArrayAssignment2LoopsTrans,
-    TransformationError)
+    AllArrayAccess2LoopTrans,
+    ArrayAssignment2LoopsTrans,
+    HoistTrans,
+    TransformationError,
+)
 
 
 def trans(psyir):

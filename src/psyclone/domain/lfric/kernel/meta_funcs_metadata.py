@@ -9,10 +9,12 @@
 the values for the LFRic kernel meta_funcs metadata.
 
 '''
-from psyclone.domain.lfric.kernel.common_declaration_metadata import \
-    CommonDeclarationMetadata
-from psyclone.domain.lfric.kernel.meta_funcs_arg_metadata import \
-    MetaFuncsArgMetadata
+from psyclone.domain.lfric.kernel.common_declaration_metadata import (
+    CommonDeclarationMetadata,
+)
+from psyclone.domain.lfric.kernel.meta_funcs_arg_metadata import (
+    MetaFuncsArgMetadata,
+)
 
 
 class MetaFuncsMetadata(CommonDeclarationMetadata):
@@ -85,6 +87,3 @@ class MetaFuncsMetadata(CommonDeclarationMetadata):
         # Take a copy of the list so that it can't be modified
         # externally.
         self._meta_funcs_args = values[:]
-
-
-__all__ = ["MetaFuncsMetadata"]

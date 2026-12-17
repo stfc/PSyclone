@@ -15,9 +15,13 @@ from psyclone.configuration import Config
 from psyclone.domain.common import DriverCreator
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.psyir.nodes import Call, Node, StructureReference
-from psyclone.psyir.symbols import (ContainerSymbol, DataSymbol,
-                                    ImportInterface, ScalarType,
-                                    SymbolTable)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+)
 
 
 class LFRicDriverCreator(DriverCreator):

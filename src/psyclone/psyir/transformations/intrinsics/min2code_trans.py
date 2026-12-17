@@ -13,8 +13,9 @@ than the intrinsic.
 '''
 
 from psyclone.psyir.nodes import BinaryOperation, IntrinsicCall
-from psyclone.psyir.transformations.intrinsics.minormax2code_trans import \
-        MinOrMax2CodeTrans
+from psyclone.psyir.transformations.intrinsics.minormax2code_trans import (
+    MinOrMax2CodeTrans,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -58,7 +59,3 @@ class Min2CodeTrans(MinOrMax2CodeTrans):
         :type options: Optional[Dict[str, Any]]
         '''
         super().apply(node, options=options, **kwargs)
-
-
-# For AutoAPI auto-documentation generation.
-__all__ = ["Min2CodeTrans"]

@@ -14,7 +14,10 @@ from typing import Any
 
 from psyclone.domain.common.transformations import RaisePSyIR2AlgTrans
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicBuiltinFunctorFactory, LFRicKernelFunctor, LFRicAlgorithmInvokeCall)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctorFactory,
+    LFRicKernelFunctor,
+)
 from psyclone.psyir.nodes import Call
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -68,6 +71,3 @@ class RaisePSyIR2LFRicAlgTrans(RaisePSyIR2AlgTrans):
         invoke_call.inline_comment = call.inline_comment
 
         call.replace_with(invoke_call)
-
-
-__all__ = ['RaisePSyIR2LFRicAlgTrans']

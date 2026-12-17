@@ -9,15 +9,14 @@
     front-end. '''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.errors import InternalError, GenerationError
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import Directive, FileContainer, KernelSchedule
-from psyclone.psyir.symbols import Symbol, RoutineSymbol
+from psyclone.psyir.symbols import RoutineSymbol, Symbol
 
 
 def test_access_stmt_no_unqualified_use(parser):

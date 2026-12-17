@@ -8,10 +8,8 @@
 the same result for multiple inputs vs those inputs individually.'''
 
 import pytest
-from psyclone.psyir.nodes import (
-    Assignment,
-    Reference
-)
+
+from psyclone.psyir.nodes import Assignment, Reference
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
 
 

@@ -9,7 +9,6 @@
 
 import sys
 from pathlib import Path
-from typing import Optional
 
 from psyclone.alg_gen import NoInvokesError
 from psyclone.psyir.nodes.container import Container
@@ -27,7 +26,7 @@ class FileContainer(Container):
     _text_name = "FileContainer"
     _colour = "yellow"
 
-    def __init__(self, name, file_path: Optional[Path] = None, **kwargs):
+    def __init__(self, name, file_path: Path | None = None, **kwargs):
         super().__init__(name, **kwargs)
 
         # This attribute stores the path of the file, but it can be None
@@ -39,7 +38,7 @@ class FileContainer(Container):
         self._file_path = file_path
 
     @property
-    def file_path(self) -> Optional[Path]:
+    def file_path(self) -> Path | None:
         '''Return the path of the source file represented by this node.'''
         return self._file_path
 
@@ -90,7 +89,3 @@ class FileContainer(Container):
                 f"No InvokeSchedule found in '{self.name}', does it come from"
                 f" a PSyKAl file that conforms to the GOcean or LFRic API?")
         return invokes[0].invoke.invokes
-
-
-# For AutoAPI documentation generation
-__all__ = ['FileContainer']

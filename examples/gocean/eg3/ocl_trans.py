@@ -8,13 +8,16 @@
 ''' Module providing a transformation script that converts the Schedule of
     the first Invoke to use OpenCL. '''
 
-from psyclone.psyGen import InvokeSchedule
-from psyclone.psyir.transformations import (
-    FoldConditionalReturnExpressionsTrans)
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import (
-    GOOpenCLTrans, GOMoveIterationBoundariesInsideKernelTrans)
+    GOMoveIterationBoundariesInsideKernelTrans,
+    GOOpenCLTrans,
+)
+from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
+from psyclone.psyir.transformations import (
+    FoldConditionalReturnExpressionsTrans,
+)
 
 
 def trans(psyir: FileContainer):

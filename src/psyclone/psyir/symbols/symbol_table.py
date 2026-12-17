@@ -10,19 +10,27 @@
 # pylint: disable=too-many-lines
 
 from __future__ import annotations
-from collections import OrderedDict
-from collections.abc import Iterable
-import inspect
+
 import copy
+import inspect
 import logging
 import re
-from typing import Any, TYPE_CHECKING
+from collections import OrderedDict
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any
 
 from psyclone.configuration import Config
 from psyclone.errors import InternalError
 from psyclone.psyir.symbols import (
-    DataSymbol, ContainerSymbol, DataTypeSymbol,
-    ImportInterface, RoutineSymbol, Symbol, SymbolError, UnresolvedInterface)
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    Symbol,
+    SymbolError,
+    UnresolvedInterface,
+)
 from psyclone.psyir.symbols.intrinsic_symbol import IntrinsicSymbol
 from psyclone.psyir.symbols.typed_symbol import TypedSymbol
 
@@ -35,7 +43,7 @@ if TYPE_CHECKING:
 DEFAULT_SENTINEL = object()
 
 
-class SymbolTable():
+class SymbolTable:
     # pylint: disable=too-many-public-methods
     '''Encapsulates the symbol table and provides methods to add new
     symbols and look up existing symbols. Nested scopes are supported
@@ -230,7 +238,7 @@ class SymbolTable():
         new_st._default_visibility = self.default_visibility
         return new_st
 
-    def deep_copy(self, attached_to: "ScopingNode" = None) -> SymbolTable:
+    def deep_copy(self, attached_to: ScopingNode = None) -> SymbolTable:
         '''Create a copy of the symbol table with new instances of the
         top-level data structures and also new instances of the symbols
         contained in these data structures. Modifying a symbol attribute
@@ -414,6 +422,19 @@ class SymbolTable():
                     symbol_init_args["interface"].container_symbol,
                     orig_name
                 )
+        if (symbol_type == RoutineSymbol
+            and available_name != root_name
+            and "datatype" in symbol_init_args
+            and (symbol_init_args["datatype"].is_intrinsic
+                 or symbol_init_args["datatype"].is_external)
+                ):
+            # PSyclone doesn't have control of intrinsic or external
+            # interfaced symbols, so they can't be renamed.
+            raise SymbolError(
+                f"Cannot create symbol '{root_name}' as a symbol with "
+                f"that name already exists in this scope, and renaming of "
+                f"intrinsic or external symbols is not allowed."
+            )
         symbol = symbol_type(available_name, **symbol_init_args)
         self.add(symbol, tag)
         return symbol
@@ -1657,8 +1678,9 @@ class SymbolTable():
 
         '''
         for symbol in arg_list:
-            if not isinstance(symbol, DataSymbol):
-                raise TypeError(f"Expected a list of DataSymbols but found an "
+            if not isinstance(symbol, (RoutineSymbol, DataSymbol)):
+                raise TypeError(f"Expected a list of DataSymbols or "
+                                f"RoutineSymbols but found an "
                                 f"object of type '{type(symbol).__name__}'.")
             if not symbol.is_argument:
                 raise ValueError(
@@ -2237,6 +2259,18 @@ class SymbolTable():
             raise SymbolError(
                 f"Cannot rename symbol '{symbol.name}' because it has a "
                 f"CommonBlock interface.")
+
+        if isinstance(symbol, DataSymbol) and symbol.is_external:
+            raise SymbolError(
+                f"Cannot rename symbol '{symbol.name}' because it is an "
+                f"External symbol."
+            )
+
+        if isinstance(symbol, DataSymbol) and symbol.is_intrinsic:
+            raise SymbolError(
+                f"Cannot rename symbol '{symbol.name}' because it is an "
+                f"Intrinsic declaration."
+            )
 
         if not isinstance(name, str):
             raise TypeError(

@@ -13,14 +13,14 @@ functions.
 '''
 
 import logging
-from pathlib import Path
 import re
 import shutil
 import stat
 import sys
+from pathlib import Path
 from textwrap import dedent
-import pytest
 
+import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two.parser import ParserFactory
 
@@ -31,15 +31,20 @@ from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.errors import GenerationError
 from psyclone.generator import (
-    generate, main, check_psyir, add_builtins_use, code_transformation_mode)
+    add_builtins_use,
+    check_psyir,
+    code_transformation_mode,
+    generate,
+    main,
+)
 from psyclone.parse import ModuleManager
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.profiler import Profiler
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.version import __VERSION__
 from psyclone.tests.utilities import get_base_path
+from psyclone.version import __VERSION__
 
 NEMO_BASE_PATH = Path(get_base_path(""))
 LFRIC_BASE_PATH = Path(get_base_path("lfric"))
@@ -1071,7 +1076,7 @@ def test_code_transformation_skip_files_error(tmp_path, capsys):
     main([str(inputfile), "-s", str(recipefile), "-o", str(outputfile)])
 
     # We can also check that the output syntax has not been normalised
-    with open(outputfile, "r", encoding='utf-8') as my_file:
+    with open(outputfile, encoding='utf-8') as my_file:
         new_code = my_file.read()
     assert new_code == code
 
@@ -1182,7 +1187,7 @@ def test_code_transformation_trans(tmp_path):
     outputfile = tmp_path / "output.f90"
     main([str(inputfile), "-s", str(recipefile), "-o", str(outputfile)])
     # We will get the normalise syntax and the recipe code change
-    with open(outputfile, "r", encoding='utf-8') as my_file:
+    with open(outputfile, encoding='utf-8') as my_file:
         new_code = my_file.read()
     assert "module newname\n" in new_code
 
@@ -1720,7 +1725,7 @@ def test_utf_char(tmp_path):
     # We only check the algorithm layer since we generate the PSy
     # layer from scratch in this API (and thus it contains no
     # non-ASCII characters).
-    with open(algfile, "r", encoding="utf8") as afile:
+    with open(algfile, encoding="utf8") as afile:
         alg = afile.read().lower()
         assert "max reachable coeff" in alg
         assert "call invoke_0_kernel_utf" in alg

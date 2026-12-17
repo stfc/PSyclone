@@ -9,10 +9,12 @@
 """Module containing tests for the FileInfo class."""
 
 import logging
+from pathlib import Path
+
 import pytest
 
-from psyclone.psyir.nodes import FileContainer, Node
 from psyclone.parse import FileInfo, FileInfoFParserError
+from psyclone.psyir.nodes import FileContainer, Node
 
 SOURCE_DUMMY = """\
 program main
@@ -32,9 +34,9 @@ def test_file_info_constructor():
     """
     # Test default values
     finfo: FileInfo = FileInfo("missing.txt")
-    assert finfo._filename == "missing.txt"
+    assert finfo._filepath == Path("missing.txt")
     assert finfo._source_code is None
-    assert finfo.filename == "missing.txt"
+    assert finfo.filepath == Path("missing.txt")
     assert finfo.basename == "missing"
     assert not finfo._cache_active
     assert finfo._cache_path is None
@@ -43,10 +45,10 @@ def test_file_info_constructor():
     # Test with provided arguments
     finfo: FileInfo = FileInfo("missing.txt",
                                cache_active=True,
-                               cache_path="/tmp",
+                               cache_path=Path("/tmp"),
                                resolve_imports=True)
     assert finfo._cache_active
-    assert finfo._cache_path == "/tmp"
+    assert finfo._cache_path == Path("/tmp")
     assert finfo._resolve_imports
 
 
@@ -356,7 +358,7 @@ def test_file_info_cachefile_not_writable(tmp_path, caplog):
 
     # Overwrite the path of the cache file to one which
     # can't be simply created (non-existing path)
-    file_info._cache_path = "/I_DONT_EXIST_PATH/FILE/cache.psycache"
+    file_info._cache_path = Path("/I_DONT_EXIST_PATH/FILE/cache.psycache")
 
     # If only the source code is requested, this won't
     # raise any errors since no cache is used for this,

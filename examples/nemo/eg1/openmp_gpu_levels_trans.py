@@ -9,9 +9,12 @@
 ''' PSyclone transformation script showing the introduction of OpenMP for GPU
 directives into Nemo code. '''
 
-from psyclone.psyir.nodes import Loop, Assignment
-from psyclone.psyir.transformations import ArrayAssignment2LoopsTrans
-from psyclone.psyir.transformations import OMPTargetTrans, OMPLoopTrans
+from psyclone.psyir.nodes import Assignment, Loop
+from psyclone.psyir.transformations import (
+    ArrayAssignment2LoopsTrans,
+    OMPLoopTrans,
+    OMPTargetTrans,
+)
 from psyclone.transformations import TransformationError
 
 USE_GPU = True  # Enable for generating OpenMP target directives

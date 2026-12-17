@@ -8,14 +8,29 @@
 ''' Perform py.test tests on the psyclone.psyir.symbols.datatype module. '''
 
 import pytest
+
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import (
-    BinaryOperation, Container, KernelSchedule,
-    Literal, Reference, Routine)
+    BinaryOperation,
+    Container,
+    KernelSchedule,
+    Literal,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, DataType, UnresolvedType, ScalarType, UnsupportedFortranType,
-    DataSymbol, StructureType, NoType, Symbol, DataTypeSymbol, SymbolTable)
-
+    ArrayType,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    NoType,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 # Abstract DataType class
 
@@ -25,10 +40,9 @@ def test_datatype():
     with pytest.raises(TypeError) as excinfo:
         _ = DataType()
     msg = str(excinfo.value)
-    # Python >= 3.9 spots that 'method' should be singular. Prior to this it
-    # was plural. Python >= 3.12 tweaks the error message yet again to mention
-    # the lack of an implementation and to quote the method name.
-    # We split the check to accommodate for this.
+    # Python >= 3.12 tweaks the error message to mention the lack of an
+    # implementation and to quote the method name. We split the check to
+    # accommodate for this.
     assert "Can't instantiate abstract class DataType with" in msg
     assert "abstract method" in msg
     assert "__str__" in msg
@@ -1804,3 +1818,23 @@ def test_copy_with_recursions(fortran_reader):
     assert copied_arg is not original_arg
     assert original_arg.datatype.partial_datatype is original_type
     assert copied_arg.datatype.partial_datatype is copied_type
+
+
+def test_intrinsic_external_property_scalartype():
+    """Tests the behaviour intrinsic_external_property setters and getters."""
+    type1 =  ScalarType(ScalarType.Intrinsic.INTEGER,
+                        ScalarType.Precision.SINGLE)
+    assert type1.intrinsic_external_property == DataType.IntrinsicExternalProperty.NONE
+
+    with pytest.raises(TypeError,
+                       match="intrinsic_external_property of ScalarType must be an "
+                             "IntrinsicExternalProperty but found 'int'."):
+        type1.intrinsic_external_property = 1
+
+    type1.intrinsic_external_property = DataType.IntrinsicExternalProperty.INTRINSIC
+    assert (type1.intrinsic_external_property ==
+            DataType.IntrinsicExternalProperty.INTRINSIC)
+
+    copy = type1.copy()
+    assert (copy.intrinsic_external_property ==
+            DataType.IntrinsicExternalProperty.INTRINSIC)

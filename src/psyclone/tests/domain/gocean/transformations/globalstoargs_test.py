@@ -8,17 +8,20 @@
 ''' Tests the KernelImportsToArguments Transformation for the GOcean API.'''
 
 import os
+
 import pytest
 
 from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.parse import ModuleManager
 from psyclone.parse.algorithm import parse
-from psyclone.psyGen import Argument, PSyFactory, InvokeSchedule
+from psyclone.psyGen import Argument, InvokeSchedule, PSyFactory
 from psyclone.psyir.nodes import Literal
 from psyclone.psyir.symbols import DataSymbol, ScalarType, Symbol
 from psyclone.tests.utilities import get_invoke, make_external_module
-from psyclone.transformations import (KernelImportsToArguments,
-                                      TransformationError)
+from psyclone.transformations import (
+    KernelImportsToArguments,
+    TransformationError,
+)
 
 API = "gocean"
 

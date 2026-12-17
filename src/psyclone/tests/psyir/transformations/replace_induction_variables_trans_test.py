@@ -12,8 +12,10 @@ import pytest
 
 from psyclone.psyir.nodes import Literal
 from psyclone.psyir.symbols import ScalarType
-from psyclone.psyir.transformations import (ReplaceInductionVariablesTrans,
-                                            TransformationError)
+from psyclone.psyir.transformations import (
+    ReplaceInductionVariablesTrans,
+    TransformationError,
+)
 
 
 # ----------------------------------------------------------------------------

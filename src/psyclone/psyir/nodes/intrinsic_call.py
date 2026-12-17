@@ -10,9 +10,8 @@
 from __future__ import annotations
 
 from collections import namedtuple
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from enum import Enum
-from typing import Callable
 
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.errors import InternalError
@@ -70,7 +69,7 @@ def _add_argument_of_access_type(
 
 
 def _compute_reference_accesses(
-    node: "IntrinsicCall",
+    node: IntrinsicCall,
     read_named_args: Iterable[str] = (),
     write_named_args: Iterable[str] = (),
     readwrite_named_args: Iterable[str] = (),
@@ -486,9 +485,7 @@ def _matmul_return_type(node: IntrinsicCall) -> DataType:
     :returns: the computed datatype for the IntrinsicCall.
     """
     # pylint: disable=import-outside-toplevel
-    from psyclone.psyir.tools.type_info_computation import (
-        compute_scalar_type
-    )
+    from psyclone.psyir.tools.type_info_computation import compute_scalar_type
     argtype1 = node.argument_by_name("matrix_a").datatype
     argtype2 = node.argument_by_name("matrix_b").datatype
     shape1 = argtype1.shape
@@ -542,9 +539,7 @@ def _dot_product_return_type(node: IntrinsicCall) -> DataType:
     :returns: the computed datatype for the IntrinsicCall.
     """
     # pylint: disable=import-outside-toplevel
-    from psyclone.psyir.tools.type_info_computation import (
-        compute_scalar_type
-    )
+    from psyclone.psyir.tools.type_info_computation import compute_scalar_type
     veca_datatype = node.argument_by_name("vector_a").datatype.elemental_type
     vecb_datatype = node.argument_by_name("vector_b").datatype.elemental_type
     return compute_scalar_type(

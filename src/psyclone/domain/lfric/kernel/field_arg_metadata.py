@@ -11,6 +11,7 @@ and Fortran output of a Field argument.
 
 '''
 from fparser.two import Fortran2003
+
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.kernel.scalar_arg_metadata import ScalarArgMetadata
 
@@ -200,6 +201,3 @@ class FieldArgMetadata(ScalarArgMetadata):
             FieldArgMetadata.validate_scalar_value(
                 value, const.VALID_STENCIL_TYPES, "stencil")
             self._stencil = value.lower()
-
-
-__all__ = ["FieldArgMetadata"]

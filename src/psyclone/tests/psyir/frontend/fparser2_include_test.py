@@ -12,7 +12,7 @@
 import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.common.sourceinfo import FortranFormat
-from fparser.two import Fortran2003, C99Preprocessor
+from fparser.two import C99Preprocessor, Fortran2003
 from fparser.two.utils import walk
 
 from psyclone.errors import GenerationError
