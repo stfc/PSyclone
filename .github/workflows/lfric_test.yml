@@ -289,6 +289,7 @@ jobs:
         spack unload && spack load lfric-build-environment %${GNU_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
+        export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone.cfg
         cd ${LFRIC_DIR}
 
         # Build the 'cpu' platform, that includes psyclone-transmutation
@@ -317,6 +318,7 @@ jobs:
         spack unload && spack load lfric-build-environment %${NVHPC_TOOLCHAIN}
         source .runner_venv/bin/activate
         export PSYCLONE_LFRIC_DIR=${GITHUB_WORKSPACE}/examples/lfric/scripts
+        export PSYCLONE_CONFIG_FILE=${PSYCLONE_LFRIC_DIR}/KGOs/lfric_psyclone.cfg
         cd ${LFRIC_DIR}
 
         # Currently we just compile the 'cpu' with the nvidia compiler, this won't
@@ -332,8 +334,8 @@ jobs:
         export START_TIME=$SECONDS
         OMP_NUM_THREADS=8 mpirun -n 1 ../bin/lfric_atm configuration.nml
 
-        # And *do not* compare the results
-        # diff ${PSYCLONE_LFRIC_DIR}/KGOs/lfric_atm-checksums-gnu-1r-8t.txt lfric_atm-checksums.txt
+        # And compare the results
+        diff ${PSYCLONE_LFRIC_DIR}/KGOs/lfric_atm-checksums-nvhpc-1r-8t.txt lfric_atm-checksums.txt
         export VAR_TIME=$((${SECONDS}-${START_TIME}))
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
         echo "build_time=${BUILD_ELAPSED}" >> "${GITHUB_OUTPUT}"
