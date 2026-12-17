@@ -106,6 +106,8 @@ def test_quadrature_type_map():
     quadrature_properties = ["module", "type", "proxy_type", "intrinsic",
                              "kind"]
 
+    # Prevent tests failing when running in parallel.
+    _ = LFRicConstants()
     assert len(LFRicConstants.QUADRATURE_TYPE_MAP) == len(quadrature_types)
     for quadrature_type in quadrature_types:
         assert quadrature_type in LFRicConstants.QUADRATURE_TYPE_MAP
