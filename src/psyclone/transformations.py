@@ -1965,7 +1965,7 @@ class KernelImportsToArguments(Transformation, CalleeTransformationMixin):
         # symbols.
         for kernel in node.get_callees():
             try:
-                kernel.check_outer_scope_accesses(
+                kernel.check_call_site_symbol_compatibility(
                     node, "Kernel",
                     permit_unresolved=False,
                     ignore_non_data_accesses=True)

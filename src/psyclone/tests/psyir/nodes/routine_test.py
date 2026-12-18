@@ -565,9 +565,9 @@ def test_routine_update_parent_symbol_table_missing_symbol(fortran_reader):
     assert len(cntr.symbol_table._symbols.keys()) == 0
 
 
-def test_check_outer_scope_accesses(config_instance):
+def test_check_call_site_symbol_compatibility(config_instance):
     '''
-    Tests for the check_outer_scope_accesses() method.
+    Tests for the check_call_site_symbol_compatibility() method.
     '''
     _, invoke = get_invoke("single_invoke_three_kernels_with_use.f90",
                            "gocean", idx=0, dist_mem=False)
@@ -577,7 +577,7 @@ def test_check_outer_scope_accesses(config_instance):
     # Multiple wildcard imports are handled by bringing them into the routine
     # and so aren't a problem.
     kschedules = kcall.get_callees()
-    kschedules[0].check_outer_scope_accesses(kcall, "Kernel")
+    kschedules[0].check_call_site_symbol_compatibility(kcall, "Kernel")
     # Now try where there's only a single wildcard import so we know the origin
     # of the symbol.
     kcall0 = schedule.walk(CodedKern)[0]
@@ -589,16 +589,16 @@ def test_check_outer_scope_accesses(config_instance):
         if sym.name != "kind_params_mod":
             ctable._symbols.pop(sym.name)
 
-    kscheds[0].check_outer_scope_accesses(kcall0, "Kernel")
+    kscheds[0].check_call_site_symbol_compatibility(kcall0, "Kernel")
     table = kscheds[0].symbol_table
     assert (table.lookup("go_wp").interface.container_symbol.name ==
             "kind_params_mod")
 
 
-def test_check_outer_scope_accesses_import_clash(fortran_reader):
+def test_check_call_site_symbol_compatibility_import_clash(fortran_reader):
     '''
-    Check that check_outer_scope_accesses() spots a clash with an imported
-    Symbol.
+    Check that check_call_site_symbol_compatibility() spots a clash with an
+    imported Symbol.
 
     '''
     psyir = fortran_reader.psyir_from_source('''\
@@ -625,7 +625,7 @@ def test_check_outer_scope_accesses_import_clash(fortran_reader):
                                             interface=ImportInterface(csym)))
     sched = rt_psyir.children[0]
     with pytest.raises(SymbolError) as err:
-        sched.check_outer_scope_accesses(kern_call, "Call")
+        sched.check_call_site_symbol_compatibility(kern_call, "Call")
     assert ("One or more symbols from routine 'a_routine' cannot be added to "
             "the table at the call site" in str(err.value))
     assert ("This table has an import of 'a_clash' via interface" in
@@ -634,8 +634,8 @@ def test_check_outer_scope_accesses_import_clash(fortran_reader):
 
 def test_outer_scope_accesses_unresolved(fortran_reader):
     '''
-    Test that check_outer_scope_accesses() raises the expected errors for
-    symbols that aren't found or are unresolved.
+    Test that check_call_site_symbol_compatibility() raises the expected
+    errors for symbols that aren't found or are unresolved.
 
     '''
     psyir = fortran_reader.psyir_from_source('''\
@@ -653,20 +653,20 @@ def test_outer_scope_accesses_unresolved(fortran_reader):
     call = rt0.children[0]
     # A *call* to a local Routine is not flagged as it is possible to solve
     # this (provided that it then doesn't access module-scope data).
-    rt0.check_outer_scope_accesses(call, "call")
+    rt0.check_call_site_symbol_compatibility(call, "call")
 
     # Mistakenly add symbols without adding them to the symbol table
     rt0.addchild(Assignment.create(Reference(Symbol("a")),
                                    Reference(Symbol("b"))))
     with pytest.raises(SymbolError) as err:
-        rt0.check_outer_scope_accesses(call, "call")
+        rt0.check_call_site_symbol_compatibility(call, "call")
     assert ("'call_it' contains accesses to 'a' but the origin of "
             "this" in str(err.value))
 
 
 def test_outer_scope_accesses_unsupported_type(fortran_reader):
     '''
-    Test that check_outer_scope_accesses rejects symbols of
+    Test that check_call_site_symbol_compatibility rejects symbols of
     UnsupportedFortranType that have no partial datatype.
 
     '''
@@ -687,13 +687,14 @@ def test_outer_scope_accesses_unsupported_type(fortran_reader):
     with pytest.raises(SymbolError,
                        match=("contains accesses to 'arg' which is of "
                               "UnsupportedFortranType")):
-        rt0.check_outer_scope_accesses(call, "call")
+        rt0.check_call_site_symbol_compatibility(call, "call")
 
 
 def test_outer_scope_accesses_multi_wildcards(fortran_reader):
     '''
-    Test that check_outer_scope_accesses() raises the expected errors when it's
-    not known which wildcard import is bringing a symbol into scope..
+    Test that check_call_site_symbol_compatibility() raises the expected
+    errors when it's not known which wildcard import is bringing a
+    symbol into scope..
 
     '''
     psyir = fortran_reader.psyir_from_source('''\
@@ -711,29 +712,32 @@ def test_outer_scope_accesses_multi_wildcards(fortran_reader):
     rt0 = psyir.children[0].children[0]
     call = Call.create(RoutineSymbol("a_routine"), [])
     # By default we allow unresolved Symbols.
-    rt0.check_outer_scope_accesses(call, "call")
+    rt0.check_call_site_symbol_compatibility(call, "call")
     # But not if we disable that.
     with pytest.raises(SymbolError) as err:
-        rt0.check_outer_scope_accesses(call, "call", permit_unresolved=False)
+        rt0.check_call_site_symbol_compatibility(
+            call, "call", permit_unresolved=False)
     assert ("'call_it' contains accesses to 'a_routine' which is unresolved. "
             "It is probably brought into" in str(err.value))
     # Remove the call.
     rt0.children[0].detach()
     # Now the kind parameter 'r_def' should be flagged.
     with pytest.raises(SymbolError) as err:
-        rt0.check_outer_scope_accesses(call, "call", permit_unresolved=False)
+        rt0.check_call_site_symbol_compatibility(
+            call, "call", permit_unresolved=False)
     assert ("'call_it' contains accesses to 'r_def' which is unresolved. It "
             "is probably brought into scope from one of ['another_mod', "
             "'this_one']" in str(err.value))
     # But not if we ignore non-data accesses.
-    rt0.check_outer_scope_accesses(call, "call", permit_unresolved=False,
-                                   ignore_non_data_accesses=True)
+    rt0.check_call_site_symbol_compatibility(
+        call, "call", permit_unresolved=False,
+        ignore_non_data_accesses=True)
 
 
 def test_outer_scope_accesses_module_data(fortran_reader):
     '''
-    Test that check_outer_scope_accesses() raises the expected errors when a
-    routine accesses module data.
+    Test that check_call_site_symbol_compatibility() raises the expected
+    errors when a routine accesses module data.
 
     '''
     psyir = fortran_reader.psyir_from_source('''\
@@ -753,12 +757,12 @@ def test_outer_scope_accesses_module_data(fortran_reader):
     call = psyir.walk(Call)[0]
     # No error because `vaar` at the call site is the same Symbol that is
     # accessed within the called routine.
-    rt1.check_outer_scope_accesses(call, "call")
+    rt1.check_call_site_symbol_compatibility(call, "call")
     rt0 = psyir.children[0].children[0]
     # Add a new `vaar` Symbol at the call site that shadows the module
     # variable.
     rt0.symbol_table.new_symbol("vaar", shadowing=True)
     with pytest.raises(SymbolError) as err:
-        rt1.check_outer_scope_accesses(call, "call")
+        rt1.check_call_site_symbol_compatibility(call, "call")
     assert ("'second' contains accesses to 'vaar' which is declared in the "
             "callee module scope" in str(err.value))

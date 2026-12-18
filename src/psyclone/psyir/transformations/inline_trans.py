@@ -1208,7 +1208,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
         # Check for unresolved symbols or for any accessed from the Container
         # containing the target routine.
         try:
-            routine.check_outer_scope_accesses(
+            routine.check_call_site_symbol_compatibility(
                 node, "routine", permit_unresolved=False)
         except SymbolError as err:
             raise TransformationError(

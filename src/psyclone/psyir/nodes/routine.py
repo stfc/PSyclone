@@ -186,15 +186,17 @@ class Routine(Schedule, CommentableMixin):
         '''
         return self.coloured_name(colour) + "[name:'" + self.name + "']"
 
-    def check_outer_scope_accesses(self,
-                                   call: CodedKern | Call,
-                                   kern_or_call: str,
-                                   permit_unresolved: bool = True,
-                                   ignore_non_data_accesses: bool = False,
-                                   permit_public_module_vars: bool = False):
+    def check_call_site_symbol_compatibility(
+            self,
+            call: CodedKern | Call,
+            kern_or_call: str,
+            permit_unresolved: bool = True,
+            ignore_non_data_accesses: bool = False,
+            permit_public_module_vars: bool = False):
         '''
-        Check for unresolved symbols or for any declared in the outer scope
-        Container of the target routine.
+        Check that the symbols accessed by this routine are accessible,
+        or can be made accessible, at the supplied call site without
+        introducing symbol clashes.
 
         :param call: the node representing the call to the routine that is to
             be inlined.

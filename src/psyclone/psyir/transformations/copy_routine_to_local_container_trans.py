@@ -229,7 +229,7 @@ class CopyRoutineToLocalContainerTrans(Transformation):
         # We do not support routines that use unresolved symbols or those
         # representing private data declared in their own parent module
         try:
-            routine.check_outer_scope_accesses(
+            routine.check_call_site_symbol_compatibility(
                 node, kern_or_call, permit_unresolved=False,
                 permit_public_module_vars=True)
         except SymbolError as err:
