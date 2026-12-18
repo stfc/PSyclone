@@ -23,7 +23,9 @@ program multikernel_invokes_7
   integer(i_def)             :: istp
   type(quadrature_xyoz_type) :: qr
 
+  !                           W2 W3            W0 W0
   call invoke( ru_kernel_type(a, b, istp, rdt, d, e, qr), &
+  !                                   W1 W2 W2 W3
                testkern_type(ascalar, f, b, c, g) )
 
 end program multikernel_invokes_7

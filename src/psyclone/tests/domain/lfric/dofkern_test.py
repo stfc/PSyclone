@@ -259,12 +259,14 @@ def test_multi_invoke_cell_dof_builtin(tmpdir, monkeypatch, annexed, dist_mem):
     real(kind=r_def), pointer, dimension(:) :: field_vec_1_data => null()
     real(kind=r_def), pointer, dimension(:) :: field_vec_2_data => null()
     real(kind=r_def), pointer, dimension(:) :: field_vec_3_data => null()
+    real(kind=r_def), pointer, dimension(:) :: m0_data => null()
     real(kind=r_def), pointer, dimension(:) :: m1_data => null()
     real(kind=r_def), pointer, dimension(:) :: m2_data => null()
     type(field_proxy_type) :: f1_proxy
     type(field_proxy_type) :: f2_proxy
     type(field_proxy_type) :: f3_proxy
     type(field_proxy_type) :: f4_proxy
+    type(field_proxy_type) :: m0_proxy
     type(field_proxy_type) :: m1_proxy
     type(field_proxy_type) :: m2_proxy
     type(field_proxy_type), dimension(3) :: field_vec_proxy
@@ -273,6 +275,7 @@ def test_multi_invoke_cell_dof_builtin(tmpdir, monkeypatch, annexed, dist_mem):
     type(field_type), intent(in) :: f2
     type(field_type), intent(in) :: f3
     type(field_type), intent(in) :: f4
+    type(field_type), intent(in) :: m0
     type(field_type), intent(in) :: m1
     type(field_type), intent(in) :: m2""" in code)
 
@@ -342,8 +345,8 @@ def test_multi_invoke_cell_dof_builtin(tmpdir, monkeypatch, annexed, dist_mem):
         # Check halos are set dirty/clean for modified fields in dof
         # kernel (above) and happen before the next kernel (cell_column)
         common_halo_exchange_code = (
-            "    if (f2_proxy%is_dirty(depth=1)) then\n"
-            "      call f2_proxy%halo_exchange(depth=1)\n"
+            "    if (m0_proxy%is_dirty(depth=1)) then\n"
+            "      call m0_proxy%halo_exchange(depth=1)\n"
             "    end if\n"
             "    if (m1_proxy%is_dirty(depth=1)) then\n"
             "      call m1_proxy%halo_exchange(depth=1)\n"
@@ -360,7 +363,7 @@ def test_multi_invoke_cell_dof_builtin(tmpdir, monkeypatch, annexed, dist_mem):
     # Check cell-column kern is called correctly
     output = (
         "    do cell = loop2_start, loop2_stop, 1\n"
-        "      call testkern_code(nlayers_f1, a, f1_data, f2_data, m1_data, "
+        "      call testkern_code(nlayers_f1, a, f1_data, m0_data, m1_data, "
         "m2_data, ndf_w1, undf_w1, map_w1(:,cell), ndf_w2, undf_w2, "
         "map_w2(:,cell), ndf_w3, undf_w3, map_w3(:,cell))\n"
         "    enddo\n"

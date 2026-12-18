@@ -21,7 +21,9 @@ program multikernel_invokes_w3
   real(r_def)      :: a
 
   call invoke(                                  &
+       !                   W0, W1, W2, W3
        testkern_w3_type(a, f1, f2, m1, m2),     &
+       !                            ADS,AS, AW2
        testkern_anyd_any_space_type(m3, f1, m1) &
           )
 

@@ -11,12 +11,15 @@
 from typing import TYPE_CHECKING
 
 from psyclone.configuration import Config
+from psyclone.domain.lfric.function_space import FunctionSpace
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
+from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_loop import LFRicLoop
 from psyclone.domain.lfric.lfric_meshes import LFRicMeshes
+from psyclone.domain.lfric.metadata_to_arguments_rules import MetadataToArgumentsRules
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import InvokeCall
-from psyclone.psyGen import Invoke
+from psyclone.psyGen import Invoke, Kern
 from psyclone.psyir.nodes import Assignment, Call, Literal, Reference
 from psyclone.psyir.symbols import (
     ContainerSymbol,
@@ -29,6 +32,7 @@ from psyclone.psyir.symbols import (
 if TYPE_CHECKING:
     from psyclone.domain.common.psylayer import GlobalReduction
     from psyclone.domain.lfric.lfric_invokes import LFRicInvokes
+    from psyclone.lfric import LFRicKernelArgument
 
 
 class LFRicInvoke(Invoke):
@@ -57,6 +61,8 @@ class LFRicInvoke(Invoke):
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.lfric import LFRicInvokeSchedule
         super().__init__(alg_invocation, idx, LFRicInvokeSchedule, invokes)
+
+        self._resolve_function_spaces()
 
         # The base class works out the algorithm code's unique argument
         # list and stores it in the 'self._alg_unique_args'
@@ -223,18 +229,82 @@ class LFRicInvoke(Invoke):
                          self.run_time_checks]:
             entities.invoke_declarations()
 
-    def arg_for_funcspace(self, fspace):
+    def _resolve_function_spaces(self) -> None:
         '''
-        Returns an argument object which is on the requested
-        function space. Searches through all Kernel calls in this
-        Invoke. Currently the first argument object that is found is
-        used. Throws an exception if no argument exists.
+        Examines the function spaces of all kernel arguments in this invoke
+        and attempts to resolve those which the kernel metadata says are
+        any space.
+
+        :raises GenerationError: if an argument is shared by more than one
+            kernel and declared to be on incompatible function spaces in their
+            respective metadata.
+        :raises GenerationError: if an inter-grid kernel does not have arguments
+            on exactly two function spaces.
+
+        '''
+        const = LFRicConstants()
+        kerns = self.schedule.walk(Kern)
+        # Find all arguments whose space we don't know (any space)
+        all_args: dict[str, list[LFRicKernelArgument]] = {}
+        for kern in kerns:
+            if MetadataToArgumentsRules.bc_kern_regex.match(kern.name):
+                # TODO #487 - remove this once we have proper support
+                # for boundary-condition kernels.
+                # We do not want to update function spaces on the special
+                # boundary-condition kernel because there are checks that
+                # it has an argument on any_space.
+                continue
+            for arg in kern.arguments.args:
+                if not arg.function_space:
+                    # Not all arguments are on a function space.
+                    continue
+                if arg.name in all_args:
+                    all_args[arg.name].append(arg)
+                else:
+                    all_args[arg.name] = [arg]
+
+        for arg_name in all_args:
+            if any(arg.function_space.orig_name in const.VALID_ANY_SPACE_NAMES
+                   for arg in all_args[arg_name]):
+                # Find any specific function spaces
+                fspaces = [arg.function_space for arg in all_args[arg_name]
+                           if arg.function_space.orig_name not
+                           in const.VALID_ANY_SPACE_NAMES]
+                if not fspaces:
+                    # Every occurrence is specified as any-space so we can't
+                    # resolve the space.
+                    continue
+                # These *should* all be the same
+                unique = set(fspace.orig_name for fspace in fspaces)
+                if len(unique) != 1:
+                    raise GenerationError(
+                        f"Argument '{arg_name}' is listed as being on more "
+                        f"than one space: {sorted(list(unique))}")
+
+                for arg in all_args[arg_name]:
+                    if (arg.function_space.orig_name in
+                            const.VALID_ANY_SPACE_NAMES):
+                        arg._function_spaces[0] = fspaces[0]
+
+        # Check that any rules for kernel arguments are still obeyed.
+        for kern in kerns:
+            # An intergrid kernel must have arguments on exactly two function spaces.
+            if kern.is_intergrid and len(kern.arguments.unique_fss) != 2:
+                raise GenerationError(
+                    f"After resolving any-space function spaces, inter-grid Kernel "
+                    f"'{kern.name}' has arguments on "
+                    f"{[fs.orig_name for fs in kern.arguments.unique_fss]} rather "
+                    f"than the expected two.")
+
+    def arg_for_funcspace(self, fspace: FunctionSpace) -> LFRicKernelArgument:
+        '''
+        Returns an argument object which is on the requested function space. Searches
+        through all Kernel calls in this Invoke. Currently the first argument object
+        that is found is used. Throws an exception if no argument exists.
 
         :param fspace: function space of the argument.
-        :type fspace: :py:class:`psyclone.domain.lfric.FunctionSpace`
 
         :returns: an argument object which is on the requested function space.
-        :rtype: :py:class:`psyclone.lfric.LFRicKernelArgument`
 
         :raises GenerationError: if the argument object does not exist.
 
