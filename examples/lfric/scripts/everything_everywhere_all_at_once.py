@@ -19,6 +19,7 @@ from psyclone.lfric import LFRicHaloExchange, LFRicHaloExchangeStart
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import IntrinsicCall, KernelSchedule
 from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
     Matmul2CodeTrans,
     MoveTrans,
     OMPParallelTrans,
@@ -51,7 +52,7 @@ def trans(psyir):
     ctrans = LFRicColourTrans()
     otrans = LFRicOMPLoopTrans()
     oregtrans = OMPParallelTrans()
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     matmul_trans = Matmul2CodeTrans()
     const = LFRicConstants()
     ahex_trans = LFRicAsyncHaloExchangeTrans()

@@ -32,6 +32,7 @@ from psyclone.psyir.nodes import (
 from psyclone.psyir.transformations import (
     ACCKernelsTrans,
     ACCLoopTrans,
+    CopyRoutineToLocalContainerTrans,
     Matmul2CodeTrans,
     OMPDeclareTargetTrans,
     OMPParallelTrans,
@@ -110,7 +111,7 @@ def trans(psyir):
     otrans = LFRicOMPLoopTrans()
     const = LFRicConstants()
     cpu_parallel = OMPParallelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans = KernelInlineTrans()
 
     if OFFLOAD_DIRECTIVES.startswith("omp"):
