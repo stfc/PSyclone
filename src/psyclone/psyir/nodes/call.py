@@ -728,6 +728,13 @@ class Call(Statement, DataNode):
                     f"Array argument type mismatch of call argument "
                     f"'{call_arg_str}' ({actual_type.intrinsic}) and routine "
                     f"argument '{routine_arg_str}' ({dummy_type.intrinsic})")
+            if actual_type.precision != dummy_type.precision:
+                call_arg_str = call_arg.debug_string().strip()
+                routine_arg_str = routine_arg.name
+                raise CallMatchingArgumentsNotFound(
+                    f"Array argument precision mismatch of call argument "
+                    f"'{call_arg_str}' ({actual_type.precision}) and routine "
+                    f"argument '{routine_arg_str}' ({dummy_type.precision})")
             return
 
         if isinstance(dummy_type, UnsupportedFortranType):
