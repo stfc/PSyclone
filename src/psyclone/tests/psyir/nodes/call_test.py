@@ -1976,6 +1976,15 @@ def test_check_argument_type_matches(fortran_reader):
     assert ("Array argument type mismatch of call argument 'var2' "
             "(Intrinsic.REAL) and routine argument 'dummy1' "
             "(Intrinsic.INTEGER)" in str(err.value))
+    # Mismatched array precision.
+    with pytest.raises(CallMatchingArgumentsNotFound) as err:
+        call2._check_argument_type_matches(
+            call2.arguments[0],
+            DataSymbol("dummy1", ArrayType(ScalarType.real_double_type(),
+                                           shape=[10])))
+    assert ("Array argument precision mismatch of call argument 'var2' "
+            "(Precision.UNDEFINED) and routine argument 'dummy1' "
+            "(Precision.DOUBLE)" in str(err.value))
     # Scalar instead of array.
     with pytest.raises(CallMatchingArgumentsNotFound) as err:
         call2._check_argument_type_matches(
