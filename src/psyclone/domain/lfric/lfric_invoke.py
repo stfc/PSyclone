@@ -11,6 +11,7 @@
 from typing import TYPE_CHECKING
 
 from psyclone.configuration import Config
+from psyclone.domain.lfric.function_space import FunctionSpace
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_loop import LFRicLoop
@@ -237,6 +238,8 @@ class LFRicInvoke(Invoke):
         :raises GenerationError: if an argument is shared by more than one
             kernel and declared to be on incompatible function spaces in their
             respective metadata.
+        :raises GenerationError: if an inter-grid kernel does not have arguments
+            on exactly two function spaces.
 
         '''
         const = LFRicConstants()
@@ -283,18 +286,25 @@ class LFRicInvoke(Invoke):
                             const.VALID_ANY_SPACE_NAMES):
                         arg._function_spaces[0] = fspaces[0]
 
-    def arg_for_funcspace(self, fspace):
+        # Check that any rules for kernel arguments are still obeyed.
+        for kern in kerns:
+            # An intergrid kernel must have arguments on exactly two function spaces.
+            if kern.is_intergrid and len(kern.arguments.unique_fss) != 2:
+                raise GenerationError(
+                    f"After resolving any-space function spaces, inter-grid Kernel "
+                    f"'{kern.name}' has arguments on "
+                    f"{[fs.orig_name for fs in kern.arguments.unique_fss]} rather "
+                    f"than the expected two.")
+
+    def arg_for_funcspace(self, fspace: FunctionSpace) -> LFRicKernelArgument:
         '''
-        Returns an argument object which is on the requested
-        function space. Searches through all Kernel calls in this
-        Invoke. Currently the first argument object that is found is
-        used. Throws an exception if no argument exists.
+        Returns an argument object which is on the requested function space. Searches
+        through all Kernel calls in this Invoke. Currently the first argument object
+        that is found is used. Throws an exception if no argument exists.
 
         :param fspace: function space of the argument.
-        :type fspace: :py:class:`psyclone.domain.lfric.FunctionSpace`
 
         :returns: an argument object which is on the requested function space.
-        :rtype: :py:class:`psyclone.lfric.LFRicKernelArgument`
 
         :raises GenerationError: if the argument object does not exist.
 

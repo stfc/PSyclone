@@ -547,8 +547,9 @@ def test_restrict_prolong_chain(tmpdir, dist_mem):
             "    ncpc_fld_m_cmap_fld_c_y = mmap_fld_m_cmap_fld_c%"
             "get_ntarget_cells_per_source_y()\n"
             "    mesh_fld_f => fld_f_proxy%vspace%get_mesh()\n"
+            "    mesh_fld_m1 => fld_m1_proxy%vspace%get_mesh()\n"
             "    max_halo_depth_mesh_fld_f = mesh_fld_f%get_halo_depth()\n"
-            "    mmap_fld_f_fld_m => mesh_fld_m%get_mesh_map(mesh_fld_f)\n"
+            "    mmap_fld_f_fld_m1 => mesh_fld_m1%get_mesh_map(mesh_fld_f)\n"
             "    cell_map_fld_m => mmap_fld_f_fld_m%get_whole_cell_map()\n"
             "    ncell_fld_f = mesh_fld_f%get_last_halo_cell(depth=2)\n"
             "    ncpc_fld_f_fld_m_x = mmap_fld_f_fld_m%"
@@ -563,13 +564,15 @@ def test_restrict_prolong_chain(tmpdir, dist_mem):
             "    ncpc_fld_m_cmap_fld_c_y = "
             "mmap_fld_m_cmap_fld_c%get_ntarget_cells_per_source_y()\n"
             "    mesh_fld_f => fld_f_proxy%vspace%get_mesh()\n"
-            "    mmap_fld_f_fld_m => mesh_fld_m%get_mesh_map(mesh_fld_f)\n"
-            "    cell_map_fld_m => mmap_fld_f_fld_m%get_whole_cell_map()\n"
+            "    mesh_fld_m1 => fld_m1_proxy%vspace%get_mesh()\n"
+            "    mmap_fld_f_fld_m1 => mesh_fld_m1%get_mesh_map(mesh_fld_f)\n"
+            "    cell_map_fld_m1 => mmap_fld_f_fld_m1%get_whole_cell_map()\n"
             "    ncell_fld_f = fld_f_proxy%vspace%get_ncell()\n"
-            "    ncpc_fld_f_fld_m_x = mmap_fld_f_fld_m%"
+            "    ncpc_fld_f_fld_m1_x = mmap_fld_f_fld_m1%"
             "get_ntarget_cells_per_source_x()\n"
-            "    ncpc_fld_f_fld_m_y = mmap_fld_f_fld_m%"
-            "get_ntarget_cells_per_source_y()\n")
+            "    ncpc_fld_f_fld_m1_y = mmap_fld_f_fld_m1%"
+            "get_ntarget_cells_per_source_y()\n"
+            "    mmap_fld_f_fld_m => mesh_fld_m%get_mesh_map(mesh_fld_f)\n")
     assert expected in output
 
     # Check that we haven't got duplicated output
@@ -629,7 +632,7 @@ def test_restrict_prolong_chain(tmpdir, dist_mem):
         assert "loop3_stop = mesh_cmap_fld_c%get_last_halo_cell(1)\n" in output
     else:
         assert "loop0_stop = cmap_fld_c_proxy%vspace%get_ncell()\n" in output
-        assert "loop1_stop = fld_m_proxy%vspace%get_ncell()\n" in output
+        assert "loop1_stop = fld_m1_proxy%vspace%get_ncell()\n" in output
         assert "loop2_stop = fld_m_proxy%vspace%get_ncell()\n" in output
         assert "loop3_stop = cmap_fld_c_proxy%vspace%get_ncell()\n" in output
         expected = (
@@ -642,8 +645,8 @@ def test_restrict_prolong_chain(tmpdir, dist_mem):
             "    enddo\n"
             "    do cell = loop1_start, loop1_stop, 1\n"
             "      call prolong_test_kernel_code(nlayers_fld_f, "
-            "cell_map_fld_m(:,:,cell), ncpc_fld_f_fld_m_x, ncpc_fld_f_fld_m_y,"
-            " ncell_fld_f, fld_f_data, fld_m_data, ndf_w1, undf_w1, map_w1, "
+            "cell_map_fld_m1(:,:,cell), ncpc_fld_f_fld_m1_x, ncpc_fld_f_fld_m1_y,"
+            " ncell_fld_f, fld_f_data, fld_m1_data, ndf_w1, undf_w1, map_w1, "
             "undf_w2, map_w2(:,cell))\n"
             "    enddo\n"
             "    do cell = loop2_start, loop2_stop, 1\n"
