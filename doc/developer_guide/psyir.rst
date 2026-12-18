@@ -414,10 +414,6 @@ Annotation           Node types         Origin
 `was_case`           `IfBlock`          Fortran `select case` construct
 `was_where`          `Loop`, `IfBlock`  Fortran `where` construct
 `was_unconditional`  `WhileLoop`        Fortran `do` loop with no condition
-`was_type_is`        `IfBlock`          Fortran `type is` construct within
-                                        a `select type` construct
-`was_class_is`       `IfBlock`          Fortran `class is` construct within
-                                        a `select type` construct
 ===================  =================  ===================================
 
 .. note:: A `Loop` may currently only be given the `was_single_stmt`

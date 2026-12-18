@@ -12,7 +12,7 @@ from typing import Any
 
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
-    IfBlock,
+    BranchingNode,
     Loop,
     Node,
     Schedule,
@@ -106,18 +106,9 @@ class MaximalRegionTrans(RegionTrans, metaclass=abc.ABCMeta):
                     return False
             return True
 
-        if isinstance(node, IfBlock):
-            # Check that all contents of each branch body can be part
-            # of the region.
-            allowed = True
-            for child in node.if_body:
-                allowed = (allowed and self._can_be_in_region(child,
-                                                              current_block))
-            if node.else_body and allowed:
-                for child in node.else_body:
-                    allowed = (allowed and
-                               self._can_be_in_region(child, current_block))
-            return allowed
+        if isinstance(node, BranchingNode):
+            return all(self._can_be_in_region(child, current_block)
+                       for branch in node.branches for child in branch)
 
         # All other node types we default to False.
         return False
@@ -184,21 +175,17 @@ class MaximalRegionTrans(RegionTrans, metaclass=abc.ABCMeta):
                         all_blocks.insert(0, current_block)
                     current_block = []
                 # Need to recurse on some node types
-                if isinstance(child, IfBlock):
-                    if child.else_body:
-                        else_blocks = self._compute_transformable_sections(
-                            child.else_body[:], trans, trans_kwargs
-                        )
-                        all_blocks = else_blocks + all_blocks
-                    if_blocks = self._compute_transformable_sections(
-                            child.if_body[:], trans, trans_kwargs
-                    )
-                    all_blocks = if_blocks + all_blocks
+                if isinstance(child, BranchingNode):
+                    for branch in reversed(child.branches):
+                        branch_blocks = self._compute_transformable_sections(
+                            branch[:], trans, trans_kwargs)
+                        all_blocks = branch_blocks + all_blocks
                 if isinstance(child, (Loop, WhileLoop)):
                     loop_blocks = self._compute_transformable_sections(
                         child.loop_body[:], trans, trans_kwargs
                     )
                     all_blocks = loop_blocks + all_blocks
+
         # If any nodes are left in the current block at the end of the
         # node_list, then add them to a transformed region
         if current_block:

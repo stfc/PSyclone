@@ -16,6 +16,7 @@ from psyclone.psyir.nodes import (
     Range,
     Reference,
     Routine,
+    SelectType,
     StructureReference,
 )
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
@@ -75,6 +76,8 @@ class ScalarisationTrans(LoopTrans):
     end program test
     <BLANKLINE>
     '''
+
+    excluded_node_types = (SelectType, )
 
     @staticmethod
     def _is_local_array(signature: Signature,

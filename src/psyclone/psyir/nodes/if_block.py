@@ -9,14 +9,12 @@
 
 from psyclone.core import VariablesAccessMap
 from psyclone.errors import GenerationError, InternalError
+from psyclone.psyir.nodes.branching_node import BranchingNode
 from psyclone.psyir.nodes.datanode import DataNode
-from psyclone.psyir.nodes.node import Node
-from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.schedule import Schedule
-from psyclone.psyir.nodes.statement import Statement
 
 
-class IfBlock(Statement):
+class IfBlock(BranchingNode):
     '''
     Node representing an if-block within the PSyIR. It has two mandatory
     children: the first one represents the if-condition and the second one
@@ -34,10 +32,22 @@ class IfBlock(Statement):
     # - 'was_case' originally written with the Fortran 'case' or C 'switch'
     #   syntactic constructs
     # - 'was_where' originally coming from a Fortran WHERE construct
-    # - 'was_type_is' originally written with the Fortran 'select type'
-    #   construct with a 'type is' clause
-    # - 'was_class_is' originally written with the Fortran 'select type'
-    #   construct with a 'class is' clause
+
+    @property
+    def branches(self) -> tuple[Schedule, ...]:
+        """:returns: the mutually exclusive branch bodies in source order."""
+        return ((self.if_body, self.else_body) if self.else_body is not None
+                else (self.if_body,))
+
+    @property
+    def discriminant(self) -> DataNode:
+        """:returns: the expression evaluated to choose a branch."""
+        return self.condition
+
+    @property
+    def is_exhaustive(self) -> bool:
+        """:returns: whether a branch is guaranteed to be selected."""
+        return self.else_body is not None
 
     @staticmethod
     def _validate_child(position, child):
@@ -160,59 +170,3 @@ class IfBlock(Statement):
         if self.else_body:
             var_accesses.update(self.else_body.reference_accesses())
         return var_accesses
-
-    def next_accesses(self) -> list[Node]:
-        '''
-        :returns: the nodes containing next accesses of all the symbols
-            accessed within this node. For each symbol this includes every
-            possible control flow until a guaranteed write is found.
-        '''
-        access_nodes = []
-        for child in self.if_body:
-            access_nodes.append(child)
-        if self.else_body:
-            for child in self.else_body:
-                access_nodes.append(child)
-        next_accesses = self._get_next_accesses(access_nodes)
-        # Find all the next_accesses for the References in the condition.
-        # Avoid circular import
-        # pylint: disable=import-outside-toplevel
-        from psyclone.psyir.tools import DefinitionUseChain
-        refs = []
-        # Use a single call to the DUC's to compute any next_accesses
-        # from the loop's variable, start, stop and step.
-        for ref in self.condition.walk(Reference):
-            refs.append(ref)
-        chain = DefinitionUseChain(refs)
-        var_accesses = chain.find_forward_accesses()
-        self._merge_accesses_dict(next_accesses, var_accesses)
-
-        return next_accesses
-
-    def previous_accesses(self) -> list[Node]:
-        '''
-        :returns: the nodes containing previous accesses of all the symbols
-            accessed within this node. For each symbol this includes every
-            possible control flow until a guaranteed write is found.
-        '''
-        access_nodes = []
-        for child in self.if_body:
-            access_nodes.append(child)
-        if self.else_body:
-            for child in self.else_body:
-                access_nodes.append(child)
-        prev_accesses = self._get_prev_accesses(access_nodes)
-        # Find all the previous_accesses for the References in the condition.
-        # Avoid circular import
-        # pylint: disable=import-outside-toplevel
-        from psyclone.psyir.tools import DefinitionUseChain
-        refs = []
-        # Use a single call to the DUC's to compute any next_accesses
-        # from the loop's variable, start, stop and step.
-        for ref in self.condition.walk(Reference):
-            refs.append(ref)
-        chain = DefinitionUseChain(refs)
-        var_accesses = chain.find_backward_accesses()
-        self._merge_accesses_dict(prev_accesses, var_accesses)
-
-        return prev_accesses

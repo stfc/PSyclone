@@ -776,3 +776,50 @@ def test_if_else_dependencies(fortran_reader, fortran_writer):
     rtrans.apply(routine)
     # We should keep the omp taskwait before the IfBlock.
     assert isinstance(routine.children[1], OMPTaskwaitDirective)
+
+
+def test_select_type_dependencies(fortran_reader):
+    '''Test that OMPMinimiseSyncTrans keeps a required outer taskwait before
+    a SelectType even when one branch of the SelectType contains its own
+    taskwait.'''
+    code = """
+    subroutine test(some_obj)
+    class(*) :: some_obj
+    integer, dimension(100) :: a
+    integer, dimension(100) :: b
+    integer :: j
+
+    do j = 1, 100
+        a(j) = j + 1
+    end do
+
+    select type(some_obj)
+        type is(integer)
+            do j = 1, 100
+                b(j) = j
+            end do
+            do j = 1, 100
+                b(j) = j
+                a(j) = j
+            end do
+        type is(real)
+            a(:) = 0
+    end select
+
+    do j = 1, 100
+       a(j) = j ** 3
+    end do
+    end subroutine"""
+    psyir = fortran_reader.psyir_from_source(code)
+    routine = psyir.walk(Routine)[0]
+    targettrans = OMPTargetTrans()
+    loops = psyir.walk(Loop)
+    targettrans.apply(loops[0], nowait=True)
+    targettrans.apply(loops[1], nowait=True)
+    targettrans.apply(loops[2], nowait=True)
+
+    rtrans = OMPMinimiseSyncTrans()
+    rtrans.apply(routine)
+    # We must keep the omp taskwait before the SelectType because the inner
+    # taskwait only executes on one branch.
+    assert isinstance(routine.children[1], OMPTaskwaitDirective)

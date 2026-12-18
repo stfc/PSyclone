@@ -19,9 +19,9 @@ from psyclone.psyir.nodes import (
     ACCKernelsDirective,
     ACCParallelDirective,
     ACCUpdateDirective,
+    BranchingNode,
     Call,
     CodeBlock,
-    IfBlock,
     IntrinsicCall,
     Loop,
     Node,
@@ -149,13 +149,12 @@ class ACCUpdateTrans(Transformation):
             return True
         return False
 
-    def _add_updates_to_schedule(self, sched):
+    def _add_updates_to_schedule(self, sched: Schedule) -> None:
         '''
         Recursively identify those statements that are not being executed
         on the device and add any required OpenACC update directives.
 
         :param sched: the schedule of statements to process.
-        :type sched: :py:class:`psyclone.psyir.nodes.Schedule`
 
         '''
         # We must walk through the Schedule and find those nodes
@@ -184,14 +183,10 @@ class ACCUpdateTrans(Transformation):
                     # Conservatively add an update host statement just
                     # before the node.
                     self._add_update_directives([child])
-                elif isinstance(child, IfBlock):
-                    # Add any update host statements that are required due to
-                    # (read) accesses within the condition of the If.
-                    self._add_update_directives([child.condition])
-                    # Recurse down into the if body
-                    self._add_updates_to_schedule(child.if_body)
-                    if child.else_body:
-                        self._add_updates_to_schedule(child.else_body)
+                elif isinstance(child, BranchingNode):
+                    self._add_update_directives([child.discriminant])
+                    for branch in child.branches:
+                        self._add_updates_to_schedule(branch)
                 elif isinstance(child, Loop):
                     # A loop on the host with code that may be on the device.
                     # The loop start, stop and step values could all
@@ -208,15 +203,14 @@ class ACCUpdateTrans(Transformation):
 
     # pylint: disable=too-many-locals
     # pylint: disable=too-many-branches
-    def _add_update_directives(self, node_list):
+    def _add_update_directives(self, node_list: list[Node]) -> None:
         # pylint: disable=too-many-locals, too-many-branches
         '''
         Adds the required OpenACC update directives before and after the nodes
         in the supplied list.
 
-        :param node_list: the PSyIR nodes representing code executed on the \
+        :param node_list: the PSyIR nodes representing code executed on the
                           host rather than the device.
-        :type node_list: List[:py:class:`psyclone.psyir.nodes.Node`]
 
         '''
         if not node_list:
@@ -339,8 +333,11 @@ class ACCUpdateTrans(Transformation):
                 # of this host region which are inputs of any textually
                 # preceding kernels but, even though these might not need to
                 # be updated here, i.e. conditionally, they can safely be.
-                if isinstance(sched.parent, Loop) or \
-                   isinstance(sched.parent, IfBlock) and mode == OUT:
+                branching = sched.ancestor(BranchingNode)
+                is_branch = branching is not None and any(
+                    sched is branch for branch in branching.branches)
+                if (isinstance(sched.parent, Loop) or
+                        is_branch and mode == OUT):
                     self._place_update(sched, update_pos, loop_sync, mode)
                     host_sig.difference_update(loop_sync)
 
@@ -395,20 +392,18 @@ class ACCUpdateTrans(Transformation):
 
         return host_sig.intersection(kern_sig)
 
-    def _place_update(self, sched, update_pos, host_sig, mode):
+    def _place_update(self, sched: Schedule, update_pos: int | None,
+                      host_sig: set[Signature], mode: int) -> None:
         '''
-        Places, avoiding redundancy where possible, an update directive in the
-        provided schedule, at the requested position, for the requested
-        variables and access mode.
+        Place an update directive in the schedule, avoiding redundant updates.
 
         :param sched: the schedule in which to add the directive.
-        :type sched: :py:class:`psyclone.psyir.nodes.Schedule`
-        :param int update_pos: where to place the directive in the schedule.
-        :param host_sig: the access signature(s) that need to be synchronised \
-                         with the accelerator device.
-        :type host_sig: Set[:py:class:`psyclone.core.Signature`]
-        :param int mode: the access mode from the point of view of the host,
-                         either IN (read) or OUT (write).
+        :param update_pos: insertion index in the schedule. If ``None``, use
+            the start for ``IN`` and the end for ``OUT``.
+        :param host_sig: the access signatures to synchronise with the
+            accelerator device.
+        :param mode: the host access mode, either ``IN`` (read) or
+            ``OUT`` (write).
 
         '''
         # Avoid rewriting the set of signatures on the caller.

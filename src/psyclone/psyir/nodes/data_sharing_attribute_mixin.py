@@ -10,8 +10,8 @@
 import abc
 
 from psyclone.core import AccessSequence, AccessType, Signature
+from psyclone.psyir.nodes.branching_node import BranchingNode
 from psyclone.psyir.nodes.codeblock import CodeBlock
-from psyclone.psyir.nodes.if_block import IfBlock
 from psyclone.psyir.nodes.loop import Loop
 from psyclone.psyir.nodes.omp_clauses import OMPReductionClause
 from psyclone.psyir.nodes.operation import BinaryOperation
@@ -232,7 +232,7 @@ class DataSharingAttributeMixin(metaclass=abc.ABCMeta):
                     # had a value before the loop (as some compilers don't
                     # like uninitialised firstprivates)
                     conditional_write = access.node.ancestor(
-                        IfBlock,
+                        BranchingNode,
                         limit=loop_ancestor,
                         include_self=True)
                     if conditional_write:

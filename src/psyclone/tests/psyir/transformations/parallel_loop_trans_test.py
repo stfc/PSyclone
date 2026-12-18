@@ -18,6 +18,7 @@ from psyclone.psyir.nodes import (
     Loop,
     OMPParallelDoDirective,
     Routine,
+    SelectType,
     WhileLoop,
 )
 from psyclone.psyir.symbols import ScalarType
@@ -1193,6 +1194,68 @@ end subroutine x
     psyir.walk(IfBlock)[0].if_body.children.insert(0, direc)
     result = psyir.walk(IfBlock)[0]
     assert paratrans._find_next_dependency(loop, direc) == [result]
+
+    # Check that if the next dependency is in a different branch of a
+    # SelectType then the dependency found is the entire SelectType when
+    # contained in a parent loop.
+    code = """subroutine x(obj)
+    class(*) :: obj
+    integer :: i, j
+    integer, dimension(100) :: a
+    do i = 1, 10
+      select type(obj)
+        type is(integer)
+          do j = 1, 100
+            a(j) = a(j) + i
+          end do
+        type is(real)
+          do j = 1, 100
+            a(j) = a(j) - i
+          end do
+      end select
+    end do
+    end subroutine"""
+    psyir = fortran_reader.psyir_from_source(code)
+    loop = psyir.walk(Loop)[1]
+    direc = paratrans._directive(None)
+    loop.detach()
+    direc.children[0].addchild(loop)
+    select_type = psyir.walk(SelectType)[0]
+    select_type.typeguards[0].body.children.insert(0, direc)
+    assert paratrans._find_next_dependency(loop, direc) == [select_type]
+
+
+def test_paralooptrans_privatise_arrays_select_type(fortran_reader):
+    '''Check that automatic array privatisation treats writes inside a
+    SelectType as conditional and does not privatise an array read after
+    the SelectType.'''
+    psyir = fortran_reader.psyir_from_source('''
+        subroutine my_sub(obj)
+          class(*) :: obj
+          integer :: ji, jj
+          real :: var1(10, 10)
+          real :: ztmp(10)
+          var1 = 1.0
+          ztmp = 1.0
+
+          do ji = 1, 10
+            do jj = 1, 10
+              select type(obj)
+                type is(integer)
+                  ztmp(jj) = 4.0
+              end select
+              var1(ji, jj) = var1(ji, jj) + ztmp(jj)
+            end do
+          end do
+        end subroutine my_sub''')
+    loop = psyir.walk(Loop)[0]
+    trans = ParaTrans()
+    with pytest.raises(
+        TransformationError,
+        match="The write-write dependency in 'ztmp' cannot be solved by "
+              "automatic array privatisation.",
+    ):
+        trans.validate(loop, privatise_arrays=True)
 
 
 def test_parallel_loop_trans_add_asynchronicity():

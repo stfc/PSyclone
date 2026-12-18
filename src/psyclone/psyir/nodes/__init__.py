@@ -46,6 +46,7 @@ from psyclone.psyir.nodes.operation import (
 )
 from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.complex_literal import ComplexLiteral
+from psyclone.psyir.nodes.branching_node import BranchingNode
 from psyclone.psyir.nodes.if_block import IfBlock
 from psyclone.psyir.nodes.intrinsic_call import IntrinsicCall
 from psyclone.psyir.nodes.reference import Reference
@@ -125,3 +126,5 @@ from psyclone.psyir.nodes.omp_clauses import (
 )
 from psyclone.psyir.nodes.omp_task_directive import OMPTaskDirective
 from psyclone.psyir.nodes.while_loop import WhileLoop
+from psyclone.psyir.nodes.select_type import SelectType
+from psyclone.psyir.nodes.type_guard import TypeGuard
