@@ -15,12 +15,11 @@ from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_loop import LFRicLoop
 from psyclone.domain.lfric.lfric_meshes import LFRicMeshes
-from psyclone.domain.lfric.metadata_to_arguments_rules import (
-    MetadataToArgumentsRules)
+from psyclone.domain.lfric.metadata_to_arguments_rules import MetadataToArgumentsRules
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import InvokeCall
 from psyclone.psyGen import Invoke, Kern
-from psyclone.psyir.nodes import Assignment, Reference, Call, Literal
+from psyclone.psyir.nodes import Assignment, Call, Literal, Reference
 from psyclone.psyir.symbols import (
     ContainerSymbol,
     DataSymbol,
@@ -243,7 +242,7 @@ class LFRicInvoke(Invoke):
         const = LFRicConstants()
         kerns = self.schedule.walk(Kern)
         # Find all arguments whose space we don't know (any space)
-        all_args: dict[str, list["LFRicKernelArgument"]] = {}
+        all_args: dict[str, list[LFRicKernelArgument]] = {}
         for kern in kerns:
             if MetadataToArgumentsRules.bc_kern_regex.match(kern.name):
                 # TODO #487 - remove this once we have proper support
