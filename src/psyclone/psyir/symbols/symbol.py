@@ -9,17 +9,26 @@
 '''
 
 from __future__ import annotations
-from enum import Enum
-from typing import Optional, TYPE_CHECKING
 
-from psyclone.errors import PSycloneError, InternalError
-from psyclone.psyir.symbols.interfaces import (
-    AutomaticInterface, SymbolInterface, ArgumentInterface,
-    UnresolvedInterface, ImportInterface, UnknownInterface,
-    CommonBlockInterface, DefaultModuleInterface, StaticInterface)
+from enum import Enum
+from typing import TYPE_CHECKING
+
+from psyclone.errors import InternalError, PSycloneError
 from psyclone.psyir.commentable_mixin import CommentableMixin
+from psyclone.psyir.symbols.interfaces import (
+    ArgumentInterface,
+    AutomaticInterface,
+    CommonBlockInterface,
+    DefaultModuleInterface,
+    ImportInterface,
+    StaticInterface,
+    SymbolInterface,
+    UnknownInterface,
+    UnresolvedInterface,
+)
+
 if TYPE_CHECKING:
-    from psyclone.psyir.nodes import Node
+    from psyclone.psyir.nodes.node import Node
     from psyclone.psyir.symbols import SymbolTable
 
 
@@ -42,15 +51,12 @@ class Symbol(CommentableMixin):
     to those nodes that are descendants of the Node to which its containing
     Symbol Table belongs.
 
-    :param str name: name of the symbol.
+    :param name: name of the symbol.
     :param visibility: the visibility of the symbol.
-    :type visibility: :py:class:`psyclone.psyir.symbols.Symbol.Visibility`
-    :param interface: optional object describing the interface to this \
-        symbol (i.e. whether it is passed as a routine argument or \
-        accessed in some other way). Defaults to \
+    :param interface: optional object describing the interface to this
+        symbol (i.e. whether it is passed as a routine argument or
+        accessed in some other way). Defaults to
         :py:class:`psyclone.psyir.symbols.AutomaticInterface`
-    :type interface: Optional[ \
-        :py:class:`psyclone.psyir.symbols.symbol.SymbolInterface`]
 
     :raises TypeError: if the name is not a str.
 
@@ -73,7 +79,9 @@ class Symbol(CommentableMixin):
     # given an explicit visibility.
     DEFAULT_VISIBILITY = Visibility.PUBLIC
 
-    def __init__(self, name, visibility=DEFAULT_VISIBILITY, interface=None):
+    def __init__(self, name: str,
+                 visibility: Symbol.Visibility = DEFAULT_VISIBILITY,
+                 interface: SymbolInterface | None = None):
 
         if not isinstance(name, str):
             raise TypeError(
@@ -88,18 +96,17 @@ class Symbol(CommentableMixin):
 
         self._process_arguments(visibility=visibility, interface=interface)
 
-    def _process_arguments(self, visibility=None, interface=None):
+    def _process_arguments(self,
+                           visibility: Symbol.Visibility | None = None,
+                           interface: SymbolInterface | None = None):
         ''' Process the visibility and interface arguments of the constructor
         and the specialise methods.
 
         :param visibility: the visibility of the symbol.
-        :type visibility: :py:class:`psyclone.psyir.symbols.Symbol.Visibility`
-        :param interface: optional object describing the interface to this \
-            symbol (i.e. whether it is passed as a routine argument or \
-            accessed in some other way). Defaults to \
+        :param interface: optional object describing the interface to this
+            symbol (i.e. whether it is passed as a routine argument or
+            accessed in some other way). Defaults to
             :py:class:`psyclone.psyir.symbols.AutomaticInterface`
-        :type interface: Optional[ \
-            :py:class:`psyclone.psyir.symbols.symbol.SymbolInterface`]
 
         '''
         if interface:
@@ -124,6 +131,7 @@ class Symbol(CommentableMixin):
         # first positional argument.
         copy = type(self)(self.name, visibility=self.visibility,
                           interface=self.interface.copy())
+
         copy.preceding_comment = self.preceding_comment
         copy.inline_comment = self.inline_comment
         return copy
@@ -386,7 +394,7 @@ class Symbol(CommentableMixin):
         '''
         return isinstance(self._interface, UnknownInterface)
 
-    def find_symbol_table(self, node: "Node") -> Optional["SymbolTable"]:
+    def find_symbol_table(self, node: Node) -> SymbolTable | None:
         '''
         Searches back up the PSyIR tree for the SymbolTable that contains
         this Symbol instance.
@@ -514,37 +522,53 @@ class Symbol(CommentableMixin):
         # TODO #1213: check for wildcard imports
         return self.is_array
 
-    def replace_symbols_using(self, table_or_symbol):
+    def get_replacement(
+            self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> Symbol:
+        '''Find this symbol's replacement from the supplied mapping, returning
+        self if there is none.
+
+        A SymbolTable matches by name. A dictionary matches by identity,
+        allowing aliases with different names to be replaced without affecting
+        symbols that shadow them.
+
+        :param mapping: a SymbolTable or dictionary mapping
+            original Symbols to replacement Symbols.
+
+        :returns: the replacement Symbol, or this Symbol.
+        '''
+        if isinstance(mapping, dict):
+            return mapping.get(self, self)
+        return mapping.lookup(self.name, otherwise=self)
+
+    def replace_symbols_using(
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it
-        is left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
-        :type table_or_symbol: :py:class:`psyclone.psyir.symbols.SymbolTable` |
-            :py:class:`psyclone.psyir.symbols.Symbol`
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
         if not isinstance(self.interface, ImportInterface):
             return
-        name = self.interface.container_symbol.name
         orig_name = self.interface.orig_name
-        if isinstance(table_or_symbol, Symbol):
-            if name.lower() == table_or_symbol.name.lower():
-                self.interface = ImportInterface(table_or_symbol,
-                                                 orig_name=orig_name)
-        else:
-            try:
-                new_container = table_or_symbol.lookup(name)
-                self.interface = ImportInterface(new_container,
-                                                 orig_name=orig_name)
-            except KeyError:
-                pass
+        new_container = self.interface.container_symbol.get_replacement(
+            mapping)
+        if new_container is not self.interface.container_symbol:
+            self.interface = ImportInterface(new_container,
+                                             orig_name=orig_name)
 
-    def get_all_accessed_symbols(self) -> set["Symbol"]:
+    def get_all_accessed_symbols(self) -> set[Symbol]:
         '''
         :returns: a set of all the symbols accessed inside this Symbol.
         '''
         return set()
+
+
+# For Sphinx AutoAPI documentation generation
+__all__ = ["Symbol"]

@@ -7,16 +7,24 @@
 
 '''This module contains the GOMoveIterationBoundariesInsideKernelTrans.'''
 
-from typing import Any, Optional
+from typing import Any
 
-from psyclone.psyir.transformations.callee_transformation_mixin import (
-    CalleeTransformationMixin)
-from psyclone.psyir.transformations import TransformationError
-from psyclone.psyGen import Transformation, InvokeSchedule
 from psyclone.gocean1p0 import GOKern
-from psyclone.psyir.nodes import (BinaryOperation, Container, Reference, Loop,
-                                  Assignment, IfBlock, Return)
-from psyclone.psyir.symbols import ScalarType, ArgumentInterface, DataSymbol
+from psyclone.psyGen import InvokeSchedule, Transformation
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    Container,
+    IfBlock,
+    Loop,
+    Reference,
+    Return,
+)
+from psyclone.psyir.symbols import ArgumentInterface, DataSymbol, ScalarType
+from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations.callee_transformation_mixin import (
+    CalleeTransformationMixin,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -70,7 +78,7 @@ class GOMoveIterationBoundariesInsideKernelTrans(Transformation,
         return "GOMoveIterationBoundariesInsideKernelTrans"
 
     def validate(self, node: GOKern,
-                 options: Optional[dict[str, Any]] = None,
+                 options: dict[str, Any] | None = None,
                  **kwargs: Any) -> None:
         '''Ensure that it is valid to apply this transformation to the
         supplied node.
@@ -94,7 +102,7 @@ class GOMoveIterationBoundariesInsideKernelTrans(Transformation,
         self._check_callee_implementation_is_local(node)
 
     def apply(self, node: GOKern,
-              options: Optional[dict[str, Any]] = None,
+              options: dict[str, Any] | None = None,
               **kwargs: Any) -> None:
         '''Apply this transformation to the supplied node.
 
@@ -255,7 +263,3 @@ class GOMoveIterationBoundariesInsideKernelTrans(Transformation,
         outer_loop.iteration_space = "go_all_pts"
 
         return (inv_xstart, inv_xstop, inv_ystart, inv_ystop)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['GOMoveIterationBoundariesInsideKernelTrans']

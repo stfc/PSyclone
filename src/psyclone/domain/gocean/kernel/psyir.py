@@ -14,17 +14,20 @@ import re
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 from fparser.two.parser import ParserFactory
-from fparser.two.utils import walk, get_child
+from fparser.two.utils import get_child, walk
 
 from psyclone.configuration import Config
 from psyclone.domain.gocean import GOceanConstants
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.backend.fortran import FortranWriter
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import Container
 from psyclone.psyir.symbols import (
-    DataTypeSymbol, StructureType, UnsupportedFortranType)
+    DataTypeSymbol,
+    StructureType,
+    SymbolTable,
+    UnsupportedFortranType,
+)
 
 
 class GOceanContainer(Container):
@@ -103,7 +106,7 @@ class GOceanContainer(Container):
         return generic_container
 
 
-class GOceanKernelMetadata():
+class GOceanKernelMetadata:
     '''Contains GOcean kernel metadata. This class supports kernel
     metadata creation, modification, loading from a fortran string,
     writing to a fortran string, raising from existing language-level
@@ -422,15 +425,15 @@ class GOceanKernelMetadata():
         return self._name
 
     @name.setter
-    def name(self, value):
+    def name(self, value: str) -> None:
         '''
-        :param str value: set the name of the symbol that will contain \
+        :param value: set the name of the symbol that will contain
             the metadata when lowering.
 
         :raises ValueError: if the name is not valid.
 
         '''
-        FortranReader.validate_name(value)
+        SymbolTable.validate_name(value)
         self._name = value
 
     @property
@@ -504,23 +507,23 @@ class GOceanKernelMetadata():
         return self._procedure_name
 
     @procedure_name.setter
-    def procedure_name(self, value):
+    def procedure_name(self, value: str) -> None:
         '''
-        :param str value: set the procedure name specified in the
+        :param value: set the procedure name specified in the
             metadata to the specified value.
 
         :raises ValueError: if the supplied procedure name is invalid.
 
         '''
         try:
-            FortranReader.validate_name(value)
+            SymbolTable.validate_name(value)
         except (TypeError, ValueError) as err:
             raise ValueError(
                 f"Expected procedure_name to be a valid value but found "
                 f"'{value}'.") from err
         self._procedure_name = value
 
-    class GridArg():
+    class GridArg:
         '''Internal class to capture Kernel metadata argument information for
         a grid property.
 
@@ -632,7 +635,7 @@ class GOceanKernelMetadata():
             self._validate_name(value)
             self._name = value
 
-    class FieldArg():
+    class FieldArg:
         '''Internal class to capture Kernel metadata information for
         a field argument.
 
@@ -873,7 +876,7 @@ class GOceanKernelMetadata():
             if self._form.upper() != "GO_STENCIL":
                 self._form = "GO_STENCIL"
 
-    class ScalarArg():
+    class ScalarArg:
         '''Internal class to capture Kernel metadata information for
         a scalar argument.
 
@@ -1027,6 +1030,3 @@ class GOceanKernelMetadata():
             '''
             self._validate_form(value)
             self._form = value
-
-
-__all__ = ['GOceanContainer', 'GOceanKernelMetadata']

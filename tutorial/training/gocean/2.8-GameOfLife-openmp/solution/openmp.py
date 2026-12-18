@@ -11,12 +11,12 @@ It adds module inlining and loop fusion, then adds OpenMP parallelisation
 to the code.
 '''
 
+from copy_kernels_and_fuse_loops import trans as fuse_trans  # noqa: F401
+
 from psyclone.gocean1p0 import GOLoop
-from psyclone.transformations import OMPParallelLoopTrans
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
-
-from copy_kernels_and_fuse_loops import trans as fuse_trans  # noqa: F401
+from psyclone.transformations import OMPParallelLoopTrans
 
 
 def trans(psyir: FileContainer) -> None:

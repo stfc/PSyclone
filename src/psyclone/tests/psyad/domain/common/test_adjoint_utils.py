@@ -14,12 +14,14 @@ import pytest
 
 from psyclone.errors import InternalError
 from psyclone.psyad.domain.common import (
-    create_adjoint_name, find_container, create_real_comparison,
-    common_real_comparison)
+    common_real_comparison,
+    create_adjoint_name,
+    create_real_comparison,
+    find_container,
+)
 from psyclone.psyad.domain.common.adjoint_utils import _common_write
 from psyclone.psyir.nodes import Container, FileContainer, Return, Routine
-from psyclone.psyir.symbols import SymbolTable, DataSymbol, ScalarType
-
+from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
 
 # create_adjoint_name function
 
@@ -52,11 +54,11 @@ def test_create_real_comparison(fortran_writer):
     routine.children = stmt_list
     result = fortran_writer(routine)
     expected = (
-        "  real, parameter :: overall_tolerance = 1500.0\n"
+        "  real :: MachineTol\n"
+        "  real :: relative_diff\n"
         "  real :: var1\n"
         "  real :: var2\n"
-        "  real :: MachineTol\n"
-        "  real :: relative_diff\n\n"
+        "  real, parameter :: overall_tolerance = 1500.0\n\n"
         "  ! Test the inner-product values for equality, allowing for the "
         "precision of the active variables\n"
         "  MachineTol = SPACING(MAX(ABS(var1), ABS(var2)))\n"
@@ -90,11 +92,11 @@ def test_common_real_comparison(fortran_writer):
     routine.children = stmt_list
     result = fortran_writer(routine)
     expected = (
-        "  real, parameter :: overall_tolerance = 1500.0\n"
+        "  real :: MachineTol\n"
+        "  real :: relative_diff\n"
         "  real :: var1\n"
         "  real :: var2\n"
-        "  real :: MachineTol\n"
-        "  real :: relative_diff\n\n"
+        "  real, parameter :: overall_tolerance = 1500.0\n\n"
         "  ! Test the inner-product values for equality, allowing for the "
         "precision of the active variables\n"
         "  MachineTol = SPACING(MAX(ABS(var1), ABS(var2)))\n"
@@ -126,10 +128,10 @@ def test_common_write(fortran_writer):
     routine.children = stmt_list
     result = fortran_writer(routine)
     expected = (
-        "  real, parameter :: overall_tolerance = 1500.0\n"
+        "  real :: relative_diff\n"
         "  real :: var1\n"
         "  real :: var2\n"
-        "  real :: relative_diff\n\n"
+        "  real, parameter :: overall_tolerance = 1500.0\n\n"
         "  if (relative_diff < overall_tolerance) then\n"
         "    ! PSyclone CodeBlock (unsupported code) reason:\n"
         "    !  - Unsupported statement: Write_Stmt\n"

@@ -9,10 +9,15 @@
 
 
 import pytest
-from psyclone.psyir.backend.debug_writer import DebugWriter
-from psyclone.psyir.nodes import OMPParallelDirective, Routine, Statement, \
-    BinaryOperation, DataNode
 
+from psyclone.psyir.backend.debug_writer import DebugWriter
+from psyclone.psyir.nodes import (
+    BinaryOperation,
+    DataNode,
+    OMPParallelDirective,
+    Routine,
+    Statement,
+)
 
 EXAMPLE_CODE = '''
 module example_mod
@@ -95,9 +100,9 @@ module example_mod
   subroutine example_code(i, j, cu, p, u)
     integer, intent(in) :: i
     integer, intent(in) :: j
-    real, dimension(:,:), intent(out) :: cu
     real, dimension(:,:), intent(in) :: p
     real, dimension(:,:), intent(in) :: u
+    real, dimension(:,:), intent(out) :: cu
 
     !$omp parallel default(shared)
     cu(i,j) = < MyDSLDataNode[] > * u(i,j)

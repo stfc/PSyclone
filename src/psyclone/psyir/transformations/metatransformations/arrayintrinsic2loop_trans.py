@@ -8,17 +8,13 @@
 '''This module contains the ArrayIntrinsic2LoopTrans metatransformation.'''
 
 from psyclone.psyir.nodes import IntrinsicCall
-from psyclone.psyir.transformations.intrinsics.maxval2loop_trans\
-    import Maxval2LoopTrans
-from psyclone.psyir.transformations.intrinsics.minval2loop_trans\
-    import Minval2LoopTrans
-from psyclone.psyir.transformations.intrinsics.product2loop_trans\
-    import Product2LoopTrans
-from psyclone.psyir.transformations.intrinsics.sum2loop_trans\
-    import Sum2LoopTrans
-from psyclone.psyir.transformations.metatransformations.intrinsic2code_trans\
-    import Intrinsic2CodeTrans
 from psyclone.utils import transformation_documentation_wrapper
+
+from ..intrinsics.maxval2loop_trans import Maxval2LoopTrans
+from ..intrinsics.minval2loop_trans import Minval2LoopTrans
+from ..intrinsics.product2loop_trans import Product2LoopTrans
+from ..intrinsics.sum2loop_trans import Sum2LoopTrans
+from .intrinsic2code_trans import Intrinsic2CodeTrans
 
 
 @transformation_documentation_wrapper
@@ -50,6 +46,3 @@ class ArrayIntrinsic2LoopTrans(Intrinsic2CodeTrans):
         # The apply function is required for the docstring wrapper to work
         # correctly.
         super().apply(node, **kwargs)
-
-
-__all__ = ["ArrayIntrinsic2LoopTrans"]

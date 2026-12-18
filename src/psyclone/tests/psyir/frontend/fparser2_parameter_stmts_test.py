@@ -10,11 +10,18 @@
 import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two.Fortran2003 import Specification_Part
+
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    Routine, Literal, BinaryOperation, Container, CodeBlock, Reference,
-    UnaryOperation)
-from psyclone.psyir.symbols import Symbol, StaticInterface, ScalarType
+    BinaryOperation,
+    CodeBlock,
+    Container,
+    Literal,
+    Reference,
+    Routine,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import ScalarType, StaticInterface, Symbol
 
 
 @pytest.mark.usefixtures("f2008_parser")

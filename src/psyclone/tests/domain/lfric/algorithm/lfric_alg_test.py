@@ -8,17 +8,24 @@
 ''' pytest tests for the LFRic-specific algorithm-generation functionality. '''
 
 import os
-import pytest
 
+import pytest
 from fparser import api as fpapi
+
 from psyclone.configuration import Config
 from psyclone.domain.lfric import KernCallInvokeArgList, LFRicKern
 from psyclone.domain.lfric.algorithm.lfric_alg import LFRicAlg
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Container, Routine
 from psyclone.psyir.symbols import (
-    ContainerSymbol, DataSymbol, UnresolvedType, DataTypeSymbol,
-    ImportInterface, ArrayType, ScalarType)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    UnresolvedType,
+)
 
 # Constants
 BASE_PATH = os.path.join(
@@ -374,8 +381,8 @@ def test_create_from_kernel_with_vector(fortran_writer):
     assert "use constants_mod, only : i_def, r_def" in code
     assert '''\
     type(field_type) :: field_1
-    type(field_type), dimension(3) :: field_2
     type(field_type) :: field_3
+    type(field_type), dimension(3) :: field_2
 ''' in code
 
     assert ("    call field_1%initialise(vector_space=vector_space_w0_ptr, "

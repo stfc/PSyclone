@@ -10,7 +10,9 @@
 '''
 from psyclone.domain.common.algorithm import AlgorithmInvokeCall
 from psyclone.domain.lfric.algorithm.psyir.lfric_kernel_functor import (
-    LFRicFunctor, LFRicBuiltinFunctor)
+    LFRicBuiltinFunctor,
+    LFRicFunctor,
+)
 from psyclone.psyir.nodes import Reference
 
 
@@ -56,7 +58,3 @@ class LFRicAlgorithmInvokeCall(AlgorithmInvokeCall):
             # the functor is a builtin.
             return f"invoke_{self._index}"
         return super()._def_routine_root_name()
-
-
-# For AutoAPI documentation generation.
-__all__ = ['LFRicAlgorithmInvokeCall']

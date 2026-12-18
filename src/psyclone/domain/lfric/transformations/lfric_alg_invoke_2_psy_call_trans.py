@@ -10,19 +10,25 @@ to the corresponding PSy-layer routine.
 
 '''
 
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.domain.common.transformations import AlgInvoke2PSyCallTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicAlgorithmInvokeCall, LFRicBuiltinFunctor)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctor,
+)
 from psyclone.domain.lfric.kernel import (
-    FieldArgMetadata, FieldVectorArgMetadata, InterGridArgMetadata,
-    InterGridVectorArgMetadata, LFRicKernelContainer)
+    FieldArgMetadata,
+    FieldVectorArgMetadata,
+    InterGridArgMetadata,
+    InterGridVectorArgMetadata,
+    LFRicKernelContainer,
+)
 from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.errors import GenerationError
+from psyclone.psyir.nodes import Container, Literal, Node
 from psyclone.psyir.transformations import TransformationError
-from psyclone.psyir.nodes import Literal, Container, Node
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -122,7 +128,7 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
     # pylint: disable=too-many-locals
     def get_arguments(
             self, node: LFRicAlgorithmInvokeCall,
-            kernels: Optional[dict[int, Container]] = None,
+            kernels: dict[int, Container] | None = None,
             check_args: bool = False,
             **kwargs: Any) -> list[Node]:
         '''By default this method creates the LFRic processed (lowered)
@@ -253,7 +259,7 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         return arguments
 
     def apply(self, node: LFRicAlgorithmInvokeCall,
-              kernels: Optional[dict[int, Container]] = None,
+              kernels: dict[int, Container] | None = None,
               **kwargs: Any) -> None:
         ''' Apply the transformation to the supplied LFRicAlgorithmInvokeCall
         node. That node is replaced by a Call to the corresponding PSy-layer
@@ -297,6 +303,3 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
                 # DataTypeSymbol so remove it manually.
                 # pylint: disable=protected-access
                 del table._symbols[sym.name]
-
-
-__all__ = ['LFRicAlgInvoke2PSyCallTrans']

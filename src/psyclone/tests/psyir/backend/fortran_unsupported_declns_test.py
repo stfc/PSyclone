@@ -10,16 +10,26 @@
 
 import pytest
 
-from psyclone.errors import InternalError
 from psyclone.configuration import Config
+from psyclone.errors import InternalError
 from psyclone.psyir.backend.fortran import (
-    add_attributes_to_unsupported_declaration)
+    add_attributes_to_unsupported_declaration,
+)
 from psyclone.psyir.backend.visitor import VisitorError
-from psyclone.psyir.nodes import Container, Routine
+from psyclone.psyir.nodes import Container, OMPDeclareTargetVariable, Routine
 from psyclone.psyir.symbols import (
-    ArgumentInterface, DataSymbol, UnresolvedType, RoutineSymbol,
-    UnsupportedType, UnsupportedFortranType, ImportInterface, ContainerSymbol,
-    Symbol, SymbolTable, ScalarType)
+    ArgumentInterface,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 from psyclone.tests.utilities import Compile
 
 
@@ -94,10 +104,10 @@ def test_fw_unsupportedtype_routine_symbols_error(fortran_writer):
     container.symbol_table.add(RoutineSymbol("eos", OtherType("some code")))
     with pytest.raises(InternalError) as err:
         fortran_writer.gen_decls(container.symbol_table)
-    assert ("Symbol 'eos' is a RoutineSymbol which is not imported or of "
-            "UnsupportedFortranType. This is already implicitly "
-            "declared by the routine itself and should not be provided "
-            "to 'gen_vardecl'." in str(err.value))
+    assert ("Symbol 'eos' is a RoutineSymbol which is not imported, not "
+            "intrinsic, not external or of UnsupportedFortranType. This is "
+            "already implicitly declared by the routine itself and should "
+            "not be provided to 'gen_vardecl'." in str(err.value))
 
 
 def test_fw_unsupportedtype_nonlocal_routine_symbols_error(fortran_writer):
@@ -278,6 +288,47 @@ def test_fw_save_common(fortran_reader, fortran_writer):
     output = fortran_writer(psyir)
     assert "SAVE :: /my_common/\n" in output
     assert "integer, save, public :: var3\n" in output
+
+
+def test_fw_unsupported_with_directive(fortran_reader, fortran_writer):
+    '''
+    Check that directives work as expected with unsupport types.
+    '''
+    code = '''
+      module my_mod
+        real, pointer :: unsupported
+      end module my_mod'''
+    psyir = fortran_reader.psyir_from_source(code)
+    sym_tab = psyir.children[0].symbol_table
+    sym = sym_tab.lookup("unsupported")
+    sym.directives = OMPDeclareTargetVariable()
+
+    output = fortran_writer(psyir)
+    assert "real, pointer, public :: unsupported" in output
+    assert "!$omp declare target(unsupported)" in output
+
+
+def test_fw_unsupported_data_stmt(fortran_reader,
+                                  fortran_writer,
+                                  tmp_path) -> None:
+    '''Check that the writer correctly re-generates a DATA statement
+    and allows for dependencies on other symbols.'''
+    code = '''
+    module my_mod
+      integer, dimension(5) :: zzz
+      data zzz / 5*1 /
+      integer :: aa
+    end module my_mod
+    '''
+    psyir = fortran_reader.psyir_from_source(code)
+    output = fortran_writer(psyir)
+    # Check DATA statement comes *after* declaration of symbol
+    assert '''\
+  integer, dimension(5), save, public :: zzz
+  integer, public :: aa
+  DATA zzz / 5 * 1 /
+''' in output
+    assert Compile(tmp_path).string_compiles(output)
 
 
 def test_fw_unsupported_type_components_with_visibility(

@@ -11,17 +11,17 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import List, Tuple, Union, Optional
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.errors import GenerationError, PSycloneError
 from psyclone.psyir.nodes.codeblock import CodeBlock
 from psyclone.psyir.nodes.container import Container
-from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.routine import Routine
+from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.symbols import (
     DataSymbol,
     DataType,
@@ -30,8 +30,9 @@ from psyclone.psyir.symbols import (
     RoutineSymbol,
     Symbol,
     SymbolError,
+    SymbolTable,
+    UnresolvedType,
     UnsupportedFortranType,
-    UnresolvedType
 )
 from psyclone.psyir.symbols.datatypes import ArrayType
 
@@ -162,23 +163,20 @@ class Call(Statement, DataNode):
                 name, arg = arg
             call.append_named_arg(name, arg)
 
-    def append_named_arg(self, name, arg):
+    def append_named_arg(self,
+                         name: str | None,
+                         arg: DataNode):
         '''Append a named argument to this call.
 
            :param name: the argument name.
-           :type name: Optional[str]
            :param arg: the argument expression.
-           :type arg: :py:class:`psyclone.psyir.nodes.DataNode`
 
-           :raises ValueError: if the name argument is already used \
+           :raises ValueError: if the name argument is already used
                for an existing argument.
 
         '''
         if name is not None:
-            # Avoid circular import.
-            # pylint: disable=import-outside-toplevel
-            from psyclone.psyir.frontend.fortran import FortranReader
-            FortranReader.validate_name(name)
+            SymbolTable.validate_name(name)
             for check_name in self.argument_names:
                 if check_name and check_name.lower() == name.lower():
                     raise ValueError(
@@ -188,26 +186,24 @@ class Call(Statement, DataNode):
         self._argument_names.append((id(arg), name))
         self.children.append(arg)
 
-    def insert_named_arg(self, name, arg, index):
+    def insert_named_arg(self,
+                         name: str | None,
+                         arg: DataNode,
+                         index: int) -> None:
         '''Insert a named argument to the call.
 
            :param name: the argument name.
-           :type name: Optional[str]
            :param arg: the argument expression.
-           :type arg: :py:class:`psyclone.psyir.nodes.DataNode`
-           :param int index: where in the argument list to insert the \
+           :param index: where in the argument list to insert the
                named argument.
 
-           :raises ValueError: if the name argument is already used \
+           :raises ValueError: if the name argument is already used
                for an existing argument.
            :raises TypeError: if the index argument is the wrong type.
 
         '''
         if name is not None:
-            # Avoid circular import.
-            # pylint: disable=import-outside-toplevel
-            from psyclone.psyir.frontend.fortran import FortranReader
-            FortranReader.validate_name(name)
+            SymbolTable.validate_name(name)
             for check_name in self.argument_names:
                 if check_name and check_name.lower() == name.lower():
                     raise ValueError(
@@ -345,7 +341,7 @@ class Call(Statement, DataNode):
         return var_accesses
 
     @property
-    def symbol(self) -> Optional[Symbol]:
+    def symbol(self) -> Symbol | None:
         '''
         :returns: the routine symbol that this call calls.
         '''
@@ -355,7 +351,7 @@ class Call(Statement, DataNode):
         return None
 
     @property
-    def routine(self) -> Optional[Reference]:
+    def routine(self) -> Reference | None:
         '''
         :returns: the routine reference that this call calls.
         '''
@@ -379,7 +375,7 @@ class Call(Statement, DataNode):
         return super().datatype
 
     @property
-    def arguments(self) -> Tuple[DataNode, ...]:
+    def arguments(self) -> tuple[DataNode, ...]:
         '''
         :returns: the children of this node that represent its arguments.
         '''
@@ -387,7 +383,7 @@ class Call(Statement, DataNode):
             return tuple(self.children[1:])
         return ()
 
-    def argument_by_name(self, name: str) -> Union[DataNode, None]:
+    def argument_by_name(self, name: str) -> DataNode | None:
         '''
         :param name: The name of the argument to lookup.
 
@@ -402,7 +398,7 @@ class Call(Statement, DataNode):
         return self.arguments[arg_names.index(lname)]
 
     @property
-    def is_elemental(self) -> Optional[bool]:
+    def is_elemental(self) -> bool | None:
         '''
         :returns: whether the routine being called is elemental (provided with
             an input array it will apply the operation individually to each of
@@ -415,7 +411,7 @@ class Call(Statement, DataNode):
         return None
 
     @property
-    def is_pure(self) -> Optional[bool]:
+    def is_pure(self) -> bool | None:
         '''
         :returns: whether the routine being called is pure (guaranteed to
             return the same result when provided with the same argument
@@ -502,7 +498,7 @@ class Call(Statement, DataNode):
 
         return new_copy
 
-    def get_callees(self) -> List[Routine]:
+    def get_callees(self) -> list[Routine]:
         '''
         Searches for the implementation(s) of all potential target routines
         for this Call. It does *not* attempt to resolve static polymorphism
@@ -686,8 +682,8 @@ class Call(Statement, DataNode):
             do not match.
 
         """
-        def type_symbols_match(type1: Union[DataTypeSymbol, DataType],
-                               type2: Union[DataTypeSymbol, DataType]) -> bool:
+        def type_symbols_match(type1: DataTypeSymbol | DataType,
+                               type2: DataTypeSymbol | DataType) -> bool:
             '''
             :returns: True if the two types correspond to DataTypeSymbols with
                       the same name (case insensitive), False otherwise.
@@ -758,7 +754,7 @@ class Call(Statement, DataNode):
                     f"'{routine_arg_str}' ({dummy_type})"
                 )
 
-    def get_argument_map(self, routine: Routine) -> List[int]:
+    def get_argument_map(self, routine: Routine) -> list[int]:
         '''Return a list of indices mapping from each argument of this
         call to the corresponding entry in the argument list of the
         supplied routine.
@@ -774,7 +770,7 @@ class Call(Statement, DataNode):
         '''
         # Create a copy of the list of actual arguments to the routine.
         # Once an argument has been successfully matched, set it to 'None'
-        routine_argument_list: List[DataSymbol] = (
+        routine_argument_list: list[DataSymbol] = (
             routine.symbol_table.argument_list[:]
         )
 
@@ -859,7 +855,7 @@ class Call(Statement, DataNode):
     def get_callee(
             self,
             use_first_callee_and_no_arg_check: bool = False
-    ) -> Tuple[Routine, List[int]]:
+    ) -> tuple[Routine, list[int]]:
         '''
         Searches for the implementation(s) of the target routine for this Call
         including argument checks.
@@ -911,3 +907,39 @@ class Call(Statement, DataNode):
             f"No matching routine found for '{call_str}':"
             "\n" + error_msg
         )
+
+    def next_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        next_accesses = []
+        # Find all the children references
+        refs = [ref for ref in self.walk(Reference) if not
+                isinstance(ref.symbol, RoutineSymbol)]
+        chain = DefinitionUseChain(refs)
+        access_dict = chain.find_forward_accesses()
+        self._merge_accesses_dict(next_accesses, access_dict)
+        return next_accesses
+
+    def previous_accesses(self) -> list[Node]:
+        '''
+        :returns: the nodes containing previous accesses of all the symbols
+            accessed within this node. For each symbol this includes every
+            possible control flow until a guaranteed write is found.
+        '''
+        # Avoid circular import
+        # pylint: disable=import-outside-toplevel
+        from psyclone.psyir.tools import DefinitionUseChain
+        prev_accesses = []
+        # Find all the children references
+        refs = [ref for ref in self.walk(Reference) if not
+                isinstance(ref.symbol, RoutineSymbol)]
+        chain = DefinitionUseChain(refs)
+        access_dict = chain.find_backward_accesses()
+        self._merge_accesses_dict(prev_accesses, access_dict)
+        return prev_accesses

@@ -13,13 +13,13 @@ functions.
 '''
 
 import logging
-from pathlib import Path
 import re
 import shutil
 import stat
-from typing import Optional
-import pytest
+import sys
+from pathlib import Path
 
+import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.two.parser import ParserFactory
 
@@ -30,15 +30,20 @@ from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
 from psyclone.errors import GenerationError
 from psyclone.generator import (
-    generate, main, check_psyir, add_builtins_use, code_transformation_mode)
+    add_builtins_use,
+    check_psyir,
+    code_transformation_mode,
+    generate,
+    main,
+)
 from psyclone.parse import ModuleManager
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.profiler import Profiler
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.version import __VERSION__
 from psyclone.tests.utilities import get_base_path
+from psyclone.version import __VERSION__
 
 NEMO_BASE_PATH = Path(get_base_path(""))
 LFRIC_BASE_PATH = Path(get_base_path("lfric"))
@@ -1039,7 +1044,7 @@ def trans(psyir):
     main([str(inputfile), "-s", str(recipefile), "-o", str(outputfile)])
 
     # We can also check that the output syntax has not been normalised
-    with open(outputfile, "r", encoding='utf-8') as my_file:
+    with open(outputfile, encoding='utf-8') as my_file:
         new_code = my_file.read()
     assert new_code == code
 
@@ -1149,7 +1154,7 @@ def trans(psyir):
     outputfile = tmp_path / "output.f90"
     main([str(inputfile), "-s", str(recipefile), "-o", str(outputfile)])
     # We will get the normalise syntax and the recipe code change
-    with open(outputfile, "r", encoding='utf-8') as my_file:
+    with open(outputfile, encoding='utf-8') as my_file:
         new_code = my_file.read()
     assert "module newname\n" in new_code
 
@@ -1260,7 +1265,7 @@ def test_code_transformation_backend_validation(validate: bool,
     # the values passed in
     def dummy_fortran_writer(check_global_constraints: bool,
                              disable_copy: bool,
-                             indent_string: Optional[str] = None):
+                             indent_string: str | None = None):
         # pylint: disable=unused-argument
         """A dummy function used to test that the FortranWriter
         gets the backend-validation flag as intended.
@@ -1686,7 +1691,7 @@ def test_utf_char(tmp_path):
     # We only check the algorithm layer since we generate the PSy
     # layer from scratch in this API (and thus it contains no
     # non-ASCII characters).
-    with open(algfile, "r", encoding="utf8") as afile:
+    with open(algfile, encoding="utf8") as afile:
         alg = afile.read().lower()
         assert "max reachable coeff" in alg
         assert "call invoke_0_kernel_utf" in alg
@@ -2118,3 +2123,17 @@ def test_script_args_with_no_script(capsys):
 
     assert ("The '--script-kwargs' argument is only valid if a script is "
             "specified using the '--script' option" in err)
+
+
+def test_code_transformation_no_script_keeps_sys_path(tmp_path):
+    '''Test that code_transformation_mode() does not modify sys.path
+    if no script is specified.
+
+    '''
+    inputfile = tmp_path / "input.f90"
+    inputfile.write_text("program test\nend program test\n",
+                         encoding="utf-8")
+    original_path = list(sys.path)
+    code_transformation_mode(str(inputfile), None, str(tmp_path / "out.f90"),
+                             False, False, False)
+    assert sys.path == original_path

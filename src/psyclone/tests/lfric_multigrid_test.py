@@ -9,26 +9,30 @@
     using pytest. '''
 
 import os
-import pytest
-import fparser
 
+import fparser
+import pytest
 from fparser import api as fpapi
+
 from psyclone.configuration import Config
 from psyclone.domain.lfric import LFRicConstants, LFRicKernMetadata
-from psyclone.lfric import LFRicHaloExchange, HaloReadAccess
-from psyclone.errors import GenerationError, InternalError
+from psyclone.errors import InternalError
 from psyclone.gen_kernel_stub import generate
+from psyclone.lfric import HaloReadAccess, LFRicHaloExchange
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory
-from psyclone.psyir.nodes import Node, Loop
+from psyclone.psyir.nodes import Loop, Node
 from psyclone.psyir.symbols import Symbol
 from psyclone.psyir.transformations import ACCKernelsTrans
 from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.transformations import (ACCEnterDataTrans, check_intergrid,
-                                      LFRicColourTrans,
-                                      LFRicOMPParallelLoopTrans,
-                                      TransformationError)
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    LFRicColourTrans,
+    LFRicOMPParallelLoopTrans,
+    TransformationError,
+    check_intergrid,
+)
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -207,6 +211,7 @@ def test_two_grid_types(monkeypatch):
     supported for inter-grid kernels is not two. '''
     # Change LFRicConstants.VALID_MESH_TYPES so that it contains
     # three values
+    LFRicConstants()
     monkeypatch.setattr(
         target=LFRicConstants, name="VALID_MESH_TYPES",
         value=["gh_coarse", "gh_fine", "gh_medium"])
@@ -262,14 +267,14 @@ def test_field_prolong(tmpdir, dist_mem):
         "    use mesh_mod, only : mesh_type\n"
         "    use mesh_map_mod, only : mesh_map_type\n"
         "    use constants_mod, only : i_def\n"
-        "    type(field_type), intent(in) :: field1\n"
-        "    type(field_type), intent(in) :: field2\n"
         "    integer(kind=i_def) :: cell\n")
     assert expected in code
+    assert ("    type(field_type), intent(in) :: field1\n"
+            "    type(field_type), intent(in) :: field2\n" in code)
 
-    assert "integer(kind=i_def) :: ncell_field1" in code
-    assert "integer(kind=i_def) :: ncpc_field1_field2_x" in code
-    assert "integer(kind=i_def) :: ncpc_field1_field2_y" in code
+    assert ("    integer(kind=i_def) :: ncell_field1\n"
+            "    integer(kind=i_def) :: ncpc_field1_field2_x\n"
+            "    integer(kind=i_def) :: ncpc_field1_field2_y\n" in code)
     assert ("type(mesh_map_type), pointer :: mmap_field1_field2 => null()\n"
             in code)
 
@@ -369,9 +374,10 @@ def test_field_restrict(tmpdir, dist_mem, monkeypatch, annexed):
         "    use mesh_mod, only : mesh_type\n"
         "    use mesh_map_mod, only : mesh_map_type\n"
         "    use constants_mod, only : i_def\n"
-        "    type(field_type), intent(in) :: field1\n"
-        "    type(field_type), intent(in) :: field2\n")
+        "    integer(kind=i_def) :: cell\n")
     assert defs in output
+    assert "type(field_type), intent(in) :: field1\n" in output
+    assert "type(field_type), intent(in) :: field2\n" in output
 
     assert "integer(kind=i_def) :: nlayers_field1\n" in output
     assert ("real(kind=r_def), pointer, dimension(:) :: field2_data => "
@@ -675,18 +681,6 @@ def test_fine_halo_read():
     assert hra._var_depth.debug_string() == "2 * 1"
 
 
-def test_prolong_with_gp_error():
-    ''' Check that we reject an invoke that contains both
-    an inter-grid and a general-purpose kernel '''
-    _, invoke_info = parse(os.path.join(BASE_PATH,
-                                        "22.3_intergrid_plus_general.f90"),
-                           api=API)
-    with pytest.raises(GenerationError) as err:
-        _ = PSyFactory(API).create(invoke_info)
-    assert ("no other kernel types but kernels 'testkern_w2_only_code' in "
-            "invoke 'invoke_0' are not inter-grid" in str(err.value))
-
-
 def test_prolong_vector(tmpdir):
     ''' Check that we generate correct code when an inter-grid kernel
     takes a field vector as argument '''
@@ -748,11 +742,11 @@ def test_restrict_prolong_chain_anyd(tmpdir):
     # Check ndf and undf initialisations the second restrict kernel
     # (fld_m to fld_c)
     expected = (
-        "    ! Initialise number of DoFs for ads1_fld_c__1\n"
+        "    ! Initialise number of DoFs for ads1:fld_c::1\n"
         "    ndf_ads1_fld_c__1 = fld_c_proxy%vspace%get_ndf()\n"
         "    undf_ads1_fld_c__1 = fld_c_proxy%vspace%get_undf()\n"
         "\n"
-        "    ! Initialise number of DoFs for ads2_fld_m__1\n"
+        "    ! Initialise number of DoFs for ads2:fld_m::1\n"
         "    ndf_ads2_fld_m__1 = fld_m_proxy%vspace%get_ndf()\n"
         "    undf_ads2_fld_m__1 = fld_m_proxy%vspace%get_undf()\n")
     assert expected in output

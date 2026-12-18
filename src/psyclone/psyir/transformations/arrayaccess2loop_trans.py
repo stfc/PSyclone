@@ -15,11 +15,20 @@ array index should be transformed.
 
 from psyclone.core import SymbolicMaths
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Range, Reference, ArrayReference, \
-    Assignment, Literal, Node, Schedule, Loop
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    Literal,
+    Loop,
+    Node,
+    Range,
+    Reference,
+    Schedule,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 # pylint: disable=too-many-locals
@@ -45,8 +54,8 @@ class ArrayAccess2LoopTrans(Transformation):
     >>> ArrayAccess2LoopTrans().apply(assignment.lhs.children[0])
     >>> print(FortranWriter()(psyir))
     program example
-      real, dimension(10) :: a
       integer :: idx
+      real, dimension(10) :: a
     <BLANKLINE>
       do idx = 1, 1, 1
         a(idx) = 0.0
@@ -202,7 +211,3 @@ class ArrayAccess2LoopTrans(Transformation):
         return (
             "Convert the PSyIR assignment for a specified ArrayReference "
             "access into a PSyIR Loop.")
-
-
-# For automatic document generation
-__all__ = ['ArrayAccess2LoopTrans']

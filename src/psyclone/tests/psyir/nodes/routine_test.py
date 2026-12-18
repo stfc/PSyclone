@@ -12,11 +12,26 @@ import pytest
 from psyclone.errors import GenerationError
 from psyclone.psyGen import CodedKern
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import (Assignment, Call, CodeBlock, Container,
-                                  Literal, Reference, Routine, ScopingNode)
+from psyclone.psyir.nodes import (
+    Assignment,
+    Call,
+    CodeBlock,
+    Container,
+    Literal,
+    Reference,
+    Routine,
+    ScopingNode,
+)
 from psyclone.psyir.symbols import (
-    ContainerSymbol, DataSymbol, ImportInterface, ScalarType,
-    Symbol, SymbolError, SymbolTable, RoutineSymbol)
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolError,
+    SymbolTable,
+)
 from psyclone.tests.utilities import check_links, get_invoke
 
 
@@ -68,6 +83,18 @@ def test_routine_properties():
         node3.is_recursive = "true"
     assert ("is_recursive for a Routine must be a bool or None but got "
             "'str'" in str(err.value))
+
+    assert node3.bind_c is None
+    node3.bind_c = ""
+    assert node3.bind_c == ""
+    node3.bind_c = "'c_name'"
+    assert node3.bind_c == "'c_name'"
+    node3.bind_c = None
+    assert node3.bind_c is None
+    with pytest.raises(TypeError) as err:
+        node3.bind_c = True
+    assert ("bind_c for a Routine must be a str or None but got 'bool'"
+            in str(err.value))
 
     with pytest.raises(TypeError) as excinfo:
         node3.symbol = "123"
@@ -229,6 +256,16 @@ def test_routine_equality(monkeypatch):
     # Test non-equality if the recursive-hint status differs.
     ksched2.is_recursive = True
     assert ksched1 != ksched2
+    ksched2.is_recursive = None
+
+    # Test non-equality if the C binding differs.
+    ksched2.bind_c = ""
+    assert ksched1 != ksched2
+    ksched1.bind_c = ""
+    assert ksched1 == ksched2
+    ksched2.bind_c = "'c_name'"
+    assert ksched1 != ksched2
+    ksched2.is_recursive = True
 
     # Test non-equality if different names.
     assignment2.detach()
@@ -269,6 +306,7 @@ def test_routine_copy():
     routine.return_symbol = symbol
     routine._is_program = True
     routine.is_recursive = True
+    routine.bind_c = "'c_name'"
 
     # After a copy the symbol tables are separate and the return symbol
     # references a internal copy of the symbol
@@ -279,6 +317,7 @@ def test_routine_copy():
     assert routine2.return_symbol not in routine.symbol_table.symbols
     assert routine2.is_recursive
     assert routine2.is_program
+    assert routine2.bind_c == "'c_name'"
 
 
 def test_routine_copy_in_container(fortran_reader):

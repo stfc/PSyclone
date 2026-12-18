@@ -11,21 +11,18 @@ Module containing tests relating to PSyclone configuration handling.
 
 import logging
 import os
-from pathlib import Path
 import re
 import sys
-from typing import Optional
+from pathlib import Path
 
 import pytest
 
 import psyclone
-
-from psyclone.configuration import BaseConfig, ConfigurationError, Config
+from psyclone.configuration import BaseConfig, Config, ConfigurationError
 from psyclone.domain.gocean import GOceanConstants
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.parse import ModuleManager
-
 
 # constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -122,7 +119,7 @@ def int_entry_fixture(request):
 
 def get_config(config_file: Path,
                content: str,
-               overwrite: Optional[str] = None) -> Config:
+               overwrite: str | None = None) -> Config:
     '''
     A utility function that creates and populates a temporary
     PSyclone configuration file for testing purposes.

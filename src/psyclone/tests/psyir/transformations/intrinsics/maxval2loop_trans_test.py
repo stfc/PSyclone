@@ -8,12 +8,15 @@
 '''Module containing tests for the maxval2loop transformation.'''
 
 import warnings
+
 import pytest
 
-from psyclone.psyir.nodes import Reference, Literal
-from psyclone.psyir.symbols import ScalarType, DataSymbol
+from psyclone.psyir.nodes import Literal, Reference
+from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations import (
-    Maxval2LoopTrans, TransformationError)
+    Maxval2LoopTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile
 
 
@@ -90,13 +93,13 @@ def test_apply(fortran_reader, fortran_writer, tmpdir):
         "end subroutine\n")
     expected = (
         "subroutine maxval_test(array, n, m)\n"
-        "  integer :: n\n"
-        "  integer :: m\n"
-        "  real, dimension(10,20) :: array\n"
-        "  real :: result\n"
         "  integer :: idx\n"
         "  integer :: idx_1\n"
-        "  real :: reduction_var\n\n"
+        "  integer :: m\n"
+        "  integer :: n\n"
+        "  real :: reduction_var\n"
+        "  real :: result\n"
+        "  real, dimension(10,20) :: array\n\n"
         "  reduction_var = -HUGE(reduction_var)\n"
         "  do idx = 1, 20, 1\n"
         "    do idx_1 = 1, 10, 1\n"

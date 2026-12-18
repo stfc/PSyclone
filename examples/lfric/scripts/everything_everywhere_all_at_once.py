@@ -9,17 +9,26 @@
 DistributedMemory, OpenMP coloring and serial transformations possible.
 
 '''
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.transformations import (
-    LFRicLoopFuseTrans, LFRicRedundantComputationTrans)
+    LFRicLoopFuseTrans,
+    LFRicRedundantComputationTrans,
+)
 from psyclone.lfric import LFRicHaloExchange, LFRicHaloExchangeStart
-from psyclone.psyir.transformations import Matmul2CodeTrans, OMPParallelTrans
-from psyclone.psyir.nodes import IntrinsicCall, KernelSchedule
 from psyclone.psyGen import InvokeSchedule
+from psyclone.psyir.nodes import IntrinsicCall, KernelSchedule
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
+    Matmul2CodeTrans,
+    MoveTrans,
+    OMPParallelTrans,
+    TransformationError,
+)
 from psyclone.transformations import (
-    LFRicColourTrans, LFRicOMPLoopTrans, LFRicAsyncHaloExchangeTrans)
-from psyclone.psyir.transformations import MoveTrans, TransformationError
+    LFRicAsyncHaloExchangeTrans,
+    LFRicColourTrans,
+    LFRicOMPLoopTrans,
+)
 
 ENABLE_LOOP_FUSION = True
 ENABLE_REDUNDANT_COMPUTATION = True
@@ -42,7 +51,7 @@ def trans(psyir):
     ctrans = LFRicColourTrans()
     otrans = LFRicOMPLoopTrans()
     oregtrans = OMPParallelTrans()
-    inline_trans = KernelModuleInlineTrans()
+    inline_trans = CopyRoutineToLocalContainerTrans()
     matmul_trans = Matmul2CodeTrans()
     const = LFRicConstants()
     ahex_trans = LFRicAsyncHaloExchangeTrans()

@@ -15,9 +15,13 @@ import pytest
 from psyclone.psyir.nodes import IntrinsicCall, Reference
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.psyir.transformations import (
-    TransformationError, Maxval2LoopTrans, ArrayAssignment2LoopsTrans)
-from psyclone.psyir.transformations.intrinsics.array_reduction_base_trans \
-    import ArrayReductionBaseTrans
+    ArrayAssignment2LoopsTrans,
+    Maxval2LoopTrans,
+    TransformationError,
+)
+from psyclone.psyir.transformations.intrinsics import (
+    array_reduction_base_trans,
+)
 from psyclone.tests.utilities import Compile
 
 
@@ -25,7 +29,7 @@ def test_init_exception():
     '''Check that this class can't be created as it is abstract.'''
     # pylint: disable=abstract-class-instantiated
     with pytest.raises(TypeError) as info:
-        _ = ArrayReductionBaseTrans()
+        _ = array_reduction_base_trans.ArrayReductionBaseTrans()
     # Python >= 3.12 tweaks the error message to mention
     # the lack of an implementation and to quote the method names.
     # We split the check to accommodate for this.
@@ -533,11 +537,11 @@ def test_expression_1d(fortran_reader, fortran_writer, tmpdir):
         "end subroutine\n")
     expected = (
         "subroutine test()\n"
-        "  real, dimension(10) :: a\n"
-        "  real, dimension(10) :: b\n"
-        "  real :: x\n"
         "  integer :: idx\n"
-        "  real :: reduction_var\n\n"
+        "  real :: reduction_var\n"
+        "  real :: x\n"
+        "  real, dimension(10) :: a\n"
+        "  real, dimension(10) :: b\n\n"
         "  reduction_var = -HUGE(reduction_var)\n"
         "  do idx = LBOUND(a, dim=1), UBOUND(a, dim=1), 1\n"
         "    reduction_var = MAX(reduction_var, a(idx) + b(idx))\n"
@@ -567,12 +571,12 @@ def test_expression_3d(fortran_reader, fortran_writer, tmpdir):
         "end subroutine\n")
     expected = (
         "subroutine test()\n"
-        "  real, dimension(10,10,10) :: a\n"
-        "  real :: x\n"
         "  integer :: idx\n"
         "  integer :: idx_1\n"
         "  integer :: idx_2\n"
-        "  real :: reduction_var\n\n"
+        "  real :: reduction_var\n"
+        "  real :: x\n"
+        "  real, dimension(10,10,10) :: a\n\n"
         "  reduction_var = -HUGE(reduction_var)\n"
         "  do idx = LBOUND(a, dim=3), UBOUND(a, dim=3), 1\n"
         "    do idx_1 = LBOUND(a, dim=2), UBOUND(a, dim=2), 1\n"

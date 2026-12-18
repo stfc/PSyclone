@@ -9,18 +9,23 @@
 assignment node with its adjoint form.
 
 '''
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.core import SymbolicMaths
-from psyclone.psyir.nodes import BinaryOperation, Assignment, Reference, \
-    Literal, UnaryOperation, IntrinsicCall
+from psyclone.psyad.transformations import TangentLinearError
+from psyclone.psyad.transformations.adjoint_trans import AdjointTransformation
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    UnaryOperation,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.symbols import ScalarType
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
-
-from psyclone.psyad.transformations import TangentLinearError
-from psyclone.psyad.transformations.adjoint_trans import AdjointTransformation
 
 # pylint: disable=too-many-locals
 # pylint: disable=too-many-branches
@@ -33,7 +38,7 @@ class AssignmentTrans(AdjointTransformation):
 
     '''
     def apply(self, node: Assignment,
-              options: Optional[dict[str, Any]] = None,
+              options: dict[str, Any] | None = None,
               **kwargs: Any) -> None:
         '''Apply the Assignment transformation to the specified node. The node
         must be a valid tangent-linear assignment. The assignment is
@@ -182,7 +187,7 @@ class AssignmentTrans(AdjointTransformation):
                     f"'{assign.debug_string()}'. This is not supported.")
 
     def validate(self, node: Assignment,
-                 options: Optional[dict[str, Any]] = None,
+                 options: dict[str, Any] | None = None,
                  **kwargs: Any) -> None:
         '''Perform various checks to ensure that it is valid to apply the
         AssignmentTrans transformation to the supplied PSyIR Node.
@@ -373,9 +378,3 @@ class AssignmentTrans(AdjointTransformation):
 
         '''
         return type(self).__name__
-
-
-# =============================================================================
-# Documentation utils: The list of module members that we wish AutoAPI to
-# generate documentation for.
-__all__ = ["AssignmentTrans"]

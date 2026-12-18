@@ -13,11 +13,11 @@ is a name that is often used to describe this type of transformation.
 
 from psyclone.core import AccessType
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import (
-    Loop, Assignment, Schedule, Call, CodeBlock)
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
+from psyclone.psyir.nodes import Assignment, Call, CodeBlock, Loop, Schedule
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -50,8 +50,8 @@ class HoistTrans(Transformation):
       integer :: i
       integer :: j
       integer :: n
-      real, dimension(n,n) :: a
       real :: value
+      real, dimension(n,n) :: a
     <BLANKLINE>
       value = 1.0
       do i = 1, n, 1
@@ -256,7 +256,3 @@ class HoistTrans(Transformation):
 
     def __str__(self):
         return "Hoist an assignment outside of its parent loop"
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["HoistTrans"]

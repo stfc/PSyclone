@@ -11,8 +11,10 @@ ChildrenList - a custom implementation of list.
 
 '''
 from __future__ import annotations
-from typing import Union, TYPE_CHECKING
+
 import copy
+from typing import TYPE_CHECKING
+
 import graphviz
 
 from psyclone.core import VariablesAccessMap
@@ -20,7 +22,9 @@ from psyclone.errors import GenerationError, InternalError
 from psyclone.utils import colored
 
 if TYPE_CHECKING:
-    from psyclone.psyir.symbols import Symbol
+    from fparser.two.utils import Base
+
+    from psyclone.psyir.symbols import Symbol, SymbolTable
 
 
 class ChildrenList(list):
@@ -269,23 +273,18 @@ class ChildrenList(list):
                                   "supported.")
 
 
-class Node():
+class Node:
     '''
     Base class for a PSyIR node.
 
     :param ast: reference into the fparser2 AST corresponding to this node.
-    :type ast: sub-class of :py:class:`fparser.two.Fortran2003.Base`
     :param children: the PSyIR nodes that are children of this node.
-    :type children: list of :py:class:`psyclone.psyir.nodes.Node`
-    :param parent: that parent of this node in the PSyIR tree.
-    :type parent: :py:class:`psyclone.psyir.nodes.Node`
-    :param annotations: Tags that provide additional information about \
-        the node. The node should still be functionally correct when \
-        ignoring these tags.
-    :type annotations: list of str
+    :param parent: the parent of this node in the PSyIR tree.
+    :param annotations: arbitrary objects providing additional information
+        about the node. Tags do not need to be registered with the node class.
+        The node should still be functionally correct when ignoring these tags.
 
     :raises TypeError: if a parent is supplied that is not an instance of Node.
-    :raises InternalError: if an invalid annotation tag is supplied.
 
     '''
     # pylint: disable=too-many-public-methods
@@ -296,8 +295,6 @@ class Node():
     # START_POSITION is used to to calculate position of all Nodes in
     # the tree (absolute or relative to a parent).
     START_POSITION = 0
-    # The list of valid annotations for this Node. Populated by sub-class.
-    valid_annotations = tuple()
     # Textual description of the node. (Set up with None since this is
     # an abstract class, subclasses need to initialize them with strings.)
     # In python >= 3 this can be better implemented by creating @classmethod
@@ -306,7 +303,10 @@ class Node():
     _text_name = None
     _colour = None
 
-    def __init__(self, ast=None, children=None, parent=None, annotations=None):
+    def __init__(self, ast: Base | None = None,
+                 children: list[Node] | None = None,
+                 parent: Node | None = None,
+                 annotations: list[object] | None = None) -> None:
         if parent and not isinstance(parent, Node):
             raise TypeError(f"The parent of a Node must also be a Node but "
                             f"got '{type(parent).__name__}'")
@@ -327,16 +327,7 @@ class Node():
         # This is required when adding directives.
         self._ast_end = None
         # List of tags that provide additional information about this Node.
-        self._annotations = []
-        if annotations:
-            for annotation in annotations:
-                if annotation in self.valid_annotations:
-                    self._annotations.append(annotation)
-                else:
-                    raise InternalError(
-                        f"{self.__class__.__name__} with unrecognised "
-                        f"annotation '{annotation}', valid "
-                        f"annotations are: {self.valid_annotations}.")
+        self._annotations = list(annotations) if annotations else []
         self._disable_tree_update = False
         self._cached_abs_position = None
         self.update_signal()
@@ -414,18 +405,17 @@ class Node():
                     f"supported by the termcolor package.") from info
         return name_string
 
-    def node_str(self, colour=True):
+    def node_str(self, colour: bool = True) -> str:
         '''
-        :param bool colour: whether or not to include control codes for \
-                            coloured text.
+        :param colour: whether to include control codes for coloured text.
 
-        :returns: a text description of this node. Will typically be \
-                  overridden by sub-class.
-        :rtype: str
+        :returns: a text description of this node. Will typically be
+            overridden by a subclass.
         '''
         text = self.coloured_name(colour) + "["
         if self.annotations:
-            text += "annotations='" + ','.join(self.annotations) + "'"
+            labels = ','.join(str(item) for item in self.annotations)
+            text += f"annotations='{labels}'"
         text += "]"
         return text
 
@@ -471,11 +461,10 @@ class Node():
         self._ast_end = ast_end
 
     @property
-    def annotations(self):
+    def annotations(self) -> list[object]:
         ''' Return the list of annotations attached to this Node.
 
-        :returns: List of annotations
-        :rtype: list of str
+        :returns: the list of arbitrary annotation objects.
         '''
         return self._annotations
 
@@ -1083,7 +1072,7 @@ class Node():
         return local_list
 
     def has_descendant(
-            self, descendant_type: Union[type, tuple[type]]
+            self, descendant_type: type | tuple[type]
     ) -> bool:
         '''
         :param descendant_type: type(s) to look for.
@@ -1482,7 +1471,7 @@ class Node():
             child.lower_to_language_level()
         return self
 
-    def get_all_accessed_symbols(self) -> set["Symbol"]:
+    def get_all_accessed_symbols(self) -> set[Symbol]:
         '''
         :returns: a set of all the symbols accessed inside this Node.
         '''
@@ -1786,23 +1775,23 @@ class Node():
         result_list.reverse()
         return result_list
 
-    def replace_symbols_using(self, table_or_symbol):
+    def replace_symbols_using(
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it
-        is left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
         This base implementation simply propagates the call to any child Nodes.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
-        :type table_or_symbol: :py:class:`psyclone.psyir.symbols.SymbolTable` |
-            :py:class:`psyclone.psyir.symbols.Symbol`
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
         for child in self.children:
-            child.replace_symbols_using(table_or_symbol)
+            child.replace_symbols_using(mapping)
 
     def update_parent_symbol_table(self, new_parent):
         '''
@@ -1833,7 +1822,7 @@ class Node():
 
         return current_node is potential_ancestor
 
-    def get_last_descendant_node(self) -> "Node":
+    def get_last_descendant_node(self) -> Node:
         '''
         :returns: the last node in the subtree of this Node if this Node has
             children, else returns itself.
@@ -1841,8 +1830,3 @@ class Node():
         if self.children:
             return self.children[-1].get_last_descendant_node()
         return self
-
-
-# For automatic documentation generation
-__all__ = ["ChildrenList",
-           "Node"]

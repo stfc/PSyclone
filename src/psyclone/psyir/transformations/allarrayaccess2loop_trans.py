@@ -11,12 +11,14 @@ iterators) to single-trip loops.
 
 '''
 
-from psyclone.psyir.transformations.arrayaccess2loop_trans import \
-    ArrayAccess2LoopTrans
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Assignment
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
+from psyclone.psyir.transformations.arrayaccess2loop_trans import (
+    ArrayAccess2LoopTrans,
+)
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -40,11 +42,11 @@ class AllArrayAccess2LoopTrans(Transformation):
     >>> AllArrayAccess2LoopTrans().apply(assignment)
     >>> print(FortranWriter()(psyir))
     program example
-      real, dimension(10,10) :: a
-      real, dimension(10,10) :: b
-      integer :: n
       integer :: idx
       integer :: idx_1
+      integer :: n
+      real, dimension(10,10) :: a
+      real, dimension(10,10) :: b
     <BLANKLINE>
       do idx = 1, 1, 1
         do idx_1 = n - 1, n - 1, 1
@@ -119,7 +121,3 @@ class AllArrayAccess2LoopTrans(Transformation):
 
         '''
         return type(self).__name__
-
-
-# For automatic document generation
-__all__ = ['AllArrayAccess2LoopTrans']

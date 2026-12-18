@@ -11,26 +11,45 @@ Also adds redundant computation to the level-1 halo for setval_* generically.
 '''
 import os
 import sys
-from psyclone.domain.common.transformations import (
-    KernelInlineTrans, KernelModuleInlineTrans)
+
+from psyclone.domain.common.transformations import KernelInlineTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.transformations import (
-    LFRicRedundantComputationTrans, LFRicLoopFuseTrans)
+    LFRicLoopFuseTrans,
+    LFRicRedundantComputationTrans,
+)
 from psyclone.psyir.nodes import (
-    Call, Directive, IntrinsicCall, Loop, Routine, Schedule)
+    Call,
+    Directive,
+    IntrinsicCall,
+    Loop,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.transformations import (
-    ACCKernelsTrans, Matmul2CodeTrans, OMPTargetTrans, TransformationError,
-    OMPDeclareTargetTrans, OMPParallelTrans)
+    ACCKernelsTrans,
+    ACCLoopTrans,
+    CopyRoutineToLocalContainerTrans,
+    Matmul2CodeTrans,
+    OMPDeclareTargetTrans,
+    OMPParallelTrans,
+    OMPTargetTrans,
+    TransformationError,
+)
 from psyclone.transformations import (
-    LFRicColourTrans, LFRicOMPLoopTrans,
-    ACCParallelTrans, ACCRoutineTrans,
-    OMPLoopTrans)
-from psyclone.psyir.transformations import ACCLoopTrans
-
+    ACCParallelTrans,
+    ACCRoutineTrans,
+    LFRicColourTrans,
+    LFRicOMPLoopTrans,
+    OMPLoopTrans,
+)
 
 # Names of any invoke that we won't add any GPU offloading
-INVOKE_EXCLUSIONS = []
+INVOKE_EXCLUSIONS = [
+    # Uses globals arrays not annotated with "declare target"
+    "invoke_6_nudging_ecmwf_vert_interp_kernel_type",
+]
 
 # We won't attempt to inline calls to routines or kernels with these names
 # because they're not computationally important or cause runtime errors.
@@ -39,6 +58,7 @@ INLINE_EXCLUSIONS = [
     # TODO #3611: The problem could be the L/UBOUND offloaded intrinsics.
     "sample_eos_operators_code_inlined_",
     "apply_mixed_wp_operator_code_inlined_",
+    "compute_geopotential_code_inlined_",
 ]
 
 OFFLOAD_DIRECTIVES = os.getenv('LFRIC_OFFLOAD_DIRECTIVES', "none")
@@ -89,7 +109,7 @@ def trans(psyir):
     otrans = LFRicOMPLoopTrans()
     const = LFRicConstants()
     cpu_parallel = OMPParallelTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans = KernelInlineTrans()
 
     if OFFLOAD_DIRECTIVES.startswith("omp"):
@@ -130,8 +150,8 @@ def trans(psyir):
                     if loop.kernels()[0].name in ["setval_c"]:
                         rtrans.apply(loop, options={"depth": 1})
 
-        if psyir.name.lower() in INVOKE_EXCLUSIONS:
-            print(f"Not adding GPU offloading to invoke '{psyir.name}'")
+        if subroutine.name.lower() in INVOKE_EXCLUSIONS:
+            print(f"Not adding GPU offloading to invoke '{subroutine.name}'")
             offload = False
         else:
             offload = True

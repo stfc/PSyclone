@@ -13,13 +13,14 @@
    actual code.
 '''
 
-from typing import Any, Optional, Union
+from typing import Any
 
 from psyclone import psyGen
-from psyclone.psyir.nodes import Node, ValueRangeCheckNode
 from psyclone.psyir import nodes
-from psyclone.psyir.transformations.read_only_verify_trans \
-    import ReadOnlyVerifyTrans
+from psyclone.psyir.nodes import Node, ValueRangeCheckNode
+from psyclone.psyir.transformations.read_only_verify_trans import (
+    ReadOnlyVerifyTrans,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -51,7 +52,7 @@ class ValueRangeCheckTrans(ReadOnlyVerifyTrans):
         super().__init__(node_class=node_class)
 
     def validate(self, node_list: list[Node],
-                 options: Optional[dict[str, Any]] = None,
+                 options: dict[str, Any] | None = None,
                  **kwargs: Any) -> None:
         '''Performs validation checks specific to nan-test
         transformations. This function is only here so that it
@@ -72,8 +73,8 @@ class ValueRangeCheckTrans(ReadOnlyVerifyTrans):
 
         super().validate(node_list, options, **kwargs)
 
-    def apply(self, nodes: Union[Node, list[Node]],
-              options: Optional[dict[str, Any]] = None,
+    def apply(self, nodes: Node | list[Node],
+              options: dict[str, Any] | None = None,
               **kwargs: Any) -> None:
         '''Apply this value-range checking transformation.
 
@@ -82,8 +83,3 @@ class ValueRangeCheckTrans(ReadOnlyVerifyTrans):
 
         '''
         super().apply(nodes, options=options, **kwargs)
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["ValueRangeCheckTrans"]

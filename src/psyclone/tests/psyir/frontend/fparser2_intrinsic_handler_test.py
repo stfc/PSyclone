@@ -12,21 +12,31 @@
 
 '''
 import pytest
-
-from psyclone.configuration import Config
 from fparser.common.readfortran import FortranStringReader
 from fparser.two.Fortran2003 import Execution_Part
 
-from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader)
+from psyclone.configuration import Config
 from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-     Assignment, Call, CodeBlock, IntrinsicCall,
-     Literal, Reference, Routine, Schedule
+    Assignment,
+    Call,
+    CodeBlock,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Routine,
+    Schedule,
 )
 from psyclone.psyir.symbols import (
-    ScalarType, DataSymbol, UnsupportedFortranType, SymbolTable,
-    ArrayType, RoutineSymbol, AutomaticInterface)
+    ArrayType,
+    AutomaticInterface,
+    DataSymbol,
+    RoutineSymbol,
+    ScalarType,
+    SymbolTable,
+    UnsupportedFortranType,
+)
 
 
 @pytest.fixture(scope="function", name="symbol_table")
@@ -204,6 +214,7 @@ def test_handling_intrinsics(code, expected_intrinsic, arg_names,
         assert named_arg == arg_names[i]
 
 
+@pytest.mark.usefixtures("parser")
 def test_handling_unsupported_intrinsics(symbol_table):
     '''Test that unsupported intrinsics are converted to codeblock.
     (Note that all Fortran 2018 intrinsics are supported but there

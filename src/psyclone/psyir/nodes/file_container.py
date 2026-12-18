@@ -8,6 +8,7 @@
 ''' This module contains the FileContainer node implementation.'''
 
 import sys
+
 from psyclone.alg_gen import NoInvokesError
 from psyclone.psyir.nodes.container import Container
 
@@ -66,7 +67,3 @@ class FileContainer(Container):
                 f"No InvokeSchedule found in '{self.name}', does it come from"
                 f" a PSyKAl file that conforms to the GOcean or LFRic API?")
         return invokes[0].invoke.invokes
-
-
-# For AutoAPI documentation generation
-__all__ = ['FileContainer']

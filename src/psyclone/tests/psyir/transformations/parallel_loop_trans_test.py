@@ -11,14 +11,21 @@ import logging
 
 import pytest
 
-from psyclone.psyir.symbols import ScalarType
 from psyclone.psyir.nodes import (
-    Assignment, IfBlock, Loop, OMPParallelDoDirective, Routine, WhileLoop,
-    Literal
+    Assignment,
+    IfBlock,
+    Literal,
+    Loop,
+    OMPParallelDoDirective,
+    Routine,
+    WhileLoop,
 )
-from psyclone.psyir.transformations import (
-    ParallelLoopTrans, TransformationError)
+from psyclone.psyir.symbols import ScalarType
 from psyclone.psyir.tools import DependencyTools, DTCode
+from psyclone.psyir.transformations import (
+    ParallelLoopTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import get_invoke
 
 

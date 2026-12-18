@@ -8,22 +8,31 @@
 ''' This module contains the implementation of the StructureReference node. '''
 
 from __future__ import annotations
-from typing import Optional, Tuple, Union
 
 from psyclone.core import Signature
-from psyclone.psyir.nodes.reference import Reference
-from psyclone.psyir.nodes.member import Member
-from psyclone.psyir.nodes.node import Node
 from psyclone.psyir.nodes.array_member import ArrayMember
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.nodes.array_of_structures_member import (
-    ArrayOfStructuresMember)
+    ArrayOfStructuresMember,
+)
+from psyclone.psyir.nodes.member import Member
+from psyclone.psyir.nodes.node import Node
+from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.nodes.structure_accessor_mixin import (
-    StructureAccessorMixin)
+    StructureAccessorMixin,
+)
 from psyclone.psyir.nodes.structure_member import StructureMember
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, DataType, DataTypeSymbol, UnresolvedType,
-    StructureType, UnsupportedType)
+    ArrayType,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedType,
+)
 
 
 class StructureReference(StructureAccessorMixin, Reference):
@@ -110,9 +119,9 @@ class StructureReference(StructureAccessorMixin, Reference):
     def _create(cls,
                 symbol: DataSymbol,
                 symbol_type: DataTypeSymbol,
-                members: list[Union[str, Tuple[str, list[Node]]]],
-                parent: Optional[Node] = None,
-                overwrite_datatype: Optional[DataType] = None,
+                members: list[str | tuple[str, list[Node]]],
+                parent: Node | None = None,
+                overwrite_datatype: DataType | None = None,
                 ) -> StructureReference:
         # pylint: disable=too-many-arguments
         '''
@@ -222,6 +231,20 @@ class StructureReference(StructureAccessorMixin, Reference):
         for entity in self._children:
             result += "\n" + str(entity)
         return result
+
+    def replace_symbols_using(
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> None:
+        '''Update symbols in the explicit datatype override, if present,
+        before updating the referenced symbol and child nodes.
+
+        :param mapping: the symbol table from which to get replacement
+            symbols by name, or a dictionary mapping original Symbols to
+            replacements by identity.
+        '''
+        if self._overwrite_datatype is not None:
+            self._overwrite_datatype.replace_symbols_using(mapping)
+        super().replace_symbols_using(mapping)
 
     def get_signature_and_indices(self):
         ''':returns: the Signature of this structure reference, and \
@@ -348,7 +371,3 @@ class StructureReference(StructureAccessorMixin, Reference):
             return cursor_type.elemental_type
 
         return cursor_type
-
-
-# For AutoAPI documentation generation
-__all__ = ['StructureReference']

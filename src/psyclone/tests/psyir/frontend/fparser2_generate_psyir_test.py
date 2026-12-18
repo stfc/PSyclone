@@ -11,12 +11,12 @@ PSyIR.
 
 '''
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
+
 from psyclone.errors import GenerationError
-from psyclone.psyir.nodes import Container, Routine, FileContainer
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+from psyclone.psyir.nodes import Container, FileContainer, Routine
 
 MODULE_IN = (
     "module a\n"
@@ -74,8 +74,8 @@ FUNCTION_IN = (
     "end function tmp")
 FUNCTION_OUT = (
     "function tmp(a)\n"
-    "  real :: a\n"
-    "  integer :: tmp\n\n"
+    "  integer :: tmp\n"
+    "  real :: a\n\n"
     "  a = 0.0\n"
     "  tmp = a\n\n"
     "end function tmp\n")

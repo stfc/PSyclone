@@ -7,17 +7,34 @@
 
 '''Module containing tests for the matmul2code transformation.'''
 
-import pytest
 import warnings
-from psyclone.psyir.transformations import Matmul2CodeTrans, \
-    TransformationError
-from psyclone.psyir.transformations.intrinsics.matmul2code_trans import (
-    _create_array_ref)
-from psyclone.psyir.nodes import BinaryOperation, Literal, ArrayReference, \
-    Assignment, Reference, Range, KernelSchedule, IntrinsicCall
-from psyclone.psyir.symbols import (DataSymbol, SymbolTable, ArrayType,
-                                    ScalarType)
+
+import pytest
+
 from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Range,
+    Reference,
+)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    DataSymbol,
+    ScalarType,
+    SymbolTable,
+)
+from psyclone.psyir.transformations import (
+    Matmul2CodeTrans,
+    TransformationError,
+)
+from psyclone.psyir.transformations.intrinsics.matmul2code_trans import (
+    _create_array_ref,
+)
 from psyclone.tests.utilities import Compile
 
 
@@ -579,12 +596,12 @@ def test_apply_matvect(tmpdir):
     result = writer(root)
     assert (
         "subroutine my_kern()\n"
-        "  integer, parameter :: idx = 3\n"
-        "  real, dimension(5,10,15) :: x\n"
-        "  real, dimension(10,20,10) :: y\n"
-        "  real, dimension(10) :: result\n"
         "  integer :: i\n"
         "  integer :: j\n"
+        "  integer, parameter :: idx = 3\n"
+        "  real, dimension(10) :: result\n"
+        "  real, dimension(10,20,10) :: y\n"
+        "  real, dimension(5,10,15) :: x\n"
         "\n"
         "  do i = 1, 5, 1\n"
         "    result(i) = 0.0\n"
@@ -613,12 +630,12 @@ def test_apply_matvect_additional_indices(tmpdir, fortran_writer):
     result = fortran_writer(root)
     assert (
         "subroutine my_kern()\n"
-        "  integer, parameter :: idx = 3\n"
-        "  real, dimension(5,10,15) :: x\n"
-        "  real, dimension(10,20,10) :: y\n"
-        "  real, dimension(10) :: result\n"
         "  integer :: i\n"
         "  integer :: j\n"
+        "  integer, parameter :: idx = 3\n"
+        "  real, dimension(10) :: result\n"
+        "  real, dimension(10,20,10) :: y\n"
+        "  real, dimension(5,10,15) :: x\n"
         "\n"
         "  do i = 1, 5, 1\n"
         "    result(i) = 0.0\n"
@@ -663,12 +680,12 @@ def test_apply_matvect_no_indices(tmpdir, fortran_writer):
     result = fortran_writer(root)
     assert (
         "subroutine my_kern()\n"
-        "  integer, parameter :: idx = 3\n"
-        "  real, dimension(10,20) :: x\n"
-        "  real, dimension(20) :: y\n"
-        "  real, dimension(10) :: result\n"
         "  integer :: i\n"
         "  integer :: j\n"
+        "  integer, parameter :: idx = 3\n"
+        "  real, dimension(10) :: result\n"
+        "  real, dimension(10,20) :: x\n"
+        "  real, dimension(20) :: y\n"
         "\n"
         "  do i = 1, 10, 1\n"
         "    result(i) = 0.0\n"
@@ -700,12 +717,12 @@ def test_apply_matmat_no_indices(tmpdir, fortran_reader, fortran_writer):
     out = fortran_writer(psyir)
     assert (
         "subroutine my_sub()\n"
-        "  real, dimension(2,3) :: jac\n"
-        "  real, dimension(3,4) :: jac_inv\n"
-        "  real, dimension(2,4) :: result\n"
         "  integer :: i\n"
-        "  integer :: j\n"
         "  integer :: ii\n"
+        "  integer :: j\n"
+        "  real, dimension(2,3) :: jac\n"
+        "  real, dimension(2,4) :: result\n"
+        "  real, dimension(3,4) :: jac_inv\n"
         "\n"
         "  do j = 1, 4, 1\n"
         "    do i = 1, 2, 1\n"
@@ -740,12 +757,12 @@ def test_apply_matmat_extra_indices(tmpdir, fortran_reader, fortran_writer):
     trans.apply(assign.rhs)
     out = fortran_writer(psyir)
     assert (
+        "  integer :: i\n"
+        "  integer :: ii\n"
+        "  integer :: j\n"
+        "  real, dimension(2,3) :: result\n"
         "  real, dimension(2,6,4) :: jac\n"
         "  real, dimension(6,3,4) :: jac_inv\n"
-        "  real, dimension(2,3) :: result\n"
-        "  integer :: i\n"
-        "  integer :: j\n"
-        "  integer :: ii\n"
         "\n"
         "  do j = 1, 3, 1\n"
         "    do i = 1, 2, 1\n"
@@ -770,12 +787,12 @@ def test_apply_matmat_extra_indices(tmpdir, fortran_reader, fortran_writer):
     trans.apply(assign.rhs)
     out = fortran_writer(psyir)
     assert (
+        "  integer :: i\n"
+        "  integer :: ii\n"
+        "  integer :: j\n"
+        "  real, dimension(2,3) :: result\n"
         "  real, dimension(2,6) :: jac\n"
         "  real, dimension(6,3,4,5,6) :: jac_inv\n"
-        "  real, dimension(2,3) :: result\n"
-        "  integer :: i\n"
-        "  integer :: j\n"
-        "  integer :: ii\n"
         "\n"
         "  do j = 1, 3, 1\n"
         "    do i = 1, 2, 1\n"
@@ -800,12 +817,12 @@ def test_apply_matmat_extra_indices(tmpdir, fortran_reader, fortran_writer):
     trans.apply(assign.rhs)
     out = fortran_writer(psyir)
     assert (
+        "  integer :: i\n"
+        "  integer :: ii\n"
+        "  integer :: j\n"
+        "  real, dimension(2,3,4,4) :: result\n"
         "  real, dimension(2,6) :: jac\n"
         "  real, dimension(6,3) :: jac_inv\n"
-        "  real, dimension(2,3,4,4) :: result\n"
-        "  integer :: i\n"
-        "  integer :: j\n"
-        "  integer :: ii\n"
         "\n"
         "  do j = 1, 3, 1\n"
         "    do i = 1, 2, 1\n"
@@ -838,12 +855,15 @@ def test_apply_matmat_name_clashes(tmpdir, fortran_reader, fortran_writer):
     trans.apply(assign.rhs)
     out = fortran_writer(psyir)
     assert (
+        "  integer :: i_1\n"
+        "  integer :: ii_1\n"
+        "  integer :: j_1\n"
+        "  real :: i\n"
+        "  real :: ii\n"
+        "  real :: j\n"
+        "  real, dimension(2,3,2) :: result\n"
         "  real, dimension(2,6,4) :: jac\n"
         "  real, dimension(6,3,4) :: jac_inv\n"
-        "  real, dimension(2,3,2) :: result\n"
-        "  integer :: i_1\n"
-        "  integer :: j_1\n"
-        "  integer :: ii_1\n"
         "\n"
         "  do j_1 = 1, 3, 1\n"
         "    do i_1 = 1, 2, 1\n"
@@ -877,12 +897,12 @@ def test_apply_matmat_reordered(tmpdir, fortran_reader, fortran_writer):
     trans.apply(assign.rhs)
     out = fortran_writer(psyir)
     assert (
+        "  integer :: i\n"
+        "  integer :: ii\n"
+        "  integer :: j\n"
+        "  real, dimension(1,2,3) :: result\n"
         "  real, dimension(2,4,6) :: jac\n"
         "  real, dimension(6,3,4) :: jac_inv\n"
-        "  real, dimension(1,2,3) :: result\n"
-        "  integer :: i\n"
-        "  integer :: j\n"
-        "  integer :: ii\n"
         "\n"
         "  do j = 1, 3, 1\n"
         "    do i = 1, 2, 1\n"
@@ -917,12 +937,12 @@ def test_apply_matvec_varexpr_index(tmpdir, fortran_reader, fortran_writer):
     trans.apply(assign.rhs)
     out = fortran_writer(psyir)
     assert (
-        "  integer, parameter :: arg = 0\n"
-        "  real, dimension(2,4,6) :: jac\n"
-        "  real, dimension(4,6,3) :: jac_inv\n"
-        "  real, dimension(2) :: result\n"
         "  integer :: i\n"
         "  integer :: j\n"
+        "  integer, parameter :: arg = 0\n"
+        "  real, dimension(2) :: result\n"
+        "  real, dimension(2,4,6) :: jac\n"
+        "  real, dimension(4,6,3) :: jac_inv\n"
         "\n"
         "  do i = 1, 2, 1\n"
         "    result(i) = 0.0\n"

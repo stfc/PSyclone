@@ -19,8 +19,13 @@ from psyclone.domain.lfric import LFRicCollection, LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Reference
 from psyclone.psyir.symbols import (
-    ArgumentInterface, DataSymbol, ScalarType, ArrayType, UnresolvedType,
-    ImportInterface)
+    ArgumentInterface,
+    ArrayType,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+    UnresolvedType,
+)
 
 
 class LFRicFields(LFRicCollection):
@@ -136,22 +141,17 @@ class LFRicFields(LFRicCollection):
 
             if fld.vector_size > 1:
                 for idx in range(1, fld.vector_size+1):
-                    text = (fld.name + "_" +
-                            fld.function_space.mangled_name +
-                            "_v" + str(idx))
+                    text = f"{fld.name}_{fld.function_space.tag_name}_v{idx}"
+                    name = self.symtab.create_valid_name(text)
                     arg = self.symtab.find_or_create(
-                        text, symbol_type=DataSymbol, datatype=datatype)
+                        name, tag=text, symbol_type=DataSymbol,
+                        datatype=datatype)
                     arg.interface = ArgumentInterface(intent)
                     self.symtab.append_argument(arg)
             else:
-                name = fld.name + "_" + fld.function_space.mangled_name
+                text = f"{fld.name}_{fld.function_space.tag_name}"
+                name = self.symtab.create_valid_name(text)
                 arg = self.symtab.find_or_create(
                     name, symbol_type=DataSymbol, datatype=datatype)
                 arg.interface = ArgumentInterface(intent)
                 self.symtab.append_argument(arg)
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicFields']

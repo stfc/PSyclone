@@ -19,34 +19,64 @@
 
 import re
 
-from typing import Optional
-
 from fparser.two.Fortran2003 import NoMatchError, Nonlabel_Do_Stmt
 from fparser.two.parser import ParserFactory
 
+import psyclone.expression as expr
 from psyclone.configuration import Config, ConfigurationError
 from psyclone.core import Signature
 from psyclone.domain.common.psylayer import PSyLoop
 from psyclone.domain.gocean import GOceanConstants, GOSymbolTable
 from psyclone.errors import GenerationError, InternalError
-import psyclone.expression as expr
 from psyclone.parse.algorithm import Arg, KernelCall
 from psyclone.parse.kernel import Descriptor, KernelType
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import (
-    PSy, Invokes, Invoke, InvokeSchedule, CodedKern, Arguments, Argument,
-    KernelArgument, args_filter, AccessType, HaloExchange)
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
+    AccessType,
+    Argument,
+    Arguments,
+    CodedKern,
+    HaloExchange,
+    Invoke,
+    Invokes,
+    InvokeSchedule,
+    KernelArgument,
+    PSy,
+    args_filter,
+)
 from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    Literal, Schedule, KernelSchedule, StructureReference, IntrinsicCall,
-    Reference, Call, Assignment, ACCEnterDataDirective, ACCParallelDirective,
-    ACCKernelsDirective, Container, ACCUpdateDirective, Routine,
-    BinaryOperation, Node)
+    ACCEnterDataDirective,
+    ACCKernelsDirective,
+    ACCParallelDirective,
+    ACCUpdateDirective,
+    Assignment,
+    BinaryOperation,
+    Call,
+    Container,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Node,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    ImportInterface, ScalarType, DataSymbol, RoutineSymbol, ContainerSymbol,
-    UnresolvedType, DataTypeSymbol, UnresolvedInterface,
-    StructureType, ArrayType, Symbol)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 from psyclone.psyir.tools import DependencyTools
 
 
@@ -196,7 +226,7 @@ class GOLoop(PSyLoop):
 
     def __init__(
         self,
-        parent: Optional[Node],
+        parent: Node | None,
         variable: Symbol,
         loop_type: str = "",
         field_name: str = "",
@@ -228,7 +258,7 @@ class GOLoop(PSyLoop):
 
     @staticmethod
     def create(
-        parent: Optional[Node],
+        parent: Node | None,
         variable: Symbol,
         loop_type: str,
         field_name: str = "",
@@ -833,7 +863,7 @@ class GOLoop(PSyLoop):
 
 
 # pylint: disable=too-few-public-methods
-class GOBuiltInCallFactory():
+class GOBuiltInCallFactory:
     ''' A GOcean-specific built-in call factory. No built-ins
         are supported in GOcean at the moment. '''
 
@@ -847,7 +877,7 @@ class GOBuiltInCallFactory():
 
 
 # pylint: disable=too-few-public-methods
-class GOKernCallFactory():
+class GOKernCallFactory:
     ''' A GOcean-specific kernel-call factory. A standard kernel call in
     GOcean consists of a doubly-nested loop (over i and j) and a call to
     the user-supplied kernel routine. '''
@@ -938,7 +968,7 @@ class GOKern(CodedKern):
         call: KernelCall,
         inner_symbol: Symbol,
         outer_symbol: Symbol,
-        parent: Optional[Node] = None
+        parent: Node | None = None
     ):
         super().__init__(GOKernelArguments, call, parent, check=False)
         # Store the name of this kernel type (i.e. the name of the
@@ -1098,7 +1128,8 @@ class GOKern(CodedKern):
         psyir = astp.generate_psyir(self.ast)
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.gocean.transformations import (
-            RaisePSyIR2GOceanKernTrans)
+            RaisePSyIR2GOceanKernTrans,
+        )
         raise_trans = RaisePSyIR2GOceanKernTrans(self._metadata_name)
         try:
             raise_trans.apply(psyir)
@@ -1574,7 +1605,7 @@ class GOKernelGridArgument(Argument):
         return None
 
 
-class GOStencil():
+class GOStencil:
     '''GOcean 1.0 stencil information for a kernel argument as obtained by
     parsing the kernel meta-data. The expected structure of the
     metadata and its meaning is provided in the description of the
@@ -2167,12 +2198,3 @@ class GOHaloExchange(HaloExchange):
                                 [Literal("1", ScalarType.integer_type())])
         self.replace_with(call_node)
         return call_node
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['GOPSy', 'GOInvokes', 'GOInvoke', 'GOInvokeSchedule', 'GOLoop',
-           'GOBuiltInCallFactory', 'GOKernCallFactory', 'GOKern',
-           'GOKernelArguments', 'GOKernelArgument',
-           'GOKernelGridArgument', 'GOStencil', 'GO1p0Descriptor',
-           'GOKernelType1p0', 'GOACCEnterDataDirective',
-           'GOKernelSchedule', 'GOHaloExchange']

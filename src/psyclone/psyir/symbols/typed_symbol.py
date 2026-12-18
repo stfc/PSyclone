@@ -10,9 +10,15 @@
 '''
 
 from __future__ import annotations
+
 import abc
+from typing import TYPE_CHECKING
+
 from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
 from psyclone.psyir.symbols.symbol import Symbol
+
+if TYPE_CHECKING:
+    from psyclone.psyir.symbols import SymbolTable
 
 
 class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
@@ -29,7 +35,7 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
     '''
     def __init__(self, name, datatype, **kwargs):
         self._datatype = None
-        super(TypedSymbol, self).__init__(name)
+        super().__init__(name)
         self._process_arguments(datatype=datatype, **kwargs)
 
     def _process_arguments(self, **kwargs):
@@ -52,7 +58,7 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
             raise AttributeError(f"Missing mandatory 'datatype' attribute for "
                                  f"symbol '{self.name}'.")
 
-        super(TypedSymbol, self)._process_arguments(**kwargs)
+        super()._process_arguments(**kwargs)
 
     @abc.abstractmethod
     def __str__(self):
@@ -175,7 +181,9 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         # dependencies.
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.symbols.datatypes import (
-            ArrayType, UnsupportedFortranType)
+            ArrayType,
+            UnsupportedFortranType,
+        )
         if isinstance(self.datatype, ArrayType):
             return True
         return (isinstance(self.datatype, UnsupportedFortranType) and
@@ -205,33 +213,27 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
             return self._datatype.shape
         return []
 
-    def replace_symbols_using(self, table_or_symbol):
+    def replace_symbols_using(
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it
-        is left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
-        :type table_or_symbol: :py:class:`psyclone.psyir.symbols.SymbolTable` |
-            :py:class:`psyclone.psyir.symbols.Symbol`
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
-        super().replace_symbols_using(table_or_symbol)
+        super().replace_symbols_using(mapping)
 
-        from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
-        if isinstance(self.datatype, DataTypeSymbol):
-            if isinstance(table_or_symbol, Symbol):
-                if table_or_symbol.name.lower() == self.datatype.name.lower():
-                    self._datatype = table_or_symbol
-            else:
-                try:
-                    self._datatype = table_or_symbol.lookup(self.datatype.name)
-                except KeyError:
-                    pass
-        else:
-            self._datatype.replace_symbols_using(table_or_symbol)
+        # Only update stored state. Subclasses may compute their datatype
+        # from other symbols and leave _datatype unset.
+        if isinstance(self._datatype, DataTypeSymbol):
+            self._datatype = self._datatype.get_replacement(mapping)
+        elif self._datatype is not None:
+            self._datatype.replace_symbols_using(mapping)
 
     def get_all_accessed_symbols(self) -> set[Symbol]:
         '''
@@ -248,3 +250,17 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         else:
             symbols.update(self.datatype.get_all_accessed_symbols())
         return symbols
+
+    @property
+    def is_external(self) -> bool:
+        '''
+        :returns: whether the Symbol has an ExternalInterface.
+        '''
+        return self.datatype.is_external
+
+    @property
+    def is_intrinsic(self) -> bool:
+        '''
+        :returns: whether the Symbol has an IntrinsicInterface.
+        '''
+        return self.datatype.is_intrinsic

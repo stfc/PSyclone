@@ -11,23 +11,36 @@ further transformations e.g. loop fusion or if the back-end does
 not support array ranges.
 
 '''
-from typing import Optional, Any
+from typing import Any
 
 from psyclone.errors import LazyString
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
-    Assignment, Call, IntrinsicCall, Loop, Literal, Node, Range, Reference,
-    CodeBlock, Routine, BinaryOperation, ArrayConstructor)
+    ArrayConstructor,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    Range,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.nodes.structure_accessor_mixin import (
-    StructureAccessorMixin)
-from psyclone.psyir.symbols import (
-    DataSymbol, ScalarType, SymbolError)
-from psyclone.utils import transformation_documentation_wrapper
-from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    StructureAccessorMixin,
+)
+from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolError
 from psyclone.psyir.transformations.reference2arrayrange_trans import (
-    Reference2ArrayRangeTrans)
+    Reference2ArrayRangeTrans,
+)
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
+from psyclone.utils import transformation_documentation_wrapper
 
 
 @transformation_documentation_wrapper
@@ -49,8 +62,8 @@ class ArrayAssignment2LoopsTrans(Transformation):
     >>> trans.apply(assignment)
     >>> print(psyir.debug_string())
     subroutine sub()
-      real, dimension(10) :: tmp
       integer :: idx
+      real, dimension(10) :: tmp
     <BLANKLINE>
       do idx = LBOUND(tmp, dim=1), UBOUND(tmp, dim=1), 1
         tmp(idx) = tmp(idx) + 3
@@ -68,7 +81,7 @@ class ArrayAssignment2LoopsTrans(Transformation):
     def apply(
         self,
         node: Assignment,
-        options: Optional[dict[str, Any]] = None,
+        options: dict[str, Any] | None = None,
         allow_strings: bool = False,
         verbose: bool = False,
         **kwargs
@@ -161,7 +174,7 @@ class ArrayAssignment2LoopsTrans(Transformation):
     def validate(
         self,
         node: Assignment,
-        options: Optional[dict[str, Any]] = None,
+        options: dict[str, Any] | None = None,
         **kwargs
     ):
         '''Perform various checks to ensure that it is valid to apply the
@@ -413,7 +426,7 @@ class ArrayAssignment2LoopsTrans(Transformation):
 
 
 def _walk_until_non_elemental_call(
-        node: Node, search_type: type, stop_type: Optional[type] = None
+        node: Node, search_type: type, stop_type: type | None = None
 ) -> list[Node]:
     ''' Custom walk operation that stops at Calls that are not elemental. The
     elemental restriction was not possible to implement with the generic
@@ -441,7 +454,3 @@ def _walk_until_non_elemental_call(
         local_list += _walk_until_non_elemental_call(
                             child, search_type, stop_type)
     return local_list
-
-
-__all__ = [
-    'ArrayAssignment2LoopsTrans']

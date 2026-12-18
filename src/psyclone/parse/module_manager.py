@@ -9,13 +9,17 @@
 which module is contained in which file (including full location). '''
 
 
+from __future__ import annotations
+
 import copy
-from difflib import SequenceMatcher
 import logging
-from pathlib import Path
-from typing import cast, Iterable, Optional, OrderedDict, Union
 import os
 import re
+from collections import OrderedDict
+from collections.abc import Iterable
+from difflib import SequenceMatcher
+from pathlib import Path
+from typing import cast
 
 from psyclone.errors import InternalError
 from psyclone.parse.file_info import FileInfo
@@ -44,8 +48,8 @@ class ModuleManager:
     _threshold_similarity = 0.7
 
     @staticmethod
-    def get(cache_active: Optional[bool] = None,
-            cache_path: Optional[str] = None):
+    def get(cache_active: bool | None = None,
+            cache_path: Path | None = None):
         '''Static function that if necessary creates and returns the singleton
         ModuleManager instance.
         '''
@@ -71,28 +75,29 @@ class ModuleManager:
         self._cache_active = False
 
         # Path to cache
-        self._cache_path: Optional[str] = None
+        self._cache_path: Path | None = None
 
         # Whether to resolve imports while inspecting another import.
         # It can be a list of specific module names for finer control.
-        self._resolve_indirect_imports: Union[bool, Iterable[str]] = False
+        self._resolve_indirect_imports: bool | Iterable[str] = False
 
-        self._visited_files: dict[str, FileInfo] = {}
+        self._visited_files: dict[Path, FileInfo] = {}
 
         # The list of all search paths which have not yet all their files
         # checked. It is stored as an ordered dict (there is no standard
         # ordered set in Python) to make it easier to avoid
         # duplicating entries (therefore, the value stored is neither
         # important nor used).
-        self._remaining_search_paths: OrderedDict[str, int] = OrderedDict()
-        self._original_search_paths: list[str] = []
+        self._remaining_search_paths: OrderedDict[Path, int] = OrderedDict()
+        self._original_search_paths: list[Path] = []
 
         # Ordered dictionary to lookup file info from file path
-        self._filepath_to_file_info: OrderedDict[str, FileInfo] = OrderedDict()
+        self._filepath_to_file_info: OrderedDict[Path, FileInfo] = \
+            OrderedDict()
 
         # Ordered dictionary to lookup ModuleInfo from a file path
         # Note that there can be multiple modules per file
-        self._filepath_to_module_info: OrderedDict[str, list[ModuleInfo]] = \
+        self._filepath_to_module_info: OrderedDict[Path, list[ModuleInfo]] = \
             OrderedDict()
 
         # Dictionary of ModuleInfo objects, indexed by module name
@@ -138,7 +143,7 @@ class ModuleManager:
         self._cache_active = value
 
     @property
-    def cache_path(self) -> Optional[str]:
+    def cache_path(self) -> Path | None:
         '''
         :returns: the path where the cache file will be stored, if it is None
             the file will be created in the same directory as the source file.
@@ -146,21 +151,21 @@ class ModuleManager:
         return self._cache_path
 
     @cache_path.setter
-    def cache_path(self, value: Optional[str]):
+    def cache_path(self, value: Path | None):
         '''
         :param value: specify the path where the cache file will be stored, if
             None the file will be created in the same directory as the source
             file.
 
-        :raises TypeError: if the provided value is not a str.
+        :raises TypeError: if the provided value is not a Path.
         '''
-        if value is not None and not isinstance(value, str):
+        if value is not None and not isinstance(value, Path):
             raise TypeError(
-                f"'cache_path' must be a str, but found {type(value)}")
+                f"'cache_path' must be a Path, but found {type(value)}")
         self._cache_path = value
 
     @property
-    def resolve_indirect_imports(self) -> Union[bool, Iterable[str]]:
+    def resolve_indirect_imports(self) -> bool | Iterable[str]:
         '''
         :returns: whether indirect imports will be imported (if found). This
             can be a list of module names to provide finer control.
@@ -168,14 +173,14 @@ class ModuleManager:
         return self._resolve_indirect_imports
 
     @resolve_indirect_imports.setter
-    def resolve_indirect_imports(self, value: Union[bool, Iterable[str]]):
+    def resolve_indirect_imports(self, value: bool | Iterable[str]):
         '''
         :param value: specify whether indirect imports will be imported (if
             found). This can be a list of module names for finer control.
 
         :raises TypeError: if the provided value is not bool or Iterable[str].
         '''
-        if not isinstance(value, (Iterable, bool)):
+        if not isinstance(value, Iterable | bool):
             raise TypeError(
                 f"'resolve_indirect_imports' must be a boolean or an Iterable,"
                 f" but found {type(value)}")
@@ -212,8 +217,7 @@ class ModuleManager:
 
     # ------------------------------------------------------------------------
     def add_search_path(self,
-                        directories: Union[str, Path,
-                                           list[str], list[Path]],
+                        directories: str | Path | list[str | Path],
                         recursive: bool = True) -> None:
         '''If the directory is not already contained in the search path,
         add it. Directory can either be a string, in which case it is a single
@@ -221,7 +225,7 @@ class ModuleManager:
 
         :param directories: the directory/directories to add.
 
-        :param bool recursive: whether recursively all subdirectories should
+        :param recursive: whether recursively all subdirectories should
             be added to the search path.
 
         :raises RuntimeError: if one of the directories specified is neither
@@ -229,30 +233,35 @@ class ModuleManager:
         '''
         if not isinstance(directories, list):
             # Make sure we always have a list
-            directories = [directories]
+            dir_list = [directories]
+        else:
+            dir_list = directories
 
-        for directory in directories:
-            if not isinstance(directory, (str, Path)):
+        for directory in dir_list:
+            if not isinstance(directory, str | Path):
                 raise TypeError(f"ModuleManager.add_search_path expects a "
                                 f"string or Path as directory, got "
                                 f"'{directory}', which is "
                                 f"' of type '{type(directory).__name__}'.")
-            # Convert paths to strings
-            directory = str(directory)
+            if isinstance(directory, str):
+                logging.getLogger(__name__).warning(
+                    f"Passing a string ('{directory}') to "
+                    f"ModuleManager.add_search_path is deprecated, please "
+                    f"use a Path instead.")
+            directory = Path(directory)
             if not os.access(directory, os.R_OK):
-                raise IOError(f"Directory '{directory}' does not exist or "
+                raise OSError(f"Directory '{directory}' does not exist or "
                               f"cannot be read.")
             self._remaining_search_paths[directory] = 1
             self._original_search_paths.append(directory)
             if recursive:
-                for root, dirs, _ in os.walk(directory):
-                    for current_dir in dirs:
-                        new_dir = os.path.join(root, current_dir)
+                for new_dir in directory.rglob("*"):
+                    if new_dir.is_dir():
                         self._remaining_search_paths[new_dir] = 1
                         self._original_search_paths.append(new_dir)
 
     # ------------------------------------------------------------------------
-    def _add_all_files_from_dir(self, directory: str) -> list[FileInfo]:
+    def _add_all_files_from_dir(self, directory: Path) -> list[FileInfo]:
         '''This function creates (and caches) FileInfo objects for all files
         with a Fortran file extension in the given directory that have
         not previously been visited. The new FileInfo objects are returned.
@@ -261,37 +270,32 @@ class ModuleManager:
             to analyse.
 
         :returns: the FileInfo objects for any files that we have not
-                  previously visited.
+            previously visited.
 
         '''
         new_files = []
-        with os.scandir(directory) as all_entries:
-            for entry in all_entries:
-                _, ext = os.path.splitext(entry.name)
-                if (not entry.is_file() or
-                        ext not in self._fortran_file_exts):
-                    continue
-                full_path = os.path.join(directory, entry.name)
-                if full_path in self._visited_files:
-                    continue
-                # Check if the full path contains an ignore pattern:
-                if any(i in full_path for i in self._ignore_files):
-                    continue
-                self._visited_files[full_path] = \
-                    FileInfo(
-                            full_path,
-                            cache_active=self._cache_active,
-                            cache_path=self._cache_path,
-                            resolve_imports=self._resolve_indirect_imports
-                        )
-                new_files.append(self._visited_files[full_path])
+        for full_path in directory.iterdir():
+            if (full_path.suffix not in self._fortran_file_exts or
+                    not full_path.is_file()):
+                continue
+            if full_path in self._visited_files:
+                continue
+            # Check if the full path contains an ignore pattern:
+            if any(i in str(full_path) for i in self._ignore_files):
+                continue
+            self._visited_files[full_path] = FileInfo(
+                full_path,
+                cache_active=self._cache_active,
+                cache_path=self._cache_path,
+                resolve_imports=self._resolve_indirect_imports)
+            new_files.append(self._visited_files[full_path])
         return new_files
 
     # ------------------------------------------------------------------------
     def _find_module_in_files(
             self,
             name: str,
-            file_list: Iterable[FileInfo]) -> Union[None, ModuleInfo]:
+            file_list: Iterable[FileInfo]) -> None | ModuleInfo:
         '''
         Searches the files represented by the supplied list of FileInfo objects
         to find the one defining the named Fortran module.
@@ -300,7 +304,7 @@ class ModuleManager:
         :param file_list: the files to search.
 
         :returns: information on the file that contains the module or None if
-                  it wasn't found.
+            it wasn't found.
 
         '''
         mod_info = None
@@ -321,7 +325,7 @@ class ModuleManager:
                     self._modules[name] = mod_info
                     # A file that has been (or does not require)
                     # preprocessing always takes precedence.
-                    if self._doesnt_need_preprocessing(finfo.filename):
+                    if self._doesnt_need_preprocessing(finfo.filepath):
                         return mod_info
         return mod_info
 
@@ -329,7 +333,7 @@ class ModuleManager:
     def add_ignore_module(self, module_name: str) -> None:
         '''Adds the specified module name to the modules to be ignored.
 
-        :param str module_name: name of the module to ignore.
+        :param module_name: name of the module to ignore.
 
         '''
         self._ignore_modules.add(module_name.lower())
@@ -343,24 +347,26 @@ class ModuleManager:
         self._ignore_files.add(substring)
 
     # ------------------------------------------------------------------------
-    def ignores(self):
+    def ignores(self) -> set[str]:
         ''':returns: the set of modules to ignore.
-        :rtype: set[str]
 
         '''
         return self._ignore_modules
 
-    def add_files(self, filepaths: Union[str, Iterable[str]]) -> None:
+    def add_files(self,
+                  filepaths: str | Path | Iterable[str | Path]
+                  ) -> None:
         """Utility to add multiple files to the ModuleManager.
         Any file already found to be present in the ModuleManager is skipped.
 
         :param filepaths: Filename or list of filenames
         """
 
-        if isinstance(filepaths, str):
+        if isinstance(filepaths, str | Path):
             filepaths = [filepaths]
 
         for filepath in filepaths:
+            filepath = Path(filepath)
             if filepath in self._filepath_to_file_info:
                 # Already loaded => skip
                 continue
@@ -412,9 +418,9 @@ class ModuleManager:
         in the ModuleManager.
 
         :param error_if_file_already_processed: If `True`, raise an error
-                if a file was already processed.
+            if a file was already processed.
         :param error_if_module_already_processed: If `True`, raise an error
-                if a module was already processed.
+            if a module was already processed.
 
         :raises KeyError: If module was already processed if
             error_if_file_already_processed is `True`
@@ -428,7 +434,7 @@ class ModuleManager:
 
             logger.info(
                 f"Loading module information for "
-                f"file '{file_info.filename}'")
+                f"file '{file_info.filepath}'")
 
             psyir_node: Node = file_info.get_psyir()
 
@@ -465,7 +471,7 @@ class ModuleManager:
 
                 self._modules[container_name] = module_info
 
-            filepath = file_info.filename
+            filepath = file_info.filepath
 
             if filepath in self._filepath_to_module_info.keys():
                 if error_if_file_already_processed:
@@ -490,7 +496,7 @@ class ModuleManager:
         """
         return list(self._filepath_to_file_info.values())
 
-    def _doesnt_need_preprocessing(self, filename: str) -> bool:
+    def _doesnt_need_preprocessing(self, filename: Path) -> bool:
         """Returns True if the file with the given filename
         doesn't need preprocessing."""
         # The current method is just to check that the file extension
@@ -498,19 +504,19 @@ class ModuleManager:
         # with '.x'. (The latter condition is present to preserve
         # previous behaviour, although it's unclear if that behavior
         # is indeed desired.)
-        base, ext = os.path.splitext(filename)
+        ext = filename.suffix
         return (ext in self._fortran_file_exts and
                 ext.islower() and
                 not ext.startswith(".x"))
 
-    def get_module_info(self, module_name: str) -> Optional[ModuleInfo]:
+    def get_module_info(self, module_name: str) -> ModuleInfo | None:
         """This function returns the ModuleInfo for the specified
         module.
 
         :param module_name: Name of the module.
 
         :returns: object describing the requested module or None if the
-                  manager has been configured to ignore this module.
+            manager has been configured to ignore this module.
 
         :raises FileNotFoundError: if the module_name is not found in
             either the cached data nor in the search path.
@@ -524,13 +530,13 @@ class ModuleManager:
         # First check if we have already seen this module. We only end the
         # search early if the file we've found does not require pre-processing.
         mod_info = self._modules.get(mod_lower, None)
-        if mod_info and self._doesnt_need_preprocessing(mod_info.filename):
+        if mod_info and self._doesnt_need_preprocessing(mod_info.filepath):
             return mod_info
         old_mod_info = mod_info
         # Are any of the files that we've already seen a good match?
         mod_info = self._find_module_in_files(mod_lower,
                                               self._visited_files.values())
-        if mod_info and self._doesnt_need_preprocessing(mod_info.filename):
+        if mod_info and self._doesnt_need_preprocessing(mod_info.filepath):
             return mod_info
         old_mod_info = mod_info
 
@@ -549,9 +555,10 @@ class ModuleManager:
         if old_mod_info:
             return old_mod_info
 
+        searched = ", ".join(str(i) for i in self._original_search_paths)
         raise FileNotFoundError(f"Could not find source file for module "
                                 f"'{module_name}' in any of the directories "
-                                f"'{', '.join(self._original_search_paths)}'. "
+                                f"'{searched}'. "
                                 f"You can add search paths using the '-d' "
                                 f"command line option.")
 

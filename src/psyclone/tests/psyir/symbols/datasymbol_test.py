@@ -8,17 +8,37 @@
 ''' Perform py.test tests on the psygen.psyir.symbols.datasymbols file '''
 
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003
 
-from psyclone.psyir.symbols import (
-    DataSymbol, ContainerSymbol, Symbol, DataTypeSymbol, AutomaticInterface,
-    ImportInterface, ArgumentInterface, StaticInterface, UnresolvedInterface,
-    ScalarType, ArrayType, SymbolTable, UnresolvedType, UnsupportedFortranType)
 from psyclone.psyir.nodes import (
-    BinaryOperation, CodeBlock, Fparser2CodeBlock, IntrinsicCall,
-    Literal, Reference, Return)
+    BinaryOperation,
+    CodeBlock,
+    Fparser2CodeBlock,
+    IntrinsicCall,
+    Literal,
+    OMPDeclareTargetDirective,
+    OMPDeclareTargetVariable,
+    Reference,
+    Return,
+)
+from psyclone.psyir.symbols import (
+    ArgumentInterface,
+    ArrayType,
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    StaticInterface,
+    Symbol,
+    SymbolError,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 def test_datasymbol_initialisation():
@@ -365,6 +385,88 @@ def test_datasymbol_scalar_array():
     assert sym2.is_array
 
 
+def test_datasymbol_directives():
+    '''Test the DataSymbol directives getter, setter and copy behavior.'''
+    directive = OMPDeclareTargetVariable()
+    symbol = DataSymbol("sym", ScalarType.integer_type(),
+                        directives=directive)
+    assert symbol.directives == [directive]
+    assert directive.parent_symbol is symbol
+    assert not hasattr(Symbol("generic"), "directives")
+
+    specialised = Symbol("specialised")
+    specialised.specialise(
+        DataSymbol, datatype=ScalarType.integer_type(),
+        directives=OMPDeclareTargetVariable())
+    assert isinstance(specialised, DataSymbol)
+    assert isinstance(specialised.directives[0], OMPDeclareTargetVariable)
+    assert specialised.directives[0].parent_symbol is specialised
+
+    symbol_copy = symbol.copy()
+    # Copying the Symbol must create a copy of any associated Directives
+    assert symbol_copy.directives[0] is not directive
+    assert isinstance(symbol_copy.directives[0], OMPDeclareTargetVariable)
+    assert symbol_copy.directives[0].parent_symbol is symbol_copy
+
+    with pytest.raises(TypeError) as error:
+        symbol.directives = OMPDeclareTargetDirective()
+    assert ("The directive associated with a DataSymbol must subclass "
+            "SymbolDirective, be a list of these or be None but got "
+            "'OMPDeclareTargetDirective'." in str(error.value))
+
+    new_symbol = DataSymbol("new", ScalarType.integer_type())
+    with pytest.raises(SymbolError) as err:
+        new_symbol.directives = directive
+    assert "already associated with the symbol 'sym'" in str(err.value)
+
+    # A list is copied.
+    second = OMPDeclareTargetVariable()
+    dlist = [directive, second]
+    symbol.directives = dlist
+    assert symbol.directives == dlist
+    assert symbol.directives is not dlist
+    assert second.parent_symbol is symbol
+
+    symbol.directives = None
+    assert symbol.directives == []
+
+
+def test_datasymbol_copy_properties_directives():
+    '''Check that copy_properties copies the directives and their owner.'''
+    source = DataSymbol("source", ScalarType.integer_type(),
+                        directives=OMPDeclareTargetVariable())
+    target = DataSymbol("target", ScalarType.integer_type())
+
+    target.copy_properties(source)
+
+    assert target.directives[0] is not source.directives[0]
+    assert isinstance(target.directives[0], OMPDeclareTargetVariable)
+    assert target.directives[0].parent_symbol is target
+    assert source.directives[0].parent_symbol is source
+
+    source.directives = None
+    target.copy_properties(source)
+    assert target.directives == []
+
+
+def test_datasymbol_table_duplicate_with_directives():
+    '''Check a duplicated symbol's directives point to the duplicate.'''
+    symbol_table = SymbolTable()
+    original = DataSymbol(
+        "field", ScalarType.integer_type(),
+        directives=OMPDeclareTargetVariable())
+    symbol_table.add(original)
+
+    duplicate = original.copy()
+    symbol_table.rename_symbol(original, "original_field")
+    symbol_table.add(duplicate)
+
+    assert original.directives[0].parent_symbol is original
+    assert duplicate.directives[0].parent_symbol is duplicate
+    assert (original.directives[0].parent_symbol is not
+            duplicate.directives[0].parent_symbol)
+
+
 def test_datasymbol_copy():
     '''Test that the DataSymbol copy method produces a faithful separate copy
     of the original symbol.
@@ -561,6 +663,26 @@ def test_datasymbol_replace_symbols_using():
     sym4 = DataSymbol("d", atype2)
     sym4.replace_symbols_using(table)
     assert sym4.datatype.precision.symbol is new_kind
+
+
+@pytest.mark.parametrize("unsupported", [False, True])
+def test_datasymbol_replace_symbols_once(unsupported):
+    '''Bounds in both array and partial datatypes are substituted once.'''
+    old, new, other = [DataSymbol(name, ScalarType.integer_type())
+                       for name in ("old", "new", "other")]
+    datatype = ArrayType(ScalarType.real_type(),
+                         [(Reference(old), Reference(old))])
+    if unsupported:
+        datatype = UnsupportedFortranType(
+            "real, pointer :: array(:)", partial_datatype=datatype)
+    symbol = DataSymbol("array", datatype)
+
+    # Chained replacements expose a second traversal: 'old' must become
+    # 'new', without subsequently becoming 'other'.
+    symbol.replace_symbols_using({old: new, new: other})
+
+    assert symbol.shape[0].lower.symbol is new
+    assert symbol.shape[0].upper.symbol is new
 
 
 def test_datasymbol_get_all_accessed_symbols():

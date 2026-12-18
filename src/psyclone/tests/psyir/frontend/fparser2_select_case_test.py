@@ -9,18 +9,26 @@
 construction for the Fparser->PSyIR frontend.'''
 
 import sys
-import pytest
 
+import pytest
 from fparser.common.readfortran import FortranStringReader
-from fparser.two.Fortran2003 import (
-    Assignment_Stmt, Execution_Part, Name)
+from fparser.two.Fortran2003 import Assignment_Stmt, Execution_Part, Name
 
 from psyclone.errors import InternalError
 from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader, _find_or_create_psyclone_internal_cmp)
+    Fparser2Reader,
+    _find_or_create_psyclone_internal_cmp,
+)
 from psyclone.psyir.nodes import (
-    Schedule, CodeBlock, Assignment, BinaryOperation, IfBlock, Routine, Return,
-    Container)
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    Container,
+    IfBlock,
+    Return,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType, Symbol
 
 
@@ -493,9 +501,9 @@ def has_cmp_interface(code):
 
     # Check that the logical implementation is in the code
     assert '''function test_psyclone_internal_cmp_logical(op1, op2)
+    logical :: test_psyclone_internal_cmp_logical
     logical, intent(in) :: op1
     logical, intent(in) :: op2
-    logical :: test_psyclone_internal_cmp_logical
 
     test_psyclone_internal_cmp_logical = op1 .EQV. op2
 

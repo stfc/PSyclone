@@ -15,12 +15,23 @@ the LFRicCollection class.'''
 from psyclone.configuration import Config
 from psyclone.core import AccessType
 from psyclone.domain.lfric import LFRicCollection, LFRicConstants
-from psyclone.psyir.symbols import (
-    ScalarType, ContainerSymbol, RoutineSymbol, ImportInterface,
-    DataSymbol, UnresolvedType)
 from psyclone.psyir.nodes import (
-    Call, StructureReference, BinaryOperation, Reference, Literal, IfBlock,
-    ArrayOfStructuresReference)
+    ArrayOfStructuresReference,
+    BinaryOperation,
+    Call,
+    IfBlock,
+    Literal,
+    Reference,
+    StructureReference,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    UnresolvedType,
+)
 
 
 class LFRicRunTimeChecks(LFRicCollection):
@@ -265,9 +276,3 @@ class LFRicRunTimeChecks(LFRicCollection):
         # These checks should be expanded. Issue #768 suggests
         # extending function space checks to operators.
         return cursor
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicRunTimeChecks']

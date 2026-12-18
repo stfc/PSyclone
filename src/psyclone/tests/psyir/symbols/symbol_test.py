@@ -16,15 +16,27 @@ is not tested here.
 
 import pytest
 
-from psyclone.core import Signature, AccessSequence, AccessType
+from psyclone.core import AccessSequence, AccessType, Signature
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes import Container, Literal, KernelSchedule, Reference
+from psyclone.psyir.nodes import Container, KernelSchedule, Literal, Reference
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ContainerSymbol,
-    DataSymbol, ImportInterface, DefaultModuleInterface, StaticInterface,
-    ScalarType, AutomaticInterface, CommonBlockInterface,
-    NoType, RoutineSymbol, Symbol, SymbolError, UnknownInterface,
-    SymbolTable, UnresolvedInterface)
+    ArgumentInterface,
+    AutomaticInterface,
+    CommonBlockInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DefaultModuleInterface,
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    Symbol,
+    SymbolError,
+    SymbolTable,
+    UnknownInterface,
+    UnresolvedInterface,
+)
 
 
 def test_symbol_initialisation():
@@ -315,7 +327,7 @@ def test_get_external_symbol(monkeypatch):
             "'some_mod' but could not obtain its PSyIR." in str(err.value))
 
 
-def test_get_external_symbol_missing(monkeypatch):
+def test_get_external_symbol_missing():
     '''
     Test that get_external_symbol() raises the expected error when the
     requested symbol cannot be found in the Container from which it is
@@ -455,9 +467,25 @@ def test_symbol_replace_symbols_using(table):
         table.add(cont2)
         bsym.replace_symbols_using(table)
     else:
-        bsym.replace_symbols_using(cont2)
+        bsym.replace_symbols_using({cont: cont2})
     assert bsym.interface is not binterf
     assert bsym.interface.container_symbol is cont2
+
+
+def test_symbol_get_replacement():
+    '''Tables match by name; maps match by identity and
+    can replace an alias with a differently named symbol.
+    '''
+    original = Symbol("name")
+    shadow = Symbol("name")
+    replacement = Symbol("alias")
+    mapping = {original: replacement}
+    assert original.get_replacement(mapping) is replacement
+    assert shadow.get_replacement(mapping) is shadow
+    table = SymbolTable()
+    assert original.get_replacement(table) is original
+    table.add(shadow)
+    assert original.get_replacement(table) is shadow
 
 
 def test_symbol_get_all_accessed_symbols():

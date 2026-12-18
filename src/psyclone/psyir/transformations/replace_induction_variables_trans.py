@@ -10,10 +10,17 @@ a loop. '''
 
 from psyclone.core import AccessType
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import (ArrayReference, Assignment, BinaryOperation,
-                                  Call, CodeBlock, Loop, Reference)
+from psyclone.psyir.nodes import (
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Loop,
+    Reference,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError
+    TransformationError,
 )
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -42,8 +49,8 @@ class ReplaceInductionVariablesTrans(Transformation):
     >>> print(FortranWriter()(psyir))
     subroutine sub()
       integer :: i
-      integer :: im
       integer :: ic
+      integer :: im
       integer, dimension(100) :: tmp
     <BLANKLINE>
       do i = 1, 100, 1
@@ -256,7 +263,3 @@ class ReplaceInductionVariablesTrans(Transformation):
                 f"Error in {self.name} transformation. The supplied node "
                 f"argument should be a PSyIR Loop, but found "
                 f"'{type(node).__name__}'.")
-
-
-__all__ = [
-    'ReplaceInductionVariablesTrans']

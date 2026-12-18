@@ -11,8 +11,6 @@ reads in extracted data, calls the kernel, and then compares the result with
 the output data contained in the input file.
 '''
 
-from typing import Optional
-
 from psyclone.domain.common import DriverCreator
 from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
 
@@ -31,7 +29,7 @@ class GOceanDriverCreator(DriverCreator):
     '''
     def __init__(self, integer_type: ScalarType = ScalarType.integer_type(),
                  real_type: ScalarType = ScalarType.real8_type(),
-                 region_name: Optional[tuple[str, str]] = None) -> None:
+                 region_name: tuple[str, str] | None = None) -> None:
         super().__init__(region_name)
         # Set the integer and real types to use.
         # For convenience, also add the names used in the gocean config file:

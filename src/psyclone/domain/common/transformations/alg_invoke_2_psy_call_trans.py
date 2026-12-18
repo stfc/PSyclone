@@ -11,17 +11,27 @@ PSy-layer routine.
 
 '''
 import abc
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.core import SymbolicMaths
 from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
 from psyclone.errors import InternalError
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
-    Call, Routine, Literal, Reference, CodeBlock, UnaryOperation, Node,
-    Container)
-from psyclone.psyir.symbols import (ContainerSymbol,
-                                    ImportInterface, RoutineSymbol)
+    Call,
+    CodeBlock,
+    Container,
+    Literal,
+    Node,
+    Reference,
+    Routine,
+    UnaryOperation,
+)
+from psyclone.psyir.symbols import (
+    ContainerSymbol,
+    ImportInterface,
+    RoutineSymbol,
+)
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -169,7 +179,7 @@ class AlgInvoke2PSyCallTrans(Transformation, abc.ABC):
                 pass
 
     def apply(self, node: AlgorithmInvokeCall,
-              kernels: Optional[dict[int, Container]] = None,
+              kernels: dict[int, Container] | None = None,
               check_args: bool = False,
               **kwargs: Any) -> None:
         ''' Apply the transformation to the supplied AlgorithmInvokeCall.
@@ -226,6 +236,3 @@ class AlgInvoke2PSyCallTrans(Transformation, abc.ABC):
         symbol_table = invoke_symbol.find_symbol_table(psy_call)
         if not symbol_table.node.walk(AlgorithmInvokeCall):
             symbol_table.remove(invoke_symbol)
-
-
-__all__ = ['AlgInvoke2PSyCallTrans']

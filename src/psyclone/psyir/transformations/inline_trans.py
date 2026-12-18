@@ -9,41 +9,61 @@
 This module contains the InlineTrans transformation.
 
 '''
-from psyclone.domain.lfric.lfric_loop import LFRicLoop
-
-from typing import Dict, List, Optional
-
 from psyclone.core import SymbolicMaths
-from psyclone.errors import LazyString, InternalError
+from psyclone.domain.lfric.lfric_loop import LFRicLoop
+from psyclone.errors import InternalError, LazyString
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
-    ArrayReference, ArrayOfStructuresReference, Assignment, BinaryOperation,
-    Call, CodeBlock, DataNode, IfBlock, IntrinsicCall, Literal, Loop, Node,
-    Range, Routine, Reference, Return, Schedule, ScopingNode, Statement,
-    StructureMember, StructureReference, OMPDeclareTargetDirective,
-    ACCRoutineDirective, OMPPrivateClause, Directive)
-from psyclone.psyir.nodes.data_sharing_attribute_mixin import (
-        DataSharingAttributeMixin,
+    ACCRoutineDirective,
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    DataNode,
+    Directive,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Node,
+    OMPDeclareTargetDirective,
+    OMPPrivateClause,
+    Range,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    ScopingNode,
+    Statement,
+    StructureMember,
+    StructureReference,
 )
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
+from psyclone.psyir.nodes.call import CallMatchingArgumentsNotFound
+from psyclone.psyir.nodes.data_sharing_attribute_mixin import (
+    DataSharingAttributeMixin,
+)
 from psyclone.psyir.symbols import (
     ArrayType,
-    ScalarType,
     DataSymbol,
+    ScalarType,
     SymbolError,
     UnresolvedType,
-    UnsupportedType,
     UnsupportedFortranType,
+    UnsupportedType,
 )
 from psyclone.psyir.transformations.callee_transformation_mixin import (
-    CalleeTransformationMixin)
+    CalleeTransformationMixin,
+)
 from psyclone.psyir.transformations.reference2arrayrange_trans import (
-    Reference2ArrayRangeTrans)
+    Reference2ArrayRangeTrans,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
-from psyclone.psyir.nodes.call import CallMatchingArgumentsNotFound
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
-
 
 _ONE = Literal("1", ScalarType.integer_type())
 
@@ -96,7 +116,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
 
     The target of the call must already be present in the same Container
     (module) as the call site. This may be achieved using
-    KernelModuleInlineTrans.
+    CopyRoutineToLocalContainerTrans.
 
     .. warning::
         Routines/calls with any of the following characteristics are not
@@ -119,7 +139,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
 
     def apply(self,
               node: Call,
-              routine: Optional[Routine] = None,
+              routine: Routine | None = None,
               allow_no_args_check_if_only_one_callee: bool = False,
               permit_codeblocks: bool = False,
               permit_unsupported_type_args: bool = False,
@@ -127,7 +147,9 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
               ):
         '''
         Takes the body of the routine that is the target of the supplied
-        call and replaces the call with it.
+        call and replaces the call with it. Identical constant (PARAMETER)
+        symbols already present at the call site are reused. Other symbols
+        are copied and renamed where necessary to avoid name clashes.
 
         :param node: the Call node to inline.
         :param routine: Optional Routine to be inlined. (By default, PSyclone
@@ -194,6 +216,17 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
         #     just delete the if statement.
         self._optional_arg_eliminate_ifblock_if_const_condition(routine)
 
+        # Merge while the body is still attached so that reused parameters
+        # and COMMON members are updated in both statements and declarations.
+        try:
+            table.merge(routine_table,
+                        symbols_to_skip=routine_table.argument_list)
+        except SymbolError as err:
+            raise InternalError(
+                f"Error copying routine symbols to call site. This should "
+                f"have been caught by the validate() method. Original error "
+                f"was {err}") from err
+
         # Construct lists of the nodes that will be inserted and all of the
         # References that they contain.
         new_stmts = []
@@ -206,17 +239,6 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
                 continue
             new_stmts.append(child)
             refs.extend(new_stmts[-1].walk(Reference))
-
-        # Shallow copy the symbols from the routine into the table at the
-        # call site. This preserves any references to them.
-        try:
-            table.merge(routine_table,
-                        symbols_to_skip=routine_table.argument_list[:])
-        except SymbolError as err:
-            raise InternalError(
-                f"Error copying routine symbols to call site. This should "
-                f"have been caught by the validate() method. Original error "
-                f"was {err}") from err
 
         # TODO #3536: A shallow copy will create common subtrees/references
         # between the inlined and the original.
@@ -317,7 +339,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
 
     @staticmethod
     def _create_allocatable_array(node: Call, symbol: DataSymbol,
-                                  shape: List) -> None:
+                                  shape: list) -> None:
         """Convert an automatic array to an allocatable array and add the
         required allocation and deallocation around the call site.
 
@@ -387,7 +409,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
 
     def _optional_arg_resolve_present_intrinsics(self,
                                                  routine_node: Routine,
-                                                 arg_match_list: List = []):
+                                                 arg_match_list: list = []):
         """Replace PRESENT(some_argument) intrinsics in routine with constant
         booleans depending on whether `some_argument` has been provided
         (`True`) or not (`False`).
@@ -397,7 +419,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
         """
         # We first build a lookup table of all optional arguments
         # to see whether it's present or not.
-        optional_sym_present_dict: Dict[str, bool] = dict()
+        optional_sym_present_dict: dict[str, bool] = dict()
         for optional_arg_idx, datasymbol in enumerate(
             routine_node.symbol_table.datasymbols
         ):
@@ -496,7 +518,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
         self,
         expression: Node,
         call_node: Call,
-        formal_args: List[DataSymbol],
+        formal_args: list[DataSymbol],
         routine_node: Routine,
         allow_no_args_check_if_only_one_callee: bool = False,
     ) -> Reference:
@@ -574,7 +596,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
     def _create_inlined_idx(
         self,
         call_node: Call,
-        formal_args: List[DataSymbol],
+        formal_args: list[DataSymbol],
         local_idx: DataNode,
         decln_start: DataNode,
         actual_start: DataNode,
@@ -677,10 +699,10 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
         actual_arg: ArrayMixin,
         local_ref: Reference,
         call_node: Call,
-        formal_args: List[DataSymbol],
+        formal_args: list[DataSymbol],
         routine_node: Routine,
         allow_no_args_check_if_only_one_callee: bool = False,
-    ) -> List[Node]:
+    ) -> list[Node]:
         '''
         Create a new list of indices for the supplied actual argument
         (ArrayMixin) by replacing any Ranges with the appropriate expressions
@@ -794,7 +816,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
         actual_arg: Reference,
         ref: Reference,
         call_node: Call,
-        formal_args: List[DataSymbol],
+        formal_args: list[DataSymbol],
         routine_node: Routine,
         allow_no_args_check_if_only_one_callee: bool = False,
     ) -> Reference:
@@ -1029,6 +1051,8 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
             does not match that of the corresponding actual argument.
         :raises TransformationError: if one of the declarations in the routine
             depends on an argument that is written to prior to the call.
+        :raises TransformationError: if a COMMON block is declared in both
+            the caller and the routine being inlined with incompatible types.
         :raises InternalError: if an unhandled Node type is returned by
             Reference.previous_accesses().
 
@@ -1101,9 +1125,9 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
 
         # We only inline a Call that is within a Container (not a
         # FileContainer) if the target routine is already within the same
-        # Container. If it isn't, KernelModuleInlineTrans should be used as
-        # this performs various checks to make sure it's safe to bring in the
-        # routine.
+        # Container. If it isn't, CopyRoutineToLocalContainerTrans should be
+        # used as this performs various checks to make sure it's safe to bring
+        # in the routine.
         self._check_callee_implementation_is_local(node)
 
         return_stmts = routine.walk(Return)
@@ -1180,18 +1204,19 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
                             f"because it has a static (Fortran SAVE) "
                             f"interface for Symbol '{sym.name}'.")
 
+        routine_table = routine.symbol_table
         # Check for unresolved symbols or for any accessed from the Container
         # containing the target routine.
         try:
-            routine.check_outer_scope_accesses(node, "routine",
-                                               permit_unresolved=False)
+            routine.check_outer_scope_accesses(
+                node, "routine", permit_unresolved=False)
         except SymbolError as err:
             raise TransformationError(
                 f"Cannot inline '{routine.name}' because it accesses a "
-                f"variable that is unresolved or declared in an outer scope: "
+                f"variable that is unresolved or declared in an outer scope, "
+                f"or its declarations conflict with the call site: "
                 f"{err.value}") from err
 
-        routine_table = routine.symbol_table
         # Create a list of routine arguments that is actually used
         routine_arg_list = [
             routine_table.argument_list[i] for i in arg_match_list
@@ -1201,7 +1226,6 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
             routine_arg_list, node.arguments
         ):
             self._validate_inline_of_call_and_routine_argument_pairs(
-                call_node=node,
                 call_arg=actual_arg,
                 routine_node=routine,
                 routine_arg=routine_arg,
@@ -1213,7 +1237,6 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
     # pylint: disable=too-many-arguments
     def _validate_inline_of_call_and_routine_argument_pairs(
         self,
-        call_node: Call,
         call_arg: DataNode,
         routine_node: Routine,
         routine_arg: DataSymbol,
@@ -1309,7 +1332,3 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
                         f"because one of its arguments is an array slice "
                         f"with a non-unit stride: "
                         f"'{call_arg.debug_string()}' (TODO #1646)"))
-
-
-# For AutoAPI auto-documentation generation.
-__all__ = ["InlineTrans"]

@@ -8,14 +8,15 @@
 '''This module provides a meta-transformation that applies colouring and
 then OpenMP parallelisation to the loops in an LFRic routine.'''
 
-from typing import Any, Union
+from typing import Any
 
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Directive, Loop, ProfileNode, Routine
 from psyclone.psyir.transformations.omp_parallel_trans import OMPParallelTrans
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.transformations import LFRicColourTrans, LFRicOMPLoopTrans
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -30,7 +31,7 @@ class LFRicColourAndOMPTrans(Transformation):
                             LFRicOMPLoopTrans]
 
     def validate(self, node: Routine,
-                 reprod: Union[bool, None] = None, **kwargs):
+                 reprod: bool | None = None, **kwargs):
         # TODO: #2668: this disable can be removed once the options dict
         # has been removed from Transformation.validate/apply.
         # pylint: disable=arguments-renamed
@@ -77,7 +78,7 @@ class LFRicColourAndOMPTrans(Transformation):
                 ctrans.apply(child, **colour_kwargs)
 
     def _parallelise_loops(self, node: Routine,
-                           reprod: Union[bool, None] = None,
+                           reprod: bool | None = None,
                            **par_kwargs: Any):
         '''
         Applies OpenMP parallelisation to every loop that is not a loop
@@ -105,7 +106,7 @@ class LFRicColourAndOMPTrans(Transformation):
             oregtrans.apply(loop, **par_kwargs)
             otrans.apply(loop, options=options)
 
-    def apply(self, node: Routine, reprod: Union[bool, None] = None, **kwargs):
+    def apply(self, node: Routine, reprod: bool | None = None, **kwargs):
         # TODO: #2668: this disable can be removed once the options dict
         # has been removed from Transformation.validate/apply.
         # pylint: disable=arguments-renamed
@@ -121,7 +122,3 @@ class LFRicColourAndOMPTrans(Transformation):
 
         self._colour_loops(node, **colour_kwargs)
         self._parallelise_loops(node, reprod=reprod, **par_kwargs)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["LFRicColourAndOMPTrans"]

@@ -11,16 +11,26 @@ directives into Nemo code. '''
 
 import os
 import sys
-from utils import (
-    add_profiling, inline_calls, insert_explicit_loop_parallelism,
-    normalise_loops, NEMO_MODULES_TO_IMPORT)
-from psyclone.psyir.nodes import Routine, Loop
-from psyclone.psyir.transformations import (
-    OMPTargetTrans, OMPDeclareTargetTrans)
-from psyclone.transformations import (
-    ACCParallelTrans, ACCRoutineTrans, TransformationError)
-from psyclone.psyir.transformations import ACCLoopTrans, OMPLoopTrans
 
+from psyclone.psyir.nodes import Loop, Routine
+from psyclone.psyir.transformations import (
+    ACCLoopTrans,
+    OMPDeclareTargetTrans,
+    OMPLoopTrans,
+    OMPTargetTrans,
+)
+from psyclone.transformations import (
+    ACCParallelTrans,
+    ACCRoutineTrans,
+    TransformationError,
+)
+from utils import (
+    NEMO_MODULES_TO_IMPORT,
+    add_profiling,
+    inline_calls,
+    insert_explicit_loop_parallelism,
+    normalise_loops,
+)
 
 # This environment variable informs if this is targeting NEMOv4
 NEMOV4 = os.environ.get('NEMOV4', False)
@@ -69,10 +79,6 @@ SKIP_FOR_PERFORMANCE = [
 # parallelisation directives
 PARALLELISATION_ISSUES = []
 
-# These files change the results from the baseline when psyclone adds
-# offloading directives
-OFFLOADING_ISSUES = []
-
 if not NEMOV4:
     # NEMOv5 additional exclusions
     FILES_TO_SKIP.extend([
@@ -92,12 +98,8 @@ if not NEMOV4:
         "ldfc1d_c2d.f90",
         "tramle.f90",
         "traqsr.f90",
-    ])
-
-    OFFLOADING_ISSUES.extend([
-        # Signal 11 issues
-        "trcatf.f90",
-        "seddsrjac.f90"
+        # TODO 3420: Contains GOTO statments that break analysis of firstprivate.
+        "trosk.f90",
     ])
 
 ASYNC_ISSUES = [
@@ -271,8 +273,7 @@ def trans(psyir):
             # nestable, in that case we could add a 'continue' here
             disable_profiling_for.append(subroutine.name)
 
-        elif (psyir.name not in PARALLELISATION_ISSUES + OFFLOADING_ISSUES
-              and gpu_loop_trans):
+        elif (psyir.name not in PARALLELISATION_ISSUES and gpu_loop_trans):
             print(
                 f"Adding offload directives to subroutine: {subroutine.name}")
             insert_explicit_loop_parallelism(

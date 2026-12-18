@@ -9,7 +9,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from psyclone.psyir.symbols.symbol import Symbol
+
+if TYPE_CHECKING:
+    from psyclone.psyir.symbols import SymbolTable
 
 
 class DataTypeSymbol(Symbol):
@@ -28,7 +33,7 @@ class DataTypeSymbol(Symbol):
     def __init__(self, name, datatype,
                  visibility=Symbol.DEFAULT_VISIBILITY,
                  interface=None):
-        super(DataTypeSymbol, self).__init__(name, visibility, interface)
+        super().__init__(name, visibility, interface)
 
         # The following attribute has a setter method (with error checking)
         self._datatype = None
@@ -111,22 +116,18 @@ class DataTypeSymbol(Symbol):
         symbols.update(self.datatype.get_all_accessed_symbols())
         return symbols
 
-    def replace_symbols_using(self, table_or_symbol):
+    def replace_symbols_using(
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
+    ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
-        supplied SymbolTable  (or just the supplied Symbol instance) if they
-        have matching names. If there is no match for a given Symbol then it
-        is left unchanged.
+        supplied SymbolTable by name or dictionary by identity. If there is
+        no match for a given Symbol then it is left unchanged.
 
-        :param table_or_symbol: the symbol table from which to get replacement
-            symbols or a single, replacement Symbol.
-        :type table_or_symbol: :py:class:`psyclone.psyir.symbols.SymbolTable` |
-            :py:class:`psyclone.psyir.symbols.Symbol`
+        :param mapping: the symbol table from which to get replacement
+            symbols, or a dictionary mapping original Symbols to replacements
+            by identity.
 
         '''
-        super().replace_symbols_using(table_or_symbol)
-        self.datatype.replace_symbols_using(table_or_symbol)
-
-
-# For automatic documentation generation
-__all__ = ['DataTypeSymbol']
+        super().replace_symbols_using(mapping)
+        self.datatype.replace_symbols_using(mapping)

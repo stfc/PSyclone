@@ -11,10 +11,11 @@ creation, modification and Fortran output of an InterGridVector
 argument.
 
 '''
-from typing import Optional
 from fparser.two import Fortran2003
-from psyclone.domain.lfric.kernel.inter_grid_arg_metadata import \
-    InterGridArgMetadata
+
+from psyclone.domain.lfric.kernel.inter_grid_arg_metadata import (
+    InterGridArgMetadata,
+)
 
 
 class InterGridVectorArgMetadata(InterGridArgMetadata):
@@ -58,7 +59,7 @@ class InterGridVectorArgMetadata(InterGridArgMetadata):
     def _get_metadata(cls,
                       fparser2_tree: Fortran2003.Structure_Constructor
                       ) -> tuple[str, str, str, str, str,
-                                 Optional[str], Optional[str], Optional[str]]:
+                                 str | None, str | None, str | None]:
         '''Extract the required metadata from the fparser2 tree and return it
         as strings. Also check that the metadata is in the expected
         form (but do not check the metadata values as that is done
@@ -125,6 +126,3 @@ class InterGridVectorArgMetadata(InterGridArgMetadata):
             raise ValueError(f"The vector size should be an integer greater "
                              f"than 1 but found {value}.")
         self._vector_length = value
-
-
-__all__ = ["InterGridVectorArgMetadata"]

@@ -8,12 +8,17 @@
 
 
 import abc
-from typing import List, Union
 
-from psyclone.core import VariablesAccessMap, AccessType
+from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.psyir.nodes import (
-        Directive, IfBlock, Loop, Node, Reference, Schedule, Statement,
-        WhileLoop,
+    Directive,
+    IfBlock,
+    Loop,
+    Node,
+    Reference,
+    Schedule,
+    Statement,
+    WhileLoop,
 )
 
 
@@ -34,9 +39,9 @@ class AsyncTransMixin(metaclass=abc.ABCMeta):
         # the user asked asynchronicity to be added to a transformation that
         # doesn't support it.
 
-    def _find_next_dependency(self, nodes: Union[Loop, List[Node]],
-                              directive: Directive) -> Union[List[Statement],
-                                                             bool]:
+    def _find_next_dependency(self, nodes: Loop | list[Node],
+                              directive: Directive
+                              ) -> list[Statement] | bool:
         '''
         Finds the statement with the closest following dependency of any symbol
         in the supplied nodes. It can be multiple locations due to branching,
@@ -117,9 +122,12 @@ class AsyncTransMixin(metaclass=abc.ABCMeta):
             # next_accesses always appear in the order of
             # nodes before loop followed by nodes after loop.
             for access in next_accesses:
-                # If they're both reads then we should skip it.
+                # If they're both reads and not a loop variable
+                # then we should skip it.
                 if (signature in reads and isinstance(access, Reference)
-                        and access.is_read):
+                    and access.is_read and not
+                    (isinstance(access.parent, Loop) and
+                     access.parent.variable_reference is access)):
                     continue
                 # If it's inside the directive then we should skip it.
                 if access.is_descendant_of(directive):

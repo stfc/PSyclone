@@ -8,8 +8,13 @@
 ''' Tests for the OMPTargetTrans transformation. '''
 
 import pytest
+
 from psyclone.psyir.nodes import (
-        Loop, Schedule, OMPTargetDirective, OMPTaskwaitDirective, Routine,
+    Loop,
+    OMPTargetDirective,
+    OMPTaskwaitDirective,
+    Routine,
+    Schedule,
 )
 from psyclone.psyir.transformations import OMPTargetTrans, TransformationError
 

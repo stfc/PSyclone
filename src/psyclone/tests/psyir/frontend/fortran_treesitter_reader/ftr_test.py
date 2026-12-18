@@ -8,19 +8,17 @@
 ''' Performs tests on the treesitter PSyIR front-end '''
 import logging
 from types import SimpleNamespace
-import pytest
 
+import pytest
 from tree_sitter import Node as TSNode
 
 from psyclone.errors import InternalError
+from psyclone.psyir import nodes as psyir_nodes
+from psyclone.psyir import symbols as psyir_symbols
 from psyclone.psyir.frontend.fortran_treesitter_reader import (
-    FortranTreeSitterReader, _NodeExpectation)
-from psyclone.psyir import nodes as psyir_nodes, symbols as psyir_symbols
-from psyclone.tests.utilities import min_version_3_10
-
-# TODO #3416: Skip treesitter tests below 3.10 as they're unsupported by
-# treesitter.
-pytestmark = min_version_3_10
+    FortranTreeSitterReader,
+    _NodeExpectation,
+)
 
 
 def _first_tsnode(tsnode, node_type):

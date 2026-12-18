@@ -90,13 +90,13 @@ EXPECTED_HARNESS_CODE = '''program adj_test
   use my_mod, only : kern
   use adj_my_mod, only : adj_kern
   integer, parameter :: array_extent = 20
-  real, parameter :: overall_tolerance = 1500.0
-  real :: inner1
-  real :: inner2
+  real :: machinetol
   real :: field
   real :: field_input
-  real :: machinetol
+  real :: inner1
+  real :: inner2
   real :: relative_diff
+  real, parameter :: overall_tolerance = 1500.0
 
   ! initialise the kernel arguments and keep copies of them
   call random_number(field)
@@ -431,7 +431,7 @@ def test_main_fileout(tmpdir, capsys):
     output, error = capsys.readouterr()
     assert error == ""
     assert output == ""
-    with open(filename_out, 'r', encoding='utf-8') as my_file:
+    with open(filename_out, encoding='utf-8') as my_file:
         data = my_file.read()
     assert expected in data
 
@@ -498,7 +498,7 @@ def test_main_otest_option(tmpdir, capsys, extra_args):
     output, error = capsys.readouterr()
     assert error == ""
     assert output == ""
-    with open(harness_out, 'r', encoding='utf-8') as my_file:
+    with open(harness_out, encoding='utf-8') as my_file:
         data = my_file.read()
     assert EXPECTED_HARNESS_CODE in data.lower()
 
@@ -596,7 +596,7 @@ def test_main_otest_lfric(tmpdir, capsys):
     output, error = capsys.readouterr()
     assert error == ""
     assert output == ""
-    with open(harness_out, 'r', encoding='utf-8') as my_file:
+    with open(harness_out, encoding='utf-8') as my_file:
         data = my_file.read()
     assert "module atlt_foo_alg_mod" in data.lower()
     assert "subroutine atlt_foo_alg" in data.lower()

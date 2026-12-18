@@ -8,31 +8,38 @@
 ''' This module provides the ParallelLoopTrans transformation.'''
 
 import abc
-from collections.abc import Iterable
-from typing import Union, List, Optional
-import warnings
 import logging
+import warnings
+from collections.abc import Iterable
 
 from psyclone import psyGen
 from psyclone.core import Signature
 from psyclone.domain.common.psylayer import PSyLoop
 from psyclone.psyir import nodes
 from psyclone.psyir.nodes import (
-        Call, Loop, Reference, Routine, Assignment, IfBlock,
-        BinaryOperation, IntrinsicCall
+    Assignment,
+    BinaryOperation,
+    Call,
+    IfBlock,
+    IntrinsicCall,
+    Loop,
+    Reference,
+    Routine,
 )
 from psyclone.psyir.nodes.data_sharing_attribute_mixin import (
-    DataSharingAttributeMixin)
+    DataSharingAttributeMixin,
+)
 from psyclone.psyir.symbols import Symbol
 from psyclone.psyir.tools import (
-        DependencyTools, DTCode, ReductionInferenceTool
+    DependencyTools,
+    DTCode,
+    ReductionInferenceTool,
 )
+from psyclone.psyir.transformations.async_trans_mixin import AsyncTransMixin
 from psyclone.psyir.transformations.loop_trans import LoopTrans
-from psyclone.psyir.transformations.async_trans_mixin import \
-    AsyncTransMixin
-from psyclone.psyir.transformations.transformation_error import \
-    TransformationError
-
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -78,7 +85,7 @@ class ParallelLoopTrans(LoopTrans, AsyncTransMixin, metaclass=abc.ABCMeta):
         loop: Loop,
         symbol_name: str,
         force_private: Iterable[str] = (),
-        output_set: Optional[set[Symbol]] = None
+        output_set: set[Symbol] | None = None
     ):
         ''' Check and (if dry_run is False) perform symbol privatisation
         for the given symbol_name in the given node.
@@ -349,12 +356,12 @@ class ParallelLoopTrans(LoopTrans, AsyncTransMixin, metaclass=abc.ABCMeta):
                 raise TransformationError(messages)
 
     def apply(self, node, options=None, verbose: bool = False,
-              collapse: Union[int, bool] = False, force: bool = False,
-              ignore_dependencies_for: Union[None, List[str]] = None,
+              collapse: int | bool = False, force: bool = False,
+              ignore_dependencies_for: None | list[str] = None,
               privatise_arrays: bool = False, sequential: bool = False,
               nowait: bool = False,
-              reduction_ops: List[Union[BinaryOperation.Operator,
-                                        IntrinsicCall.Intrinsic]] = None,
+              reduction_ops: list[BinaryOperation.Operator |
+                                  IntrinsicCall.Intrinsic] | None = None,
               force_private: Iterable[str] = (),
               **kwargs):
         '''
@@ -563,7 +570,3 @@ class ParallelLoopTrans(LoopTrans, AsyncTransMixin, metaclass=abc.ABCMeta):
 
         if nowait:
             self._add_asynchronicity(directive)
-
-
-# For AutoAPI documentation generation.
-__all__ = ["ParallelLoopTrans"]

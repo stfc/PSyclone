@@ -7,33 +7,71 @@
 
 ''' Performs py.test tests on the fparser2 PSyIR front-end '''
 
-import pytest
-
 import fparser
+import pytest
 from fparser.common.readfortran import FortranStringReader
 from fparser.common.sourceinfo import FortranFormat
 from fparser.two import Fortran2003
 from fparser.two.Fortran2003 import (
-    Dimension_Attr_Spec, Execution_Part, Name, Return_Stmt,
-    Specification_Part, Stmt_Function_Stmt, Subroutine_Subprogram,
-    Type_Declaration_Stmt)
+    Dimension_Attr_Spec,
+    Execution_Part,
+    Name,
+    Return_Stmt,
+    Specification_Part,
+    Stmt_Function_Stmt,
+    Subroutine_Subprogram,
+    Type_Declaration_Stmt,
+)
 from fparser.two.utils import walk
 
 from psyclone.configuration import Config
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.frontend.fparser2 import (
-    Fparser2Reader, default_precision, default_integer_type,
-    default_real_type, _first_type_match, _get_arg_names)
+    Fparser2Reader,
+    _first_type_match,
+    _get_arg_names,
+    default_integer_type,
+    default_precision,
+    default_real_type,
+)
 from psyclone.psyir.nodes import (
-    Schedule, CodeBlock, Assignment, Return, UnaryOperation, BinaryOperation,
-    IfBlock, Reference, ArrayReference, Literal, KernelSchedule,
-    RegionDirective, Routine, StandaloneDirective,
-    Call, IntrinsicCall, ArrayConstructor, Fparser2CodeBlock)
+    ArrayConstructor,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Fparser2CodeBlock,
+    IfBlock,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Reference,
+    RegionDirective,
+    Return,
+    Routine,
+    Schedule,
+    StandaloneDirective,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, ContainerSymbol, ArgumentInterface, ArrayType,
-    SymbolError, ScalarType, RoutineSymbol, UnsupportedFortranType,
-    UnresolvedType, Symbol, UnresolvedInterface, ImportInterface,
-    StaticInterface, UnknownInterface, StructureType, DataTypeSymbol)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    StructureType,
+    Symbol,
+    SymbolError,
+    UnknownInterface,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 # pylint: disable=too-many-statements
 
@@ -666,6 +704,24 @@ def test_process_declarations_errors():
             "declaration:\n INTEGER, INTENT(IN), INTENT(OUT) :: l1"
             in str(error.value))
 
+    reader = FortranStringReader("integer, intrinsic, save :: l1")
+    fparser2spec = Specification_Part(reader).content[0]
+    with pytest.raises(
+        GenerationError,
+        match="INTRINSIC is not compatible with EXTERNAL, SAVE or "
+        "PARAMETER but found:\n INTEGER, INTRINSIC, SAVE :: l1"
+    ) as error:
+        processor.process_declarations(fake_parent, [fparser2spec], [])
+
+    reader = FortranStringReader("integer, external, save :: l1")
+    fparser2spec = Specification_Part(reader).content[0]
+    with pytest.raises(
+        GenerationError,
+        match="EXTERNAL is not compatible with SAVE or "
+        "PARAMETER but found:\n INTEGER, EXTERNAL, SAVE :: l1"
+    ) as error:
+        processor.process_declarations(fake_parent, [fparser2spec], [])
+
 
 @pytest.mark.usefixtures("f2008_parser")
 def test_declarations_with_initialisations(fortran_reader):
@@ -1220,12 +1276,6 @@ def test_process_not_supported_declarations():
     '''
     fake_parent = KernelSchedule.create("dummy_schedule")
     processor = Fparser2Reader()
-
-    reader = FortranStringReader("integer, external :: arg1")
-    fparser2spec = Specification_Part(reader).content[0]
-    processor.process_declarations(fake_parent, [fparser2spec], [])
-    assert isinstance(fake_parent.symbol_table.lookup("arg1").datatype,
-                      UnsupportedFortranType)
 
     reader = FortranStringReader("real, allocatable :: p3")
     fparser2spec = Specification_Part(reader).content[0]
@@ -2008,7 +2058,7 @@ def test_parse_array_dimensions_unhandled(monkeypatch):
     def walk_ast_return(_1, _2, _3=None, _4=None):
         '''Function that returns a unique object that will not be part
         of the implemented handling in the walk method caller.'''
-        class Invalid():
+        class Invalid:
             '''Class that would be invalid to return from an fparser2 parse
             tree.'''
         newobject = Invalid()
@@ -2991,8 +3041,8 @@ def test_structures_constants(fortran_reader, fortran_writer):
     m_reference = i_symbol.initial_value.children[1]
     assert m_reference.symbol is m_symbol
     result = fortran_writer(psyir)
-    assert ("  integer, parameter, public :: N = 1\n"
-            "  integer, parameter, public :: M = 2\n"
+    assert ("  integer, parameter, public :: M = 2\n"
+            "  integer, parameter, public :: N = 1\n"
             "  type, private :: my_type\n"
             "    integer, public :: i = N + M\n"
             "    integer, public :: j\n"
@@ -3036,8 +3086,8 @@ def test_structures_constant_scope(fortran_reader, fortran_writer):
     assert (
         "module test_mod\n"
         "  implicit none\n"
-        "  integer, parameter, public :: n = 1\n"
         "  integer, parameter, public :: m = 2\n"
+        "  integer, parameter, public :: n = 1\n"
         "  public\n\n"
         "  contains\n"
         "  subroutine test_code()\n"
@@ -3084,8 +3134,8 @@ def test_structures_constant_use(fortran_reader, fortran_writer):
     assert m_reference.symbol is m_symbol
     result = fortran_writer(psyir)
     assert (
-        "    integer, parameter :: N = 1\n"
         "    integer, parameter :: M = 2\n"
+        "    integer, parameter :: N = 1\n"
         "    type :: my_type\n"
         "      integer :: i = N + M\n"
         "      integer :: j\n"

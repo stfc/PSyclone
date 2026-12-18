@@ -13,9 +13,9 @@ better than the intrinsic.
 
 '''
 from psyclone.psyir.nodes import IntrinsicCall
-from psyclone.psyir.transformations.intrinsics.array_reduction_base_trans \
-    import ArrayReductionBaseTrans
 from psyclone.utils import transformation_documentation_wrapper
+
+from .array_reduction_base_trans import ArrayReductionBaseTrans
 
 
 @transformation_documentation_wrapper
@@ -93,11 +93,11 @@ class Minval2LoopTrans(ArrayReductionBaseTrans):
     >>> Minval2LoopTrans().apply(sum_node)
     >>> print(FortranWriter()(psyir))
     subroutine minval_test(array)
-      real, dimension(10,10) :: array
-      real :: result
       integer :: idx
       integer :: idx_1
       real :: reduction_var
+      real :: result
+      real, dimension(10,10) :: array
     <BLANKLINE>
       reduction_var = HUGE(reduction_var)
       do idx = 1, 10, 1
@@ -156,7 +156,3 @@ class Minval2LoopTrans(ArrayReductionBaseTrans):
 
         '''
         super().apply(node, options=options, **kwargs)
-
-
-# For AutoAPI auto-documentation generation.
-__all__ = ["Minval2LoopTrans"]

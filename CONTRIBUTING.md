@@ -71,7 +71,7 @@ the branch up to date with master, but we recommend using `git merge` to do this
 1. Replace the "ready for review" label on the PR with the "under review" label.
 
 2. Check that the automated tests succeeded:
-   - The flake8 linter should pass (run locally with `flake8 .`)
+   - The Ruff linter should pass (run locally with `ruff check .`)
    - pytest must report 0 failures (run locally with `pytest -n auto src/psyclone/`)
    - Test code coverage must be 100% (run locally with `pytest --cov-report term-missing --cov psyclone`)
    - Check that examples still work (run locally with `cd examples; make`)

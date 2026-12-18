@@ -9,8 +9,13 @@
     intrinsics. '''
 
 import pytest
-from psyclone.psyir.nodes import BinaryOperation, Literal, Reference, \
-    IntrinsicCall
+
+from psyclone.psyir.nodes import (
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Reference,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.tests.utilities import check_links
 

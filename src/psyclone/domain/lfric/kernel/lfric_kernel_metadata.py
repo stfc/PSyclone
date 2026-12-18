@@ -10,46 +10,39 @@ kernel-layer-specific class that captures the LFRic kernel metadata.
 
 '''
 from __future__ import annotations
+
 import inspect
 
 from fparser.two import Fortran2003
-from fparser.two.utils import walk, get_child
+from fparser.two.utils import get_child, walk
 
 from psyclone.domain.lfric import LFRicConstants
-from psyclone.domain.lfric.kernel.columnwise_operator_arg_metadata import \
-    ColumnwiseOperatorArgMetadata
-from psyclone.domain.lfric.kernel.field_arg_metadata import FieldArgMetadata
-from psyclone.domain.lfric.kernel.field_vector_arg_metadata import \
-    FieldVectorArgMetadata
-from psyclone.domain.lfric.kernel.inter_grid_arg_metadata import \
-    InterGridArgMetadata
-from psyclone.domain.lfric.kernel.inter_grid_vector_arg_metadata import \
-    InterGridVectorArgMetadata
-from psyclone.domain.lfric.kernel.operator_arg_metadata import \
-    OperatorArgMetadata
-from psyclone.domain.lfric.kernel.common_metadata import CommonMetadata
-from psyclone.domain.lfric.kernel.common_meta_arg_metadata import \
-    CommonMetaArgMetadata
-from psyclone.domain.lfric.kernel.evaluator_targets_metadata import \
-    EvaluatorTargetsMetadata
-from psyclone.domain.lfric.kernel.meta_args_metadata import \
-    MetaArgsMetadata
-from psyclone.domain.lfric.kernel.meta_funcs_metadata import \
-    MetaFuncsMetadata
-from psyclone.domain.lfric.kernel.meta_mesh_metadata import \
-    MetaMeshMetadata
-from psyclone.domain.lfric.kernel.meta_ref_element_metadata import \
-    MetaRefElementMetadata
-from psyclone.domain.lfric.kernel.operates_on_metadata import \
-    OperatesOnMetadata
-from psyclone.domain.lfric.kernel.scalar_arg_metadata import ScalarArgMetadata
-from psyclone.domain.lfric.kernel.shapes_metadata import ShapesMetadata
 from psyclone.errors import InternalError
 from psyclone.parse.utils import ParseError
 from psyclone.psyir.backend.fortran import FortranWriter
-from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.symbols import (
-    DataTypeSymbol, StructureType, UnsupportedFortranType)
+    DataTypeSymbol,
+    StructureType,
+    SymbolTable,
+    UnsupportedFortranType,
+)
+
+from .columnwise_operator_arg_metadata import ColumnwiseOperatorArgMetadata
+from .common_meta_arg_metadata import CommonMetaArgMetadata
+from .common_metadata import CommonMetadata
+from .evaluator_targets_metadata import EvaluatorTargetsMetadata
+from .field_arg_metadata import FieldArgMetadata
+from .field_vector_arg_metadata import FieldVectorArgMetadata
+from .inter_grid_arg_metadata import InterGridArgMetadata
+from .inter_grid_vector_arg_metadata import InterGridVectorArgMetadata
+from .meta_args_metadata import MetaArgsMetadata
+from .meta_funcs_metadata import MetaFuncsMetadata
+from .meta_mesh_metadata import MetaMeshMetadata
+from .meta_ref_element_metadata import MetaRefElementMetadata
+from .operates_on_metadata import OperatesOnMetadata
+from .operator_arg_metadata import OperatorArgMetadata
+from .scalar_arg_metadata import ScalarArgMetadata
+from .shapes_metadata import ShapesMetadata
 
 # pylint: disable=too-many-lines
 # pylint: disable=too-many-instance-attributes
@@ -1043,9 +1036,9 @@ class LFRicKernelMetadata(CommonMetadata):
         return self._procedure_name
 
     @procedure_name.setter
-    def procedure_name(self, value):
+    def procedure_name(self, value: str | None = None) -> None:
         '''
-        :param Optional[str] value: set the kernel procedure name in the \
+        :param Optional[str] value: set the kernel procedure name in the
             metadata to the specified value.
 
         :raises ValueError: if the metadata has an invalid value.
@@ -1053,7 +1046,7 @@ class LFRicKernelMetadata(CommonMetadata):
         '''
         if value:
             try:
-                FortranReader.validate_name(value)
+                SymbolTable.validate_name(value)
             except (ValueError, TypeError) as err:
                 raise ValueError(
                     f"Expected procedure_name to be a valid Fortran name but "
@@ -1071,15 +1064,15 @@ class LFRicKernelMetadata(CommonMetadata):
         return self._name
 
     @name.setter
-    def name(self, value):
+    def name(self, value: str) -> None:
         '''
-        :param str value: set the name of the symbol that will contain \
+        :param value: set the name of the symbol that will contain
             the metadata when lowering.
 
         :raises ValueError: if the name is not valid.
 
         '''
-        FortranReader.validate_name(value)
+        SymbolTable.validate_name(value)
         self._name = value
 
     def meta_args_get(self, types):
@@ -1164,6 +1157,3 @@ class LFRicKernelMetadata(CommonMetadata):
         return [arg for arg in self.meta_args_get(arg_types)
                 if function_space in [arg.function_space_to,
                                       arg.function_space_from]]
-
-
-__all__ = ["LFRicKernelMetadata"]

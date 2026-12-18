@@ -7,26 +7,40 @@
 
 ''' Module containing tests of Transformations when using the GOcean API '''
 
-import re
 import inspect
+import re
 from importlib import import_module
+
 import pytest
+
 from psyclone.configuration import Config
-from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
+from psyclone.domain.gocean.transformations import (
+    GOceanLoopFuseTrans,
+    GOConstLoopBoundsTrans,
+)
 from psyclone.errors import GenerationError
 from psyclone.gocean1p0 import GOKern
 from psyclone.parse import ModuleManager
 from psyclone.psyGen import Kern
 from psyclone.psyir.nodes import Container, Loop
-from psyclone.psyir.transformations import LoopFuseTrans, \
-    LoopTrans, TransformationError, ACCLoopTrans, OMPParallelTrans
-from psyclone.transformations import ACCRoutineTrans, \
-    GOceanOMPParallelLoopTrans, GOceanOMPLoopTrans, \
-    OMPLoopTrans, ACCParallelTrans, ACCEnterDataTrans
-from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
+from psyclone.psyir.transformations import (
+    ACCLoopTrans,
+    CopyRoutineToLocalContainerTrans,
+    LoopFuseTrans,
+    LoopTrans,
+    OMPParallelTrans,
+    TransformationError,
+)
 from psyclone.tests.gocean_build import GOceanBuild
-from psyclone.tests.utilities import count_lines, get_invoke, get_base_path
+from psyclone.tests.utilities import count_lines, get_base_path, get_invoke
+from psyclone.transformations import (
+    ACCEnterDataTrans,
+    ACCParallelTrans,
+    ACCRoutineTrans,
+    GOceanOMPLoopTrans,
+    GOceanOMPParallelLoopTrans,
+    OMPLoopTrans,
+)
 
 # The version of the PSyclone API that the tests in this file
 # exercise
@@ -483,7 +497,7 @@ def test_omp_region_after_loops_trans(tmpdir):
     # We test with inlining because in the past we had an error when
     # producing the clauses if the calls were inlined.
     for kern in schedule.kernels():
-        KernelModuleInlineTrans().apply(kern)
+        CopyRoutineToLocalContainerTrans().apply(kern)
 
     # Put an OpenMP do directive around each loop contained
     # in the schedule
@@ -1313,13 +1327,13 @@ def test_acc_enter_directive_infrastructure_setup():
   subroutine read_from_device(from, to, startx, starty, nx, ny, blocking)
     use iso_c_binding, only : c_ptr
     use kind_params_mod, only : go_wp
-    type(c_ptr), intent(in) :: from
-    real(kind = go_wp), dimension(:, :), intent(inout), target :: to
-    integer, intent(in) :: startx
-    integer, intent(in) :: starty
     integer, intent(in) :: nx
     integer, intent(in) :: ny
+    integer, intent(in) :: startx
+    integer, intent(in) :: starty
     logical, intent(in) :: blocking
+    real(kind = go_wp), dimension(:, :), intent(inout), target :: to
+    type(c_ptr), intent(in) :: from
 
     !$acc update host(to)
 
@@ -1485,7 +1499,7 @@ def test_accroutinetrans_with_kern(fortran_writer, monkeypatch):
     assert isinstance(kern, GOKern)
     rtrans = ACCRoutineTrans()
     assert rtrans.name == "ACCRoutineTrans"
-    KernelModuleInlineTrans().apply(kern)
+    CopyRoutineToLocalContainerTrans().apply(kern)
     rtrans.apply(kern)
     # Check that there is a acc routine directive in the kernel
     schedules = kern.get_callees()

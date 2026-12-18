@@ -8,11 +8,21 @@
 ''' Perform py.test tests on the psygen.psyir.symbols.routinesymbol file '''
 
 import pytest
-from psyclone.psyir.symbols import (
-    AutomaticInterface, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    ImportInterface, RoutineSymbol, ScalarType, Symbol,
-    SymbolTable, UnresolvedInterface, UnresolvedType)
+
 from psyclone.psyir.nodes import Reference
+from psyclone.psyir.symbols import (
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+)
 
 
 def test_routinesymbol_init():

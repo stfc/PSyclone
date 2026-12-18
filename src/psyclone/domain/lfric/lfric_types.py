@@ -15,8 +15,14 @@ from psyclone.configuration import Config
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import Literal, Reference
-from psyclone.psyir.symbols import (ArrayType, ContainerSymbol, DataSymbol,
-                                    ImportInterface, ScalarType, SymbolTable)
+from psyclone.psyir.symbols import (
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+)
 
 
 class LFRicTypes:
@@ -399,8 +405,8 @@ class LFRicTypes:
             '''
             name: str
             scalar_type: str
-            dims: list        # list[str] notation supported in Python 3.9+
-            properties: list  # ditto
+            dims: list[str]
+            properties: list[str]
 
         field_datatypes = [
             Array("RealField", "LFRicRealScalarDataType",

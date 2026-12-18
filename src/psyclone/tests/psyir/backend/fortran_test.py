@@ -9,28 +9,72 @@
 
 
 from collections import OrderedDict
+
 import pytest
+
 from psyclone.configuration import Config
-from psyclone.psyir.backend.visitor import VisitorError
+from psyclone.errors import InternalError
 from psyclone.psyir.backend.fortran import (
-        gen_intent,  FortranWriter, precedence
+    FortranWriter,
+    gen_intent,
+    precedence,
 )
+from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    ACCEnterDataDirective, Assignment, Node, CodeBlock, Container, Literal,
-    UnaryOperation, BinaryOperation, Reference, Call, KernelSchedule,
-    ArrayReference, ArrayOfStructuresReference, Range, StructureReference,
-    Schedule, Routine, Return, FileContainer, IfBlock, OMPTaskloopDirective,
-    OMPMasterDirective, OMPParallelDirective, Loop, OMPNumTasksClause,
-    OMPDependClause, IntrinsicCall, OMPReductionClause, UnknownDirective,
-    ArrayConstructor, ComplexLiteral)
+    ACCEnterDataDirective,
+    ArrayConstructor,
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    ComplexLiteral,
+    Container,
+    FileContainer,
+    IfBlock,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Loop,
+    Node,
+    OMPDeclareTargetVariable,
+    OMPDependClause,
+    OMPMasterDirective,
+    OMPNumTasksClause,
+    OMPParallelDirective,
+    OMPReductionClause,
+    OMPTaskloopDirective,
+    Range,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    StructureReference,
+    UnaryOperation,
+    UnknownDirective,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ContainerSymbol, DataSymbol, GenericInterfaceSymbol,
-    ImportInterface, RoutineSymbol, StaticInterface, Symbol, SymbolTable,
-    UnresolvedInterface, ScalarType, ArrayType, UnresolvedType,
-    UnsupportedType, UnsupportedFortranType, DataTypeSymbol, StructureType)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    StructureType,
+    Symbol,
+    SymbolTable,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 from psyclone.psyir.transformations import ACCKernelsTrans
-from psyclone.errors import InternalError
 from psyclone.tests.utilities import Compile
 
 
@@ -1131,6 +1175,48 @@ def test_fw_container_2(fortran_reader, fortran_writer, tmpdir):
         _ = fortran_writer(container)
     assert ("The Fortran backend does not support nested Containers but "
             "found: ['child']." in str(excinfo.value))
+
+
+def test_fw_container_symbol_declare_target(fortran_reader, fortran_writer):
+    '''Check that symbol directives are output after their declarations.'''
+    code = '''
+    module target_mod
+        implicit none
+        integer :: int_var
+        real :: real_var
+    end module target_mod
+    '''
+    psyir = fortran_reader.psyir_from_source(code)
+    module = psyir.children[0]
+    int_symbol = module.symbol_table.lookup("int_var")
+    real_symbol = module.symbol_table.lookup("real_var")
+    int_symbol.directives = OMPDeclareTargetVariable()
+    real_symbol.directives = OMPDeclareTargetVariable()
+
+    output = fortran_writer(psyir)
+    assert output == (
+        "module target_mod\n"
+        "  implicit none\n"
+        "  integer, public :: int_var\n"
+        "  !$omp declare target(int_var)\n"
+        "  real, public :: real_var\n"
+        "  !$omp declare target(real_var)\n"
+        "  public\n\n"
+        "  contains\n\n"
+        "end module target_mod\n")
+
+    module.symbol_table.rename_symbol(int_symbol, "renamed_int")
+    output = fortran_writer(psyir)
+    assert output == (
+        "module target_mod\n"
+        "  implicit none\n"
+        "  integer, public :: renamed_int\n"
+        "  !$omp declare target(renamed_int)\n"
+        "  real, public :: real_var\n"
+        "  !$omp declare target(real_var)\n"
+        "  public\n\n"
+        "  contains\n\n"
+        "end module target_mod\n")
 
 
 def test_fw_container_3(fortran_reader, fortran_writer, monkeypatch):

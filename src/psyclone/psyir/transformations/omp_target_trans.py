@@ -10,13 +10,21 @@
 import warnings
 
 from psyclone.psyir.nodes import (
-    CodeBlock, OMPTargetDirective, Call, Routine, Reference, Literal,
-    OMPTaskwaitDirective, Directive, Schedule, Node)
+    Call,
+    CodeBlock,
+    Directive,
+    Literal,
+    Node,
+    OMPTargetDirective,
+    OMPTaskwaitDirective,
+    Reference,
+    Routine,
+    Schedule,
+)
 from psyclone.psyir.symbols import ScalarType
-from psyclone.psyir.transformations.region_trans import RegionTrans
-from psyclone.psyir.transformations.async_trans_mixin import \
-    AsyncTransMixin
 from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations.async_trans_mixin import AsyncTransMixin
+from psyclone.psyir.transformations.region_trans import RegionTrans
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -47,9 +55,9 @@ class OMPTargetTrans(RegionTrans, AsyncTransMixin):
     >>> OMPTargetTrans().apply(tree.walk(Loop)[0])
     >>> print(FortranWriter()(tree))
     subroutine my_subroutine()
-      integer, dimension(10,10) :: a
       integer :: i
       integer :: j
+      integer, dimension(10,10) :: a
     <BLANKLINE>
       !$omp target
       do i = 1, 10, 1

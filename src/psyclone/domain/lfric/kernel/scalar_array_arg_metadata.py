@@ -10,8 +10,8 @@ metadata associated with a ScalarArray argument. Supports the creation,
 modification and Fortran output of a ScalarArray argument.
 
 '''
-from typing import Union
 from fparser.two import Fortran2003
+
 from psyclone.domain.lfric.kernel.common_arg_metadata import CommonArgMetadata
 from psyclone.domain.lfric.kernel.scalar_arg_metadata import ScalarArgMetadata
 
@@ -47,8 +47,9 @@ class ScalarArrayArgMetadata(ScalarArgMetadata):
         self.array_ndims = array_ndims
 
     @classmethod
-    def _get_metadata(cls, fparser2_tree: Union[Fortran2003.Part_Ref,
-                      Fortran2003.Structure_Constructor]
+    def _get_metadata(cls, fparser2_tree:
+                      (Fortran2003.Part_Ref
+                       | Fortran2003.Structure_Constructor)
                       ) -> tuple[str, str, int]:
 
         '''Extract the required metadata from the fparser2 tree and return it
@@ -131,6 +132,3 @@ class ScalarArrayArgMetadata(ScalarArgMetadata):
                              f"should be an integer greater than or "
                              f"equal to 1 but found {int_value}.")
         return int_value
-
-
-__all__ = ["ScalarArrayArgMetadata"]

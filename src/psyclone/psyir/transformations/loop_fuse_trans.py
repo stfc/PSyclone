@@ -8,16 +8,18 @@
 '''This module provides the generic loop fusion class, which is the base
 class for all API-specific loop fusion transformations.
 '''
-from typing import Iterable
 import warnings
+from collections.abc import Iterable
 
 from psyclone.core import SymbolicMaths
 from psyclone.domain.common.psylayer import PSyLoop
-from psyclone.psyir.nodes import Reference, Routine, Loop
+from psyclone.psyir.nodes import Loop, Reference, Routine
 from psyclone.psyir.tools import DependencyTools
 from psyclone.psyir.transformations.loop_trans import LoopTrans
-from psyclone.psyir.transformations.transformation_error import \
-    TransformationError, LazyString
+from psyclone.psyir.transformations.transformation_error import (
+    LazyString,
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -200,7 +202,3 @@ class LoopFuseTrans(LoopTrans):
                             symtab._symbols.pop(rsym.name)
                     except KeyError:
                         pass
-
-
-# For automatic documentation generation
-__all__ = ["LoopFuseTrans"]

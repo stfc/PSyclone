@@ -11,13 +11,16 @@ which uses specialised classes.
 
 '''
 
-from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
+from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Call, Literal, Routine
 from psyclone.psyir.symbols import (
-    Symbol, DataTypeSymbol, StructureType, ScalarType)
-from psyclone.domain.common.algorithm import (
-    AlgorithmInvokeCall, KernelFunctor)
-from psyclone.psyGen import Transformation
+    DataTypeSymbol,
+    ScalarType,
+    StructureType,
+    Symbol,
+    SymbolTable,
+)
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -106,7 +109,7 @@ class RaisePSyIR2AlgTrans(Transformation):
                         f"is a named argument, it must take the form name"
                         f"='str', but found '{node.debug_string()}'.")
                 try:
-                    FortranReader.validate_name(arg.value)
+                    SymbolTable.validate_name(arg.value)
                 except (TypeError, ValueError) as err:
                     raise TransformationError(
                         f"Problem with invoke name: {err}") from err
@@ -168,6 +171,3 @@ class RaisePSyIR2AlgTrans(Transformation):
         invoke_call.inline_comment = node.inline_comment
 
         node.replace_with(invoke_call)
-
-
-__all__ = ['RaisePSyIR2AlgTrans']

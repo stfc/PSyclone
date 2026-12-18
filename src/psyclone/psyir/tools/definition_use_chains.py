@@ -7,7 +7,7 @@
 """This module contains the DefinitionUseChain class"""
 
 import sys
-from typing import Iterable, Optional, Union
+from collections.abc import Iterable
 
 from psyclone.core import Signature
 from psyclone.errors import InternalError
@@ -19,6 +19,7 @@ from psyclone.psyir.nodes import (
     IntrinsicCall,
     Loop,
     Node,
+    PSyDataNode,
     Reference,
     RegionDirective,
     Return,
@@ -26,9 +27,8 @@ from psyclone.psyir.nodes import (
     Schedule,
     Statement,
     WhileLoop,
-    PSyDataNode,
 )
-from psyclone.psyir.symbols import UnsupportedType, UnresolvedType
+from psyclone.psyir.symbols import UnresolvedType, UnsupportedType
 
 
 class DefinitionUseChain:
@@ -52,10 +52,10 @@ class DefinitionUseChain:
 
     def __init__(
         self,
-        references: Union[list[Reference], Reference],
+        references: list[Reference] | Reference,
         control_flow_region: Iterable[Node] = (),
-        start_point: Optional[int] = None,
-        stop_point: Optional[int] = None,
+        start_point: int | None = None,
+        stop_point: int | None = None,
     ):
         if isinstance(references, Reference):
             references = [references]
@@ -73,6 +73,28 @@ class DefinitionUseChain:
                     f"list of References but found "
                     f"'{type(ref).__name__}'."
                 )
+
+        # These are maps of signatures to node for the region of code provided
+        # to the DUC, for every signature:
+        # - The uses collects every possible read reached from the start of the
+        # region (until we find any guaranteed write).
+        self._uses = {}
+        # - The defout collects the nodes that could represent end points of
+        # the signature use chain (all writes before the guaranteed write).
+        self._defsout = {}
+        # - The killed is a working collection used by compute_x_uses to store
+        # writes found that are defenitely not the final write.
+        self._killed = {}
+        # - The reaches collects all nodes that can be reached for each
+        # signature from the start of the region.
+        self._reaches = {}
+
+        # If there are no references we skip the remainder of the setup, as
+        # we should not crash.
+        if len(references) == 0:
+            self._references = references
+            self._scope = []
+            return
         # We need all the references to have the same ancestor Schedule and
         # belong to the same child of the Schedule.
         # Skip this check if we only have 1 input.
@@ -135,24 +157,9 @@ class DefinitionUseChain:
                     f"DefinitionUseChain must be a Node but found a non-Node "
                     f"element. Full input is '{str(control_flow_region)}'."
                 )
-            self._scope = control_flow_region
+            self._scope = control_flow_region[:]
 
-        # These are maps of signatures to node for the region of code provided
-        # to the DUC, for every singature:
-        # - The uses collects every possible read reached from the start of the
-        # region (until we find any guaranteed write).
-        self._uses = {}
-        # - The defout collects the nodes that could represent end points of
-        # the signature use chain (all writes before the guaranteed write).
-        self._defsout = {}
-        # - The killed is a working collection used by compute_x_uses to store
-        # writes found that are defenitely not the final write.
-        self._killed = {}
-        # - The reaches collects all nodes that can be reached for each
-        # signature from the start of the region.
-        self._reaches = {}
-
-        # Initialise the maps.
+        # Initialise the maps with empty lists for each Signature.
         for sig in self._reference_signatures:
             self._uses[sig] = []
             self._defsout[sig] = []
@@ -216,6 +223,8 @@ class DefinitionUseChain:
         :returns: the forward accesses of the references given to this
                   DefinitionUseChain
         """
+        if len(self._references) == 0:
+            return {}
         # Compute the abs position caches as we'll use these a lot.
         # The compute_cached_abs_position will only do this if needed
         # so we don't need to check here.
@@ -227,12 +236,23 @@ class DefinitionUseChain:
         # If there is no set start point, then we look for all
         # accesses after the Reference.
         if self._start_point is None:
-            # Find the highest abs position, as all of these are contained
-            # in the same parent. We start after the last of the provided
-            # references, as for a statement such as b = a + a we don't want
-            # to return any of the References to a if the second a Reference
-            # is provided as an input to the DUC.
-            self._start_point = max(list(self._references_abs_pos.values()))
+            # If the references are children of a Call, then we can start
+            # from after the Call as the Fortran rules guarantee no aliasing
+            # in Call arguments.
+            ancestor_call = self._references[0].ancestor(Call)
+            if self._references[0].ancestor(Call) is not None:
+                self._start_point = (
+                    ancestor_call.get_last_descendant_node().abs_position
+                )
+            else:
+                # Find the highest abs position, as all of these are contained
+                # in the same parent. We start after the last of the provided
+                # references, as for a statement such as b = a + a we don't
+                # want to return any of the References to a if the second a
+                # Reference is provided as an input to the DUC.
+                self._start_point = max(
+                    list(self._references_abs_pos.values())
+                )
         # If there is no set stop point, then any Reference after
         # the start point can potentially be a forward access.
         if self._stop_point is None:
@@ -244,6 +264,18 @@ class DefinitionUseChain:
                 self._scope
             )
             chains = []
+            # Remove any empty blocks.
+            base_len = len(basic_blocks)
+            for i, block in enumerate(basic_blocks[::-1]):
+                # If we have a basic block with no children then remove it,
+                # e.g. for an if block with no code before the else
+                # statement.
+                if len(block) == 0:
+                    # We also need to remove the corresponding
+                    # control_flow_node to keep the chains and
+                    # control_flow_node arrays associated correctly.
+                    del basic_blocks[base_len-i-1]
+                    del control_flow_nodes[base_len-i-1]
             # If this is the top level access, we need to check if the
             # reference has an ancestor loop. If it does, we find the
             # highest ancestor Loop in the tree and add a
@@ -260,7 +292,6 @@ class DefinitionUseChain:
                 while ancestor is not None:
                     # Create a basic block for the ancestor Loop.
                     body = ancestor.loop_body.children[:]
-                    control_flow_nodes.insert(0, ancestor)
                     # Find the stop point - this needs to be the node after
                     # the ancestor statement.
                     sub_stop_point = (
@@ -280,6 +311,7 @@ class DefinitionUseChain:
                             start_point=ancestor.abs_position,
                             stop_point=sub_stop_point,
                         )
+                        control_flow_nodes.insert(0, ancestor)
                         chains.insert(0, chain)
                     # If it's a while loop, create a basic block for the while
                     # condition.
@@ -331,12 +363,7 @@ class DefinitionUseChain:
                         # to a should not return the second Reference to a.
             # Now add all the other standardly handled basic_blocks to the
             # list of chains.
-            for block in basic_blocks:
-                # If we have a basic block with no children then skip it,
-                # e.g. for an if block with no code before the else
-                # statement.
-                if len(block) == 0:
-                    continue
+            for cfn, block in zip(control_flow_nodes[:], basic_blocks):
                 chain = DefinitionUseChain(
                     self._references[:],
                     block,
@@ -344,6 +371,7 @@ class DefinitionUseChain:
                     stop_point=self._stop_point,
                 )
                 chains.append(chain)
+                control_flow_nodes.append(None)
 
             for i, chain in enumerate(chains):
                 # Compute the defsout, killed and reaches for the block.
@@ -372,15 +400,18 @@ class DefinitionUseChain:
                     # as it's not conditional. Since we don't always include
                     # the LHS of an assignment into the chain we skip the
                     # signature if it's not present in the chain defsout dict.
+                    to_remove = []
                     for i, sig in enumerate(self._reference_signatures):
                         if (sig in chain.defsout and
                                 len(chain.defsout[sig]) > 0):
-                            self._references.pop(i)
-                            self._reference_signatures.pop(i)
                             # Make sure we propagate the defsout updates
                             # to ensure we don't go past it for other
                             # accesses above.
                             self._defsout[sig].extend(chain.defsout[sig])
+                            to_remove.append(i)
+                    for i in to_remove[::-1]:
+                        self._references.pop(i)
+                        self._reference_signatures.pop(i)
                     # If we have found an end point for all references then
                     # we can finish.
                     if len(self._references) == 0:
@@ -395,30 +426,6 @@ class DefinitionUseChain:
                     # TODO #2760: In theory we could analyse loop structures
                     # or if block structures to see if we're guaranteed to
                     # write to the symbol.
-                    # If the control flow node is a Loop we have to check
-                    # if the variable is the same symbol as any of the
-                    # References in _references.
-                    if isinstance(cfn, Loop):
-                        cfn_abs_pos = cfn.abs_position
-                        for i, ref in enumerate(self._references[:]):
-                            if (
-                                cfn.variable == ref.symbol
-                                and cfn_abs_pos >= self._start_point
-                                and cfn_abs_pos < self._stop_point
-                            ):
-                                # The loop variable is always written to.
-                                sig = self._reference_signatures[i]
-                                self._reaches[sig].append(cfn)
-                                # This reference is killed by this access.
-                                self._references.pop(i)
-                                self._reference_signatures.pop(i)
-                                # If we have found an end point for all
-                                # references then we can finish.
-                                if len(self._references) == 0:
-                                    self._start_point = save_start_position
-                                    self._stop_point = save_stop_position
-                                    return self._reaches
-
                     for sig in chain._reaches:
                         # Not all signatures are still being searched for,
                         # some have already been killed by previous accesses
@@ -469,10 +476,13 @@ class DefinitionUseChain:
                                 self._reaches[sig].append(ref)
                     # If we have a defsout in the chain then we can stop as we
                     # will never get past the write as it's not conditional.
+                    to_remove = []
                     for i, sig in enumerate(self._reference_signatures):
                         if len(chain.defsout[sig]) > 0:
-                            self._references.pop(i)
-                            self._reference_signatures.pop(i)
+                            to_remove.append(i)
+                    for i in to_remove[::-1]:
+                        self._references.pop(i)
+                        self._reference_signatures.pop(i)
                     # If we have found an end point for all references then
                     # we can finish.
                     if len(self._references) == 0:
@@ -637,7 +647,7 @@ class DefinitionUseChain:
                 # this is a use.
                 if not self._defsout[sig]:
                     self._uses[sig].append(reference)
-        elif reference.ancestor((Call, CodeBlock)):
+        elif reference.is_write:
             # Otherwise we assume read/write access as PSyclone does not
             # know information about intents or CodeBlock accesses.
             if self._defsout[sig]:
@@ -665,7 +675,7 @@ class DefinitionUseChain:
         # to every signature of a Reference of an UnsupportedType.
         assign = reference.ancestor(Assignment)
         if assign is not None:
-            if assign.lhs is reference:
+            if reference is assign.lhs:
                 for i, sig in enumerate(self._reference_signatures):
                     if not isinstance(
                         self._references[i].datatype,
@@ -691,7 +701,8 @@ class DefinitionUseChain:
                         UnsupportedType
                     ):
                         continue
-                    if (self._defsout[sig][-1] is assign.lhs and
+                    if ((len(self._defsout[sig]) == 0 or
+                        self._defsout[sig][-1] is assign.lhs) and
                             len(self._killed[sig]) == 0):
                         self._uses[sig].append(reference)
             else:
@@ -706,8 +717,8 @@ class DefinitionUseChain:
                     if not self._defsout[sig]:
                         self._uses[sig].append(reference)
 
-        elif reference.ancestor(Call):
-            # If it's an argument to a Call then it is considered a readwrite
+        elif reference.is_write:
+            # If it's a write reference then it is considered a readwrite
             # to all UnsupportedType references.
             for i, sig in enumerate(self._reference_signatures):
                 if not isinstance(self._references[i].datatype,
@@ -772,14 +783,14 @@ class DefinitionUseChain:
                         return
                 elif isinstance(reference, Call):
                     self._check_forward_call(reference)
-                elif (reference.get_signature_and_indices()[0] in
-                      self._reference_signatures):
-                    self._check_forward_matched_reference(reference)
                 # If we have a reference whose datatype is an
                 # UnsupportedType then we must assume it is aliased and
                 # therefore can access any other UnsupportedType Reference.
                 elif isinstance(reference.datatype, UnsupportedType):
                     self._check_forward_unsupported_type(reference)
+                elif (reference.get_signature_and_indices()[0] in
+                      self._reference_signatures):
+                    self._check_forward_matched_reference(reference)
 
     def _find_basic_blocks(
         self, nodelist: list[Node]
@@ -825,12 +836,15 @@ class DefinitionUseChain:
                     basic_blocks.append(current_block)
                     control_flow_nodes.append(None)
                     current_block = []
-                # The start/stop/step expr are non-conditional (but also
-                # read only).
+                # The start/stop/step expr are non-conditional (but
+                # also read only).
                 control_flow_nodes.append(None)
                 current_block.append(node.start_expr)
                 current_block.append(node.stop_expr)
                 current_block.append(node.step_expr)
+                # The variable_reference is written after the start/stop/step
+                # are read, and is also non-conditional.
+                current_block.append(node.variable_reference)
                 basic_blocks.append(current_block)
                 current_block = []
                 # The loop body is a conditional.
@@ -963,10 +977,6 @@ class DefinitionUseChain:
         for i, ref in enumerate(self._references):
             if ref.symbol.is_automatic:
                 continue
-            # If the call is an ancestor of the Reference then we skip it
-            # for backwards accesses.
-            if ref.is_descendant_of(reference):
-                continue
             if isinstance(reference, IntrinsicCall):
                 # IntrinsicCall can only do stuff to arguments, these will
                 # be caught by Reference walk already.
@@ -998,7 +1008,7 @@ class DefinitionUseChain:
         # assignment then we won't have a dependency to the value used from
         # the LHS.
         if assign is not None:
-            if assign.lhs is reference:
+            if reference is assign.lhs:
                 # Check if the RHS contains the self._references. Can't use
                 # in since equality is not what we want here. We also only
                 # stop if the stop_point of the chain is in the assignment's
@@ -1009,7 +1019,11 @@ class DefinitionUseChain:
                     if (
                         any([ref is ref2 for
                              ref2 in self._references])
-                        and self._stop_point == ref.abs_position
+                        and (self._stop_point == ref.abs_position
+                             or (ref.ancestor(Call) and
+                                 self._stop_point
+                                 == ref.ancestor(Call).abs_position)
+                            )
                     ):
                         return
                 # This is a write to the reference, so kill the previous
@@ -1041,12 +1055,12 @@ class DefinitionUseChain:
                 # this is a use.
                 if not self._defsout[sig]:
                     self._uses[sig].append(reference)
-        elif reference.ancestor((Call, CodeBlock)):
-            if reference.is_write:
-                if self._defsout[sig]:
-                    self._killed[sig].extend(self._defsout[sig])
-                    self._defsout[sig] = []
-                self._defsout[sig].append(reference)
+        elif reference.is_write:
+            # If we have a write then we mark it accordingly.
+            if self._defsout[sig]:
+                self._killed[sig].extend(self._defsout[sig])
+                self._defsout[sig] = []
+            self._defsout[sig].append(reference)
         else:
             # Reference outside an Assignment - read only. This could be
             # References inside a While loop condition for example.
@@ -1066,7 +1080,7 @@ class DefinitionUseChain:
             # If the reference is on the lhs of an Assignment it can only be
             # in the definition use chains of other UnsupportedTypes inputs
             # that are not on the right hand side of this assignment.
-            if assign.lhs is reference:
+            if reference is assign.lhs:
                 for i, sig in enumerate(self._reference_signatures):
                     if not isinstance(
                         self._references[i].datatype, UnsupportedType
@@ -1106,8 +1120,8 @@ class DefinitionUseChain:
                         continue
                     if not self._defsout[sig]:
                         self._uses[sig].append(reference)
-        elif reference.ancestor(Call):
-            # If it's an argument to a Call then it is considered a readwrite
+        elif reference.is_write:
+            # If it's a written Reference it is considered a readwrite
             # to all UnsupportedType references.
             for i, sig in enumerate(self._reference_signatures):
                 if not isinstance(self._references[i].datatype,
@@ -1219,14 +1233,14 @@ class DefinitionUseChain:
                     self._check_backward_codeblock(reference)
                 elif isinstance(reference, Call):
                     self._check_backward_call(reference)
-                elif (reference.get_signature_and_indices()[0] in
-                      self._reference_signatures):
-                    self._check_backward_matched_reference(reference)
                 # If we have a reference whose datatype is an
                 # UnsupportedType then we must assume it is aliased and
                 # therefore can access any other UnsupportedType Reference.
                 elif isinstance(reference.datatype, UnsupportedType):
                     self._check_backward_unsupported_type(reference)
+                elif (reference.get_signature_and_indices()[0] in
+                      self._reference_signatures):
+                    self._check_backward_matched_reference(reference)
 
     def find_backward_accesses(self) -> dict[Signature, list[Node]]:
         """
@@ -1242,6 +1256,8 @@ class DefinitionUseChain:
         :returns: the backward accesses of the reference given to this
                   DefinitionUseChain
         """
+        if len(self._references) == 0:
+            return {}
         # Compute the abs position caches as we'll use these a lot.
         # The compute_cached_abs_position will only do this if needed
         # so we don't need to check here.
@@ -1253,12 +1269,19 @@ class DefinitionUseChain:
         # If there is no set start point, then we look for all accesses after
         # the Reference.
         if self._stop_point is None:
-            # Find the min abs position, as all of these are contained in the
-            # same parent. We stop before any of the provided references, as
-            # for a statement such as 'b = a + a' we don't want to return
-            # any of the References to 'a' if both of the 'a' References
-            # are provided as an input to the DUC.
-            self._stop_point = min(list(self._references_abs_pos.values()))
+            # If the references are children of a Call, then we can start
+            # from after the Call as the Fortran rules guarantee no aliasing
+            # in Call arguments.
+            ancestor_call = self._references[0].ancestor(Call)
+            if self._references[0].ancestor(Call) is not None:
+                self._stop_point = ancestor_call.abs_position
+            else:
+                # Find the min abs position, as all of these are contained in
+                # the same parent. We stop before any of the provided
+                # references, as for a statement such as 'b = a + a' we don't
+                # want to return any of the References to 'a' if both of the
+                # 'a' References are provided as an input to the DUC.
+                self._stop_point = min(list(self._references_abs_pos.values()))
         # If there is no set start point, then any Reference
         # before the stop point can potentially be a backward access.
         if self._start_point is None:
@@ -1272,11 +1295,15 @@ class DefinitionUseChain:
             chains = []
             # Now add all the other standardly handled basic_blocks to the
             # list of chains.
-            for block in basic_blocks:
+            for cfn, block in zip(control_flow_nodes[:], basic_blocks):
                 # If we have a basic block with no children then skip it,
                 # e.g. for an if block with no code before the else
                 # statement.
                 if len(block) == 0:
+                    # We need to remove the corresponding control_flow_node
+                    # to keep the chains and control_flow_node arrays
+                    # associated correctly.
+                    control_flow_nodes.remove(cfn)
                     continue
                 # Create a copy of the list as it can modify elements
                 # in the list.
@@ -1329,12 +1356,30 @@ class DefinitionUseChain:
                             start_point=sub_start_point,
                             stop_point=sub_stop_point,
                         )
-                        chains.append(chain)
-                        control_flow_nodes.append(ancestor)
+                        # If the ancestor is a Loop, we need to add the chain
+                        # before immediately before it in the list, so the
+                        # variable_reference is accessed before the loop body
+                        # after the list of chains is reversed later.
+                        if isinstance(ancestor, Loop):
+                            for i, l_chain in enumerate(chains[:]):
+                                var_ref = ancestor.variable_reference
+                                # Check if any of the References in any of the
+                                # scope nodes of the chain are the Loop
+                                # variable.
+                                refs = []
+                                if l_chain._scope is not None:
+                                    for scope in l_chain._scope[:]:
+                                        refs.extend(scope.walk(Reference))
+                                if any([ref is var_ref for ref in refs]):
+                                    chains.insert(i, chain)
+                                    control_flow_nodes.insert(i, ancestor)
+                                    break
+                        else:
+                            chains.append(chain)
+                            control_flow_nodes.append(ancestor)
                     # If it's a while loop, create a basic block for the while
                     # condition.
                     if isinstance(ancestor, WhileLoop):
-                        control_flow_nodes.append(None)
                         sub_stop_point = ancestor.loop_body.abs_position
                         chain = DefinitionUseChain(
                             [ref.copy() for ref in self._references],
@@ -1342,6 +1387,7 @@ class DefinitionUseChain:
                             start_point=ancestor.abs_position,
                             stop_point=sub_stop_point,
                         )
+                        control_flow_nodes.append(None)
                         chains.append(chain)
                     ancestor = ancestor.ancestor((Loop, WhileLoop))
 
@@ -1364,8 +1410,9 @@ class DefinitionUseChain:
                         control_flow_nodes.insert(index, None)
                         chains.append(chain)
                         # N.B. For now this assumes that for an expression
-                        # b = a * a, that next_access to the first Reference
-                        # to a should not return the second Reference to a.
+                        # b = a * a, that prev/next_access to the first
+                        # Reference to a should not return the second
+                        # Reference to a.
 
             # For backwards we want to reverse the order.
             chains.reverse()
@@ -1395,13 +1442,16 @@ class DefinitionUseChain:
                                     self._reaches[sig].append(ref)
                     # If we have a defsout in the chain then we can stop as we
                     # will never get past the write as it's not conditional.
+                    to_remove = []
                     for i, sig in enumerate(self._reference_signatures):
                         # Not all references are passed into all subchains.
                         if sig in chain.defsout:
                             if len(chain.defsout[sig]) > 0:
-                                self._references.pop(i)
-                                self._reference_signatures.pop(i)
                                 self._defsout[sig].extend(chain.defsout[sig])
+                                to_remove.append(i)
+                    for i in to_remove[::-1]:
+                        self._references.pop(i)
+                        self._reference_signatures.pop(i)
                     # If we have found an end point for all references then
                     # we can stop.
                     if len(self._references) == 0:
@@ -1416,28 +1466,6 @@ class DefinitionUseChain:
                     # TODO #2760: In theory we could analyse loop structures
                     # or if block structures to see if we're guaranteed to
                     # write to the symbol.
-                    # If the control flow node is a Loop we have to check
-                    # if the variable is the same symbol as the _reference.
-                    if isinstance(cfn, Loop):
-                        cfn_abs_pos = cfn.abs_position
-                        for i, ref in enumerate(self._references[:]):
-                            if (
-                                cfn.variable == ref.symbol
-                                and cfn_abs_pos >= self._start_point
-                                and cfn_abs_pos < self._stop_point
-                            ):
-                                # The loop variable is always written
-                                sig = self._reference_signatures[i]
-                                self._reaches[sig].append(cfn)
-                                # This reference is killed by this access.
-                                self._references.pop(i)
-                                self._reference_signatures.pop(i)
-                                # If we have found an end point for all
-                                # references then we can finish.
-                                if len(self._references) == 0:
-                                    self._start_point = save_start_position
-                                    self._stop_point = save_stop_position
-                                    return self._reaches
                     for sig in chain._reaches:
                         if sig in self._reference_signatures:
                             for ref in chain._reaches[sig]:

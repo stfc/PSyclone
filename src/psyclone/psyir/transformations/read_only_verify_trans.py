@@ -10,15 +10,24 @@
    a region of code."
 '''
 
-from typing import Any, Optional, Union
+from typing import Any
 
 from psyclone.psyGen import BuiltIn, Kern
 from psyclone.psyir.nodes import (
-    Literal, Loop, Node, ReadOnlyVerifyNode, Directive, Reference, Schedule,
-    OMPParallelDirective, ACCParallelDirective)
+    ACCParallelDirective,
+    Directive,
+    Literal,
+    Loop,
+    Node,
+    OMPParallelDirective,
+    ReadOnlyVerifyNode,
+    Reference,
+    Schedule,
+)
 from psyclone.psyir.transformations.psy_data_trans import PSyDataTrans
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -49,7 +58,7 @@ class ReadOnlyVerifyTrans(PSyDataTrans):
 
     # -------------------------------------------------------------------------
     def validate(self, node_list: list[Node],
-                 options: Optional[dict[str, Any]] = None,
+                 options: dict[str, Any] | None = None,
                  **kwargs: Any) -> None:
         # pylint: disable=arguments-renamed
         '''Performs validation checks specific to read-only-based
@@ -95,8 +104,8 @@ class ReadOnlyVerifyTrans(PSyDataTrans):
         # transformations.
         super().validate(node_list, options, **kwargs)
 
-    def apply(self, nodes: Union[Node, list[Node]],
-              options: Optional[dict[str, Any]] = None,
+    def apply(self, nodes: Node | list[Node],
+              options: dict[str, Any] | None = None,
               **kwargs: Any) -> None:
         '''Apply this read-only verification transformation.
 
@@ -105,8 +114,3 @@ class ReadOnlyVerifyTrans(PSyDataTrans):
 
         '''
         super().apply(nodes, options=options, **kwargs)
-
-
-# ============================================================================
-# For automatic documentation creation:
-__all__ = ["ReadOnlyVerifyTrans"]

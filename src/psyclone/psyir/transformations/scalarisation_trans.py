@@ -7,10 +7,17 @@
 
 '''This module provides the sclarization transformation class.'''
 
-from psyclone.core import VariablesAccessMap, Signature, SymbolicMaths
+from psyclone.core import Signature, SymbolicMaths, VariablesAccessMap
 from psyclone.psyir.nodes import (
-    Literal, IfBlock, Loop, Node, Range, Reference, Routine,
-    StructureReference)
+    IfBlock,
+    Literal,
+    Loop,
+    Node,
+    Range,
+    Reference,
+    Routine,
+    StructureReference,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.symbols import DataSymbol, RoutineSymbol, ScalarType
 from psyclone.psyir.transformations.loop_trans import LoopTrans
@@ -49,9 +56,9 @@ class ScalarisationTrans(LoopTrans):
     program test
       integer :: i
       integer :: j
+      real :: a_scalar
       real, dimension(100) :: a
       real, dimension(100) :: b
-      real :: a_scalar
     <BLANKLINE>
       do i = 1, 100, 1
         a_scalar = i

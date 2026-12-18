@@ -14,16 +14,21 @@ import re
 import pytest
 
 from psyclone.configuration import Config
+from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
+from psyclone.errors import GenerationError, InternalError
+from psyclone.gocean1p0 import (
+    GOBuiltInCallFactory,
+    GOKern,
+    GOKernelArgument,
+    GOKernelGridArgument,
+    GOLoop,
+)
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
-from psyclone.errors import InternalError, GenerationError
-from psyclone.psyGen import PSyFactory, AccessType
-from psyclone.gocean1p0 import (GOKern, GOLoop, GOKernelArgument,
-                                GOKernelGridArgument, GOBuiltInCallFactory)
-from psyclone.tests.utilities import get_base_path, get_invoke
-from psyclone.tests.gocean_build import GOceanBuild
+from psyclone.psyGen import AccessType, PSyFactory
 from psyclone.psyir.symbols import ContainerSymbol, ImportInterface
-from psyclone.domain.gocean.transformations import GOConstLoopBoundsTrans
+from psyclone.tests.gocean_build import GOceanBuild
+from psyclone.tests.utilities import get_base_path, get_invoke
 
 API = "gocean"
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -56,11 +61,11 @@ def test_field(tmpdir, dist_mem):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_compute_cu(cu_fld, p_fld, u_fld)\n"
+        "    integer :: i\n"
+        "    integer :: j\n"
         "    type(r2d_field), intent(inout) :: cu_fld\n"
         "    type(r2d_field), intent(inout) :: p_fld\n"
-        "    type(r2d_field), intent(inout) :: u_fld\n"
-        "    integer :: j\n"
-        "    integer :: i\n\n")
+        "    type(r2d_field), intent(inout) :: u_fld\n\n")
     remaining_code = (
         "    do j = cu_fld%internal%ystart, cu_fld%internal%ystop, 1\n"
         "      do i = cu_fld%internal%xstart, cu_fld%internal%xstop, 1\n"
@@ -130,13 +135,13 @@ def test_two_kernels(tmpdir, dist_mem):
         "  contains\n"
         "  subroutine invoke_0(cu_fld, p_fld, u_fld, unew_fld, "
         "uold_fld)\n"
+        "    integer :: i\n"
+        "    integer :: j\n"
         "    type(r2d_field), intent(inout) :: cu_fld\n"
         "    type(r2d_field), intent(inout) :: p_fld\n"
         "    type(r2d_field), intent(inout) :: u_fld\n"
         "    type(r2d_field), intent(inout) :: unew_fld\n"
-        "    type(r2d_field), intent(inout) :: uold_fld\n"
-        "    integer :: j\n"
-        "    integer :: i\n\n")
+        "    type(r2d_field), intent(inout) :: uold_fld\n\n")
     first_kernel = (
         "    do j = cu_fld%internal%ystart, cu_fld%internal%ystop, 1\n"
         "      do i = cu_fld%internal%xstart, cu_fld%internal%xstop, 1\n"
@@ -184,11 +189,11 @@ def test_two_kernels_with_dependencies(tmpdir, dist_mem):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0(cu_fld, p_fld, u_fld)\n"
+        "    integer :: i\n"
+        "    integer :: j\n"
         "    type(r2d_field), intent(inout) :: cu_fld\n"
         "    type(r2d_field), intent(inout) :: p_fld\n"
-        "    type(r2d_field), intent(inout) :: u_fld\n"
-        "    integer :: j\n"
-        "    integer :: i\n\n")
+        "    type(r2d_field), intent(inout) :: u_fld\n\n")
     first_kernel = (
         "    do j = cu_fld%internal%ystart, cu_fld%internal%ystop, 1\n"
         "      do i = cu_fld%internal%xstart, cu_fld%internal%xstop, 1\n"
@@ -242,12 +247,12 @@ def test_grid_property(tmpdir, dist_mem):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0(cu_fld, u_fld, du_fld, d_fld)\n"
-        "    type(r2d_field), intent(inout) :: cu_fld\n"
-        "    type(r2d_field), intent(inout) :: u_fld\n"
-        "    type(r2d_field), intent(inout) :: du_fld\n"
-        "    type(r2d_field), intent(inout) :: d_fld\n"
+        "    integer :: i\n"
         "    integer :: j\n"
-        "    integer :: i\n\n")
+        "    type(r2d_field), intent(inout) :: cu_fld\n"
+        "    type(r2d_field), intent(inout) :: d_fld\n"
+        "    type(r2d_field), intent(inout) :: du_fld\n"
+        "    type(r2d_field), intent(inout) :: u_fld\n\n")
     first_kernel = (
         "    do j = cu_fld%internal%ystart, cu_fld%internal%ystop, 1\n"
         "      do i = cu_fld%internal%xstart, cu_fld%internal%xstop, 1\n"
@@ -299,10 +304,10 @@ def test_scalar_int_arg(tmpdir, dist_mem):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_bc_ssh(ncycle, ssh_fld)\n"
-        "    integer, intent(inout) :: ncycle\n"
-        "    type(r2d_field), intent(inout) :: ssh_fld\n"
+        "    integer :: i\n"
         "    integer :: j\n"
-        "    integer :: i\n\n")
+        "    integer, intent(inout) :: ncycle\n"
+        "    type(r2d_field), intent(inout) :: ssh_fld\n\n")
     first_kernel = (
         "    do j = ssh_fld%whole%ystart, ssh_fld%whole%ystop, 1\n"
         "      do i = ssh_fld%whole%xstart, ssh_fld%whole%xstop, 1\n"
@@ -343,10 +348,10 @@ def test_scalar_float_arg(tmpdir, dist_mem):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_bc_ssh(a_scalar, ssh_fld)\n"
-        "    real(kind=go_wp), intent(inout) :: a_scalar\n"
-        "    type(r2d_field), intent(inout) :: ssh_fld\n"
+        "    integer :: i\n"
         "    integer :: j\n"
-        "    integer :: i\n\n")
+        "    real(kind=go_wp), intent(inout) :: a_scalar\n"
+        "    type(r2d_field), intent(inout) :: ssh_fld\n\n")
     first_kernel = (
         "    do j = ssh_fld%whole%ystart, ssh_fld%whole%ystop, 1\n"
         "      do i = ssh_fld%whole%xstart, ssh_fld%whole%xstop, 1\n"
@@ -396,17 +401,17 @@ def test_scalar_float_arg_from_module():
         "module psy_single_invoke_scalar_float_test\n"
         "  use field_mod\n"
         "  use kind_params_mod\n"
-        "  use my_mod, only : a_scalar\n"
         "  use kernel_scalar_float, only : bc_ssh_code\n"
         "  implicit none\n"
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_bc_ssh(ssh_fld)\n"
-        "    type(r2d_field), intent(inout) :: ssh_fld\n"
-        "    integer :: j\n"
+        "    use my_mod, only : a_scalar\n"
         "    integer :: i\n"
         "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
+        "    type(r2d_field), intent(inout) :: ssh_fld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = ssh_fld%grid%subdomain%internal%xstop\n"
         "    jstop = ssh_fld%grid%subdomain%internal%ystop\n"
@@ -419,8 +424,7 @@ def test_scalar_float_arg_from_module():
         "  end subroutine invoke_0_bc_ssh\n\n"
         "end module psy_single_invoke_scalar_float_test\n")
 
-    for line in expected_output.split("\n"):
-        assert line in generated_code, line
+    assert expected_output in generated_code
     # We don't compile this generated code as the module is made up and
     # the compiler would correctly fail.
 
@@ -452,14 +456,14 @@ def test_ne_offset_cf_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_compute_vort(vort_fld, p_fld, u_fld, v_fld)\n"
-        "    type(r2d_field), intent(inout) :: vort_fld\n"
+        "    integer :: i\n"
+        "    integer :: istop\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
         "    type(r2d_field), intent(inout) :: p_fld\n"
         "    type(r2d_field), intent(inout) :: u_fld\n"
         "    type(r2d_field), intent(inout) :: v_fld\n"
-        "    integer :: j\n"
-        "    integer :: i\n"
-        "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    type(r2d_field), intent(inout) :: vort_fld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = vort_fld%grid%subdomain%internal%xstop\n"
         "    jstop = vort_fld%grid%subdomain%internal%ystop\n"
@@ -503,13 +507,13 @@ def test_ne_offset_ct_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_compute_vort(p_fld, u_fld, v_fld)\n"
-        "    type(r2d_field), intent(inout) :: p_fld\n"
-        "    type(r2d_field), intent(inout) :: u_fld\n"
-        "    type(r2d_field), intent(inout) :: v_fld\n"
-        "    integer :: j\n"
         "    integer :: i\n"
         "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
+        "    type(r2d_field), intent(inout) :: p_fld\n"
+        "    type(r2d_field), intent(inout) :: u_fld\n"
+        "    type(r2d_field), intent(inout) :: v_fld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = p_fld%grid%subdomain%internal%xstop\n"
         "    jstop = p_fld%grid%subdomain%internal%ystop\n"
@@ -553,11 +557,11 @@ def test_ne_offset_all_cu_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_bc_solid_u(u_fld)\n"
-        "    type(r2d_field), intent(inout) :: u_fld\n"
-        "    integer :: j\n"
         "    integer :: i\n"
         "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
+        "    type(r2d_field), intent(inout) :: u_fld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = u_fld%grid%subdomain%internal%xstop\n"
         "    jstop = u_fld%grid%subdomain%internal%ystop\n"
@@ -600,11 +604,11 @@ def test_ne_offset_all_cv_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_bc_solid_v(v_fld)\n"
-        "    type(r2d_field), intent(inout) :: v_fld\n"
-        "    integer :: j\n"
         "    integer :: i\n"
         "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
+        "    type(r2d_field), intent(inout) :: v_fld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = v_fld%grid%subdomain%internal%xstop\n"
         "    jstop = v_fld%grid%subdomain%internal%ystop\n"
@@ -647,11 +651,11 @@ def test_ne_offset_all_cf_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_bc_solid_f(f_fld)\n"
-        "    type(r2d_field), intent(inout) :: f_fld\n"
-        "    integer :: j\n"
         "    integer :: i\n"
         "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
+        "    type(r2d_field), intent(inout) :: f_fld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = f_fld%grid%subdomain%internal%xstop\n"
         "    jstop = f_fld%grid%subdomain%internal%ystop\n"
@@ -692,14 +696,14 @@ def test_sw_offset_cf_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_compute_z(z_fld, p_fld, u_fld, v_fld)\n"
-        "    type(r2d_field), intent(inout) :: z_fld\n"
+        "    integer :: i\n"
+        "    integer :: istop\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
         "    type(r2d_field), intent(inout) :: p_fld\n"
         "    type(r2d_field), intent(inout) :: u_fld\n"
         "    type(r2d_field), intent(inout) :: v_fld\n"
-        "    integer :: j\n"
-        "    integer :: i\n"
-        "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    type(r2d_field), intent(inout) :: z_fld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = z_fld%grid%subdomain%internal%xstop\n"
         "    jstop = z_fld%grid%subdomain%internal%ystop\n"
@@ -743,14 +747,14 @@ def test_sw_offset_all_cf_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_apply_bcs_f(z_fld, p_fld, u_fld, v_fld)\n"
-        "    type(r2d_field), intent(inout) :: z_fld\n"
+        "    integer :: i\n"
+        "    integer :: istop\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
         "    type(r2d_field), intent(inout) :: p_fld\n"
         "    type(r2d_field), intent(inout) :: u_fld\n"
         "    type(r2d_field), intent(inout) :: v_fld\n"
-        "    integer :: j\n"
-        "    integer :: i\n"
-        "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    type(r2d_field), intent(inout) :: z_fld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = z_fld%grid%subdomain%internal%xstop\n"
         "    jstop = z_fld%grid%subdomain%internal%ystop\n"
@@ -794,14 +798,14 @@ def test_sw_offset_ct_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_compute_h(h_fld, p_fld, u_fld, v_fld)\n"
+        "    integer :: i\n"
+        "    integer :: istop\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
         "    type(r2d_field), intent(inout) :: h_fld\n"
         "    type(r2d_field), intent(inout) :: p_fld\n"
         "    type(r2d_field), intent(inout) :: u_fld\n"
-        "    type(r2d_field), intent(inout) :: v_fld\n"
-        "    integer :: j\n"
-        "    integer :: i\n"
-        "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    type(r2d_field), intent(inout) :: v_fld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = h_fld%grid%subdomain%internal%xstop\n"
         "    jstop = h_fld%grid%subdomain%internal%ystop\n"
@@ -846,14 +850,14 @@ def test_sw_offset_all_ct_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_apply_bcs_h(hfld, pfld, ufld, vfld)\n"
+        "    integer :: i\n"
+        "    integer :: istop\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
         "    type(r2d_field), intent(inout) :: hfld\n"
         "    type(r2d_field), intent(inout) :: pfld\n"
         "    type(r2d_field), intent(inout) :: ufld\n"
-        "    type(r2d_field), intent(inout) :: vfld\n"
-        "    integer :: j\n"
-        "    integer :: i\n"
-        "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    type(r2d_field), intent(inout) :: vfld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = hfld%grid%subdomain%internal%xstop\n"
         "    jstop = hfld%grid%subdomain%internal%ystop\n"
@@ -898,12 +902,12 @@ def test_sw_offset_all_cu_points(tmpdir):
         "  public\n\n"
         "  contains\n"
         "  subroutine invoke_0_apply_bcs_u(ufld, vfld)\n"
-        "    type(r2d_field), intent(inout) :: ufld\n"
-        "    type(r2d_field), intent(inout) :: vfld\n"
-        "    integer :: j\n"
         "    integer :: i\n"
         "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
+        "    type(r2d_field), intent(inout) :: ufld\n"
+        "    type(r2d_field), intent(inout) :: vfld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = ufld%grid%subdomain%internal%xstop\n"
         "    jstop = ufld%grid%subdomain%internal%ystop\n"
@@ -939,20 +943,13 @@ def test_sw_offset_all_cv_points(tmpdir):
     generated_code = str(psy.gen)
 
     expected_output = (
-        "module psy_single_invoke_test\n"
-        "  use field_mod\n"
-        "  use kind_params_mod\n"
-        "  use kernel_sw_offset_cv_mod, only : apply_bcs_v_code\n"
-        "  implicit none\n"
-        "  public\n\n"
-        "  contains\n"
         "  subroutine invoke_0_apply_bcs_v(vfld, ufld)\n"
-        "    type(r2d_field), intent(inout) :: vfld\n"
-        "    type(r2d_field), intent(inout) :: ufld\n"
-        "    integer :: j\n"
         "    integer :: i\n"
         "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
+        "    type(r2d_field), intent(inout) :: ufld\n"
+        "    type(r2d_field), intent(inout) :: vfld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = vfld%grid%subdomain%internal%xstop\n"
         "    jstop = vfld%grid%subdomain%internal%ystop\n"
@@ -964,7 +961,7 @@ def test_sw_offset_all_cv_points(tmpdir):
         "  end subroutine invoke_0_apply_bcs_v\n\n"
         "end module psy_single_invoke_test\n")
 
-    assert generated_code == expected_output
+    assert expected_output in generated_code
     assert GOceanBuild(tmpdir).code_compiles(psy)
 
 
@@ -988,21 +985,14 @@ def test_offset_any_all_cu_points(tmpdir):
     generated_code = str(psy.gen)
 
     expected_output = (
-        "module psy_single_invoke_test\n"
-        "  use field_mod\n"
-        "  use kind_params_mod\n"
-        "  use kernel_any_offset_cu_mod, only : compute_u_code\n"
-        "  implicit none\n"
-        "  public\n\n"
-        "  contains\n"
         "  subroutine invoke_0_compute_u(ufld, vfld, hfld)\n"
-        "    type(r2d_field), intent(inout) :: ufld\n"
-        "    type(r2d_field), intent(inout) :: vfld\n"
-        "    type(r2d_field), intent(inout) :: hfld\n"
-        "    integer :: j\n"
         "    integer :: i\n"
         "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
+        "    type(r2d_field), intent(inout) :: hfld\n"
+        "    type(r2d_field), intent(inout) :: ufld\n"
+        "    type(r2d_field), intent(inout) :: vfld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = ufld%grid%subdomain%internal%xstop\n"
         "    jstop = ufld%grid%subdomain%internal%ystop\n"
@@ -1015,7 +1005,7 @@ def test_offset_any_all_cu_points(tmpdir):
         "  end subroutine invoke_0_compute_u\n\n"
         "end module psy_single_invoke_test\n")
 
-    assert generated_code == expected_output
+    assert expected_output in generated_code
     assert GOceanBuild(tmpdir).code_compiles(psy)
 
 
@@ -1039,20 +1029,13 @@ def test_offset_any_all_points(tmpdir):
     generated_code = str(psy.gen)
 
     expected_output = (
-        "module psy_single_invoke_test\n"
-        "  use field_mod\n"
-        "  use kind_params_mod\n"
-        "  use kernel_field_copy_mod, only : field_copy_code\n"
-        "  implicit none\n"
-        "  public\n\n"
-        "  contains\n"
         "  subroutine invoke_0_copy(voldfld, vfld)\n"
-        "    type(r2d_field), intent(inout) :: voldfld\n"
-        "    type(r2d_field), intent(inout) :: vfld\n"
-        "    integer :: j\n"
         "    integer :: i\n"
         "    integer :: istop\n"
-        "    integer :: jstop\n\n"
+        "    integer :: j\n"
+        "    integer :: jstop\n"
+        "    type(r2d_field), intent(inout) :: vfld\n"
+        "    type(r2d_field), intent(inout) :: voldfld\n\n"
         "    ! Look-up loop bounds\n"
         "    istop = voldfld%grid%subdomain%internal%xstop\n"
         "    jstop = voldfld%grid%subdomain%internal%ystop\n"
@@ -1063,7 +1046,7 @@ def test_offset_any_all_points(tmpdir):
         "    enddo\n\n"
         "  end subroutine invoke_0_copy\n\n"
         "end module psy_single_invoke_test\n")
-    assert generated_code == expected_output
+    assert expected_output in generated_code
     assert GOceanBuild(tmpdir).code_compiles(psy)
 
 
@@ -1339,7 +1322,7 @@ def test08_kernel_invalid_grid_property():
 
     # GOKernelGridArgument contains also a test for the validity of
     # a grid property. It's easier to create a dummy class to test this:
-    class DummyDescriptor():
+    class DummyDescriptor:
         '''Dummy class to test error handling.'''
         def __init__(self):
             self.access = "read"

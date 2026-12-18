@@ -8,6 +8,7 @@
 forward_accesses routine.'''
 
 import pytest
+
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import (
     ArrayReference,
@@ -16,19 +17,15 @@ from psyclone.psyir.nodes import (
     CodeBlock,
     IfBlock,
     Loop,
-    Reference,
-    Routine,
     Node,
     OMPParallelDirective,
+    Reference,
+    Routine,
     WhileLoop,
 )
-from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.psyir.symbols import (
-    DataSymbol,
-    ScalarType,
-    UnsupportedType
-)
+from psyclone.psyir.symbols import DataSymbol, ScalarType, UnsupportedType
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
+from psyclone.psyir.transformations import OMPParallelTrans
 
 
 def test_definition_use_chain_init_and_properties(fortran_reader):
@@ -131,6 +128,12 @@ def test_definition_use_chain_init_and_properties(fortran_reader):
     assert ("All references provided into a DefinitionUseChain "
             "must have the same parent in the ancestor Schedule."
             in str(excinfo.value))
+
+    # Check that we can create an empty DUC and the find_forward and
+    # find_backward accesses don't crash either.
+    duc = DefinitionUseChain([])
+    assert duc.find_forward_accesses() == {}
+    assert duc.find_backward_accesses() == {}
 
 
 def test_definition_use_chain_is_basic_block(fortran_reader):
@@ -340,10 +343,11 @@ def test_definition_use_chain_find_basic_blocks(fortran_reader):
     assert len(blocks) == 3
     assert len(blocks[0]) == 1
     assert blocks[0][0] is ifblock.if_body.children[0]
-    assert len(blocks[1]) == 3
+    assert len(blocks[1]) == 4
     assert blocks[1][0] is ifblock.if_body.children[1].start_expr
     assert blocks[1][1] is ifblock.if_body.children[1].stop_expr
     assert blocks[1][2] is ifblock.if_body.children[1].step_expr
+    assert blocks[1][3] is ifblock.if_body.children[1].variable_reference
     assert blocks[2] == ifblock.if_body.children[1].loop_body.children[:]
 
     # Try for the basic blocks in the else_body. Since else if we have a
@@ -524,12 +528,14 @@ end subroutine bar
     c_sig = ref.get_signature_and_indices()[0]
     chains = DefinitionUseChain(ref, [routine])
     reaches = chains.find_forward_accesses()
-    # 2 results:
+    # 3 results:
     # b = C + d (Assignment 6)
-    # call bar(c, d) (The second Call)
-    assert len(reaches[c_sig]) == 2
+    # call bar(C, d) (The second Call, since C is intent in it doesn't kill the chain)
+    # b = b + C (Assignment 7)
+    assert len(reaches[c_sig]) == 3
     assert reaches[c_sig][0] is routine.walk(Assignment)[5].rhs.children[0]
     assert reaches[c_sig][1] is routine.walk(Call)[1].arguments[0]
+    assert reaches[c_sig][2] is routine.walk(Assignment)[6].rhs.children[1]
 
 
 def test_definition_use_chain_find_forward_accesses_assignment(
@@ -658,9 +664,8 @@ def test_definition_use_chain_find_forward_accesses_loop_example(
     reaches = chains.find_forward_accesses()[i_sig]
     # We should have 1 reaches
     assert len(reaches) == 1
-    # TODO #3486: Currently it is the whole loop, but now the loop variable
-    # is in the tree, so it should point to it
-    assert reaches[0] is routine.walk(Loop)[0]
+    # The result is the loop variable
+    assert reaches[0] is routine.walk(Loop)[0].variable_reference
 
 
 def test_definition_use_chain_find_forward_accesses_while_loop_example(
@@ -1541,3 +1546,92 @@ def test_if_else_behaviour(fortran_reader):
     assert len(next_accesses) == 2
     assert next_accesses[0] is references[6]
     assert next_accesses[1] is references[7]
+
+
+def test_forward_access_loop_var(fortran_reader):
+    ''' Test that the DUCs find a loop variable when searching
+    for forward_accesses.'''
+    psyir = fortran_reader.psyir_from_source("""
+        subroutine test
+        integer :: a, i
+
+        i = a
+        do i = 1, 100
+
+        end do
+        i = 1
+        end subroutine
+        """)
+    routine = psyir.walk(Routine)[0]
+    lhs = routine.walk(Assignment)[0].lhs
+    l_sig = lhs.get_signature_and_indices()[0]
+    chains = DefinitionUseChain([lhs])
+    reaches = chains.find_forward_accesses()[l_sig]
+    assert len(reaches) == 1
+    assert reaches[0] is routine.walk(Loop)[0].variable_reference
+
+
+def test_forward_accesses_case_keeps_correct_control_flow(fortran_reader):
+    ''' Test that the DUCs do forward accesses correctly with complex control
+    flow including empty if statements.'''
+    psyir = fortran_reader.psyir_from_source("""
+    subroutine test
+    integer :: a, i
+
+    do i = 1, 10
+    b = a
+    end do
+    if (i > 2) then
+       a = 2
+    end if
+    if (i == 3) then
+
+    end if
+    a = 9
+    end subroutine
+    """)
+
+    routine = psyir.walk(Routine)[0]
+    assigns = routine.walk(Assignment)
+    a_rhs = assigns[0].rhs
+    a_sig = a_rhs.get_signature_and_indices()[0]
+    chains = DefinitionUseChain([a_rhs])
+
+    # Forward accesses should find itself, followed by the A = 2 in the first
+    # Block, and the final A = 9.
+
+    reaches = chains.find_forward_accesses()[a_sig]
+    assert len(reaches) == 3
+    assert reaches[0] is a_rhs
+    assert reaches[1] is assigns[1].lhs
+    assert reaches[2] is assigns[2].lhs
+
+
+def test_forward_accesses_loop_declarations_order(fortran_reader):
+    ''' Test that the DUCs do forward accesses correctly when the start,
+    stop, step and loop variable are all the same symbol'''
+    psyir = fortran_reader.psyir_from_source("""
+    subroutine test
+    integer :: i
+
+    i = 0
+    do i = i, i, i
+
+    end do
+    end subroutine test""")
+
+    routine = psyir.walk(Routine)[0]
+    assign = routine.walk(Assignment)[0]
+    lhs = assign.lhs
+    i_sig = lhs.get_signature_and_indices()[0]
+    chains = DefinitionUseChain([lhs])
+    loop = routine.walk(Loop)[0]
+
+    reaches = chains.find_forward_accesses()[i_sig]
+    # The DUCs find the start/stop/step then the variable, as these are
+    # all read before the variable is written to.
+    assert len(reaches) == 4
+    assert reaches[0] is loop.start_expr
+    assert reaches[1] is loop.stop_expr
+    assert reaches[2] is loop.step_expr
+    assert reaches[3] is loop.variable_reference

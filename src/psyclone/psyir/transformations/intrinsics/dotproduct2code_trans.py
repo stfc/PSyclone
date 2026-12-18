@@ -15,14 +15,23 @@ better than the intrinsic.
 # pylint: disable=too-many-locals
 
 from psyclone.psyir.nodes import (
-    BinaryOperation, Assignment, Reference, Loop, Literal, ArrayReference,
-    Range, Routine, IntrinsicCall)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Range,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
-from psyclone.psyir.transformations.transformation_error \
-    import TransformationError
-from psyclone.psyir.transformations.intrinsics.intrinsic2code_basetrans \
-    import Intrinsic2CodeBaseTrans
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
+
+from .intrinsic2code_basetrans import Intrinsic2CodeBaseTrans
 
 
 @transformation_documentation_wrapper
@@ -63,11 +72,11 @@ class DotProduct2CodeTrans(Intrinsic2CodeBaseTrans):
     >>> trans.apply(psyir.walk(IntrinsicCall)[0])
     >>> print(FortranWriter()(psyir))
     subroutine dot_product_test(v1, v2)
-      real, dimension(10), intent(in) :: v1
-      real, dimension(10), intent(in) :: v2
-      real :: result
       integer :: i
       real :: res_dot_product
+      real :: result
+      real, dimension(10), intent(in) :: v1
+      real, dimension(10), intent(in) :: v2
     <BLANKLINE>
       res_dot_product = 0.0
       do i = 1, 10, 1
@@ -256,7 +265,3 @@ class DotProduct2CodeTrans(Intrinsic2CodeBaseTrans):
         # Add the initialisation and loop nodes into the PSyIR tree
         assignment.parent.children.insert(assignment.position, assign)
         assignment.parent.children.insert(assignment.position, iloop)
-
-
-# For AutoAPI auto-documentation generation.
-__all__ = ["DotProduct2CodeTrans"]

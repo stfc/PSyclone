@@ -10,8 +10,7 @@ the metadata associated with a columnwise operator argument. Supports the
 creation, modification and Fortran output of a ColumnwiseOperator argument.
 
 '''
-from psyclone.domain.lfric.kernel.operator_arg_metadata import \
-    OperatorArgMetadata
+from .operator_arg_metadata import OperatorArgMetadata
 
 
 class ColumnwiseOperatorArgMetadata(OperatorArgMetadata):
@@ -24,6 +23,3 @@ class ColumnwiseOperatorArgMetadata(OperatorArgMetadata):
     form = "gh_columnwise_operator"
     # The name to use for any exceptions.
     check_name = "columnwise-operator"
-
-
-__all__ = ["ColumnwiseOperatorArgMetadata"]

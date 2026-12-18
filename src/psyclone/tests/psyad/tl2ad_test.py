@@ -11,23 +11,45 @@ within the psyad directory.
 '''
 import logging
 import os
+
 import pytest
 
 from psyclone.errors import InternalError
 from psyclone.psyad import (
-    generate_adjoint_str, generate_adjoint, generate_adjoint_test)
+    generate_adjoint,
+    generate_adjoint_str,
+    generate_adjoint_test,
+)
 from psyclone.psyad.tl2ad import (
-    _create_inner_product, _create_array_inner_product,
-    _get_active_variables_datatype, _add_precision_symbol)
+    _add_precision_symbol,
+    _create_array_inner_product,
+    _create_inner_product,
+    _get_active_variables_datatype,
+)
 from psyclone.psyir.nodes import (
-    Container, FileContainer, Return, Routine, Assignment, BinaryOperation,
-    IntrinsicCall, Literal, Reference)
+    Assignment,
+    BinaryOperation,
+    Container,
+    FileContainer,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Return,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, SymbolTable, ScalarType, ArrayType, RoutineSymbol,
-    ImportInterface, ContainerSymbol, ArgumentInterface,
-    UnsupportedFortranType, UnresolvedType)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 from psyclone.tests.utilities import Compile
-
 
 TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LFRIC_TEST_FILES_DIR = os.path.join(TESTS_DIR, "test_files", "lfric")
@@ -102,7 +124,7 @@ def test_generate_adjoint_str_lfric_api():
 
     '''
     testkern = os.path.join(LFRIC_TEST_FILES_DIR, "tl_testkern_mod.F90")
-    with open(testkern, mode="r", encoding="utf-8") as kfile:
+    with open(testkern, encoding="utf-8") as kfile:
         tl_code = kfile.read()
     adj, test = generate_adjoint_str(tl_code,
                                      ["xi", "u", "res_dot_product", "curl_u"],
@@ -153,11 +175,11 @@ def test_generate_adjoint_str_trans(tmpdir):
         "end program test\n")
     expected = (
         "program adj_test\n"
-        "  real :: a\n"
-        "  real, dimension(10) :: b\n"
-        "  real, dimension(10) :: c\n"
         "  integer :: i\n"
-        "  real :: res_dot_product\n\n"
+        "  real :: a\n"
+        "  real :: res_dot_product\n"
+        "  real, dimension(10) :: b\n"
+        "  real, dimension(10) :: c\n\n"
         "  a = 0.0\n  b = 0.0\n  res_dot_product = 0.0\n"
         "  res_dot_product = res_dot_product + a\n"
         "  a = 0.0\n"
@@ -1002,8 +1024,8 @@ def test_generate_harness_constant_kind(fortran_reader, fortran_writer):
     ad_psyir = generate_adjoint(tl_psyir, ["field"])
     test_psyir = generate_adjoint_test(tl_psyir, ad_psyir, ["field"])
     harness = fortran_writer(test_psyir)
-    assert ("  use adj_my_mod, only : adj_kern\n"
-            "  integer, parameter :: r_def = 8\n" in harness)
+    assert "  use adj_my_mod, only : adj_kern\n" in harness
+    assert "  integer, parameter :: r_def = 8\n" in harness
     assert ("  real(kind=r_def), dimension(npts) :: field\n"
             "  real(kind=r_def), dimension(npts) :: field_input" in harness)
     assert "real(kind=r_def) :: inner1\n" in harness

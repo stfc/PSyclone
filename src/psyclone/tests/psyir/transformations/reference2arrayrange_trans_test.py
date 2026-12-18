@@ -12,18 +12,24 @@ import pytest
 
 from psyclone.errors import InternalError
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import (
-    Reference, Assignment)
+from psyclone.psyir.nodes import Assignment, Reference
 from psyclone.psyir.symbols import (
-    Symbol, DataSymbol, UnresolvedType, UnsupportedFortranType, StructureType)
-from psyclone.psyir.transformations import (Reference2ArrayRangeTrans,
-                                            TransformationError)
+    DataSymbol,
+    StructureType,
+    Symbol,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
+from psyclone.psyir.transformations import (
+    Reference2ArrayRangeTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import Compile
 
 CODE = (
     "program test\n"
-    "  real, dimension(10) :: a\n"
-    "  real :: b\n\n"
+    "  real :: b\n"
+    "  real, dimension(10) :: a\n\n"
     "  a = b\n"
     "end program test\n")
 
@@ -103,7 +109,7 @@ def test_rhs(fortran_reader, fortran_writer):
     '''Test that an array notation on the rhs also gets modified.'''
     code = CODE.replace("a = b", "a = b * c\n")
     code = code.replace(":: a", ":: a, b, c")
-    code = code.replace("  real :: b\n\n", "")
+    code = code.replace("  real :: b\n", "")
     result = apply_trans(fortran_reader, fortran_writer, code)
     assert "a(:) = b(:) * c(:)\n" in result
 
@@ -114,7 +120,7 @@ def test_multid(fortran_reader, fortran_writer):
         "  real, dimension(10) :: a\n", "  integer :: n,m\n  real, "
         "dimension(n,m,10) :: a, b, c\n")
     code = code.replace("a = b", "a = b * c\n")
-    code = code.replace("  real :: b\n\n", "")
+    code = code.replace("  real :: b\n", "")
     result = apply_trans(fortran_reader, fortran_writer, code)
     assert "a(:,:,:) = b(:,:,:) * c(:,:,:)\n" in result
 

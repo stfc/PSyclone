@@ -22,23 +22,34 @@ import pathlib
 import shutil
 import sys
 import traceback
-from typing import Callable, Iterable, List, Optional, Tuple, Union
+from collections.abc import Callable, Iterable
 
 from fparser.api import get_reader
 from fparser.two import Fortran2003
 
 from psyclone.alg_gen import Alg, NoInvokesError
 from psyclone.configuration import (
-    Config, ConfigurationError, LFRIC_API_NAMES, GOCEAN_API_NAMES)
+    GOCEAN_API_NAMES,
+    LFRIC_API_NAMES,
+    Config,
+    ConfigurationError,
+)
 from psyclone.domain.common.algorithm.psyir import (
-    AlgorithmInvokeCall, KernelFunctor)
+    AlgorithmInvokeCall,
+    KernelFunctor,
+)
 from psyclone.domain.common.transformations import AlgTrans
 from psyclone.domain.gocean.transformations import (
-    RaisePSyIR2GOceanKernTrans, GOceanAlgInvoke2PSyCallTrans)
+    GOceanAlgInvoke2PSyCallTrans,
+    RaisePSyIR2GOceanKernTrans,
+)
 from psyclone.domain.lfric.algorithm import LFRicBuiltinFunctor
 from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.domain.lfric.transformations import (
-    LFRicAlgTrans, RaisePSyIR2LFRicKernTrans, LFRicAlgInvoke2PSyCallTrans)
+    LFRicAlgInvoke2PSyCallTrans,
+    LFRicAlgTrans,
+    RaisePSyIR2LFRicKernTrans,
+)
 from psyclone.errors import GenerationError, InternalError
 from psyclone.line_length import FortLineLength
 from psyclone.parse import ModuleManager
@@ -84,12 +95,12 @@ FIXED_FORM = (".f", ".for", ".fpp", ".ftn", ".F", ".FOR", ".FPP", ".FTN")
 
 def load_script(
         script_name: str,
-        kwargs_str: Optional[str] = None,
+        kwargs_str: str | None = None,
         function_name: str = "trans",
         is_optional: bool = False
-) -> Tuple[Optional[Callable],
-           List[str],
-           Union[bool, List[str]],
+) -> tuple[Callable | None,
+           list[str],
+           bool | list[str],
            dict[str, str]]:
     ''' Loads the specified script containing a PSyclone recipe. This is done
     without adding the imported symbol to the system list of all Python
@@ -190,17 +201,17 @@ def load_script(
 
 def generate(filename: str,
              api: str = "",
-             kernel_paths: Optional[list[str]] = None,
-             script_name: Optional[str] = None,
-             kwargs_str: Optional[str] = None,
+             kernel_paths: list[str] | None = None,
+             script_name: str | None = None,
+             kwargs_str: str | None = None,
              line_length: bool = False,
-             distributed_memory: Optional[bool] = None,
+             distributed_memory: bool | None = None,
              kern_out_path: str = "",
              keep_comments: bool = False,
              keep_directives: bool = False,
              keep_conditional_openmp_statements: bool = False,
              free_form: bool = True
-             ) -> Tuple[Optional[str], str]:
+             ) -> tuple[str | None, str]:
     # pylint: disable=too-many-arguments, too-many-statements
     # pylint: disable=too-many-branches, too-many-locals
     '''Takes a PSyclone algorithm specification as input and outputs the
@@ -262,10 +273,10 @@ def generate(filename: str,
     Config.get().kernel_output_dir = kern_out_path
 
     if not os.path.isfile(filename):
-        raise IOError(f"File '{filename}' not found")
+        raise OSError(f"File '{filename}' not found")
     for kernel_path in kernel_paths:
         if not os.access(kernel_path, os.R_OK):
-            raise IOError(
+            raise OSError(
                 f"Kernel search path '{kernel_path}' not found")
 
     # TODO #2011: investigate if kernel search path and module manager
@@ -311,7 +322,7 @@ def generate(filename: str,
         else:
             try:
                 psyir = reader.psyir_from_file(filename)
-            except (InternalError, ValueError, IOError) as err:
+            except (OSError, InternalError, ValueError) as err:
                 print(f"Failed to create PSyIR from file '{filename}'",
                       file=sys.stderr)
                 logger.error(err, exc_info=True)
@@ -380,7 +391,7 @@ def generate(filename: str,
                 try:
                     # Create language-level PSyIR from the kernel file
                     kernel_psyir = reader.psyir_from_file(filepath)
-                except (InternalError, ValueError, IOError) as info:
+                except (OSError, InternalError, ValueError) as info:
                     print(f"Failed to create PSyIR from kernel file "
                           f"'{filepath}'", file=sys.stderr)
                     logger.error(info, exc_info=True)
@@ -799,8 +810,7 @@ def main(arguments: list[str]) -> None:
             with open(args.filename, encoding="utf8") as alg_file:
                 alg = alg_file.read()
             psy = ""
-        except (OSError, IOError, ParseError, GenerationError,
-                RuntimeError):
+        except (OSError, ParseError, GenerationError, RuntimeError):
             _, exc_value, _ = sys.exc_info()
             print(exc_value, file=sys.stderr)
             sys.exit(1)
@@ -905,7 +915,7 @@ def code_transformation_mode(input_file: str,
                              keep_comments: bool,
                              keep_directives: bool,
                              keep_conditional_openmp_statements: bool,
-                             kwargs_str: Optional[str] = None,
+                             kwargs_str: str | None = None,
                              free_form: bool = True,
                              line_length: str = "off"):
     '''
@@ -946,7 +956,7 @@ def code_transformation_mode(input_file: str,
         # If line_length "all" is provided, check the input source
         fll = FortLineLength()
         if line_length == "all":
-            with open(input_file, "r", encoding='utf8') as myfile:
+            with open(input_file, encoding='utf8') as myfile:
                 code_str = myfile.read()
                 if fll.long_lines(code_str):
                     print(f"'{filename}' does not conform to the specified "
@@ -965,7 +975,7 @@ def code_transformation_mode(input_file: str,
         )
         try:
             psyir = reader.psyir_from_file(input_file)
-        except (InternalError, ValueError, IOError) as err:
+        except (OSError, InternalError, ValueError) as err:
             form = "free form" if free_form else "fixed form"
             print(f"Failed to create PSyIR from file '{input_file}' due "
                   f"to:\n{str(err)}. File was treated as {form}.",
@@ -1006,4 +1016,6 @@ def code_transformation_mode(input_file: str,
                   "FILES_TO_SKIP.", file=sys.stdout)
 
     # TODO #3514: proper cleanup using with
-    del sys.path[0]
+    if script_name:
+        # sys.path was only modified if a script was actually specified.
+        del sys.path[0]

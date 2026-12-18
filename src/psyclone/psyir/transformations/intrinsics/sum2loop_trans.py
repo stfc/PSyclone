@@ -12,11 +12,11 @@ parallelisation approach, or if the performance in the inline code is
 better than the intrinsic.
 
 '''
-from psyclone.psyir.nodes import BinaryOperation, Literal, IntrinsicCall
+from psyclone.psyir.nodes import BinaryOperation, IntrinsicCall, Literal
 from psyclone.psyir.symbols import ScalarType
-from psyclone.psyir.transformations.intrinsics.array_reduction_base_trans \
-    import ArrayReductionBaseTrans
 from psyclone.utils import transformation_documentation_wrapper
+
+from .array_reduction_base_trans import ArrayReductionBaseTrans
 
 
 @transformation_documentation_wrapper
@@ -95,13 +95,13 @@ class Sum2LoopTrans(ArrayReductionBaseTrans):
     >>> Sum2LoopTrans().apply(sum_node)
     >>> print(FortranWriter()(psyir))
     subroutine sum_test(array, n, m)
-      integer :: n
-      integer :: m
-      real, dimension(10,10) :: array
-      real :: result
       integer :: idx
       integer :: idx_1
+      integer :: m
+      integer :: n
       real :: reduction_var
+      real :: result
+      real, dimension(10,10) :: array
     <BLANKLINE>
       reduction_var = 0.0
       do idx = 1, 10, 1
@@ -168,7 +168,3 @@ class Sum2LoopTrans(ArrayReductionBaseTrans):
 
         '''
         super().apply(node, options=options, **kwargs)
-
-
-# For AutoAPI auto-documentation generation.
-__all__ = ["Sum2LoopTrans"]

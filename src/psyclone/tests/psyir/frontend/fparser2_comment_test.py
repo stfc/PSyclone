@@ -9,23 +9,21 @@
 PSyIR front-end"""
 
 import pytest
-
 from fparser.two import Fortran2003
 
+from psyclone.psyir.backend.fortran import FortranWriter
+from psyclone.psyir.commentable_mixin import CommentableMixin
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Container,
-    Routine,
     Assignment,
-    Loop,
-    IfBlock,
     Call,
     CodeBlock,
+    Container,
+    IfBlock,
+    Loop,
+    Routine,
 )
-from psyclone.psyir.commentable_mixin import CommentableMixin
 from psyclone.psyir.symbols import DataTypeSymbol, StructureType
-
-from psyclone.psyir.backend.fortran import FortranWriter
 
 # Test code
 CODE = """
@@ -644,9 +642,9 @@ def test_labels_found_with_comments(fortran_writer):
     # results in errors from flake8, so this is chosen to mitigate those
     # errors.
     correct = """subroutine foo()
+  integer :: a
   integer :: i
   integer :: j
-  integer :: a
   logical :: cond1
   logical :: cond2
 
@@ -702,9 +700,9 @@ end subroutine foo
     # get formatted by PSyclone, but keeps its original
     # formatting from fparser.
     correct = """subroutine foo()
+  integer :: a
   integer :: i
   integer :: j
-  integer :: a
   logical :: cond1
   logical :: cond2
 

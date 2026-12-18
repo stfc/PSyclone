@@ -15,8 +15,16 @@ from fparser.two.utils import walk
 
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    Assignment, BinaryOperation, CodeBlock, Literal, Loop, Routine, Schedule,
-    WhileLoop, Reference)
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+    Schedule,
+    WhileLoop,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.tests.utilities import Compile
 
@@ -196,10 +204,10 @@ def test_do_inside_while(fortran_reader, fortran_writer, tmpdir):
 
     output = fortran_writer(psyir)
     correct = '''subroutine test_subroutine()
-  integer :: j
-  integer :: iu_stdout
-  integer :: range_bands
   integer :: i
+  integer :: iu_stdout
+  integer :: j
+  integer :: range_bands
 
   i = 0
   do while (.true.)

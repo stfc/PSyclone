@@ -9,7 +9,8 @@
 
 from psyclone.psyGen import CodedKern, Transformation
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -66,6 +67,3 @@ class KernelInlineTrans(Transformation):
         # inline during transformation time (instead of deferring it) and
         # keep the contents in an InlinedKern node that preserve the metadata
         node._inline = True
-
-
-__all__ = ["KernelInlineTrans"]

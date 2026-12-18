@@ -9,11 +9,25 @@
 
 import pytest
 
-from psyclone.psyir.symbols import (
-    AutomaticInterface, ArrayType, TypedSymbol, ContainerSymbol, DataSymbol,
-    ImportInterface, UnresolvedInterface, ScalarType, DataTypeSymbol, NoType,
-    RoutineSymbol, Symbol, SymbolTable, UnresolvedType, UnsupportedFortranType)
 from psyclone.psyir.nodes import Literal, Reference
+from psyclone.psyir.symbols import (
+    ArrayType,
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    TypedSymbol,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 class TSymbol(TypedSymbol):
@@ -251,7 +265,7 @@ def test_typed_symbol_replace_symbols_using(table):
         table.add(new_kind)
         sym.replace_symbols_using(table)
     else:
-        sym.replace_symbols_using(new_kind)
+        sym.replace_symbols_using({kind: new_kind})
     assert sym.datatype.precision.symbol is new_kind
     tsym = DataTypeSymbol("a_type", UnresolvedType())
     sym2 = TSymbol("b", tsym)
@@ -263,7 +277,7 @@ def test_typed_symbol_replace_symbols_using(table):
         table.add(new_tsym)
         sym2.replace_symbols_using(table)
     else:
-        sym2.replace_symbols_using(new_tsym)
+        sym2.replace_symbols_using({tsym: new_tsym})
     assert sym2.datatype is new_tsym
 
 
@@ -287,3 +301,24 @@ def test_typed_symbol_get_all_accessed_symbols():
     # Dependencies are ignored for imported symbols.
     struct_sym.interface = ImportInterface(ContainerSymbol("somewhere"))
     assert not struct_sym.get_all_accessed_symbols()
+
+
+def test_typed_symbol_is_external_intrinsic():
+    '''
+    Test the is_external and is_intrinsic properties of TypedSymbol.
+    '''
+    dtype = ScalarType(ScalarType.Intrinsic.INTEGER,
+                       ScalarType.Precision.SINGLE,
+                       intrinsic_external_property =
+                       DataType.IntrinsicExternalProperty.EXTERNAL)
+    external_sym = TSymbol("b", dtype)
+    assert external_sym.is_external
+    assert not external_sym.is_intrinsic
+
+    dtype = ScalarType(ScalarType.Intrinsic.INTEGER,
+                       ScalarType.Precision.SINGLE,
+                       intrinsic_external_property =
+                       DataType.IntrinsicExternalProperty.INTRINSIC)
+    internal_sym = TSymbol("b", dtype)
+    assert internal_sym.is_intrinsic
+    assert not internal_sym.is_external
