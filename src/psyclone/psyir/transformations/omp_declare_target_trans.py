@@ -9,14 +9,16 @@
 This module provides the implementation of OMPDeclareTargetTrans
 
 '''
-from typing import Any, Optional, Union
+from typing import Any
 
+from psyclone.psyGen import Kern, Transformation
 from psyclone.psyir.nodes import OMPDeclareTargetDirective, Routine
 from psyclone.psyir.transformations.callee_transformation_mixin import (
-    CalleeTransformationMixin)
-from psyclone.psyGen import Transformation, Kern
+    CalleeTransformationMixin,
+)
 from psyclone.psyir.transformations.mark_routine_for_gpu_mixin import (
-    MarkRoutineForGPUMixin)
+    MarkRoutineForGPUMixin,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -31,7 +33,7 @@ class OMPDeclareTargetTrans(Transformation,
 
     >>> from psyclone.psyir.frontend.fortran import FortranReader
     >>> from psyclone.psyir.backend.fortran import FortranWriter
-    >>> from psyclone.psyir.nodes import Loop
+    >>> from psyclone.psyir.nodes import Routine
     >>> from psyclone.psyir.transformations import OMPDeclareTargetTrans
     >>>
     >>> tree = FortranReader().psyir_from_source("""
@@ -66,8 +68,8 @@ class OMPDeclareTargetTrans(Transformation,
 
     '''
     def apply(self,
-              node: Union[Routine, Kern],
-              options: Optional[dict[str, Any]] = None,
+              node: Routine | Kern,
+              options: dict[str, Any] | None = None,
               force: bool = False,
               device_string: str = "",
               **kwargs) -> None:
@@ -97,8 +99,8 @@ class OMPDeclareTargetTrans(Transformation,
                 routine.children.insert(0, OMPDeclareTargetDirective())
 
     def validate(self,
-                 node: Union[Kern, Routine],
-                 options: Optional[dict[str, Any]] = None,
+                 node: Kern | Routine,
+                 options: dict[str, Any] | None = None,
                  **kwargs) -> None:
         ''' Check that an OMPDeclareTargetDirective can be inserted.
 

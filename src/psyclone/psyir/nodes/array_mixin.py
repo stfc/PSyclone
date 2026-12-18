@@ -8,7 +8,6 @@
 ''' This module contains the implementation of the abstract ArrayMixin. '''
 
 import abc
-from typing import Optional, Tuple
 
 from psyclone.core import SymbolicMaths
 from psyclone.errors import InternalError
@@ -22,7 +21,11 @@ from psyclone.psyir.nodes.ranges import Range
 from psyclone.psyir.nodes.reference import Reference
 from psyclone.psyir.symbols import DataSymbol, DataTypeSymbol
 from psyclone.psyir.symbols.datatypes import (
-    ArrayType, ScalarType, UnresolvedType, UnsupportedType)
+    ArrayType,
+    ScalarType,
+    UnresolvedType,
+    UnsupportedType,
+)
 
 
 class ArrayMixin(metaclass=abc.ABCMeta):
@@ -127,7 +130,8 @@ class ArrayMixin(metaclass=abc.ABCMeta):
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes.structure_accessor_mixin import (
-            StructureAccessorMixin)
+            StructureAccessorMixin,
+        )
         if (isinstance(expr, IntrinsicCall) and
                 expr.intrinsic == bound_operator):
             array = expr.arguments[0]
@@ -247,8 +251,10 @@ class ArrayMixin(metaclass=abc.ABCMeta):
                 cnames[-1] = cnames[-1][0]
             # Have to import here to avoid circular dependencies.
             # pylint: disable=import-outside-toplevel
-            from psyclone.psyir.nodes import (ArrayOfStructuresReference,
-                                              StructureReference)
+            from psyclone.psyir.nodes import (
+                ArrayOfStructuresReference,
+                StructureReference,
+            )
             if isinstance(root_ref, ArrayMixin):
                 new_indices = [idx.copy() for idx in root_ref.indices]
                 ref = ArrayOfStructuresReference.create(
@@ -475,7 +481,7 @@ class ArrayMixin(metaclass=abc.ABCMeta):
                 return False
         return True
 
-    def is_full_range(self, index: Optional[int] = None) -> bool:
+    def is_full_range(self, index: int | None = None) -> bool:
         ''' Returns whether the array access iterates over the whole
         associated array. Can optionally be provided a single index
         to check if it iterates over a whole dimension of the array.
@@ -510,7 +516,7 @@ class ArrayMixin(metaclass=abc.ABCMeta):
         return True
 
     @property
-    def indices(self) -> Tuple[Node]:
+    def indices(self) -> tuple[Node]:
         '''
         Supports semantic-navigation by returning the list of nodes
         representing the index expressions for this array reference.
@@ -842,7 +848,3 @@ class ArrayMixin(metaclass=abc.ABCMeta):
 
         # Everything matches.
         return True
-
-
-# For AutoAPI documentation generation
-__all__ = ['ArrayMixin']

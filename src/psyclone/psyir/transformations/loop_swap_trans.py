@@ -9,8 +9,9 @@
 
 from psyclone.psyir.nodes import Call, CodeBlock, Loop, Reference
 from psyclone.psyir.transformations.loop_trans import LoopTrans
-from psyclone.psyir.transformations.transformation_error import \
-        TransformationError
+from psyclone.psyir.transformations.transformation_error import (
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -163,7 +164,3 @@ class LoopSwapTrans(LoopTrans):
         inner.loop_body.addchild(outer)
         # Insert again the inner code in the new inner loop
         outer.addchild(inner_loop_body)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["LoopSwapTrans"]

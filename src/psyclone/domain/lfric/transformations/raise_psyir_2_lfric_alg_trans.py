@@ -10,11 +10,14 @@ we transform PSyIR invoke calls to LFRic algorithm-layer-specific
 invoke calls which uses specialised classes.
 
 '''
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.domain.common.transformations import RaisePSyIR2AlgTrans
 from psyclone.domain.lfric.algorithm.psyir import (
-    LFRicBuiltinFunctorFactory, LFRicKernelFunctor, LFRicAlgorithmInvokeCall)
+    LFRicAlgorithmInvokeCall,
+    LFRicBuiltinFunctorFactory,
+    LFRicKernelFunctor,
+)
 from psyclone.psyir.nodes import Call
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -27,7 +30,7 @@ class RaisePSyIR2LFRicAlgTrans(RaisePSyIR2AlgTrans):
 
     '''
     def apply(self, call: Call, index: int,
-              options: Optional[dict[str, Any]] = None,
+              options: dict[str, Any] | None = None,
               **kwargs: Any) -> None:
         ''' Apply the transformation to the supplied node.
 
@@ -68,6 +71,3 @@ class RaisePSyIR2LFRicAlgTrans(RaisePSyIR2AlgTrans):
         invoke_call.inline_comment = call.inline_comment
 
         call.replace_with(invoke_call)
-
-
-__all__ = ['RaisePSyIR2LFRicAlgTrans']

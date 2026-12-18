@@ -14,13 +14,21 @@ import pytest
 
 from psyclone.errors import GenerationError
 from psyclone.psyir.nodes import (
-    Assignment, ACCKernelsDirective, Loop, Reference, Routine
+    ACCKernelsDirective,
+    Assignment,
+    Loop,
+    Reference,
+    Routine,
 )
 from psyclone.psyir.symbols import UnsupportedFortranType
 from psyclone.psyir.transformations import (
-    ACCKernelsTrans, TransformationError, ProfileTrans, ACCLoopTrans)
-from psyclone.transformations import ACCEnterDataTrans
+    ACCKernelsTrans,
+    ACCLoopTrans,
+    ProfileTrans,
+    TransformationError,
+)
 from psyclone.tests.utilities import get_invoke
+from psyclone.transformations import ACCEnterDataTrans
 
 EXPLICIT_LOOP = ("program do_loop\n"
                  "use kind_params_mod\n"

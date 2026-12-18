@@ -7,11 +7,12 @@
 
 ''' This module contains the ACCLoopTrans transformation.'''
 
-from typing import Any, Optional
+from typing import Any
 
+from psyclone.psyir.nodes import ACCLoopDirective, Loop, Node, PSyDataNode
 from psyclone.psyir.transformations.parallel_loop_trans import (
-    ParallelLoopTrans)
-from psyclone.psyir.nodes import (ACCLoopDirective, Loop, Node, PSyDataNode)
+    ParallelLoopTrans,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -58,7 +59,7 @@ class ACCLoopTrans(ParallelLoopTrans):
         return "Adds an 'OpenACC loop' directive to a loop"
 
     def _directive(
-        self, children: list[Node], collapse: Optional[int] = None
+        self, children: list[Node], collapse: int | None = None
     ) -> ACCLoopDirective:
         '''
         Creates the ACCLoopDirective needed by this sub-class of
@@ -76,7 +77,7 @@ class ACCLoopTrans(ParallelLoopTrans):
                                      vector=self._vector)
         return directive
 
-    def apply(self, node: Loop, options: Optional[dict[str, Any]] = None,
+    def apply(self, node: Loop, options: dict[str, Any] | None = None,
               independent: bool = True,
               sequential: bool = False,
               gang: bool = False, vector: bool = False,
@@ -132,7 +133,3 @@ class ACCLoopTrans(ParallelLoopTrans):
         super().apply(node, options, independent=independent,
                       sequential=sequential, gang=gang, vector=vector,
                       **kwargs)
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["ACCLoopTrans"]

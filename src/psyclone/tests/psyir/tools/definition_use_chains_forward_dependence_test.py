@@ -8,6 +8,7 @@
 forward_accesses routine.'''
 
 import pytest
+
 from psyclone.errors import InternalError
 from psyclone.psyir.nodes import (
     ArrayReference,
@@ -16,19 +17,15 @@ from psyclone.psyir.nodes import (
     CodeBlock,
     IfBlock,
     Loop,
-    Reference,
-    Routine,
     Node,
     OMPParallelDirective,
+    Reference,
+    Routine,
     WhileLoop,
 )
-from psyclone.psyir.transformations import OMPParallelTrans
-from psyclone.psyir.symbols import (
-    DataSymbol,
-    ScalarType,
-    UnsupportedType
-)
+from psyclone.psyir.symbols import DataSymbol, ScalarType, UnsupportedType
 from psyclone.psyir.tools.definition_use_chains import DefinitionUseChain
+from psyclone.psyir.transformations import OMPParallelTrans
 
 
 def test_definition_use_chain_init_and_properties(fortran_reader):
@@ -131,6 +128,12 @@ def test_definition_use_chain_init_and_properties(fortran_reader):
     assert ("All references provided into a DefinitionUseChain "
             "must have the same parent in the ancestor Schedule."
             in str(excinfo.value))
+
+    # Check that we can create an empty DUC and the find_forward and
+    # find_backward accesses don't crash either.
+    duc = DefinitionUseChain([])
+    assert duc.find_forward_accesses() == {}
+    assert duc.find_backward_accesses() == {}
 
 
 def test_definition_use_chain_is_basic_block(fortran_reader):
@@ -525,12 +528,14 @@ end subroutine bar
     c_sig = ref.get_signature_and_indices()[0]
     chains = DefinitionUseChain(ref, [routine])
     reaches = chains.find_forward_accesses()
-    # 2 results:
+    # 3 results:
     # b = C + d (Assignment 6)
-    # call bar(c, d) (The second Call)
-    assert len(reaches[c_sig]) == 2
+    # call bar(C, d) (The second Call, since C is intent in it doesn't kill the chain)
+    # b = b + C (Assignment 7)
+    assert len(reaches[c_sig]) == 3
     assert reaches[c_sig][0] is routine.walk(Assignment)[5].rhs.children[0]
     assert reaches[c_sig][1] is routine.walk(Call)[1].arguments[0]
+    assert reaches[c_sig][2] is routine.walk(Assignment)[6].rhs.children[1]
 
 
 def test_definition_use_chain_find_forward_accesses_assignment(

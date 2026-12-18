@@ -14,12 +14,14 @@ import pytest
 
 from psyclone.errors import InternalError
 from psyclone.psyad.domain.common import (
-    create_adjoint_name, find_container, create_real_comparison,
-    common_real_comparison)
+    common_real_comparison,
+    create_adjoint_name,
+    create_real_comparison,
+    find_container,
+)
 from psyclone.psyad.domain.common.adjoint_utils import _common_write
 from psyclone.psyir.nodes import Container, FileContainer, Return, Routine
-from psyclone.psyir.symbols import SymbolTable, DataSymbol, ScalarType
-
+from psyclone.psyir.symbols import DataSymbol, ScalarType, SymbolTable
 
 # create_adjoint_name function
 

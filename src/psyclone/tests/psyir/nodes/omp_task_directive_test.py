@@ -8,14 +8,23 @@
 ''' Performs py.test tests on the OpenMP PSyIR Directive nodes. '''
 
 import os
+
 import pytest
-from psyclone.psyir.nodes import Schedule, \
-    Loop, OMPTaskDirective, OMPPrivateClause, OMPFirstprivateClause, \
-    OMPSharedClause, OMPDependClause, DynamicOMPTaskDirective, \
-    OMPSingleDirective
+
 from psyclone.errors import GenerationError
-from psyclone.transformations import OMPSingleTrans
+from psyclone.psyir.nodes import (
+    DynamicOMPTaskDirective,
+    Loop,
+    OMPDependClause,
+    OMPFirstprivateClause,
+    OMPPrivateClause,
+    OMPSharedClause,
+    OMPSingleDirective,
+    OMPTaskDirective,
+    Schedule,
+)
 from psyclone.psyir.transformations import OMPParallelTrans
+from psyclone.transformations import OMPSingleTrans
 
 BASE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))), "test_files", "lfric")

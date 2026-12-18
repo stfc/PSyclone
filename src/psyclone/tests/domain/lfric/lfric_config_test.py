@@ -9,12 +9,12 @@
 Module containing tests for LFRic API configuration handling.
 '''
 
-from pathlib import Path
 import re
+from pathlib import Path
+
 import pytest
 
 from psyclone.configuration import Config, ConfigurationError
-
 
 # Constants
 TEST_API = "lfric"

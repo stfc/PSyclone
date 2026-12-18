@@ -19,7 +19,7 @@ have already been preprocessed (if required).
 
 '''
 
-from psyclone.psyir.nodes import Loop, Assignment
+from psyclone.psyir.nodes import Assignment, Loop
 from psyclone.psyir.transformations import ACCKernelsTrans
 from psyclone.transformations import ACCDataTrans
 

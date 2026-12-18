@@ -10,12 +10,14 @@
 
 import os
 
+import pytest
+
 from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.domain.lfric import KernStubArgList, LFRicKern, LFRicKernMetadata
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
 from psyclone.psyir.nodes import Assignment, IfBlock, Loop
-from psyclone.tests.utilities import get_psylayer_schedule, get_invoke, get_ast
+from psyclone.tests.utilities import get_ast, get_invoke, get_psylayer_schedule
 
 # Constants
 API = "nemo"
@@ -589,3 +591,13 @@ def test_lfric_stub_boundary_dofmap():
     create_arg_list = KernStubArgList(kernel)
     create_arg_list.generate(var_accesses=var_accesses)
     assert "boundary_dofs_op_1: READ" in str(var_accesses)
+
+
+def test_lfrickern_accesses():
+    '''Check that next/previous_accesses methods on Kern classes
+    return an empty list.'''
+    kernel = LFRicKern()
+    with pytest.raises(NotImplementedError):
+        _ = kernel.next_accesses()
+    with pytest.raises(NotImplementedError):
+        _ = kernel.previous_accesses()

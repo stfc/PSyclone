@@ -11,18 +11,19 @@ Marcin Kurczewski - https://github.com/rr-/docstring_parser.
 
 from __future__ import annotations
 
-from collections import OrderedDict
-from dataclasses import dataclass
 import inspect
 import os
 import re
-from typing import Any, Callable, List, Union
+from collections import OrderedDict
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
 
 from psyclone.errors import DocParseError
 
 
 @dataclass
-class ArgumentData():
+class ArgumentData:
     ''' Dataclass object to represent  a :param...: docstring element.
 
     :param str name: The name of the parameter.
@@ -37,7 +38,7 @@ class ArgumentData():
     desc: str
     inline_type: bool
 
-    def gen_docstring(self, function: Union[None, Callable[..., Any]] = None,
+    def gen_docstring(self, function: None | Callable[..., Any] = None,
                       cls_name: str = "") -> str:
         '''
         :param function: The function who the generated docstring will be for.
@@ -73,7 +74,7 @@ class ArgumentData():
 
 
 @dataclass
-class RaisesData():
+class RaisesData:
     ''' Dataclass object to represent a :raises...: docstring element.
 
     :param str desc: The description of the raises docstring.
@@ -90,7 +91,7 @@ class RaisesData():
 
 
 @dataclass
-class ReturnsData():
+class ReturnsData:
     ''' Dataclass object to represent a :returns: docstring element.
 
     :param str desc: The description of the returns docstring.
@@ -110,7 +111,7 @@ class ReturnsData():
 
 
 @dataclass
-class DocstringData():
+class DocstringData:
     '''
     Dataclass object representing a full docstring.
 
@@ -131,7 +132,7 @@ class DocstringData():
     sub_arguments: OrderedDict[str, OrderedDict]
 
     def add_data(self, docstring_element:
-                 Union[ArgumentData, RaisesData, ReturnsData, str]) -> None:
+                 ArgumentData | RaisesData | ReturnsData | str) -> None:
         '''
         Adds the docstring_element to the DocstringData object. If there is a
         previous docstring_element in this DocstringData it will be
@@ -158,7 +159,7 @@ class DocstringData():
                 f"'{docstring_element}'."
             )
 
-    def add_subarguments(self, cls_name: str, other_data: "DocstringData",
+    def add_subarguments(self, cls_name: str, other_data: DocstringData,
                          replace_args: bool = False):
         '''Add the other DocstringData's arguments as sub arguments to be
         referenced via cls_name.
@@ -183,7 +184,7 @@ class DocstringData():
                 continue
             self.sub_arguments[cls_name][arg] = other_data.arguments[arg]
 
-    def merge(self, other_data: "DocstringData", replace_desc: bool = False,
+    def merge(self, other_data: DocstringData, replace_desc: bool = False,
               replace_args: bool = False, replace_returns: bool = False):
         '''
         Merges the other_data DocstringData object into this one.
@@ -240,7 +241,7 @@ class DocstringData():
 
     def gen_docstring(
             self, indentation: str = "    ",
-            function: Union[None, Callable[..., Any]] = None
+            function: None | Callable[..., Any] = None
     ) -> str:
         '''
         Generates the docstring from the input docdata. The indentation of the
@@ -468,9 +469,9 @@ class DocstringData():
         return docstring_data
 
 
-def create_docstring_data(args: List[str], desc: str,
+def create_docstring_data(args: list[str], desc: str,
                           function: Callable[..., Any]) ->\
-        Union[ArgumentData, RaisesData, ReturnsData]:
+        ArgumentData | RaisesData | ReturnsData:
     '''
     Creates a docstring data object (i.e. ArgumentData, RaisesData or
     ReturnsData) from an argument list and description.
@@ -541,8 +542,3 @@ def create_docstring_data(args: List[str], desc: str,
     raise DocParseError(
         f"Found unsupported docstring: :{' '.join(args)}: "
     )
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['ArgumentData', 'RaisesData', 'ReturnsData', 'DocstringData',
-           'create_docstring_data']

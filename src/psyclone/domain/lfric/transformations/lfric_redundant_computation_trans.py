@@ -7,16 +7,17 @@
 
 ''' This module provides the LFRic redundant-computation transformation. '''
 
-from typing import Any, Optional, Union
+from typing import Any
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import LFRicInvokeSchedule, LFRicConstants
+from psyclone.domain.lfric import LFRicConstants, LFRicInvokeSchedule
 from psyclone.psyir.nodes import DataNode, Directive
 from psyclone.psyir.nodes.literal import Literal
 from psyclone.psyir.nodes.loop import Loop
 from psyclone.psyir.transformations.loop_trans import LoopTrans
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.transformations import check_intergrid
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -225,8 +226,8 @@ class LFRicRedundantComputationTrans(LoopTrans):
 
     def apply(self,
               node: Loop,
-              options: Optional[dict[str, Any]] = None,
-              depth: Optional[Union[int, DataNode]] = None,
+              options: dict[str, Any] | None = None,
+              depth: int | DataNode | None = None,
               **kwargs):
         # pylint:disable=arguments-renamed
         '''Apply the redundant computation transformation to the loop
@@ -266,7 +267,3 @@ class LFRicRedundantComputationTrans(LoopTrans):
         # Add/remove halo exchanges as required due to the redundant
         # computation
         loop.update_halo_exchanges()
-
-
-# For Sphinx AutoAPI documentation generation.
-__all__ = ["LFRicRedundantComputationTrans"]

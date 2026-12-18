@@ -9,16 +9,18 @@
 '''
 
 from __future__ import annotations
-from typing import Optional, TYPE_CHECKING
 
-from psyclone.errors import InternalError, FieldNotFoundError, GenerationError
+from typing import TYPE_CHECKING
+
 from psyclone.domain.lfric.lfric_constants import LFRicConstants
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.psyir.symbols import SymbolTable
+
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument, LFRicKernelArguments
 
 
-class FunctionSpace():
+class FunctionSpace:
     '''
     Manages the name of a function space. If it is an any_space or
     any_discontinuous_space then its name is mangled such that it is unique
@@ -45,7 +47,7 @@ class FunctionSpace():
 
     def __init__(self,
                  name: str,
-                 kernel_args: "LFRicKernelArguments",
+                 kernel_args: LFRicKernelArguments,
                  nlayers: str = "",
                  ndata: str = "1"):
         for aname, arg in [("name", name), ("nlayers", nlayers),
@@ -344,8 +346,9 @@ class FunctionSpace():
             f"Unsupported name '{operator_name}' found. Expected one of "
             f"{const.VALID_METAFUNC_NAMES}")
 
-    def field_on_space(self, arguments: "LFRicKernelArguments") -> Optional[
-            "LFRicKernelArgument"]:
+    def field_on_space(
+        self, arguments: LFRicKernelArguments
+    ) -> LFRicKernelArgument | None:
         '''Returns the corresponding argument if the supplied list of
         arguments contains a field that exists on this space. Otherwise this
         function returns None.
@@ -363,8 +366,9 @@ class FunctionSpace():
                 return arg
         return None
 
-    def cma_on_space(self, arguments: "LFRicKernelArguments") -> Optional[
-            "LFRicKernelArgument"]:
+    def cma_on_space(
+        self, arguments: LFRicKernelArguments
+    ) -> LFRicKernelArgument | None:
         '''Returns the corresponding argument if the supplied list of
         arguments contains a cma operator that maps to/from this FunctionSpace.
         Otherwise this function returns None.

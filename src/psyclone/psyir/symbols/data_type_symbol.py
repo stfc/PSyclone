@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from typing import Union, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 from psyclone.psyir.symbols.symbol import Symbol
 
@@ -33,7 +33,7 @@ class DataTypeSymbol(Symbol):
     def __init__(self, name, datatype,
                  visibility=Symbol.DEFAULT_VISIBILITY,
                  interface=None):
-        super(DataTypeSymbol, self).__init__(name, visibility, interface)
+        super().__init__(name, visibility, interface)
 
         # The following attribute has a setter method (with error checking)
         self._datatype = None
@@ -117,7 +117,7 @@ class DataTypeSymbol(Symbol):
         return symbols
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
@@ -131,7 +131,3 @@ class DataTypeSymbol(Symbol):
         '''
         super().replace_symbols_using(mapping)
         self.datatype.replace_symbols_using(mapping)
-
-
-# For automatic documentation generation
-__all__ = ['DataTypeSymbol']

@@ -12,12 +12,17 @@ Routine directive. PSyclone can apply this transformation script via its
  -s option.
 
 '''
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.lfric import LFRicConstants
 from psyclone.psyGen import CodedKern, InvokeSchedule
-from psyclone.psyir.transformations import ACCKernelsTrans
+from psyclone.psyir.transformations import (
+    ACCKernelsTrans,
+    CopyRoutineToLocalContainerTrans,
+)
 from psyclone.transformations import (
-    ACCEnterDataTrans, ACCRoutineTrans, LFRicColourTrans)
+    ACCEnterDataTrans,
+    ACCRoutineTrans,
+    LFRicColourTrans,
+)
 
 
 def trans(psyir):
@@ -33,7 +38,7 @@ def trans(psyir):
 
     ctrans = LFRicColourTrans()
     enter_data_trans = ACCEnterDataTrans()
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     kernel_trans = ACCKernelsTrans()
     rtrans = ACCRoutineTrans()
 

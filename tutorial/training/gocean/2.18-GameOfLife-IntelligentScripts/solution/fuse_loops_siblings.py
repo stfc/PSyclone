@@ -10,12 +10,14 @@ Python script intended to be passed to PSyclone via the -s option.
 It applies kernel inlining and then loop fusion to all kernel calls.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
 from psyclone.gocean1p0 import GOKern, GOLoop
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
-from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
+    TransformationError,
+)
 
 
 def apply_all(node_list, transform):
@@ -99,7 +101,7 @@ def trans(psyir: FileContainer) -> None:
     schedule = psyir.walk(InvokeSchedule)[0]
 
     # Inline all kernels to help gfortran with inlining.
-    km_inline = KernelModuleInlineTrans()
+    km_inline = CopyRoutineToLocalContainerTrans()
     for kern in schedule.walk(GOKern):
         km_inline.apply(kern)
 

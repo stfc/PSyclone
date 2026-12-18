@@ -6,16 +6,13 @@
 # -----------------------------------------------------------------------------
 
 ''' This module contains the Literal node implementation.'''
-from psyclone.psyir.symbols import SymbolTable
-
 import re
 
-from typing import Union
-
-from psyclone.core import VariablesAccessMap, Signature, AccessType
+from psyclone.core import AccessType, Signature, VariablesAccessMap
 from psyclone.psyir.nodes.datanode import DataNode
+from psyclone.psyir.symbols import SymbolTable
+from psyclone.psyir.symbols.datatypes import ArrayType, ScalarType
 from psyclone.psyir.symbols.symbol import Symbol
-from psyclone.psyir.symbols.datatypes import ScalarType, ArrayType
 
 
 class Literal(DataNode):
@@ -169,7 +166,7 @@ class Literal(DataNode):
         return access_info
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
@@ -185,7 +182,7 @@ class Literal(DataNode):
         super().replace_symbols_using(mapping)
 
     @property
-    def value_as_python(self) -> Union[str, bool, int, float, None]:
+    def value_as_python(self) -> str | bool | int | float | None:
         '''
         .. warning::
             value_as_python doesn't attempt to preserve the precision
@@ -202,7 +199,3 @@ class Literal(DataNode):
             return self.value == "true"
         if self.datatype.intrinsic == ScalarType.Intrinsic.CHARACTER:
             return self.value
-
-
-# For AutoAPI documentation generation
-__all__ = ['Literal']

@@ -12,19 +12,22 @@ Deals with reading the config file and storing default settings.
 '''
 
 from __future__ import annotations
+
 import abc
-from configparser import (ConfigParser, MissingSectionHeaderError,
-                          ParsingError, SectionProxy)
-from collections import namedtuple
 import logging
 import os
 import re
 import sys
-from typing import Optional, Union
+from collections import namedtuple
+from configparser import (
+    ConfigParser,
+    MissingSectionHeaderError,
+    ParsingError,
+    SectionProxy,
+)
 
 import psyclone
-from psyclone.errors import PSycloneError, InternalError
-
+from psyclone.errors import InternalError, PSycloneError
 
 # Name of the config file we search for
 _FILE_NAME = "psyclone.cfg"
@@ -205,8 +208,8 @@ class Config:
 
     # -------------------------------------------------------------------------
     def load(self,
-             config_file: Optional[str] = None,
-             overwrite: Optional[str] = None) -> None:
+             config_file: str | None = None,
+             overwrite: str | None = None) -> None:
         '''Loads a configuration file. The optional 'overwrite' parameter
         is a space-separated string of key=value pairs which will overwrite
         values in the config files (e.g.
@@ -391,7 +394,7 @@ class Config:
         # Set the flag that the config file has been loaded now.
         Config._HAS_CONFIG_BEEN_INITIALISED = True
 
-    def api_conf(self, api: str = "") -> Union[LFRicConfig, GOceanConfig]:
+    def api_conf(self, api: str = "") -> LFRicConfig | GOceanConfig:
         '''
         Getter for the object holding API-specific configuration options.
 
@@ -1259,13 +1262,3 @@ class GOceanConfig(BaseConfig):
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.gocean import GOceanConstants
         return GOceanConstants()
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ["BaseConfig",
-           "Config",
-           "ConfigurationError",
-           "LFRicConfig",
-           "GOceanConfig"]

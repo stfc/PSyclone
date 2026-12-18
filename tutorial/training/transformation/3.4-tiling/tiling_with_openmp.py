@@ -1,4 +1,3 @@
-# flake8: noqa
 # -----------------------------------------------------------------------------
 # SPDX-FileCopyrightText: Copyright (c) 2024-2026 Science and Technology
 #                         Facilities Council
@@ -6,19 +5,31 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
+
 '''
 This example inlines all kernels, fuses loops together, applies OpenMP
 parallelisation, and then tiles the fused loops.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
-from psyclone.psyir.transformations import MoveTrans, TransformationError
+from psyclone.psyir.nodes import (
+    Assignment,
+    Call,
+    FileContainer,
+    Loop,
+    Reference,
+)
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
+    InlineTrans,
+    LoopFuseTrans,
+    LoopTilingTrans,
+    MoveTrans,
+    OMPParallelTrans,
+    TransformationError,
+)
 from psyclone.transformations import OMPLoopTrans
-from psyclone.psyir.transformations import (InlineTrans, LoopFuseTrans,
-                                            LoopTilingTrans,
-                                            OMPParallelTrans)
-from psyclone.psyir.nodes import (Assignment, Call, FileContainer, Loop,
-                                  Reference)
 
 
 def trans(psyir: FileContainer) -> None:
@@ -34,15 +45,16 @@ def trans(psyir: FileContainer) -> None:
 
     # First inline all kernels. We first need to 'module inline' each
     # subroutine, i.e. copy the subroutine into the current module using
-    # the KernelModuleInlineTrans. Once this is done, we can use the
+    # the CopyRoutineToLocalContainerTrans. Once this is done, we can use the
     # inlining transformation:
-    module_inline = KernelModuleInlineTrans()
+    module_inline = CopyRoutineToLocalContainerTrans()
     inline = InlineTrans()
 
     for call in psyir.walk(Call):
-        if call.routine.name != #TODO: not for output_field
+        if call.routine.name != ...:  # TODO: not for output_field
             print("Inlining", call.routine)
-            TODO appy inlining, first module_inline, then inline
+            # TODO: Apply inlining, first module_inline, then inline.
+            ...
 
     # Study the output code - and find a way to add openmp - ideally
     # by using `openmp parallel` only once around all loops.

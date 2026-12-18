@@ -13,7 +13,7 @@ the new InvokeSchedule.
 
 '''
 
-from typing import Any, Optional
+from typing import Any
 
 from psyclone.configuration import Config
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltInCallFactory
@@ -36,7 +36,7 @@ class LFRicInvokeSchedule(InvokeSchedule):
 
     '''
     def __init__(self, symbol: RoutineSymbol,
-                 alg_calls: Optional[list[KernelCall]] = None,
+                 alg_calls: list[KernelCall] | None = None,
                  parent: Node = None,
                  **kwargs: Any):
         if not alg_calls:
@@ -57,9 +57,3 @@ class LFRicInvokeSchedule(InvokeSchedule):
         '''
         return (self.coloured_name(colour) + "[invoke='" + self.invoke.name +
                 "', dm=" + str(Config.get().distributed_memory)+"]")
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicInvokeSchedule']

@@ -7,16 +7,28 @@
 
 '''This module contains the IncreaseRankLoopArrays transformation.'''
 
-from typing import Optional, Union
-
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
-    ArrayReference, Call, CodeBlock, Loop, Range, Reference,
-    Routine, Statement, IntrinsicCall, Assignment)
+    ArrayReference,
+    Assignment,
+    Call,
+    CodeBlock,
+    IntrinsicCall,
+    Loop,
+    Range,
+    Reference,
+    Routine,
+    Statement,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, DataTypeSymbol, ScalarType)
+    ArrayType,
+    DataSymbol,
+    DataTypeSymbol,
+    ScalarType,
+)
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -300,7 +312,7 @@ class IncreaseRankLoopArraysTrans(Transformation):
     def apply(
         self,
         node: Loop,
-        arrays: Optional[list[Union[DataSymbol, str]]] = None,
+        arrays: list[DataSymbol | str] | None = None,
         **kwargs
     ):
         '''Applies the transformation.
@@ -344,6 +356,3 @@ class IncreaseRankLoopArraysTrans(Transformation):
                                         node.start_expr.copy(),
                                         node.stop_expr.copy(),
                                         node.step_expr.copy()))
-
-
-__all__ = ["IncreaseRankLoopArraysTrans"]

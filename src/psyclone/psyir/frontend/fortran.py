@@ -7,13 +7,12 @@
 
 ''' This module provides the PSyIR Fortran front-end.'''
 
-from typing import Optional, Union, List
 from psyclone.configuration import Config
 from psyclone.psyir.nodes import Assignment, Node, Routine, Schedule
 from psyclone.psyir.symbols import SymbolTable
 
 
-class FortranReader():
+class FortranReader:
     ''' PSyIR Fortran frontend. This frontend translates Fortran from a string
     or a file into PSyIR.
 
@@ -43,7 +42,7 @@ class FortranReader():
                  ignore_directives: bool = True,
                  conditional_openmp_statements: bool = False,
                  last_comments_as_codeblocks: bool = False,
-                 resolve_modules: Union[bool, List[str]] = False):
+                 resolve_modules: bool | list[str] = False):
 
         if ignore_comments and not ignore_directives:
             raise ValueError(
@@ -57,7 +56,8 @@ class FortranReader():
         # pylint: disable=import-outside-toplevel
         if Config.get().frontend == 'treesitter':
             from psyclone.psyir.frontend.fortran_treesitter_reader import (
-                FortranTreeSitterReader)
+                FortranTreeSitterReader,
+            )
             factory = FortranTreeSitterReader
         else:
             from psyclone.psyir.frontend.fparser2 import Fparser2Reader
@@ -84,7 +84,7 @@ class FortranReader():
     def psyir_from_expression(
         self,
         source_code: str,
-        symbol_table: Optional[SymbolTable] = None
+        symbol_table: SymbolTable | None = None
     ) -> Node:
         '''Generate the PSyIR tree for the supplied Fortran statement. The
         symbol table is expected to provide all symbols found in the
@@ -124,7 +124,7 @@ class FortranReader():
     def psyir_from_statement(
         self,
         source_code: str,
-        symbol_table: Optional[SymbolTable] = None
+        symbol_table: SymbolTable | None = None
     ) -> Node:
         '''Generate the PSyIR tree for the supplied Fortran statement. The
         symbol table is expected to provide all symbols found in the
@@ -174,7 +174,3 @@ class FortranReader():
         psyir = self._processor.generate_psyir(tree)
         psyir.name = str(file_path).rsplit('/', maxsplit=1)[-1]
         return psyir
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ['FortranReader']

@@ -58,7 +58,7 @@ error cases; executing a line alone does not establish correctness.
 
 Conformance can be tested with the following tools:
 
-- The flake8 linter ( `flake8 .`)
+- The Ruff linter ( `ruff check .`)
 - pytest (`pytest -n auto src/psyclone/`)
 - Code coverage (`pytest --cov-report term-missing --cov psyclone`)
 
@@ -125,6 +125,11 @@ Test functions and nested methods must have concise docstrings describing their
 purpose; but type annotations and full interface documentation are optional
 for these functions.
 
+Class "__init__" methods must have typehints, but they do not need docstrings,
+their "params" and "raises" should be documented in the class docstring. Similarly,
+dataclasses should document the "params" that the immplicit constructor has in
+their class docstring.
+
 - Start the description with a capital letter and use proper punctuation.
   For a simple method whose description would repeat its return-value
   documentation, the description may be omitted.
@@ -166,13 +171,11 @@ For example:
 Type annotations
 ----------------
 
-..
-  TODO #3682: Update with https://github.com/stfc/PSyclone/pull/3681#discussion_r4601781496
-
-Use Python 3.9-compatible annotations, following PEP 484
-(https://peps.python.org/pep-0484/). Use ``Union[X, Y]`` from ``typing``
-rather than ``X | Y``. Use ``Optional[X]`` or ``Union[X, None]`` for a value
-that may be ``None``.
+Use Python 3.10-compatible annotations, following PEP 604
+(https://peps.python.org/pep-0604/) and PEP 484
+(https://peps.python.org/pep-0484/). Use ``X | Y```
+rather than ``Union[X, Y]``. Use ``X  | None`` over ``Optional[X]`` or
+``Union[X, None]`` for a value that may be ``None``.
 
 If an annotation refers to a class defined later in the module, use
 ``from __future__ import annotations``.

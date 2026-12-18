@@ -10,14 +10,18 @@
 for the GOcean1.0 API '''
 
 import os
-from pathlib import Path
 import subprocess
 import sys
-from typing import Optional
+from pathlib import Path
 
 from psyclone.psyGen import PSy
-from psyclone.tests.utilities import (change_dir, Compile, CompileError,
-                                      get_base_path, get_infrastructure_path)
+from psyclone.tests.utilities import (
+    Compile,
+    CompileError,
+    change_dir,
+    get_base_path,
+    get_infrastructure_path,
+)
 
 
 class GOceanBuild(Compile):
@@ -142,7 +146,7 @@ class GOceanOpenCLBuild(GOceanBuild):
     '''
 
     def code_compiles(self, psy_ast: PSy,
-                      dependencies: Optional[list[str]] = None) -> bool:
+                      dependencies: list[str] | None = None) -> bool:
         '''
         Use the given GOcean PSy class to generate the necessary PSyKAl
         components to compile the OpenCL version of the psy-layer. Returns True

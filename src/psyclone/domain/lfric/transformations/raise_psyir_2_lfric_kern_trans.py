@@ -9,13 +9,14 @@
 LFRic kernel-layer-specific PSyIR which uses specialised classes.
 
 '''
-from typing import Any, Optional
+from typing import Any
 
-from psyclone.domain.lfric.kernel.lfric_kernel_metadata import \
-    LFRicKernelMetadata
+from psyclone.domain.lfric.kernel.lfric_kernel_metadata import (
+    LFRicKernelMetadata,
+)
 from psyclone.domain.lfric.kernel.psyir import LFRicKernelContainer
 from psyclone.psyGen import Transformation
-from psyclone.psyir.nodes import Container, ScopingNode, FileContainer
+from psyclone.psyir.nodes import Container, FileContainer, ScopingNode
 from psyclone.psyir.symbols import SymbolTable
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
@@ -88,7 +89,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
         super().__init__()
 
     def validate(self, node: Container,
-                 options: Optional[dict[str, str]] = None,
+                 options: dict[str, str] | None = None,
                  **kwargs: Any) -> None:
         '''Validate the supplied PSyIR tree.
 
@@ -166,7 +167,7 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
         _ = LFRicKernelMetadata.create_from_psyir(metadata_symbol)
 
     def apply(self, node: Container,
-              options: Optional[dict[str, str]] = None,
+              options: dict[str, str] | None = None,
               **kwargs: Any) -> None:
         '''Raise the supplied language-level kernel to LFRic-specific kernel
         PSyIR. Specialises the kernel container to an LFRic-specific
@@ -209,8 +210,3 @@ class RaisePSyIR2LFRicKernTrans(Transformation):
             container.name, metadata, container.symbol_table.detach(),
             children)
         container.replace_with(lfric_container)
-
-
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['RaisePSyIR2LFRicKernTrans', 'find_symbol']

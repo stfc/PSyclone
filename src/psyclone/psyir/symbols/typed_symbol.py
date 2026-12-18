@@ -10,8 +10,10 @@
 '''
 
 from __future__ import annotations
+
 import abc
-from typing import Union, TYPE_CHECKING
+from typing import TYPE_CHECKING
+
 from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
 from psyclone.psyir.symbols.symbol import Symbol
 
@@ -33,7 +35,7 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
     '''
     def __init__(self, name, datatype, **kwargs):
         self._datatype = None
-        super(TypedSymbol, self).__init__(name)
+        super().__init__(name)
         self._process_arguments(datatype=datatype, **kwargs)
 
     def _process_arguments(self, **kwargs):
@@ -56,7 +58,7 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
             raise AttributeError(f"Missing mandatory 'datatype' attribute for "
                                  f"symbol '{self.name}'.")
 
-        super(TypedSymbol, self)._process_arguments(**kwargs)
+        super()._process_arguments(**kwargs)
 
     @abc.abstractmethod
     def __str__(self):
@@ -179,7 +181,9 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         # dependencies.
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.symbols.datatypes import (
-            ArrayType, UnsupportedFortranType)
+            ArrayType,
+            UnsupportedFortranType,
+        )
         if isinstance(self.datatype, ArrayType):
             return True
         return (isinstance(self.datatype, UnsupportedFortranType) and
@@ -210,7 +214,7 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         return []
 
     def replace_symbols_using(
-        self, mapping: Union[SymbolTable, dict[Symbol, Symbol]]
+        self, mapping: SymbolTable | dict[Symbol, Symbol]
     ) -> None:
         '''
         Replace any Symbols referred to by this object with those in the
@@ -224,7 +228,6 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         '''
         super().replace_symbols_using(mapping)
 
-        from psyclone.psyir.symbols.data_type_symbol import DataTypeSymbol
         # Only update stored state. Subclasses may compute their datatype
         # from other symbols and leave _datatype unset.
         if isinstance(self._datatype, DataTypeSymbol):
@@ -247,3 +250,17 @@ class TypedSymbol(Symbol, metaclass=abc.ABCMeta):
         else:
             symbols.update(self.datatype.get_all_accessed_symbols())
         return symbols
+
+    @property
+    def is_external(self) -> bool:
+        '''
+        :returns: whether the Symbol has an ExternalInterface.
+        '''
+        return self.datatype.is_external
+
+    @property
+    def is_intrinsic(self) -> bool:
+        '''
+        :returns: whether the Symbol has an IntrinsicInterface.
+        '''
+        return self.datatype.is_intrinsic

@@ -8,7 +8,7 @@
 ''' This module implements the stencil information and code generation
     associated with a PSy-layer routine or Kernel stub in the LFRic API.  '''
 
-from typing import TYPE_CHECKING, Union
+from typing import TYPE_CHECKING
 
 from psyclone.domain.lfric import LFRicTypes
 from psyclone.domain.lfric.lfric_collection import LFRicCollection
@@ -17,12 +17,27 @@ from psyclone.domain.lfric.lfric_invoke import LFRicInvoke
 from psyclone.domain.lfric.lfric_kern import LFRicKern
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes import (
-    Assignment, Reference, Call, StructureReference, IfBlock, BinaryOperation,
-    Literal, DataNode)
+    Assignment,
+    BinaryOperation,
+    Call,
+    DataNode,
+    IfBlock,
+    Literal,
+    Reference,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    DataSymbol, UnsupportedFortranType, ScalarType, SymbolTable,
-    ArgumentInterface, UnresolvedType, ContainerSymbol,
-    ImportInterface, ArrayType, DataTypeSymbol)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 if TYPE_CHECKING:
     from psyclone.lfric import LFRicKernelArgument
@@ -39,7 +54,7 @@ class LFRicStencils(LFRicCollection):
                              direction.
 
     '''
-    def __init__(self, node: Union["LFRicInvoke", LFRicKern]):
+    def __init__(self, node: "LFRicInvoke | LFRicKern"):
         # pylint: disable=too-many-branches
         super().__init__(node)
 
@@ -625,9 +640,3 @@ class LFRicStencils(LFRicCollection):
             symbol.interface = ArgumentInterface(
                         ArgumentInterface.Access.READ)
             symtab.append_argument(symbol)
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicStencils']

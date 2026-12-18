@@ -14,7 +14,7 @@ applied to all Nodes).
 There is currently only one class in this module: ExtractNode (see below).
 '''
 
-from typing import cast, List, Tuple, TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, cast
 
 from psyclone.configuration import Config
 from psyclone.core import AccessSequence, Signature
@@ -30,8 +30,15 @@ from psyclone.psyir.nodes.routine import Routine
 from psyclone.psyir.nodes.statement import Statement
 from psyclone.psyir.nodes.structure_reference import StructureReference
 from psyclone.psyir.symbols import (
-    ArrayType, ContainerSymbol, DataSymbol, DataType, ImportInterface,
-    ScalarType, Symbol, SymbolTable)
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    ImportInterface,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+)
 
 if TYPE_CHECKING:
     from psyclone.psyir.tools import ReadWriteInfo
@@ -78,10 +85,10 @@ class ExtractNode(PSyDataNode):
     _used_kernel_names: dict[str, int] = {}
 
     def __init__(self, ast=None, children=None, parent=None, *,
-                 prefix: Optional[str] = None,
-                 region_name: Optional[tuple[str, str]] = None,
+                 prefix: str | None = None,
+                 region_name: tuple[str, str] | None = None,
                  post_var_postfix: str = "_post",
-                 read_write_info: Optional["ReadWriteInfo"] = None):
+                 read_write_info: "ReadWriteInfo | None" = None):
         super().__init__(ast=ast, children=children,
                          parent=parent, prefix=prefix, region_name=region_name)
 
@@ -303,7 +310,7 @@ class ExtractNode(PSyDataNode):
                 suffix += 1
         return postfix+str(suffix)
 
-    def get_unique_region_name(self, nodes: List[Node]) -> Tuple[str, str]:
+    def get_unique_region_name(self, nodes: list[Node]) -> tuple[str, str]:
         '''This function returns the region and module name. If they are
         specified in the user options, these names will just be returned (it
         is then up to the user to guarantee uniqueness). Otherwise a name
@@ -461,7 +468,3 @@ class ExtractNode(PSyDataNode):
                 tag=f"{signature[0]}@{module_name}", root_name=signature[0],
                 symbol_type=DataSymbol, interface=interface,
                 datatype=container_symbol.datatype)
-
-
-# For AutoAPI documentation generation
-__all__ = ['ExtractNode']

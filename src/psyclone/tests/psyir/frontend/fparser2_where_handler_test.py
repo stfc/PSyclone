@@ -8,19 +8,31 @@
 ''' Module containing pytest tests for the handling of the WHERE
 construct in the PSyIR. '''
 
-from typing import Optional
 import pytest
-
 from fparser.common.readfortran import FortranStringReader
 from fparser.two import Fortran2003, utils
 
 from psyclone.errors import InternalError
-from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.frontend.fortran import FortranReader
+from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    ArrayMember, ArrayReference, Assignment, BinaryOperation,
-    Call, CodeBlock, Container, IfBlock, IntrinsicCall, Literal, Loop, Range,
-    Reference, Routine, Schedule, UnaryOperation)
+    ArrayMember,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Container,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Range,
+    Reference,
+    Routine,
+    Schedule,
+    UnaryOperation,
+)
 from psyclone.psyir.symbols import DataSymbol, ScalarType
 from psyclone.tests.utilities import Compile
 
@@ -28,8 +40,8 @@ from psyclone.tests.utilities import Compile
 def process_where(
     code: str,
     fparser_cls: type,
-    symbols: Optional[list[str]] = None,
-    scalars: Optional[list[str]] = None
+    symbols: list[str] | None = None,
+    scalars: list[str] | None = None
 ) -> tuple[Schedule, utils.Base]:
     '''
     Utility routine to process the supplied Fortran code and return the

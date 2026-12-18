@@ -8,13 +8,13 @@
 ''' This module tests the LFRicCellIterators collection. '''
 
 import os
+
 import pytest
 
-from psyclone.domain.lfric import LFRicCellIterators
+from psyclone.domain.lfric import LFRicCellIterators, LFRicKern
 from psyclone.errors import GenerationError
 from psyclone.parse.algorithm import parse
 from psyclone.psyGen import PSyFactory
-from psyclone.domain.lfric import LFRicKern
 
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                          "../..", "test_files", "lfric")

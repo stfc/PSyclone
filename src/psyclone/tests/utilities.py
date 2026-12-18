@@ -7,27 +7,26 @@
 
 ''' Test utilities including support for testing that code compiles. '''
 
-from contextlib import contextmanager
 import difflib
 import os
-from pathlib import Path
-from pprint import pprint
 import subprocess
 import sys
-from typing import Optional, Tuple, Union
+from contextlib import contextmanager
+from pathlib import Path
+from pprint import pprint
 
 import pytest
-
 from fparser import api as fpapi
 from fparser.one.block_statements import BeginSource
+
 from psyclone.configuration import Config
-from psyclone.line_length import FortLineLength
-from psyclone.parse import ModuleInfo, FileInfo, ModuleManager
-from psyclone.parse.algorithm import parse
-from psyclone.psyir.nodes.node import Node
-from psyclone.psyGen import Invoke, PSyFactory, PSy
 from psyclone.errors import PSycloneError
+from psyclone.line_length import FortLineLength
+from psyclone.parse import FileInfo, ModuleInfo, ModuleManager
+from psyclone.parse.algorithm import parse
+from psyclone.psyGen import Invoke, PSy, PSyFactory
 from psyclone.psyir.nodes import ScopingNode
+from psyclone.psyir.nodes.node import Node
 
 # The various file suffixes we recognise as being Fortran
 FORTRAN_SUFFIXES = ["f90", "F90", "x90"]
@@ -121,7 +120,7 @@ def change_dir(new_dir):
         os.chdir(prev_dir)
 
 
-class Compile():
+class Compile:
     '''This class provides compile functionality to the testing framework.
     It stores the name of the compiler, compiler flags, and a temporary
     directory used for test compiles (defaults to the current working
@@ -164,7 +163,7 @@ class Compile():
         Compile.F90 = config.getoption("--f90")
         Compile.F90FLAGS = config.getoption("--f90flags")
 
-    def __init__(self, tmpdir: Optional[Union[str, Path]] = None) -> None:
+    def __init__(self, tmpdir: str | Path | None = None) -> None:
         if tmpdir:
             self._tmpdir = str(tmpdir)
         else:
@@ -253,7 +252,7 @@ class Compile():
                 if os.path.isfile(str(name)+"."+suffix):
                     name += "." + suffix
                     return name
-        raise IOError(f"Cannot find a Fortran file '{base_name}' with "
+        raise OSError(f"Cannot find a Fortran file '{base_name}' with "
                       f"suffix in {FORTRAN_SUFFIXES}")
 
     def compile_file(self, filename: str, link: bool = False) -> None:
@@ -307,7 +306,7 @@ class Compile():
 
     def _code_compiles(self,
                        psy_ast: PSy,
-                       dependencies: Optional[list[str]] = None) -> bool:
+                       dependencies: list[str] | None = None) -> bool:
         '''
         Use the given PSy class to generate the necessary PSyKAl components
         to compile the psy-layer. Returns True for success, False otherwise.
@@ -392,7 +391,7 @@ class Compile():
                                                    str(self._tmpdir)],
                                                   fort_file)
                     self.compile_file(name)
-                except IOError:
+                except OSError:
                     # Not all modules need to be found, for example API
                     # infrastructure modules will be provided already built.
                     print(f"File '{fort_file}' not found for compilation.")
@@ -413,7 +412,7 @@ class Compile():
 
     def code_compiles(self,
                       psy_ast: PSy,
-                      dependencies: Optional[list[str]] = None) -> bool:
+                      dependencies: list[str] | None = None) -> bool:
         '''Attempts to build the Fortran code supplied as a PSy object.
         Returns True for success, False otherwise.
         If compilation is not enabled returns true. Uses _code_compiles
@@ -524,9 +523,9 @@ def get_infrastructure_path(api: str) -> str:
 
 def get_invoke(algfile: str,
                api: str,
-               idx: Optional[int] = None,
-               name: Optional[str] = None,
-               dist_mem: Optional[bool] = None) -> Tuple[PSy, Invoke]:
+               idx: int | None = None,
+               name: str | None = None,
+               dist_mem: bool | None = None) -> tuple[PSy, Invoke]:
     '''
     Utility method to get the idx'th or named invoke from the algorithm
     in the specified file.
@@ -673,8 +672,3 @@ def make_external_module(monkeypatch,
     # that it will be found when the named module is requested.
     mman = ModuleManager.get()
     monkeypatch.setitem(mman._modules, mod_name, minfo)
-
-
-min_version_3_10 = pytest.mark.skipif(
-    sys.version_info < (3, 10), reason="tests require python 3.10 or higher"
-)

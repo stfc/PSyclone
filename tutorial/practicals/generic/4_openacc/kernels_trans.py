@@ -5,6 +5,9 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
+# Imports and placeholders are completed as part of the exercise.
+# ruff: noqa: F401, F841
+
 '''A skeleton transformation script that acts as a starting point for
 adding OpenACC KERNELS directives to NEMO style code.  In order to use it you
 must first install PSyclone. See README.md in the top-level psyclone directory.
@@ -19,10 +22,9 @@ have already been preprocessed (if required).
 
 '''
 
-from psyclone.psyir.nodes import Loop, Assignment
+from psyclone.psyir.nodes import Assignment, Loop
 from psyclone.psyir.transformations import ACCKernelsTrans
-from psyclone.transformations import TransformationError, ACCDataTrans
-
+from psyclone.transformations import ACCDataTrans, TransformationError
 
 # Get the PSyclone transformations we will use
 ACC_DATA_TRANS = ACCDataTrans()

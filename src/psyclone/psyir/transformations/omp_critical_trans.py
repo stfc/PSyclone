@@ -8,10 +8,12 @@
 ''' This module contains the implementation of the OpenMP Critical
 transformation.'''
 
-from typing import Union, List
-
-from psyclone.psyir.nodes import (Node, OMPDirective,
-                                  OMPCriticalDirective, Schedule)
+from psyclone.psyir.nodes import (
+    Node,
+    OMPCriticalDirective,
+    OMPDirective,
+    Schedule,
+)
 from psyclone.psyir.transformations.region_trans import RegionTrans
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -30,7 +32,7 @@ class OMPCriticalTrans(RegionTrans):
     excluded_node_types = (OMPDirective,)
 
     def apply(self,
-              nodes: Union[Node, Schedule, List[Node]],
+              nodes: Node | Schedule | list[Node],
               **kwargs) -> None:
         '''
         Surrounds the provided nodes in a OMPCriticalDirective.
@@ -51,6 +53,3 @@ class OMPCriticalTrans(RegionTrans):
             parent=parent, children=[node.detach() for node in node_list]
         )
         parent.children.insert(start_index, directive)
-
-
-__all__ = ["OMPCriticalTrans"]

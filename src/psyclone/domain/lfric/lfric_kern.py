@@ -10,26 +10,40 @@
 
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import List, Optional
 
 from psyclone.configuration import Config
 from psyclone.core import AccessType, VariablesAccessMap
 from psyclone.domain.lfric.kern_call_arg_list import KernCallArgList
-from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.kern_stub_arg_list import KernStubArgList
 from psyclone.domain.lfric.kernel_interface import KernelInterface
+from psyclone.domain.lfric.lfric_constants import LFRicConstants
 from psyclone.domain.lfric.lfric_types import LFRicTypes
-from psyclone.errors import GenerationError, InternalError, FieldNotFoundError
+from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import Arg, KernelCall
-from psyclone.psyGen import InvokeSchedule, CodedKern, args_filter
+from psyclone.psyGen import CodedKern, InvokeSchedule, args_filter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
 from psyclone.psyir.nodes import (
-    Loop, Literal, Reference, KernelSchedule, Container, Routine)
+    Container,
+    KernelSchedule,
+    Literal,
+    Loop,
+    Reference,
+    Routine,
+)
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    GenericInterfaceSymbol, ImportInterface, SymbolTable,
-    UnresolvedType, ScalarType, UnsupportedFortranType)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    ScalarType,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 
 
 class LFRicKern(CodedKern):
@@ -55,7 +69,7 @@ class LFRicKern(CodedKern):
         '''
         alg_name: str
         psy_name: str
-        kernel_args: List[str]
+        kernel_args: list[str]
 
     def __init__(self):
         # The super-init is called from the _setup() method which in turn
@@ -99,7 +113,7 @@ class LFRicKern(CodedKern):
                                 api_config.default_kind["integer"]}
         # TODO #2054 - this 'routine' property can be replaced once this
         # class sub-classes Call.
-        self.routine: Optional[Reference] = None
+        self.routine: Reference | None = None
 
     def reference_accesses(self) -> VariablesAccessMap:
         '''
@@ -235,7 +249,7 @@ class LFRicKern(CodedKern):
     def _setup(self,
                ktype,
                module_name: str,
-               args: List[Arg],
+               args: list[Arg],
                parent,
                check: bool = True):
         # pylint: disable=too-many-arguments
@@ -261,7 +275,7 @@ class LFRicKern(CodedKern):
         '''
         # Import here to avoid circular dependency
         # pylint: disable=import-outside-toplevel
-        from psyclone.lfric import LFRicKernelArguments, FSDescriptors
+        from psyclone.lfric import FSDescriptors, LFRicKernelArguments
         super().__init__(LFRicKernelArguments,
                          KernelCall(module_name, ktype, args),
                          parent, check)
@@ -583,7 +597,7 @@ class LFRicKern(CodedKern):
         return symbol.name
 
     @property
-    def ntilecolours_var(self) -> Optional[str]:
+    def ntilecolours_var(self) -> str | None:
         '''
         Getter for the name of the variable holding the number of colours
         (over tiled cells) associated with this kernel call.
@@ -756,12 +770,22 @@ class LFRicKern(CodedKern):
         # Import here to avoid circular dependency
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.lfric import (
-            LFRicCellIterators, LFRicScalarArgs, LFRicScalarArrayArgs,
-            LFRicFields, LFRicDofmaps, LFRicStencils)
+            LFRicCellIterators,
+            LFRicDofmaps,
+            LFRicFields,
+            LFRicScalarArgs,
+            LFRicScalarArrayArgs,
+            LFRicStencils,
+        )
         from psyclone.lfric import (
-            LFRicFunctionSpaces, LFRicCMAOperators, LFRicBoundaryConditions,
-            LFRicLMAOperators, LFRicMeshProperties, LFRicBasisFunctions,
-            LFRicReferenceElement)
+            LFRicBasisFunctions,
+            LFRicBoundaryConditions,
+            LFRicCMAOperators,
+            LFRicFunctionSpaces,
+            LFRicLMAOperators,
+            LFRicMeshProperties,
+            LFRicReferenceElement,
+        )
         for entities in [LFRicCellIterators, LFRicDofmaps, LFRicFunctionSpaces,
                          LFRicCMAOperators, LFRicScalarArgs,
                          LFRicScalarArrayArgs, LFRicFields, LFRicLMAOperators,
@@ -784,7 +808,7 @@ class LFRicKern(CodedKern):
 
         return stub_module
 
-    def get_interface_symbol(self) -> Optional[GenericInterfaceSymbol]:
+    def get_interface_symbol(self) -> GenericInterfaceSymbol | None:
         '''
         :returns: the interface symbol for this kernel if it is polymorphic,
                   None otherwise.
@@ -795,7 +819,7 @@ class LFRicKern(CodedKern):
         cntr = kscheds[0].ancestor(Container)
         return cntr.symbol_table.lookup(self.name)
 
-    def get_callees(self) -> List[KernelSchedule]:
+    def get_callees(self) -> list[KernelSchedule]:
         '''Returns the PSyIR Schedule(s) representing the kernel code. The base
         class creates the PSyIR schedule(s) on first invocation which is then
         checked for consistency with the kernel metadata here. The Schedule is
@@ -1095,9 +1119,3 @@ class LFRicKern(CodedKern):
                     pass
 
         super().validate_global_constraints()
-
-
-# ---------- Documentation utils -------------------------------------------- #
-# The list of module members that we wish AutoAPI to generate
-# documentation for.
-__all__ = ['LFRicKern']

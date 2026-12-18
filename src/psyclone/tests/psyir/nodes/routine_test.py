@@ -12,11 +12,26 @@ import pytest
 from psyclone.errors import GenerationError
 from psyclone.psyGen import CodedKern
 from psyclone.psyir.frontend.fortran import FortranReader
-from psyclone.psyir.nodes import (Assignment, Call, CodeBlock, Container,
-                                  Literal, Reference, Routine, ScopingNode)
+from psyclone.psyir.nodes import (
+    Assignment,
+    Call,
+    CodeBlock,
+    Container,
+    Literal,
+    Reference,
+    Routine,
+    ScopingNode,
+)
 from psyclone.psyir.symbols import (
-    ContainerSymbol, DataSymbol, ImportInterface, ScalarType,
-    Symbol, SymbolError, SymbolTable, RoutineSymbol)
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolError,
+    SymbolTable,
+)
 from psyclone.tests.utilities import check_links, get_invoke
 
 

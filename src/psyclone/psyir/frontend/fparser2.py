@@ -9,43 +9,95 @@
     Visitor Pattern to traverse relevant fparser2 nodes and contains the logic
     to transform each node into the equivalent PSyIR representation.'''
 
-from collections import OrderedDict
-from dataclasses import dataclass, field
-import re
 import os
+import re
 import sys
-from typing import Iterable, Optional, Tuple, Union
+from collections import OrderedDict
+from collections.abc import Iterable
+from dataclasses import dataclass, field
 
 from fparser.common.readfortran import (
-    FortranStringReader, FortranFileReader, FortranReaderBase)
+    FortranFileReader,
+    FortranReaderBase,
+    FortranStringReader,
+)
+from fparser.common.sourceinfo import FortranFormat
 from fparser.two import C99Preprocessor, Fortran2003, utils
 from fparser.two.parser import ParserFactory
-from fparser.two.utils import walk, BlockBase, StmtBase, Base
-from fparser.common.sourceinfo import FortranFormat
 from fparser.two.symbol_table import SYMBOL_TABLES
-from fparser.two.utils import FortranSyntaxError, NoMatchError
+from fparser.two.utils import (
+    Base,
+    BlockBase,
+    FortranSyntaxError,
+    NoMatchError,
+    StmtBase,
+    walk,
+)
 
 from psyclone.configuration import Config
-from psyclone.errors import InternalError, GenerationError
+from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.commentable_mixin import CommentableMixin
 from psyclone.psyir.nodes import (
-    ArrayConstructor, ArrayMember, ACCRoutineDirective,
-    ArrayOfStructuresReference, ArrayReference, Assignment,
-    BinaryOperation, Call, CodeBlock, Container, ComplexLiteral,
-    DataNode, Directive, FileContainer, IfBlock, IntrinsicCall, Literal, Loop,
-    Member, Node, OMPDeclareTargetDirective, Range, Reference, Return,
-    Routine, Schedule, StructureReference, UnaryOperation, WhileLoop,
-    Fparser2CodeBlock, ScopingNode, UnknownDirective)
-
+    ACCRoutineDirective,
+    ArrayConstructor,
+    ArrayMember,
+    ArrayOfStructuresReference,
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    ComplexLiteral,
+    Container,
+    DataNode,
+    Directive,
+    FileContainer,
+    Fparser2CodeBlock,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Loop,
+    Member,
+    Node,
+    OMPDeclareTargetDirective,
+    Range,
+    Reference,
+    Return,
+    Routine,
+    Schedule,
+    ScopingNode,
+    StructureReference,
+    UnaryOperation,
+    UnknownDirective,
+    WhileLoop,
+)
 from psyclone.psyir.nodes.array_mixin import ArrayMixin
 from psyclone.psyir.symbols import (
-    ArgumentInterface, ArrayType, AutomaticInterface, ScalarType,
-    CommonBlockInterface, ContainerSymbol, DataSymbol, DataTypeSymbol,
-    DefaultModuleInterface, GenericInterfaceSymbol, ImportInterface,
-    NoType, RoutineSymbol, StaticInterface,
-    StructureType, Symbol, SymbolError, UnknownInterface,
-    UnresolvedInterface, UnresolvedType, UnsupportedFortranType,
-    UnsupportedType, SymbolTable)
+    ArgumentInterface,
+    ArrayType,
+    AutomaticInterface,
+    CommonBlockInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataType,
+    DataTypeSymbol,
+    DefaultModuleInterface,
+    GenericInterfaceSymbol,
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    StaticInterface,
+    StructureType,
+    Symbol,
+    SymbolError,
+    SymbolTable,
+    UnknownInterface,
+    UnresolvedInterface,
+    UnresolvedType,
+    UnsupportedFortranType,
+    UnsupportedType,
+)
 
 # fparser dynamically generates classes which confuses pylint membership checks
 # pylint: disable=maybe-no-member
@@ -575,15 +627,16 @@ def default_real_type():
 
 
 def get_literal_precision(
-        fparser2_node: Union[Fortran2003.Real_Literal_Constant,
-                             Fortran2003.Signed_Real_Literal_Constant,
-                             Fortran2003.Logical_Literal_Constant,
-                             Fortran2003.Char_Literal_Constant,
-                             Fortran2003.Int_Literal_Constant,
-                             Fortran2003.Signed_Int_Literal_Constant],
+        fparser2_node:
+        (Fortran2003.Real_Literal_Constant
+         | Fortran2003.Signed_Real_Literal_Constant
+         | Fortran2003.Logical_Literal_Constant
+         | Fortran2003.Char_Literal_Constant
+         | Fortran2003.Int_Literal_Constant
+         | Fortran2003.Signed_Int_Literal_Constant),
         psyir_literal_parent: Node) -> ScalarType.Precision:
     '''Takes a Fortran2003 literal node as input and returns the appropriate
-     PSyIR precision type for that node. Adds a UnresolvedType DataSymbol in
+    PSyIR precision type for that node. Adds an UnresolvedType DataSymbol in
     the SymbolTable if the precision is given by an undefined symbol.
 
     :param fparser2_node: the fparser2 literal node.
@@ -840,7 +893,7 @@ def _get_arg_names(node_list):
     return arg_nodes, arg_names
 
 
-class Fparser2Reader():
+class Fparser2Reader:
     '''
     Class to encapsulate the functionality for processing the fparser2 AST and
     convert the nodes to PSyIR.
@@ -935,9 +988,9 @@ class Fparser2Reader():
             'class default' clauses, or -1 if no default clause is found.
 
         """
-        guard_type: list[Optional[str]] = field(default_factory=list)
-        guard_type_name: list[Optional[str]] = field(default_factory=list)
-        intrinsic_type_name: list[Optional[str]] = field(default_factory=list)
+        guard_type: list[str | None] = field(default_factory=list)
+        guard_type_name: list[str | None] = field(default_factory=list)
+        intrinsic_type_name: list[str | None] = field(default_factory=list)
         clause_type: list[str] = field(default_factory=list)
         stmts: list[list[StmtBase]] = field(default_factory=list)
         selector: str = ""
@@ -948,7 +1001,7 @@ class Fparser2Reader():
         self,
         ignore_directives: bool = True,
         last_comments_as_codeblocks: bool = False,
-        resolve_modules: Union[bool, list[str]] = False,
+        resolve_modules: bool | Iterable[str] = False,
         ignore_comments: bool = False,
         free_form: bool = False,
         conditional_openmp: bool = False,
@@ -1704,11 +1757,10 @@ class Fparser2Reader():
     def _process_type_spec(
             self,
             parent: Node,
-            type_spec: Union[Fortran2003.Intrinsic_Type_Spec,
-                             Fortran2003.Declaration_Type_Spec]
-    ) -> Tuple[
-            Union[ScalarType, DataTypeSymbol],
-            Union[ScalarType.Precision, DataSymbol, int, None]]:
+            type_spec: (Fortran2003.Intrinsic_Type_Spec
+                        | Fortran2003.Declaration_Type_Spec)
+    ) -> tuple[ScalarType | DataTypeSymbol,
+               ScalarType.Precision | DataSymbol | int | None]:
         '''
         Processes the fparser2 parse tree of a type specification in order to
         extract the type and precision that are specified.
@@ -1792,11 +1844,10 @@ class Fparser2Reader():
         self,
         scope: ScopingNode,
         symbol_table: SymbolTable,
-        decl: Union[
-                Fortran2003.Type_Declaration_Stmt,
-                Fortran2003.Data_Component_Def_Stmt,
-                Fortran2003.Procedure_Stmt],
-        visibility_map: Optional[dict[str, Symbol.Visibility]] = None,
+        decl: (Fortran2003.Type_Declaration_Stmt
+               | Fortran2003.Data_Component_Def_Stmt
+               | Fortran2003.Procedure_Stmt),
+        visibility_map: dict[str, Symbol.Visibility] | None = None,
         statics_list: Iterable[str] = (),
         preceding_comments: Iterable[str] = (),
     ):
@@ -1979,6 +2030,10 @@ class Fparser2Reader():
         decln_access_spec = None
         # 6) Whether this declaration has the SAVE attribute.
         has_save_attr = False
+        # 7) Whether this declaration has the INTRINSIC attribute.
+        has_intrinsic_attr = False
+        # 8) Whether this declaration has the EXTERNAL attribute.
+        has_external_attr = False
 
         if attr_specs:
             for attr in attr_specs.items:
@@ -1994,6 +2049,10 @@ class Fparser2Reader():
                         has_constant_value = True
                     elif normalized_string == "allocatable":
                         allocatable = True
+                    elif normalized_string == "intrinsic":
+                        has_intrinsic_attr = True
+                    elif normalized_string == "external":
+                        has_external_attr = True
                     else:
                         raise NotImplementedError(
                             f"Could not process {decl.items}. Unrecognised "
@@ -2037,6 +2096,17 @@ class Fparser2Reader():
                 raise GenerationError(
                     f"SAVE and PARAMETER attributes are not compatible but "
                     f"found:\n {decl}")
+            if has_intrinsic_attr and (has_save_attr or has_constant_value or
+                                       has_external_attr):
+                raise GenerationError(
+                    f"INTRINSIC is not compatible with EXTERNAL, SAVE or "
+                    f"PARAMETER but found:\n {decl}"
+                )
+            if has_external_attr and (has_save_attr or has_constant_value):
+                raise GenerationError(
+                    f"EXTERNAL is not compatible with SAVE or "
+                    f"PARAMETER but found:\n {decl}"
+                )
 
             # Now we've checked for save and parameter existing
             # together, we can allow parameter without save and set it
@@ -2150,6 +2220,14 @@ class Fparser2Reader():
                 # scalar
                 datatype = this_type
 
+            if has_external_attr:
+                datatype.intrinsic_external_property = (
+                    DataType.IntrinsicExternalProperty.EXTERNAL
+                )
+            elif has_intrinsic_attr:
+                datatype.intrinsic_external_property = (
+                    DataType.IntrinsicExternalProperty.INTRINSIC
+                )
             # Make sure the declared symbol exists in the SymbolTable.
             tag = None
             try:
@@ -2159,32 +2237,50 @@ class Fparser2Reader():
                     # not want to attempt to lookup a symbol with this name -
                     # trigger the exception path to create a new, local symbol.
                     raise KeyError
-
                 sym = symbol_table.lookup(sym_name, scope_limit=scope)
                 # pylint: disable=unidiomatic-typecheck
                 if type(sym) is Symbol:
                     # This was a generic symbol. We now know what it is.
-                    sym.specialise(DataSymbol, datatype=datatype,
-                                   visibility=visibility,
-                                   interface=this_interface,
-                                   is_constant=has_constant_value,
-                                   initial_value=init_expr)
+                    if has_external_attr or has_intrinsic_attr:
+                        sym.specialise(RoutineSymbol, datatype=datatype,
+                                       visibility=visibility,
+                                       interface=this_interface)
+                    else:
+                        sym.specialise(DataSymbol, datatype=datatype,
+                                       visibility=visibility,
+                                       interface=this_interface,
+                                       is_constant=has_constant_value,
+                                       initial_value=init_expr)
                 else:
-                    if not sym.is_unresolved:
+                    if sym.is_intrinsic or sym.is_external:
+                        # We need to keep the old properties but update the datatype.
+                        if sym.is_external:
+                            datatype.intrinsic_external_property = (
+                                DataType.IntrinsicExternalProperty.EXTERNAL
+                            )
+                        else:
+                            datatype.intrinsic_external_property = (
+                                DataType.IntrinsicExternalProperty.INTRINSIC
+                            )
+                        sym.datatype = datatype
+                        sym.visibility = visibility
+                    elif not sym.is_unresolved:
                         raise SymbolError(
                             f"Symbol '{sym_name}' already present in "
                             f"SymbolTable with a defined interface "
                             f"({sym.interface}).")
-                    # We already had a DataSymbol but we need to update all of
-                    # its properties now we've found a declaration.
-                    tmp_sym = DataSymbol(
-                        sym_name,
-                        datatype=datatype,
-                        visibility=visibility,
-                        interface=this_interface,
-                        is_constant=has_constant_value,
-                        initial_value=init_expr)
-                    sym.copy_properties(tmp_sym)
+                    else:
+                        # We already had a DataSymbol but we need to update
+                        # all of its properties now we've found a
+                        # declaration.
+                        tmp_sym = DataSymbol(
+                            sym_name,
+                            datatype=datatype,
+                            visibility=visibility,
+                            interface=this_interface,
+                            is_constant=has_constant_value,
+                            initial_value=init_expr)
+                        sym.copy_properties(tmp_sym)
             except KeyError:
                 try:
                     sym = DataSymbol(sym_name, datatype,
@@ -2207,9 +2303,16 @@ class Fparser2Reader():
                 # symbol is static (endures for the lifetime of the program)
                 # unless it is a pointer initialisation.
                 sym.interface = StaticInterface()
+            elif ((has_external_attr or has_intrinsic_attr)
+                  and isinstance(sym, DataSymbol)):
+                # If we manage to create a DataSymbol but its an intrinsic
+                # or external, we need it to be a RoutineSymbol instead.
+                new_sym = RoutineSymbol(sym_name, sym.datatype,
+                                        visibility=visibility,
+                                        interface=this_interface)
+                symbol_table.swap(sym, new_sym)
             else:
                 sym.interface = this_interface
-
         return sym
 
     def _process_derived_type_decln(
@@ -2448,7 +2551,7 @@ class Fparser2Reader():
         node: Fortran2003.Type_Declaration_Stmt,
         scope: ScopingNode,
         symbol_table: SymbolTable,
-        visibility_map: Optional[dict[str, Symbol.Visibility]] = None
+        visibility_map: dict[str, Symbol.Visibility] | None = None
     ):
         '''Try to obtain partial datatype information from node by removing
         any unsupported properties in the declaration.
@@ -2459,9 +2562,9 @@ class Fparser2Reader():
         :param visibility_map: mapping of symbol names to explicit
             visibilities.
 
-        :returns: a 2-tuple containing a PSyIR datatype, or datatype symbol,
+        :returns: a 2-tuple containing a PSyIR datatype or a datatype symbol
             containing partial datatype information for the declaration
-            statement and the PSyIR for any initialisation expression.
+            statement followed by the PSyIR for any initialisation expression.
             When it is not possible to extract partial datatype information
             then (None, None) is returned.
         :rtype: Tuple[
@@ -2815,11 +2918,58 @@ class Fparser2Reader():
                                               preceding_comments)
 
             elif isinstance(node, (Fortran2003.Type_Declaration_Stmt,
-                                   Fortran2003.Procedure_Declaration_Stmt)):
+                                   Fortran2003.Procedure_Declaration_Stmt
+                                   )):
                 self._process_decl_or_create_unsupported(
                     parent, parent.symbol_table, node, visibility_map,
                     statics_list, preceding_comments)
 
+            elif isinstance(node, (Fortran2003.Intrinsic_Stmt,
+                                   Fortran2003.External_Stmt)):
+                for name in node.items[1].items:
+                    # Work out the appropriate datatype property.
+                    if isinstance(node, Fortran2003.Intrinsic_Stmt):
+                        datatype_prop = DataType.IntrinsicExternalProperty.INTRINSIC
+                    else:
+                        datatype_prop = DataType.IntrinsicExternalProperty.EXTERNAL
+                    try:
+                        sym = parent.symbol_table.lookup(str(name))
+                        # The previous declaration can be a Symbol or
+                        # DataSymbol due to multiline declarations being
+                        # valid for intrinsic and external - if we find
+                        # a non-routine then we need to replace it with
+                        # the appropriate symbol.
+                        if not isinstance(sym, RoutineSymbol):
+                            new_sym = RoutineSymbol(
+                                name=str(name),
+                                datatype=sym.datatype,
+                                visibility=sym.visibility
+                            )
+                            new_sym.datatype.intrinsic_external_property = datatype_prop
+                            parent.symbol_table.swap(sym, new_sym)
+                    except KeyError:
+                        # If there is no existing symbol with the name then
+                        # we can safely add it to the table.
+                        visibility = visibility_map.get(
+                            str(name), None)
+                        # Use a dict for a visibility arg so we don't need
+                        # an if branch.
+                        kwargs = ({} if visibility is None
+                                  else {"visibility": visibility})
+                        # Work out the datatype property.
+                        if isinstance(node, Fortran2003.Intrinsic_Stmt):
+                            base_type = "intrinsic"
+                        else:
+                            base_type = "external"
+                        parent.symbol_table.new_symbol(
+                            root_name=str(name),
+                            symbol_type=RoutineSymbol,
+                            datatype=UnsupportedFortranType(
+                                f"{base_type} :: {str(name)}",
+                                intrinsic_external_property = datatype_prop
+                            ),
+                            **kwargs
+                        )
             elif isinstance(node, (Fortran2003.Access_Stmt,
                                    Fortran2003.Save_Stmt,
                                    Fortran2003.Data_Stmt,
@@ -2882,12 +3032,13 @@ class Fparser2Reader():
                     # We didn't previously know that this Symbol was an
                     # argument (as it had no 'intent' qualifier). Mark
                     # that it is an argument by specifying its interface.
+                    arg_interface = ArgumentInterface
                     # Although a Fortran argument has intent(inout) by default,
                     # specifying this for an argument that is actually read
                     # only (and is declared as such in the caller) causes
                     # gfortran to complain. We therefore specify that the
                     # access is unknown at this stage.
-                    symbol.interface = ArgumentInterface(
+                    symbol.interface = arg_interface(
                         ArgumentInterface.Access.UNKNOWN)
                 arg_symbols.append(symbol)
             # Now that we've updated the Symbols themselves, set the
@@ -3085,8 +3236,8 @@ class Fparser2Reader():
 
     def _process_precision(self,
                            type_spec: Fortran2003.Intrinsic_Type_Spec,
-                           psyir_parent: Node) -> Optional[
-                               Union[ScalarType.Precision, DataNode]]:
+                           psyir_parent: Node
+                           ) -> ScalarType.Precision | DataNode | None:
         '''Processes the fparser2 parse tree of the type specification of a
         variable declaration in order to extract precision
         information. Two formats for specifying precision are
@@ -3182,11 +3333,11 @@ class Fparser2Reader():
 
     def _process_char_length(
             self,
-            type_spec: Union[Fortran2003.Intrinsic_Type_Spec,
-                             Fortran2003.Int_Literal_Constant,
-                             Fortran2003.Char_Length],
-            psyir_parent: Node) -> Optional[
-                Union[ScalarType.CharLengthParameter, DataNode]]:
+            type_spec: (Fortran2003.Intrinsic_Type_Spec
+                        | Fortran2003.Int_Literal_Constant
+                        | Fortran2003.Char_Length),
+            psyir_parent: Node
+    ) -> ScalarType.CharLengthParameter | DataNode | None:
         '''
         Process any length attribute on a CHARACTER declaration.
 
@@ -4690,7 +4841,9 @@ class Fparser2Reader():
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.transformations import (
-                Reference2ArrayRangeTrans, TransformationError)
+            Reference2ArrayRangeTrans,
+            TransformationError,
+        )
         # For each reference, we need to know if they are used as an array
         # access (and convert it to ArrayReference) or not. If we cannot
         # guarantee how it is used we cannot safely proceed.
@@ -4815,7 +4968,9 @@ class Fparser2Reader():
         '''
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.transformations import (
-                Reference2ArrayRangeTrans, TransformationError)
+            Reference2ArrayRangeTrans,
+            TransformationError,
+        )
 
         def _contains_intrinsic_reduction(pnodes):
             '''
@@ -5849,14 +6004,12 @@ class Fparser2Reader():
 
         return self._process_args(node, call)
 
-    def _process_args(self, node: Union[
-                          Fortran2003.Call_Stmt,
-                          Fortran2003.Intrinsic_Function_Reference,
-                          Fortran2003.Structure_Constructor
-                      ],
-                      call: Union[Call, IntrinsicCall],
-                      check_valid_argument_ordering: bool = False) -> Union[
-                              Call, IntrinsicCall]:
+    def _process_args(self, node: (Fortran2003.Call_Stmt
+                                   | Fortran2003.Intrinsic_Function_Reference
+                                   | Fortran2003.Structure_Constructor),
+                      call: Call | IntrinsicCall,
+                      check_valid_argument_ordering: bool = False
+                      ) -> Call | IntrinsicCall:
         '''Processes fparser2 call or intrinsic arguments contained in the
         node argument and adds them to the PSyIR Call or IntrinsicCall
         contained in the call argument, respectively.
@@ -5928,7 +6081,7 @@ class Fparser2Reader():
 
     def _get_lost_declaration_comments_and_directives(
         self, decl_list, attach_trailing_symbol: bool = True
-    ) -> list[Union[Fortran2003.Comment, Fortran2003.Directive]]:
+    ) -> list[Fortran2003.Comment | Fortran2003.Directive]:
         '''Finds comments from the variable declaration that the default
         declaration handler doesn't keep. Any comments that appear after
         the final declaration but before the first PSyIR node created are
@@ -6436,7 +6589,7 @@ class Fparser2Reader():
 
     def _directive_handler(
         self, node: Fortran2003.Directive, parent: Node
-    ) -> Union[CodeBlock, UnknownDirective, Directive]:
+    ) -> CodeBlock | UnknownDirective | Directive:
         '''
         Process a directive and add it to the tree. The current behaviour
         places most directives into a CodeBlock.
@@ -6494,7 +6647,3 @@ class Fparser2Reader():
             parent=parent
         )
         return code_block
-
-
-# For Sphinx AutoAPI documentation generation
-__all__ = ["Fparser2Reader"]

@@ -9,27 +9,51 @@
 '''
 
 import os
-from typing import Any, Optional
 import warnings
+from typing import Any
 
 from psyclone.configuration import Config
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.errors import GenerationError
 from psyclone.gocean1p0 import GOInvokeSchedule, GOLoop
 from psyclone.psyGen import (
-    Transformation, args_filter, InvokeSchedule, HaloExchange)
+    HaloExchange,
+    InvokeSchedule,
+    Transformation,
+    args_filter,
+)
 from psyclone.psyir.backend.opencl import OpenCLWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Routine, Call, Reference, Literal, Assignment, IfBlock, ArrayReference,
-    Schedule, BinaryOperation, StructureReference, FileContainer, CodeBlock,
-    IntrinsicCall, Container, DataNode)
+    ArrayReference,
+    Assignment,
+    BinaryOperation,
+    Call,
+    CodeBlock,
+    Container,
+    DataNode,
+    FileContainer,
+    IfBlock,
+    IntrinsicCall,
+    Literal,
+    Reference,
+    Routine,
+    Schedule,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    ArrayType, DataSymbol, RoutineSymbol, ContainerSymbol,
-    UnsupportedFortranType, ArgumentInterface, ImportInterface,
-    ScalarType)
+    ArgumentInterface,
+    ArrayType,
+    ContainerSymbol,
+    DataSymbol,
+    ImportInterface,
+    RoutineSymbol,
+    ScalarType,
+    UnsupportedFortranType,
+)
+from psyclone.psyir.transformations import CopyRoutineToLocalContainerTrans
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError)
+    TransformationError,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 
@@ -47,10 +71,10 @@ class GOOpenCLTrans(Transformation):
     >>> from psyclone.domain.gocean.transformations import (
     ...     GOMoveIterationBoundariesInsideKernelTrans,
     ...     GOOpenCLTrans)
-    >>> from psyclone.domain.common.transformations import (
-    ...     KernelModuleInlineTrans)
+    >>> from psyclone.psyir.transformations import (
+    ...     CopyRoutineToLocalContainerTrans)
     >>> move_trans = GOMoveIterationBoundariesInsideKernelTrans()
-    >>> mod_inline_trans = KernelModuleInlineTrans()
+    >>> mod_inline_trans = CopyRoutineToLocalContainerTrans()
     >>> ocl_trans = GOOpenCLTrans()
     >>> for kern in schedule.kernels():
     ...    # Put kernels in same container and iterate the whole space
@@ -90,7 +114,7 @@ class GOOpenCLTrans(Transformation):
         return "GOOpenCLTrans"
 
     def validate(self, node: GOInvokeSchedule,
-                 options: Optional[dict[str, Any]] = None,
+                 options: dict[str, Any] | None = None,
                  **kwargs: Any) -> None:
         '''
         Checks that the supplied InvokeSchedule is valid and that an OpenCL
@@ -182,7 +206,7 @@ class GOOpenCLTrans(Transformation):
         # type information).
         for kern in node.kernels():
             if kern.routine.symbol.is_import:
-                KernelModuleInlineTrans().validate(kern)
+                CopyRoutineToLocalContainerTrans().validate(kern)
             for ksched in kern.get_callees():
 
                 global_variables = set(ksched.symbol_table.imported_symbols)
@@ -214,9 +238,9 @@ class GOOpenCLTrans(Transformation):
                     f"kernel before the GOOpenCLTrans.")
 
     def apply(self, node: GOInvokeSchedule,
-              options: Optional[dict[str, Any]] = None,
-              enable_profiling: Optional[bool] = None,
-              out_of_order: Optional[bool] = None,
+              options: dict[str, Any] | None = None,
+              enable_profiling: bool | None = None,
+              out_of_order: bool | None = None,
               end_barrier: bool = True, **kwargs: Any) -> None:
         '''
         Apply the OpenCL transformation to the supplied GOInvokeSchedule. This
@@ -807,7 +831,7 @@ class GOOpenCLTrans(Transformation):
                 fdesc = os.open(
                     os.path.join(Config.get().kernel_output_dir, new_name),
                     os.O_CREAT | os.O_WRONLY | os.O_EXCL)
-            except (OSError, IOError):
+            except OSError:
                 # The os.O_CREATE and os.O_EXCL flags in combination mean
                 # that open() raises an error if the file exists
                 continue
@@ -1548,7 +1572,3 @@ class GOOpenCLTrans(Transformation):
         node.addchild(subroutine)
 
         return symtab.lookup_with_tag("ocl_init_buffer_func")
-
-
-# For AutoAPI documentation generation
-__all__ = ["GOOpenCLTrans"]

@@ -7,17 +7,23 @@
 
 ''' Transformation to insert OpenMP directives to parallelise PSyIR Loops. '''
 
-from typing import Union
-
 from psyclone.configuration import Config
-from psyclone.psyir.nodes import Directive, Schedule, Routine
+from psyclone.psyir.nodes import Directive, Routine, Schedule
 from psyclone.psyir.nodes.omp_directives import (
-    OMPDoDirective, OMPLoopDirective, OMPParallelDoDirective,
-    OMPTeamsDistributeParallelDoDirective, OMPTeamsLoopDirective,
-    OMPScheduleClause, OMPBarrierDirective, OMPParallelDirective,
-    OMPReductionClause, MAP_REDUCTION_OP_TO_OMP)
+    MAP_REDUCTION_OP_TO_OMP,
+    OMPBarrierDirective,
+    OMPDoDirective,
+    OMPLoopDirective,
+    OMPParallelDirective,
+    OMPParallelDoDirective,
+    OMPReductionClause,
+    OMPScheduleClause,
+    OMPTeamsDistributeParallelDoDirective,
+    OMPTeamsLoopDirective,
+)
 from psyclone.psyir.transformations.parallel_loop_trans import (
-    ParallelLoopTrans)
+    ParallelLoopTrans,
+)
 from psyclone.utils import transformation_documentation_wrapper
 
 #: Mapping from simple string to actual directive class.
@@ -270,7 +276,7 @@ class OMPLoopTrans(ParallelLoopTrans):
         return node
 
     def apply(self, node, options=None,
-              reprod: Union[bool, None] = None,
+              reprod: bool | None = None,
               enable_reductions: bool = False,
               **kwargs):
         '''Apply the OMPLoopTrans transformation to the specified PSyIR Loop.

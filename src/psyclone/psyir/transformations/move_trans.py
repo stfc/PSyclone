@@ -11,7 +11,7 @@ import warnings
 from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import Node
 from psyclone.psyir.transformations.transformation_error import (
-    TransformationError
+    TransformationError,
 )
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -106,6 +106,3 @@ class MoveTrans(Transformation):
             location.parent.children.insert(location_index, my_node)
         else:
             location.parent.children.insert(location_index+1, my_node)
-
-
-__all__ = ["MoveTrans"]

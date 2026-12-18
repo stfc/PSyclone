@@ -7,8 +7,6 @@
 
 ''' This module contains the DataNode abstract node implementation.'''
 
-from typing import Optional
-
 from psyclone.psyir.nodes.node import Node
 
 
@@ -29,14 +27,13 @@ class DataNode(Node):
         # pylint: disable=import-outside-toplevel
         from psyclone.psyir.nodes.loop import Loop
         from psyclone.psyir.nodes.ranges import Range
-        from psyclone.psyir.symbols.datatypes import (
-            UnresolvedType, ScalarType)
+        from psyclone.psyir.symbols.datatypes import ScalarType, UnresolvedType
         # If it is a direct child of Loop or Range, it can only be an Integer
         if self.parent and isinstance(self.parent, (Loop, Range)):
             return ScalarType.integer_type()
         return UnresolvedType()
 
-    def is_character(self, unknown_as: Optional[bool] = None) -> bool:
+    def is_character(self, unknown_as: bool | None = None) -> bool:
         '''
         :param unknown_as: Determines behaviour in the case where it cannot be
             determined whether the DataNode is a character. Defaults to None,

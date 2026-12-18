@@ -9,7 +9,7 @@
 ''' Performs py.test tests on the handling of pointers in the fparser2
     PSyIR front-end. '''
 
-from psyclone.psyir.nodes import CodeBlock, Assignment
+from psyclone.psyir.nodes import Assignment, CodeBlock
 
 
 def test_pointer_assignments(fortran_reader):

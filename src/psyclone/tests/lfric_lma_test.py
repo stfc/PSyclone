@@ -12,22 +12,26 @@
 
 import copy
 import os
-import pytest
 
+import pytest
 from fparser import api as fpapi
 
 from psyclone.configuration import Config
 from psyclone.core.access_type import AccessType
-from psyclone.domain.lfric import (LFRicArgDescriptor, LFRicConstants,
-                                   LFRicKern, LFRicKernMetadata)
-from psyclone.lfric import LFRicFuncDescriptor, FunctionSpace
+from psyclone.domain.lfric import (
+    LFRicArgDescriptor,
+    LFRicConstants,
+    LFRicKern,
+    LFRicKernMetadata,
+)
 from psyclone.errors import GenerationError, InternalError
+from psyclone.lfric import FunctionSpace, LFRicFuncDescriptor
 from psyclone.parse.algorithm import parse
 from psyclone.parse.utils import ParseError
 from psyclone.psyGen import PSyFactory, args_filter
-from psyclone.tests.lfric_build import LFRicBuild
-from psyclone.psyir.backend.visitor import VisitorError
 from psyclone.psyir import symbols
+from psyclone.psyir.backend.visitor import VisitorError
+from psyclone.tests.lfric_build import LFRicBuild
 
 # Constants
 BASE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -276,7 +280,7 @@ def test_fs_descriptor_wrong_type():
             "constructors, all of type 'func_type'" in str(excinfo.value))
     # Check that the LFRicFuncDescriptor rejects it too
 
-    class FakeCls():
+    class FakeCls:
         ''' Class that just has a name property (which is not "func_type") '''
         name = "not-func-type"
 

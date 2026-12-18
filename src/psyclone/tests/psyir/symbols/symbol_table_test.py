@@ -7,18 +7,30 @@
 
 ''' Perform py.test tests on the psyclone.psyir.symbols.symbol_table file '''
 
-import re
 import logging
+import re
 from collections import OrderedDict
+
 import pytest
 
 from psyclone.configuration import Config
 from psyclone.errors import InternalError
-from psyclone.psyir.nodes import (
-    BinaryOperation, CodeBlock, Container, IntrinsicCall, KernelSchedule,
-    Literal, Reference, Assignment, Routine, Schedule, IfBlock, Loop,
-    OMPParallelDirective)
 from psyclone.psyir import symbols
+from psyclone.psyir.nodes import (
+    Assignment,
+    BinaryOperation,
+    CodeBlock,
+    Container,
+    IfBlock,
+    IntrinsicCall,
+    KernelSchedule,
+    Literal,
+    Loop,
+    OMPParallelDirective,
+    Reference,
+    Routine,
+    Schedule,
+)
 from psyclone.tests.utilities import make_external_module
 
 
@@ -284,6 +296,35 @@ def test_new_symbol_fails_on_duplicate_without_renaming():
     assert ("Cannot create symbol 'array' as a symbol with that name already "
             "exists in this scope, and renaming is disallowed."
             in str(err.value))
+
+
+def test_new_symbol_duplicate_intrinsic():
+    ''' Check if a new symbol has the same name as an existing symbol, and
+    that symbol has an IntrinsicInterface it doesn't get renamed.'''
+    sym_table = symbols.SymbolTable()
+    # Declare a symbol
+    sym_table.new_symbol(
+        root_name="a",
+        symbol_type=symbols.DataSymbol,
+        datatype=symbols.ScalarType.real_type(),
+    )
+
+    # Now create another symbol with the same name but an intrinsic
+    dtype = symbols.ScalarType.real_type()
+    dtype.intrinsic_external_property = (
+        symbols.DataType.IntrinsicExternalProperty.INTRINSIC
+    )
+    with pytest.raises(
+        symbols.SymbolError,
+        match="Cannot create symbol 'a' as a symbol with "
+              "that name already exists in this scope, and renaming of "
+              "intrinsic or external symbols is not allowed."
+    ):
+        sym_table.new_symbol(
+            root_name="a",
+            symbol_type=symbols.RoutineSymbol,
+            datatype = dtype
+        )
 
 
 def test_add_1():
@@ -2209,8 +2250,8 @@ def test_argument_list_errors():
     # objects that are not Symbols
     with pytest.raises(TypeError) as err:
         sym_table._validate_arg_list(["Not a symbol"])
-    assert "Expected a list of DataSymbols but found an object of type" \
-        in str(err.value)
+    assert ("Expected a list of DataSymbols or RoutineSymbols "
+            "but found an object of type" in str(err.value))
 
 
 def test_insert_argument():
@@ -3303,6 +3344,33 @@ def test_rename_symbol_errors():
         table.rename_symbol(asym, "b")
     assert ("Cannot rename symbol 'a' because it has a CommonBlock interface."
             in str(err.value))
+
+    # Cannot rename an Intrinsic symbol
+    dtype = symbols.ScalarType.integer_type()
+    dtype.intrinsic_external_property = (
+        symbols.DataType.IntrinsicExternalProperty.INTRINSIC
+    )
+    asym = symbols.DataSymbol("sin", dtype)
+    table.add(asym)
+    with pytest.raises(
+        symbols.SymbolError,
+        match="Cannot rename symbol 'sin' because it is an Intrinsic "
+              "declaration."
+    ):
+        table.rename_symbol(asym, "cos")
+
+    dtype = symbols.ScalarType.integer_type()
+    dtype.intrinsic_external_property = (
+        symbols.DataType.IntrinsicExternalProperty.EXTERNAL
+    )
+    asym = symbols.DataSymbol("cos", dtype)
+    table.add(asym)
+    with pytest.raises(
+        symbols.SymbolError,
+        match="Cannot rename symbol 'cos' because it is an External "
+              "symbol."
+    ):
+        table.rename_symbol(asym, "cosh")
 
 
 def test_rename_codeblock_error(fortran_reader):

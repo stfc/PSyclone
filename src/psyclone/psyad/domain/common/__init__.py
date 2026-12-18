@@ -10,5 +10,8 @@ Functionality common to all API support in PSyAD.
 '''
 
 from psyclone.psyad.domain.common.adjoint_utils import (
-    find_container, create_adjoint_name, create_real_comparison,
-    common_real_comparison)
+    common_real_comparison,
+    create_adjoint_name,
+    create_real_comparison,
+    find_container,
+)

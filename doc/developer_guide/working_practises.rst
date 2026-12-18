@@ -63,21 +63,23 @@ install PSyclone itself. Again, the simplest way of doing this is to use
 ``pip``::
 
   > cd <PSYCLONEHOME>
-  > pip install --user -e[doc,test] .
+  > pip install --user -e .[all]
 
 where ``-e`` requests an 'editable' installation so that changes to
 the PSyclone source are immediately reflected in the installed
-package.
+package and ``all`` installs all the optional dependencies (use
+``doc``, ``test`` or ``treesitter`` instead to install only the
+dependencies required for a particular task).
 
-The ``doc`` extra is necessary to build the html documentation:
+The ``doc`` extra is necessary to build the html documentation::
 
   > cd doc
   > make html
 
-The ``test`` extra is needed to run the project linters:
+The ``test`` extra is needed to run the project linters::
 
- > flake8 .
- > pylint .
+  > ruff check .
+  > pylint .
 
 as well as running the test suite (see below).
 
@@ -491,19 +493,19 @@ computational cost (so that we 'fail fast'):
  1. All examples in the Developer Guide are checked for correctness by
     running ``make doctest``.
 
- 2. The code base, examples and tutorials are Lint'ed with flake8, see
-    also :ref:`flake8`.
+ 2. The code base, examples and tutorials are Lint'ed with Ruff, see
+    also :ref:`ruff`.
 
  3. All links within the Sphinx documentation (rst files) are checked (see
     note below);
 
- 4. All of the examples are tested (for Python versions 3.9 and 3.15)
+ 4. All of the examples are tested (for Python versions 3.10 and 3.15)
     using the ``Makefile`` in the ``examples`` directory. No compilation is
     performed; only the ``transform`` (performs the PSyclone transformations)
     and ``notebook`` (runs the various Jupyter notebooks) targets are used.
     The ``transform`` target is run 2-way parallel (``-j 2``).
 
- 5. The full test suite is run for Python versions 3.9 and 3.15 but
+ 5. The full test suite is run for Python versions 3.10 and 3.15 but
     without the compilation checks. ``pytest`` is passed the ``-n auto`` flag
     so that it will run the tests in parallel on as many cores as are
     available (currently 2 on GHA instances).
@@ -648,27 +650,34 @@ the testing system, and some results may be impacted by other users using the
 system at the same time.
 
 
-.. _flake8:
+.. _ruff:
 
-Flake8
+Ruff
 ------------------
 
-All code is linted by flake8 and must be free from errors to be merged with
+All code is linted by Ruff and must be free from errors to be merged with
 master.
 It can be installed with::
   
-  > pip install flake8
+  > pip install ruff
 
 and executed with::
 
-  > flake8 src/psyclone
+  > ruff check .
 
-An existing configuration of flake8 is given in ``setup.cfg``.
-A check with flake8 is performed automatically by the CI and it can be useful
+Ruff is configured in ``pyproject.toml`` with a 79-character line limit and
+its stable pycodestyle (``E``, ``W``) and Pyflakes (``F``) rules. These cover
+much of the previous flake8 check, but are not an exact match: some whitespace
+rules are not available in Ruff's stable rule set. Per-file rule ignores and
+narrow exceptions for comparisons accepted by flake8 are recorded there.
+Incomplete tutorial exercises ignore specific lint rules, but Ruff still
+reports their syntax errors because per-file ignores cannot suppress these.
+
+A check with Ruff is performed automatically by the CI and it can be useful
 to setup a git pre-push hook at ``.git/hooks/pre-push`` to do this check before
 pushing to the repository.
 For convenience, such a script where a such a hook can be linked to is available
-in ``utils/run_flake8.sh``.
+in ``utils/run_ruff.sh``.
 
 
 Performance

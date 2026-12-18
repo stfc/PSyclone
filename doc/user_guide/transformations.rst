@@ -276,6 +276,12 @@ can be found in the API-specific sections).
 
 ####
 
+.. autoclass:: psyclone.psyir.transformations.CopyRoutineToLocalContainerTrans
+    :members: apply
+    :no-index:
+
+####
+
 .. autoclass:: psyclone.psyir.transformations.Intrinsic2CodeTrans
       :members: apply
       :no-index:
@@ -292,12 +298,6 @@ can be found in the API-specific sections).
     :members: apply
     :no-index:
     
-####
-
-.. autoclass:: psyclone.domain.common.transformations.KernelModuleInlineTrans
-    :members: apply
-    :no-index:
-
 ####
 
 .. autoclass:: psyclone.psyir.transformations.LoopFuseTrans
@@ -533,19 +533,19 @@ Kernels
 In order to transform a PSyKAl Kernel while applying transformations to a
 generated PSy layer, the kernel routine must first be brought into the
 same source module as the PSy-layer subroutine from which it is called.
-This is achieved using ``KernelModuleInlineTrans``:
+This is achieved using ``CopyRoutineToLocalContainerTrans``:
 
-.. autoclass:: psyclone.domain.common.transformations.KernelModuleInlineTrans
+.. autoclass:: psyclone.psyir.transformations.CopyRoutineToLocalContainerTrans
    :noindex:
 
 Once the PSy-layer has its own, private copy of the Kernel, it may
 subsequently be transformed.
 
 To fully inline a PSyKAl kernel body at its call site, use
-``KernelInlineTrans`` after ``KernelModuleInlineTrans``. This records the
-request on the kernel and performs the actual inlining during lowering, once
-the API-specific loop bounds and complete kernel-call argument list have been
-constructed:
+``KernelInlineTrans`` after ``CopyRoutineToLocalContainerTrans``. This records
+the request on the kernel and performs the actual inlining during lowering,
+once the API-specific loop bounds and complete kernel-call argument list have
+been constructed:
 
 .. autoclass:: psyclone.domain.common.transformations.KernelInlineTrans
    :noindex:

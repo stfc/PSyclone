@@ -10,7 +10,6 @@ implementations.
 '''
 
 from abc import abstractmethod
-from typing import Optional
 
 from psyclone.core import Signature
 from psyclone.line_length import FortLineLength
@@ -19,12 +18,29 @@ from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.backend.language_writer import LanguageWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.nodes import (
-    Call, ExtractNode, FileContainer, Literal, Node, Reference, Routine,
-    StructureReference)
+    Call,
+    ExtractNode,
+    FileContainer,
+    Literal,
+    Node,
+    Reference,
+    Routine,
+    StructureReference,
+)
 from psyclone.psyir.symbols import (
-    ScalarType, ContainerSymbol, DataTypeSymbol, ImportInterface,
-    NoType, RoutineSymbol, DataSymbol, UnsupportedFortranType,
-    Symbol, AutomaticInterface, UnresolvedType, SymbolTable)
+    AutomaticInterface,
+    ContainerSymbol,
+    DataSymbol,
+    DataTypeSymbol,
+    ImportInterface,
+    NoType,
+    RoutineSymbol,
+    ScalarType,
+    Symbol,
+    SymbolTable,
+    UnresolvedType,
+    UnsupportedFortranType,
+)
 from psyclone.psyir.tools import ReadWriteInfo
 
 
@@ -68,7 +84,7 @@ class DriverCreator:
     '''
 
     # -------------------------------------------------------------------------
-    def __init__(self, region_name: Optional[tuple[str, str]] = None):
+    def __init__(self, region_name: tuple[str, str] | None = None):
         self._region_name = region_name
 
     # -------------------------------------------------------------------------
@@ -166,7 +182,7 @@ class DriverCreator:
         program: Routine,
         read_var: str,
         postfix: str,
-        module_name: Optional[str] = None
+        module_name: str | None = None
     ) -> tuple[Symbol, Symbol]:
         '''
         This function creates all code required for an output variable:
@@ -687,7 +703,7 @@ class DriverCreator:
                      postfix: str,
                      region_name: tuple[str, str],
                      vars_to_ignore: list[tuple[str, Signature]],
-                     writer: Optional[LanguageWriter] = None) -> None:
+                     writer: LanguageWriter | None = None) -> None:
         # pylint: disable=too-many-arguments
         '''This function uses the `get_driver_as_string()` function to get a
         a stand-alone driver, and then writes this source code to a file. The
