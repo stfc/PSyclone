@@ -70,11 +70,12 @@ def test_kernelimportstoargumentstrans_no_wildcard_import(monkeypatch):
     imports. '''
     from psyclone.psyir.nodes import Routine
 
-    # We have to monkeypatch the Routine.check_outer_scope_accesses()
+    # We have to monkeypatch Routine.check_call_site_symbol_compatibility()
     with monkeypatch.context() as monkey:
         monkey.setattr(
-            Routine, "check_outer_scope_accesses",
+            Routine, "check_call_site_symbol_compatibility",
             lambda _1, _2, _3, permit_unresolved=True,
+            permit_public_module_vars=True,
             ignore_non_data_accesses=False: None)
 
         _, invoke_info = get_invoke(

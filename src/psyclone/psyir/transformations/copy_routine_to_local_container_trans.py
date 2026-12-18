@@ -22,7 +22,9 @@ from psyclone.psyir.nodes import (
 )
 from psyclone.psyir.symbols import (
     ContainerSymbol,
+    DataSymbol,
     GenericInterfaceSymbol,
+    ImportInterface,
     RoutineSymbol,
     Symbol,
     SymbolError,
@@ -215,7 +217,8 @@ class CopyRoutineToLocalContainerTrans(Transformation):
         :raises TransformationError: if the schedule contains a call to a
             generic interface that includes routines external to the scope.
         :raises TransformationError: if the schedule contains a local
-            Symbol that shadows a module name in its outer scope.
+            Symbol that shadows a module name in its outer scope (or
+            that it may need to import).
 
         '''
         # Prevent indefinite recursion.
@@ -224,12 +227,11 @@ class CopyRoutineToLocalContainerTrans(Transformation):
         visited_routines.add(routine.symbol)
 
         # We do not support routines that use unresolved symbols or those
-        # representing data declared in their own parent module (we would need
-        # to add new imports from this module at the call site, and we don't
-        # do this yet).
+        # representing private data declared in their own parent module
         try:
-            routine.check_outer_scope_accesses(
-                node, kern_or_call, permit_unresolved=False)
+            routine.check_call_site_symbol_compatibility(
+                node, kern_or_call, permit_unresolved=False,
+                permit_public_module_vars=True)
         except SymbolError as err:
             raise TransformationError(
                 f"Cannot apply {self.name} to {kern_or_call} '{kname}' "
@@ -289,8 +291,19 @@ class CopyRoutineToLocalContainerTrans(Transformation):
         # target routine. However, if the target routine already contains a
         # symbol that shadows the name of the source module of such an import
         # then we cannot do this (we could attempt to rename the local symbol).
-        symtab = routine.ancestor(Container).symbol_table
+        #
+        # As the target routine may access a public module variable
+        # in its parent module, for which an import will need to be added,
+        # we also include the routine's container name in the list
+        # of containers names to avoid a name clash with.
+        #
+        # In both cases, the check could be made more precise by ignoring
+        # modules that do not stricly need to be imported (when there
+        # are no actual accesses to the symbols it provides).
+        routine_ctr = routine.ancestor(Container)
+        symtab = routine_ctr.symbol_table
         ctr_names = [sym.name.lower() for sym in symtab.containersymbols]
+        ctr_names.append(routine_ctr.name.lower())
         for scope in routine.walk(ScopingNode):
             for symbol in scope.symbol_table.symbols:
                 if (symbol.name.lower() in ctr_names and
@@ -299,7 +312,7 @@ class CopyRoutineToLocalContainerTrans(Transformation):
                         f"{kern_or_call} '{kname}' cannot be module-"
                         f"inlined because the subroutine contains a symbol "
                         f"'{symbol.name}' which shadows the name of a module "
-                        f"in the outer scope.")
+                        f"that it may need to import.")
 
     @staticmethod
     def _prepare_code_to_inline(
@@ -355,7 +368,27 @@ class CopyRoutineToLocalContainerTrans(Transformation):
             # Decide which symbols need to be brought inside the subroutine
             symbols_to_bring_in = set()
             for symbol in all_symbols:
-                if symbol.is_unresolved or symbol.is_import:
+                # Determine whether or not the symbol represents a local
+                # (non-imported) module variable. Such a symbol
+                # will either satisfy is_modulevar (if it is not initialised)
+                # or is_static (if it is). In the latter case, we need
+                # to check that it is indeed declared in the module's symbol
+                # table as local routine variables can also be static.
+                is_module_var = isinstance(symbol, DataSymbol) and (
+                    symbol.is_modulevar or (
+                        symbol.is_static and
+                        any(s is symbol for s in
+                                source_container.symbol_table.datasymbols)))
+                if is_module_var:
+                    # We have a reference to a local module variable.
+                    # The validate method has already checked that this
+                    # variable has public visibility. Therefore, we
+                    # update the symbol's interface to an ImportInterface.
+                    csym = ContainerSymbol(source_container.name)
+                    symbol.interface = ImportInterface(csym)
+                if (symbol.is_unresolved or
+                        symbol.is_import or
+                        is_module_var):
                     # This symbol may already be in the local symbol table,
                     # but adding it to the 'symbols_to_bring_in' will make the
                     # next step bring into the subroutine all modules that it

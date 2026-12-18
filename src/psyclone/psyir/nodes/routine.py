@@ -24,6 +24,7 @@ from psyclone.psyir.symbols import (
     DataSymbol,
     DefaultModuleInterface,
     RoutineSymbol,
+    Symbol,
     SymbolError,
     TypedSymbol,
     UnresolvedInterface,
@@ -185,14 +186,17 @@ class Routine(Schedule, CommentableMixin):
         '''
         return self.coloured_name(colour) + "[name:'" + self.name + "']"
 
-    def check_outer_scope_accesses(self,
-                                   call: CodedKern | Call,
-                                   kern_or_call: str,
-                                   permit_unresolved: bool = True,
-                                   ignore_non_data_accesses: bool = False):
+    def check_call_site_symbol_compatibility(
+            self,
+            call: CodedKern | Call,
+            kern_or_call: str,
+            permit_unresolved: bool = True,
+            ignore_non_data_accesses: bool = False,
+            permit_public_module_vars: bool = False):
         '''
-        Check for unresolved symbols or for any declared in the outer scope
-        Container of the target routine.
+        Check that the symbols accessed by this routine are accessible,
+        or can be made accessible, at the supplied call site without
+        introducing symbol clashes.
 
         :param call: the node representing the call to the routine that is to
             be inlined.
@@ -202,6 +206,8 @@ class Routine(Schedule, CommentableMixin):
             symbols will result in an error being raised.
         :param ignore_non_data_accesses: ignore unresolved symbols if they
             do not represent data accesses (e.g. provide type information).
+        :param permit_public_module_vars: whether or not accesses to
+            public module variables will result in an error being raised.
 
         :raises SymbolError: if there is an access to an unresolved
             symbol and `permit_unresolved` is False.
@@ -262,6 +268,13 @@ class Routine(Schedule, CommentableMixin):
                     # them here. Note the check for `not has_data_accesses`
                     # protects us from RoutineSymbols also being e.g. passed
                     # as an argument to a Call.
+                    continue
+
+                # If permit_public_module_vars is True then we permit
+                # module variables with public visibility.
+                if (permit_public_module_vars and
+                        isinstance(symbol, DataSymbol) and
+                        symbol.visibility == Symbol.Visibility.PUBLIC):
                     continue
 
                 # Unless this Symbol happens to be the same instance as the one
