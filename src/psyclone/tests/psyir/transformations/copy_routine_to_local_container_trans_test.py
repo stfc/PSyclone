@@ -403,7 +403,7 @@ def test_apply_name_clashes():
     _, invoke = get_invoke("4.6_multikernel_invokes.f90", "lfric", idx=0,
                            dist_mem=False)
     schedule = invoke.schedule
-    coded_kern = schedule.children[0].loop_body[0]
+    coded_kern = schedule.walk(Kern)[0]
     inline_trans = CopyRoutineToLocalContainerTrans()
 
     # Check that name clashes which are not subroutines are handled - add a
@@ -428,7 +428,7 @@ def test_apply_routine_name_clashes():
     psy, invoke = get_invoke("4.6_multikernel_invokes.f90", "lfric", idx=0,
                              dist_mem=False)
     schedule = invoke.schedule
-    coded_kern = schedule.children[0].loop_body[0]
+    coded_kern = schedule.walk(Kern)[0]
 
     # Check that if a subroutine with the same name already exists
     # everything still works.
