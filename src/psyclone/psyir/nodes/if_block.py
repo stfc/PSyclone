@@ -7,6 +7,7 @@
 
 ''' This module contains the IfBlock node implementation.'''
 
+
 from psyclone.core import VariablesAccessMap
 from psyclone.errors import GenerationError, InternalError
 from psyclone.psyir.nodes.datanode import DataNode
@@ -145,6 +146,24 @@ class IfBlock(Statement):
             result += str(entity)
         result += "End " + name
         return result
+
+    def if_else_chain(self) -> list[tuple[Node | None, Schedule]]:
+        '''This method allows a chain of 'if'/'else if'/.../'else'
+        statements to be viewed in its flattened form, without nesting.
+
+        :returns: a list of condition/body pairs representing the chain.
+           The condition for the final 'else' in the chain (if there is
+           one) is 'None'.
+        '''
+        branches = [(self.condition, self.if_body)]
+        if self.else_body:
+            if (isinstance(self.else_body, Schedule) and
+                    len(self.else_body.children) == 1 and
+                    isinstance(self.else_body.children[0], IfBlock)):
+                branches.extend(self.else_body.children[0].if_else_chain())
+            else:
+                branches.append((None, self.else_body))
+        return branches
 
     def reference_accesses(self) -> VariablesAccessMap:
         '''

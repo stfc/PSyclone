@@ -171,6 +171,74 @@ def test_ifblock_create():
                       "end if\n")
 
 
+def test_ifblock_if_else_chain(fortran_reader):
+    '''Check that an if/else-if/else chain is returned as condition/body
+    pairs, including the no-else and terminal-else cases. Construct the
+    IfBlocks by parsing Fortran source.
+    '''
+    # An if without an else returns only its own condition and body.
+    psyir = fortran_reader.psyir_from_source('''
+    subroutine test_no_else(i)
+      integer :: i
+      if (i == 1) then
+        return
+      end if
+    end subroutine test_no_else
+    ''')
+    ifblock = psyir.walk(IfBlock)[0]
+    branches = ifblock.if_else_chain()
+    assert len(branches) == 1
+    assert branches[0][0] is ifblock.condition
+    assert branches[0][1] is ifblock.if_body
+
+    # A regular else is represented by a None condition and its Schedule.
+    psyir = fortran_reader.psyir_from_source('''
+    subroutine test_else(i)
+      integer :: i
+      if (i == 1) then
+        return
+      else
+        return
+      end if
+    end subroutine test_else
+    ''')
+    ifblock = psyir.walk(IfBlock)[0]
+    branches = ifblock.if_else_chain()
+    assert len(branches) == 2
+    assert branches[0][0] is ifblock.condition
+    assert branches[0][1] is ifblock.if_body
+    assert branches[1][0] is None
+    assert branches[1][1] is ifblock.else_body
+
+    # A single nested IfBlock in the else Schedule is treated as an else-if.
+    psyir = fortran_reader.psyir_from_source('''
+    subroutine test_else_if(i)
+      integer :: i
+      if (i == 1) then
+        return
+      else if (i == 2) then
+        return
+      else if (i == 3) then
+        return
+      else
+        return
+      end if
+    end subroutine test_else_if
+    ''')
+    ifblocks = psyir.walk(IfBlock)
+    ifblock, else_if, final_if = ifblocks
+    branches = ifblock.if_else_chain()
+    assert len(branches) == 4
+    assert branches[0][0] is ifblock.condition
+    assert branches[0][1] is ifblock.if_body
+    assert branches[1][0] is else_if.condition
+    assert branches[1][1] is else_if.if_body
+    assert branches[2][0] is final_if.condition
+    assert branches[2][1] is final_if.if_body
+    assert branches[3][0] is None
+    assert branches[3][1] is final_if.else_body
+
+
 def test_ifblock_create_invalid():
     '''Test that the create method in an IfBlock class raises the expected
     exception if the provided input is invalid.
