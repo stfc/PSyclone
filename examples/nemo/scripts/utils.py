@@ -9,7 +9,6 @@
 
 import os
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.psyir.nodes import (
     Assignment,
     BinaryOperation,
@@ -30,6 +29,7 @@ from psyclone.psyir.symbols import ArrayType
 from psyclone.psyir.transformations import (
     ArrayAssignment2LoopsTrans,
     ArrayIntrinsic2LoopTrans,
+    CopyRoutineToLocalContainerTrans,
     DataNodeToTempTrans,
     HoistLocalArraysTrans,
     HoistLoopBoundExprTrans,
@@ -108,7 +108,7 @@ def inline_calls(schedule):
                  "iom_", "hist", "mpi_", "timing_", "oasis_"]
     ignore_codeblocks = ["bdy_dyn3d_frs", "bdy_dyn3d_spe", "bdy_dyn3d_zro",
                          "bdy_dyn3d_zgrad"]
-    mod_inline_trans = KernelModuleInlineTrans()
+    mod_inline_trans = CopyRoutineToLocalContainerTrans()
     inline_trans = InlineTrans()
     for call in schedule.walk(Call):
         if isinstance(call, IntrinsicCall):

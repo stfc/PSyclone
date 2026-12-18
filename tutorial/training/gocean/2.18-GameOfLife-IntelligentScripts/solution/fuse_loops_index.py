@@ -11,12 +11,14 @@ It applies kernel inlining and then fuses the first three loops of
 the first invoke.
 '''
 
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
 from psyclone.gocean1p0 import GOKern, GOLoop
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import FileContainer
-from psyclone.psyir.transformations import TransformationError
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
+    TransformationError,
+)
 
 
 def apply_all(node_list, transform) -> None:
@@ -85,7 +87,7 @@ def trans(psyir: FileContainer) -> None:
     schedule = psyir.walk(InvokeSchedule)[0]
 
     # Inline all kernels to help gfortran with inlining.
-    module_inline = KernelModuleInlineTrans()
+    module_inline = CopyRoutineToLocalContainerTrans()
     for kern in schedule.walk(GOKern):
         module_inline.apply(kern)
 

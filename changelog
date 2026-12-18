@@ -1,3 +1,8 @@
+   50) #3724 for #3597. Use Reference.is_read/write when possible in the
+   DefinitonUseChain, to maintain consistency with this method.
+
+   49) #3699 for #2683. Rename (and move) KernelModuleInlineTrans.
+ 
    48) #3677 for #3670. Adds support for INTRINSIC and EXTERNAL properties
    of Symbols.
  

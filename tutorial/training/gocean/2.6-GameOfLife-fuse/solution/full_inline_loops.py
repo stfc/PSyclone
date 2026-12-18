@@ -14,12 +14,14 @@ arrays with scalars if the arrays are not used elsewhere.
 '''
 
 from psyclone.core import AccessType, Signature
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.gocean.transformations import GOceanLoopFuseTrans
 from psyclone.psyGen import InvokeSchedule
 from psyclone.psyir.nodes import Call, FileContainer, Loop, Reference, Routine
 from psyclone.psyir.symbols import AutomaticInterface, DataSymbol, ScalarType
-from psyclone.psyir.transformations import InlineTrans
+from psyclone.psyir.transformations import (
+    CopyRoutineToLocalContainerTrans,
+    InlineTrans,
+)
 
 # This list is used to store all used r2d_fields that are local to the
 # algorithm (this ensures we don't replace arrays that might be used
@@ -108,7 +110,7 @@ def trans(psyir: FileContainer) -> None:
     # do j do i count born die
     # do j do i combine
 
-    kmit = KernelModuleInlineTrans()
+    kmit = CopyRoutineToLocalContainerTrans()
     module_inline = InlineTrans()
 
     # Inline all kernels. We need to lower to language level before
