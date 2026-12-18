@@ -233,7 +233,8 @@ class LFRicBuiltIn(BuiltIn, metaclass=abc.ABCMeta):
         suffix_map = LFRicConstants().ARG_TYPE_SUFFIX_MAPPING
 
         for arg in self.args:
-            if arg.form in ["variable", "indexed_variable"]:
+            # Literal arguments (constants) do not reference a symbol.
+            if arg.form != "literal":
                 if arg.is_field:
                     sym = table.lookup_with_tag(
                         f"{arg.name}:{suffix_map[arg.argument_type]}")

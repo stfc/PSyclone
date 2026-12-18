@@ -646,6 +646,32 @@ def test_reference_accesses(monkeypatch):
             "arguments but got 'f2' of type 'gh_wrong'" in str(err.value))
 
 
+def test_reference_accesses_collection_arg(monkeypatch):
+    '''Test that the 'reference_accesses()' method of a builtin includes
+    an argument that is a collection (an element of a field vector) and
+    that an unsupported collection element type raises an error.
+
+    '''
+    _, invoke_info = parse(os.path.join(
+        BASE_PATH, "15.5.7_X_divideby_Y_collection_builtin.f90"), api=API)
+    psy = PSyFactory(API, distributed_memory=False).create(invoke_info)
+    loop = psy.invokes.invoke_list[0].schedule[0]
+    kern = loop.loop_body[0]
+    var_info = kern.reference_accesses()
+    # f2_data(df) = f1_data(df) / fvec_vector_data(df)
+    assert var_info.is_written(Signature("f2_data"))
+    assert var_info.is_read(Signature("f1_data"))
+    assert var_info.is_read(Signature("fvec_vector_data"))
+    # A collection element that is neither a field nor a scalar is not
+    # supported. Use monkeypatch to change the type of the collection arg.
+    monkeypatch.setattr(kern.args[2], "_argument_type", "gh_wrong")
+    with pytest.raises(InternalError) as err:
+        kern.reference_accesses()
+    assert ("LFRicBuiltin.reference_accesses only supports field and scalar "
+            "arguments but got 'fvec_vector' of type 'gh_wrong'"
+            in str(err.value))
+
+
 # ------------- Adding (scaled) real fields --------------------------------- #
 
 
