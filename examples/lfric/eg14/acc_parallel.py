@@ -12,7 +12,6 @@ Routine directive. PSyclone can apply this transformation script via its
  -s option.
 
 '''
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.lfric import LFRicConstants, LFRicLoop
 from psyclone.psyGen import CodedKern, InvokeSchedule
 from psyclone.psyir.transformations import (

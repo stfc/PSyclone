@@ -14,7 +14,6 @@ import sys
 
 from psyclone.domain.common.transformations import (
     KernelInlineTrans,
-    KernelModuleInlineTrans,
 )
 from psyclone.domain.lfric import LFRicConstants, LFRicLoop
 from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn

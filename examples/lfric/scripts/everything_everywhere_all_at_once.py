@@ -9,7 +9,6 @@
 DistributedMemory, OpenMP coloring and serial transformations possible.
 
 '''
-from psyclone.domain.common.transformations import KernelModuleInlineTrans
 from psyclone.domain.lfric import LFRicConstants, LFRicLoop
 from psyclone.domain.lfric.transformations import (
     LFRicLoopFuseTrans,
