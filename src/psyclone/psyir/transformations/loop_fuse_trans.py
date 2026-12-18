@@ -198,9 +198,16 @@ class LoopFuseTrans(LoopTrans):
                 # Signature is read somewhere so symbol cannot be removed.
                 continue
 
+            if sig.is_structure:
+                # Bound is a structure access so it's easiest not to
+                # attempt to remove the associated structure variable.
+                continue
+
             # Remove it provided all other accesses are just assignments to it.
             assigns: list[Assignment] = []
-            for access in all_accesses[sig]:
+
+            # Allow for case of 0 accesses to 'sig'
+            for access in all_accesses.get(sig, []):
                 assign = access.node.ancestor(Assignment)
                 if not (assign and access.node is assign.lhs):
                     break
