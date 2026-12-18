@@ -303,7 +303,7 @@ class CopyRoutineToLocalContainerTrans(Transformation):
         routine_ctr = routine.ancestor(Container)
         symtab = routine_ctr.symbol_table
         ctr_names = [sym.name.lower() for sym in symtab.containersymbols]
-        ctr_names.append(routine_ctr.name)
+        ctr_names.append(routine_ctr.name.lower())
         for scope in routine.walk(ScopingNode):
             for symbol in scope.symbol_table.symbols:
                 if (symbol.name.lower() in ctr_names and
