@@ -368,10 +368,27 @@ class CopyRoutineToLocalContainerTrans(Transformation):
             # Decide which symbols need to be brought inside the subroutine
             symbols_to_bring_in = set()
             for symbol in all_symbols:
+                # Determine whether or not the symbol represents a local
+                # (non-imported) module variable. Such a symbol
+                # will either satisfy is_modulevar (if it is not initialised)
+                # or is_static (if it is). In the latter case, we need
+                # to check that it is indeed declared in the module's symbol
+                # table as local routine variables can also be static.
+                is_module_var = isinstance(symbol, DataSymbol) and (
+                    symbol.is_modulevar or (
+                        symbol.is_static and
+                        any(s is symbol for s in
+                                source_container.symbol_table.datasymbols)))
+                if is_module_var:
+                    # We have a reference to a local module variable.
+                    # The validate method has already checked that this
+                    # variable has public visibility. Therefore, we
+                    # update the symbol's interface to an ImportInterface.
+                    csym = ContainerSymbol(source_container.name)
+                    symbol.interface = ImportInterface(csym)
                 if (symbol.is_unresolved or
                         symbol.is_import or
-                        (isinstance(symbol, DataSymbol) and
-                             symbol.is_modulevar)):
+                        is_module_var):
                     # This symbol may already be in the local symbol table,
                     # but adding it to the 'symbols_to_bring_in' will make the
                     # next step bring into the subroutine all modules that it
@@ -381,13 +398,6 @@ class CopyRoutineToLocalContainerTrans(Transformation):
             # Bring the selected symbols inside the subroutine
             for symbol in symbols_to_bring_in:
                 if symbol.name not in code_to_inline.symbol_table:
-                    if isinstance(symbol, DataSymbol) and symbol.is_modulevar:
-                        # We have a reference to a local module variable.
-                        # The validate method has already checked that this
-                        # variable has public visibility. Therefore, we
-                        # update the symbol's interface to an ImportInterface.
-                        csym = ContainerSymbol(source_container.name)
-                        symbol.interface = ImportInterface(csym)
                     if symbol.is_import:
                         # We must update its import interface (to ensure it
                         # references a ContainerSymbol in the correct scope)

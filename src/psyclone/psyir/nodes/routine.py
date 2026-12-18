@@ -272,7 +272,6 @@ class Routine(Schedule, CommentableMixin):
                 # module variables with public visibility.
                 if (permit_public_module_vars and
                         isinstance(symbol, DataSymbol) and
-                        symbol.is_modulevar and
                         symbol.visibility == Symbol.Visibility.PUBLIC):
                     continue
 

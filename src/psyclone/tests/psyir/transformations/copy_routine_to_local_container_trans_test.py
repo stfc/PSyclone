@@ -1833,10 +1833,12 @@ def test_module_inline_deprecation_warning():
                 "User guide for more details" in str(w[0].message))
 
 
-@pytest.mark.parametrize("visibility, should_inline", [
-    ("public", True),
-    ("private", False)])
-def test_module_inline_module_variable(visibility, should_inline,
+@pytest.mark.parametrize("visibility, initialiser, should_inline", [
+    ("public", "", True),
+    ("public", "= 0", True),
+    ("private", "", False),
+    ("private", "= 0", False)])
+def test_module_inline_module_variable(visibility, initialiser, should_inline,
                                        fortran_reader, fortran_writer):
     """Check that public module variables are imported into a copied
     routine, while private module variables remain unsupported.
@@ -1844,7 +1846,7 @@ def test_module_inline_module_variable(visibility, should_inline,
     psyir = fortran_reader.psyir_from_source(f'''
     module source_mod
       implicit none
-      integer, {visibility} :: shared_value
+      integer, {visibility} :: shared_value {initialiser}
     contains
       subroutine set_value()
         shared_value = 1
