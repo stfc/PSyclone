@@ -217,7 +217,8 @@ class CopyRoutineToLocalContainerTrans(Transformation):
         :raises TransformationError: if the schedule contains a call to a
             generic interface that includes routines external to the scope.
         :raises TransformationError: if the schedule contains a local
-            Symbol that shadows a module name in its outer scope.
+            Symbol that shadows a module name in its outer scope (or
+            that it may need to import).
 
         '''
         # Prevent indefinite recursion.
@@ -290,8 +291,19 @@ class CopyRoutineToLocalContainerTrans(Transformation):
         # target routine. However, if the target routine already contains a
         # symbol that shadows the name of the source module of such an import
         # then we cannot do this (we could attempt to rename the local symbol).
-        symtab = routine.ancestor(Container).symbol_table
+        #
+        # As the target routine may access a public module variable
+        # in its parent module, for which an import will need to be added,
+        # we also include the routine's container name in the list
+        # of containers names to avoid a name clash with.
+        #
+        # In both cases, the check could be made more precise by ignoring
+        # modules that do not stricly need to be imported (when there
+        # are no actual accesses to the symbols it provides).
+        routine_ctr = routine.ancestor(Container)
+        symtab = routine_ctr.symbol_table
         ctr_names = [sym.name.lower() for sym in symtab.containersymbols]
+        ctr_names.append(routine_ctr.name)
         for scope in routine.walk(ScopingNode):
             for symbol in scope.symbol_table.symbols:
                 if (symbol.name.lower() in ctr_names and
@@ -300,7 +312,7 @@ class CopyRoutineToLocalContainerTrans(Transformation):
                         f"{kern_or_call} '{kname}' cannot be module-"
                         f"inlined because the subroutine contains a symbol "
                         f"'{symbol.name}' which shadows the name of a module "
-                        f"in the outer scope.")
+                        f"that it may need to import.")
 
     @staticmethod
     def _prepare_code_to_inline(

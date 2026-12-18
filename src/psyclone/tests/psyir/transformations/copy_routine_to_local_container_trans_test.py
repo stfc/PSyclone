@@ -471,7 +471,7 @@ def test_validate_unsupported_symbol_shadowing(fortran_reader, monkeypatch):
         inline_trans.apply(kern_call)
     assert ("Kernel 'compute_cv_code' cannot be module-inlined because the "
             "subroutine contains a symbol 'external_mod' which shadows the "
-            "name of a module in the outer scope." in str(err.value))
+            "name of a module that it may need to import." in str(err.value))
 
     # Repeat the same with a wildcard import
     psyir = fortran_reader.psyir_from_source('''
@@ -493,7 +493,7 @@ def test_validate_unsupported_symbol_shadowing(fortran_reader, monkeypatch):
         inline_trans.apply(kern_call)
     assert ("Kernel 'compute_cv_code' cannot be module-inlined because the "
             "subroutine contains a symbol 'external_mod' which shadows the "
-            "name of a module in the outer scope." in str(err.value))
+            "name of a module that it may need to import." in str(err.value))
 
     # But it is fine if it shadows itself
     psyir = fortran_reader.psyir_from_source('''
@@ -1871,3 +1871,35 @@ def test_module_inline_module_variable(visibility, should_inline,
             trans.apply(call)
         assert ("shared_value" in str(err.value) and
                 "declared in the callee module scope" in str(err.value))
+
+
+def test_validate_shadowed_source_module(fortran_reader):
+    """Check that validation rejects a local symbol shadowing the module
+    whose public variable must be imported into the copied routine.
+    """
+    psyir = fortran_reader.psyir_from_source("""
+    module source_mod
+      integer, public :: shared_value
+    contains
+      subroutine set_value()
+        integer :: source_mod
+        shared_value = source_mod
+      end subroutine set_value
+    end module source_mod
+
+    module caller_mod
+      use source_mod, only: set_value
+    contains
+      subroutine invoke()
+        call set_value()
+      end subroutine invoke
+    end module caller_mod
+    """)
+    call = psyir.walk(Call)[0]
+    trans = CopyRoutineToLocalContainerTrans()
+    with pytest.raises(TransformationError) as err:
+        trans.validate(call)
+    assert ("routine 'set_value' cannot be module-inlined because "
+            "the subroutine contains a symbol 'source_mod' which shadows "
+            "the name of a module that it may need to import" in
+            str(err.value))
