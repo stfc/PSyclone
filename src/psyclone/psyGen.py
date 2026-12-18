@@ -19,7 +19,7 @@ import sys
 import warnings
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from psyclone.configuration import GOCEAN_API_NAMES, LFRIC_API_NAMES, Config
 from psyclone.core import AccessType
@@ -58,6 +58,9 @@ from psyclone.psyir.symbols import (
 )
 from psyclone.psyir.symbols.symbol_table import SymbolTable
 from psyclone.utils import stringify_annotation
+
+if TYPE_CHECKING:
+    from psyclone.domain.common.psylayer import PSyLoop
 
 # The types of 'intent' that an argument to a Fortran subroutine
 # may have
@@ -669,6 +672,18 @@ class InvokeSchedule(Routine):
             result += str(entity) + "\n"
         result += "End " + self.coloured_name(False) + "\n"
         return result
+
+    def loops(self) -> list[PSyLoop]:
+        '''
+        Overrides the base implementation to return only DSL-level loop
+        nodes.
+
+        :returns: all PSyLoops that are descendants of this schedule.
+
+        '''
+        # pylint: disable-next=import-outside-toplevel
+        from psyclone.domain.common.psylayer import PSyLoop
+        return self.walk(PSyLoop)
 
 
 class HaloExchange(Statement):

@@ -257,6 +257,7 @@ def test_fuse_removes_unused_symbols(
 
     '''
     code = '''subroutine sub()
+              use loop_bounds, only: some_struct
               integer :: ji, jj, n, n1
               integer, dimension(10,10) :: s, t
               do jj=1, n
@@ -264,7 +265,9 @@ def test_fuse_removes_unused_symbols(
                     s(ji, jj)=t(ji, jj)+1
                  enddo
               enddo
-              do jj=1, n1
+              ! Use a structure access for the lower bound to check that we
+              ! don't attempt to remove that.
+              do jj=some_struct%start, n1
                  do ji=1, 10
                     s(ji, jj)=t(ji, jj)+1
                  enddo
@@ -284,6 +287,9 @@ def test_fuse_removes_unused_symbols(
     out = fortran_writer(psyir)
     # The unused symbol n1 now should not be declared
     assert "n1" not in out
+    # For ease of implementation, we don't attempt to remove the structure
+    # accessor
+    assert "some_struct" in out
 
 
 # ----------------------------------------------------------------------------

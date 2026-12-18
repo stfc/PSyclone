@@ -301,8 +301,9 @@ def test_lfricruntimechecks_builtins(tmp_path: Path,
     assert "use mesh_mod, only : mesh_type" in generated_code
     assert "type(field_type), intent(in) :: f3" in generated_code
     expected_code2 = (
-        "    f2_proxy = f2%get_proxy()\n"
-        "    f2_data => f2_proxy%data\n"
+        "    ! Create a mesh object\n"
+        "    mesh => f3_proxy%vspace%get_mesh()\n"
+        "    max_halo_depth_mesh = mesh%get_halo_depth()\n"
         "\n"
         "    ! Perform run-time checks\n"
         "    ! Check that read-only fields are not modified\n"
@@ -311,8 +312,7 @@ def test_lfricruntimechecks_builtins(tmp_path: Path,
         "ield 'f3' is on a read-only function space but is modified by kernel"
         " 'x_plus_y'.\", LOG_LEVEL_ERROR)\n"
         "    end if\n"
-        "\n"
-        "    ! Create a mesh object\n")
+        "\n")
     assert expected_code2 in generated_code
     assert LFRicBuild(tmp_path).code_compiles(psy)
 
