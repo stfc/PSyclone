@@ -2015,6 +2015,16 @@ def test_fw_literal_node(fortran_writer):
     result = fortran_writer(lit1)
     assert result == '3.0d0'
 
+    # A double-precision literal without an exponent must still be marked as
+    # double precision in the generated Fortran.
+    lit1 = Literal('3.14', ScalarType.real_double_type())
+    result = fortran_writer(lit1)
+    assert result == '3.14d0'
+
+    lit1 = Literal('-0.5', ScalarType.real_double_type())
+    result = fortran_writer(lit1)
+    assert result == '-0.5d0'
+
     # Check that BOOLEANS use the FORTRAN formatting
     lit1 = Literal('true', ScalarType.boolean_type())
     result = fortran_writer(lit1)
