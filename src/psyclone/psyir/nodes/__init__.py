@@ -66,10 +66,8 @@ from psyclone.psyir.nodes.structure_member import StructureMember
 from psyclone.psyir.nodes.call import Call, CallMatchingArgumentsNotFound
 from psyclone.psyir.nodes.file_container import FileContainer
 from psyclone.psyir.nodes.directive import (
-    Directive,
-    RegionDirective,
-    StandaloneDirective,
-)
+    Directive, StandaloneDirective, RegionDirective)
+from psyclone.psyir.nodes.symbol_directive import SymbolDirective
 from psyclone.psyir.nodes.dynamic_omp_task_directive import (
     DynamicOMPTaskDirective,
 )
@@ -92,6 +90,7 @@ from psyclone.psyir.nodes.omp_directives import (
     OMPBarrierDirective,
     OMPCriticalDirective,
     OMPDeclareTargetDirective,
+    OMPDeclareTargetVariable,
     OMPDirective,
     OMPDoDirective,
     OMPLoopDirective,

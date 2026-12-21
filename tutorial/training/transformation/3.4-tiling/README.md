@@ -24,7 +24,7 @@ be finished in the typical time of a single hands-on session.
 
 All subroutines calls except output_field need to be inlined. Full
 inlining requires that the subroutine is first 'module inlined' using
-`KernelModuleInlineTrans`.
+`CopyRoutineToLocalContainerTrans`.
 You can use the ``walk`` method to find all ``Call``s, and the name
 of a routine can be accessed using ``call.routine.name``
 

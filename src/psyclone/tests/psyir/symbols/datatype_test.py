@@ -1818,3 +1818,23 @@ def test_copy_with_recursions(fortran_reader):
     assert copied_arg is not original_arg
     assert original_arg.datatype.partial_datatype is original_type
     assert copied_arg.datatype.partial_datatype is copied_type
+
+
+def test_intrinsic_external_property_scalartype():
+    """Tests the behaviour intrinsic_external_property setters and getters."""
+    type1 =  ScalarType(ScalarType.Intrinsic.INTEGER,
+                        ScalarType.Precision.SINGLE)
+    assert type1.intrinsic_external_property == DataType.IntrinsicExternalProperty.NONE
+
+    with pytest.raises(TypeError,
+                       match="intrinsic_external_property of ScalarType must be an "
+                             "IntrinsicExternalProperty but found 'int'."):
+        type1.intrinsic_external_property = 1
+
+    type1.intrinsic_external_property = DataType.IntrinsicExternalProperty.INTRINSIC
+    assert (type1.intrinsic_external_property ==
+            DataType.IntrinsicExternalProperty.INTRINSIC)
+
+    copy = type1.copy()
+    assert (copy.intrinsic_external_property ==
+            DataType.IntrinsicExternalProperty.INTRINSIC)

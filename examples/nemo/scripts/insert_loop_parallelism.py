@@ -98,6 +98,8 @@ if not NEMOV4:
         "ldfc1d_c2d.f90",
         "tramle.f90",
         "traqsr.f90",
+        # TODO 3420: Contains GOTO statments that break analysis of firstprivate.
+        "trosk.f90",
     ])
 
 ASYNC_ISSUES = [

@@ -116,7 +116,7 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
 
     The target of the call must already be present in the same Container
     (module) as the call site. This may be achieved using
-    KernelModuleInlineTrans.
+    CopyRoutineToLocalContainerTrans.
 
     .. warning::
         Routines/calls with any of the following characteristics are not
@@ -1125,9 +1125,9 @@ class InlineTrans(Transformation, CalleeTransformationMixin):
 
         # We only inline a Call that is within a Container (not a
         # FileContainer) if the target routine is already within the same
-        # Container. If it isn't, KernelModuleInlineTrans should be used as
-        # this performs various checks to make sure it's safe to bring in the
-        # routine.
+        # Container. If it isn't, CopyRoutineToLocalContainerTrans should be
+        # used as this performs various checks to make sure it's safe to bring
+        # in the routine.
         self._check_callee_implementation_is_local(node)
 
         return_stmts = routine.walk(Return)
