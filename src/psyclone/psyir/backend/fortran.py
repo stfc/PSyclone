@@ -1556,8 +1556,13 @@ class FortranWriter(LanguageWriter):
                 if precision == ScalarType.Precision.DOUBLE:
                     # The PSyIR stores real, scalar values using the standard
                     # 'e' notation. If the scalar is in fact double precision
-                    # then this 'e' must be replaced by 'd' for Fortran.
-                    result = result.replace("e", "d", 1)
+                    # then this 'e' must be replaced by 'd' for Fortran. If
+                    # there is no exponent, add one to ensure that the
+                    # literal is still double precision.
+                    if "e" in result:
+                        result = result.replace("e", "d", 1)
+                    else:
+                        result = result + "d0"
         else:
             result = node.value
 
