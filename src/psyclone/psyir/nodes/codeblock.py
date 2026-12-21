@@ -416,11 +416,13 @@ class Fparser2CodeBlock(CodeBlock):
 
     def get_fortran_lines(self) -> list[str]:
         '''
-        :returns: a list of each line of fortran represented by this node.
+        :returns: the lines of Fortran source represented by this node.
         '''
         output = []
         for node in self._parse_tree_nodes:
-            output.extend(node.tofortran().split("\n"))
+            output.extend(
+                node if isinstance(node, str) else
+                node.tofortran().split("\n"))
         return output
 
     def _contains_stmt(self, stmt_cls: type | Iterable[type],
