@@ -1358,16 +1358,14 @@ class GOKernelArgument(KernelArgument):
                             f"be 'field' or 'scalar' but found "
                             f"'{self.argument_type}'.")
 
-    def infer_datatype(self):
-        ''' Infer the datatype of this argument using the API rules.
+    def infer_datatype(self) -> DataTypeSymbol | ScalarType:
+        '''Infer the datatype of this argument using the GOcean API rules.
 
         :returns: the datatype of this argument.
-        :rtype: :py:class::`psyclone.psyir.symbols.DataType`
 
-        :raises InternalError: if this Argument type is not "field" or \
-                               "scalar".
-        :raises InternalError: if this argument is scalar but its space \
-                               property is not 'go_r_scalar' or 'go_i_scalar'.
+        :raises InternalError: if the argument is neither a field nor a scalar.
+        :raises InternalError: if the scalar argument's space is neither
+            'go_r_scalar' nor 'go_i_scalar'.
 
         '''
         scope = self._call.ancestor(Container)
@@ -1377,6 +1375,16 @@ class GOKernelArgument(KernelArgument):
             scope = self._call.scope
 
         symtab = scope.symbol_table
+
+        def go_real_type() -> ScalarType:
+            ''':returns: the real type at GOcean working precision.'''
+            csym = symtab.find_or_create("kind_params_mod",
+                                         symbol_type=ContainerSymbol)
+            go_wp = symtab.find_or_create_tag(
+                "go_wp", symbol_type=DataSymbol, datatype=UnresolvedType(),
+                is_constant=True, interface=ImportInterface(csym))
+            return ScalarType(ScalarType.Intrinsic.REAL, Reference(go_wp))
+
         # All GOcean fields are r2d_field
         if self.argument_type == "field":
             # Ideally we want to resolve the algorithm layer modules, but in
@@ -1390,7 +1398,7 @@ class GOKernelArgument(KernelArgument):
             r2d_field_type = StructureType()
             r2d_field_type.add(StructureType.ComponentType(
                 "data",
-                ArrayType(ScalarType.real_type(),
+                ArrayType(go_real_type(),
                           [ArrayType.Extent.DEFERRED,
                            ArrayType.Extent.DEFERRED]),
                 public, None))
@@ -1408,12 +1416,7 @@ class GOKernelArgument(KernelArgument):
         # Gocean scalars can be REAL or INTEGER
         if self.argument_type == "scalar":
             if self.space.lower() == "go_r_scalar":
-                csym = symtab.find_or_create("kind_params_mod",
-                                             symbol_type=ContainerSymbol)
-                go_wp = symtab.find_or_create_tag(
-                    "go_wp", symbol_type=DataSymbol, datatype=UnresolvedType(),
-                    is_constant=True, interface=ImportInterface(csym))
-                return ScalarType(ScalarType.Intrinsic.REAL, Reference(go_wp))
+                return go_real_type()
             if self.space.lower() == "go_i_scalar":
                 return ScalarType.integer_type()
             raise InternalError(f"GOcean expects scalar arguments to be of "

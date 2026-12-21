@@ -82,8 +82,7 @@ def test_gokernelarguments_append():
 
 
 def test_gokernelargument_infer_datatype():
-    ''' Check the GOcean specialisation of the infer_datatype works for each
-    possible type of KernelArgument. '''
+    '''Check the inferred datatypes of GOcean scalar and field arguments.'''
 
     # Parse an invoke with a scalar float and a field
     _, invoke = get_invoke("single_invoke_scalar_float_arg.f90", API, idx=0)
@@ -96,9 +95,13 @@ def test_gokernelargument_infer_datatype():
     assert datatype.intrinsic == ScalarType.Intrinsic.REAL
     assert datatype.precision.name == "go_wp"
 
-    # The second argument is a r2d_field (imported DataTypeSymbol)
-    assert isinstance(argument_list.args[1].infer_datatype(), DataTypeSymbol)
-    assert argument_list.args[1].infer_datatype().name == "r2d_field"
+    # Field data and real scalars must use the same working precision.
+    field_type = argument_list.args[1].infer_datatype()
+    assert isinstance(field_type, DataTypeSymbol)
+    assert field_type.name == "r2d_field"
+    data_type = field_type.datatype.lookup("data").datatype
+    assert isinstance(data_type.precision, Reference)
+    assert data_type.precision.symbol is datatype.precision.symbol
 
     _, invoke = get_invoke("single_invoke_scalar_int_arg.f90", API, idx=0)
 
