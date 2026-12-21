@@ -76,7 +76,7 @@ def test_initialise(fortran_writer):
     invoke = psy.invokes.invoke_list[0]
     proxies = LFRicProxies(invoke)
     proxies.invoke_declarations()
-    proxies.initialise(0)
+    proxies.initialise()
     code = fortran_writer(invoke.schedule)
     assert "! Initialise field and/or operator proxies" in code
     assert "my_mapping_proxy = my_mapping%get_proxy()" in code
@@ -104,7 +104,7 @@ def test_initialise_errors(monkeypatch):
     monkeypatch.setattr(LFRicConstants, "ARG_TYPE_SUFFIX_MAPPING",
                         {"gh_wrong": "data"})
     with pytest.raises(InternalError) as err:
-        proxies.initialise(0)
+        proxies.initialise()
     assert ("Kernel argument 'my_mapping' of type 'gh_wrong' not handled in "
             "LFRicProxies.initialise()" in str(err.value))
 
@@ -112,7 +112,7 @@ def test_initialise_errors(monkeypatch):
     # argument is recognised as an operator.
     monkeypatch.setattr(LFRicConstants, "VALID_OPERATOR_NAMES", ["gh_wrong"])
     with pytest.raises(InternalError) as err:
-        proxies.initialise(0)
+        proxies.initialise()
     assert ("Kernel argument 'my_mapping' is a recognised operator but its "
             "type ('gh_wrong') is not supported by LFRicProxies.initialise()"
             in str(err.value))

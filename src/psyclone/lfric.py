@@ -604,18 +604,15 @@ class LFRicMeshProperties(LFRicCollection):
                     f" declarations for kernel stub. Only members of the "
                     f"MeshProperty Enum are permitted ({list(MeshProperty)})")
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Creates the PSyIR nodes for the initialisation of properties of
         the mesh.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-        :returns: Updated cursor value.
-
         :raises InternalError: if an unsupported mesh property is encountered.
 
         '''
+        cursor = self._get_init_cursor()
         const = LFRicConstants()
         # Since colouring is applied via transformations, we have to check for
         # it now, rather than when this class was first constructed.
@@ -652,7 +649,7 @@ class LFRicMeshProperties(LFRicCollection):
             # If no mesh properties are required and there's no colouring
             # (which requires a mesh object to lookup loop bounds) then we
             # need do nothing.
-            return cursor
+            return
 
         mesh = self.symtab.lookup_with_tag("mesh")
 
@@ -754,7 +751,7 @@ class LFRicMeshProperties(LFRicCollection):
                         mesh, ["get_last_edge_cell_all_colours_all_tiles"])))
             self._invoke.schedule.addchild(assignment, cursor)
             cursor += 1
-        return cursor
+        self._set_init_cursor(cursor)
 
 
 class LFRicReferenceElement(LFRicCollection):
@@ -1036,20 +1033,16 @@ class LFRicReferenceElement(LFRicCollection):
                                     ArgumentInterface.Access.READ)
             self.symtab.append_argument(arrsym)
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Creates the PSyIR nodes representing the necessary initialisation
         code for properties of the reference element.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-
-        :returns: Updated cursor value.
-
         '''
         if not (self._properties or self._nfaces_h_required):
-            return cursor
+            return
 
+        cursor = self._get_init_cursor()
         mesh_obj = self.symtab.find_or_create_tag("mesh")
         ref_element = self._ref_elem_symbol
         stmt = Assignment.create(
@@ -1142,7 +1135,7 @@ class LFRicReferenceElement(LFRicCollection):
             stmt.addchild(Reference(self._face_out_normals_symbol))
             self._invoke.schedule.addchild(stmt, cursor)
             cursor += 1
-        return cursor
+        self._set_init_cursor(cursor)
 
 
 class LFRicFunctionSpaces(LFRicCollection):
@@ -1216,16 +1209,12 @@ class LFRicFunctionSpaces(LFRicCollection):
                 symbol_type=DataSymbol,
                 datatype=LFRicTypes("LFRicIntegerScalarDataType")())
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Create the code that initialises function-space quantities.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-
-        :returns: Updated cursor value.
-
         '''
+        cursor = self._get_init_cursor()
         # Loop over all unique function spaces used by the kernels in
         # the invoke
         for function_space in self._function_spaces:
@@ -1264,7 +1253,7 @@ class LFRicFunctionSpaces(LFRicCollection):
                                 "get_undf", function_space=function_space)),
                         cursor)
                     cursor += 1
-        return cursor
+        self._set_init_cursor(cursor)
 
 
 class LFRicProxies(LFRicCollection):
@@ -1486,19 +1475,15 @@ class LFRicProxies(LFRicCollection):
                                  symbol_type=DataSymbol,
                                  datatype=op_datatype_symbol)
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Insert code into the PSy layer to initialise all necessary proxies.
-
-        :param cursor: position where to add the next initialisation
-            statements.
-
-        :returns: Updated cursor value.
 
         :raises InternalError: if a kernel argument of an unrecognised type
             is encountered.
 
         '''
+        cursor = self._get_init_cursor()
         init_cursor = cursor
         for arg in self._invoke.psy_unique_vars:
             # We don't have proxies for scalars or arrays of scalars.
@@ -1589,7 +1574,7 @@ class LFRicProxies(LFRicCollection):
                 self._invoke.schedule[init_cursor].preceding_comment = (
                     "Initialise field and/or operator proxies")
 
-        return cursor
+        self._set_init_cursor(cursor)
 
 
 class LFRicLMAOperators(LFRicCollection):
@@ -1739,22 +1724,18 @@ class LFRicCMAOperators(LFRicCollection):
                         if not self._first_cma_arg:
                             self._first_cma_arg = arg
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Generates the calls to the LFRic infrastructure that look-up
         the various components of each CMA operator. Adds these as
         children of the supplied parent node.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-
-        :returns: Updated cursor value.
-
         '''
         # If we have no CMA operators then we do nothing
         if not self._cma_ops:
-            return cursor
+            return
 
+        cursor = self._get_init_cursor()
         const = LFRicConstants()
         suffix = const.ARG_TYPE_SUFFIX_MAPPING["gh_columnwise_operator"]
 
@@ -1796,7 +1777,7 @@ class LFRicCMAOperators(LFRicCollection):
                     )
                 self._invoke.schedule.addchild(stmt, cursor)
                 cursor += 1
-        return cursor
+        self._set_init_cursor(cursor)
 
     def invoke_declarations(self):
         '''
@@ -2478,21 +2459,17 @@ class LFRicBasisFunctions(LFRicCollection):
                     ArgumentInterface.Access.READ)
                 self.symtab.append_argument(new_arg)
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Create the declarations and assignments required for the
         basis-functions required by an invoke. These are added as children
         of the supplied parent node in the AST.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-
-        :returns: Updated cursor value.
-
         :raises InternalError: if an invalid entry is encountered in the \
                                self._basis_fns list.
         '''
         # pylint: disable=too-many-branches, too-many-locals
+        cursor = self._get_init_cursor()
         api_config = Config.get().api_conf("lfric")
         const = LFRicConstants()
 
@@ -2628,7 +2605,7 @@ class LFRicBasisFunctions(LFRicCollection):
         if init_cursor < cursor:
             self._invoke.schedule[init_cursor].preceding_comment = (
                 "Allocate basis/diff-basis arrays")
-        return cursor
+        self._set_init_cursor(cursor)
 
     def _basis_fn_declns(self) -> tuple[list[str], dict[str, BasisInfo]]:
         '''
@@ -3228,16 +3205,12 @@ class LFRicBoundaryConditions(LFRicCollection):
             )
             self.symtab.append_argument(new_symbol)
 
-    def initialise(self, cursor):
+    def initialise(self) -> None:
         '''
         Initialise any boundary-dofs arrays required by an Invoke.
 
-        :param int cursor: position where to add the next initialisation
-            statements.
-        :returns: Updated cursor value.
-        :rtype: int
-
         '''
+        cursor = self._get_init_cursor()
         for dofs in self._boundary_dofs:
             name = "boundary_dofs_" + dofs.argument.name
             self._invoke.schedule.addchild(
@@ -3250,8 +3223,7 @@ class LFRicBoundaryConditions(LFRicCollection):
                 ),
                 cursor)
             cursor += 1
-
-        return cursor
+        self._set_init_cursor(cursor)
 
 
 def _create_depth_list(halo_info_list, parent):

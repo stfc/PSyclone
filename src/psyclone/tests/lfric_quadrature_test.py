@@ -648,7 +648,7 @@ def test_lfricbasisfns_initialise(monkeypatch):
     # Break the shape of the first basis function
     dinf._basis_fns[0]["shape"] = "not-a-shape"
     with pytest.raises(InternalError) as err:
-        dinf.initialise(0)
+        dinf.initialise()
     assert ("Unrecognised evaluator shape: 'not-a-shape'. Should be "
             "one of " in str(err.value))
     # Break the internal list of basis functions
@@ -656,7 +656,7 @@ def test_lfricbasisfns_initialise(monkeypatch):
                         [{'type': 'not-a-type',
                           'fspace': dinf._basis_fns[0]["fspace"]}])
     with pytest.raises(InternalError) as err:
-        dinf.initialise(0)
+        dinf.initialise()
     assert ("Unrecognised type of basis function: 'not-a-type'. Should be "
             "either 'basis' or 'diff-basis'" in str(err.value))
 

@@ -372,21 +372,17 @@ class LFRicStencils(LFRicCollection):
         self._declare_unique_direction_vars()
         self._declare_maps_stub()
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Adds in the code to initialise stencil dofmaps to the PSy layer.
-
-        :param cursor: position where to add the next initialisation
-            statements.
-
-        :returns: Updated cursor value.
 
         :raises GenerationError: if an unsupported stencil type is encountered.
 
         '''
         if not self._kern_args:
-            return cursor
+            return
 
+        cursor = self._get_init_cursor()
         stencil_map_names = []
         const = LFRicConstants()
         init_cursor = cursor
@@ -497,7 +493,7 @@ class LFRicStencils(LFRicCollection):
         if cursor > init_cursor:
             self._invoke.schedule[init_cursor].preceding_comment = (
                 "Initialise stencil dofmaps")
-        return cursor
+        self._set_init_cursor(cursor)
 
     def _declare_maps_invoke(self) -> None:
         '''

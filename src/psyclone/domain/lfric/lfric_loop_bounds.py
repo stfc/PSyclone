@@ -19,16 +19,13 @@ class LFRicLoopBounds(LFRicCollection):
     an LFRic PSy-layer routine.
     '''
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Updates the PSyIR so that all of the variables holding the lower
         and upper bounds of all loops in an Invoke are initialised.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-        :returns: Updated cursor value.
-
         '''
+        cursor = self._get_init_cursor()
         loops = filter(lambda x: isinstance(x, LFRicLoop),
                        self._invoke.schedule.loops())
 
@@ -73,4 +70,4 @@ class LFRicLoopBounds(LFRicCollection):
                 # If it needs a color look-up, it has to be in-place
                 loop.stop_expr = loop.upper_bound_psyir()
 
-        return cursor
+        self._set_init_cursor(cursor)

@@ -82,17 +82,34 @@ class LFRicCollection:
         return [self._kernel]
 
     @abc.abstractmethod
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Add code to initialise the entities being managed by this class.
         We do nothing by default - it is up to the sub-class to override
         this method if initialisation is required.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-        :returns: Updated cursor value.
+        '''
+
+    def _get_init_cursor(self) -> int:
+        '''
+        :returns: the position in the associated Invoke schedule at which
+            the next initialisation statement should be inserted.
 
         '''
+        if not self._invoke:
+            return 0
+        return self._invoke._psy_init_cursor
+
+    def _set_init_cursor(self, cursor: int) -> None:
+        '''
+        Record the position in the associated Invoke schedule at which the
+        next initialisation statement should be inserted.
+
+        :param cursor: the updated position.
+
+        '''
+        if self._invoke:
+            self._invoke._psy_init_cursor = cursor
 
     @abc.abstractmethod
     def invoke_declarations(self) -> None:

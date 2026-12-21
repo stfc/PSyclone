@@ -1487,7 +1487,7 @@ def test_mesh_properties_initialise_invalid_property():
     invoke.mesh_properties._properties.append("not-a-property")
 
     with pytest.raises(InternalError) as err:
-        invoke.mesh_properties.initialise(0)
+        invoke.mesh_properties.initialise()
     assert "Found unsupported mesh property 'not-a-property'" in str(err.value)
 
 

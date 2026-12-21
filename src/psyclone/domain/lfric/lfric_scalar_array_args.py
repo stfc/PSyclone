@@ -210,16 +210,13 @@ class LFRicScalarArrayArgs(LFRicCollection):
                                     INTENT_MAPPING[intent])
                 self.symtab.append_argument(array_symbol)
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Add code to initialise the array holding the extent of each dimension
         of any ScalarArray arguments.
 
-        :param cursor: position to add the next initialisation statements.
-
-        :returns: Updated cursor value.
-
         '''
+        cursor = self._get_init_cursor()
         first = True
         # For each ScalarArray argument...
         for intent in FORTRAN_INTENT_NAMES:
@@ -239,5 +236,4 @@ class LFRicScalarArrayArgs(LFRicCollection):
                     first = False
                 self._invoke.schedule.addchild(assign, cursor)
                 cursor += 1
-
-        return cursor
+        self._set_init_cursor(cursor)

@@ -138,15 +138,12 @@ class LFRicDofmaps(LFRicCollection):
                         "base_name": fspace.cma_indirection_map_name,
                         "direction": "from"}
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Add code to initialise the entities being managed by this class.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-        :returns: Updated cursor value.
-
         '''
+        cursor = self._get_init_cursor()
         first = True
         for dmap, field in self._unique_fs_maps.items():
             stmt = Assignment.create(
@@ -193,7 +190,7 @@ class LFRicDofmaps(LFRicCollection):
                 first = False
             self._invoke.schedule.addchild(stmt, cursor)
             cursor += 1
-        return cursor
+        self._set_init_cursor(cursor)
 
     def invoke_declarations(self) -> None:
         '''
