@@ -241,22 +241,19 @@ class LFRicRunTimeChecks(LFRicCollection):
                 first = False
         return cursor
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''Add runtime checks to make sure that the arguments being passed
         from the algorithm layer are consistent with the metadata
         specified in the associated kernels. Currently checks are
         limited to ensuring that field function spaces are consistent
         with the associated kernel function-space metadata.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-        :returns: Updated cursor value.
-
         '''
         if Config.get().api_conf("lfric").run_time_checks == "none":
             # Run-time checks are not requested.
-            return cursor
+            return
 
+        cursor = self._get_init_cursor()
         init_cursor = cursor
 
         # Check that field function spaces are compatible with the
@@ -275,4 +272,4 @@ class LFRicRunTimeChecks(LFRicCollection):
 
         # These checks should be expanded. Issue #768 suggests
         # extending function space checks to operators.
-        return cursor
+        self._set_init_cursor(cursor)

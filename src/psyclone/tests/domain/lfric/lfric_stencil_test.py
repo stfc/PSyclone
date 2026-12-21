@@ -1838,5 +1838,5 @@ def test_lfricstencils_err():
     assert "Unsupported stencil type 'not-a-type' supplied. Supported " \
         "mappings are" in str(err.value)
     with pytest.raises(GenerationError) as err:
-        stencils.initialise(0)
+        stencils.initialise()
     assert "Unsupported stencil type 'not-a-type' supplied." in str(err.value)

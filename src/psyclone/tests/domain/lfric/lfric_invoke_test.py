@@ -147,6 +147,63 @@ def test_lfricinvoke_setup_psy_layer_symbols(monkeypatch, dist_mem):
     assert "omp_get_max_threads" in invoke.schedule.symbol_table
 
 
+def test_lfric_collection_initialise_no_cursor():
+    '''
+    Check that initialise() on every LFRicCollection sub-class takes no
+    cursor argument and can be called without one.
+    '''
+    import inspect
+
+    from psyclone.domain.lfric import (
+        LFRicCellIterators,
+        LFRicDofmaps,
+        LFRicLoopBounds,
+        LFRicMeshes,
+        LFRicRunTimeChecks,
+        LFRicScalarArrayArgs,
+        LFRicStencils,
+    )
+    from psyclone.domain.lfric.lfric_collection import LFRicCollection
+    from psyclone.lfric import (
+        LFRicBasisFunctions,
+        LFRicBoundaryConditions,
+        LFRicCMAOperators,
+        LFRicFunctionSpaces,
+        LFRicMeshProperties,
+        LFRicProxies,
+        LFRicReferenceElement,
+    )
+
+    collections = [
+        LFRicCollection,
+        LFRicCellIterators,
+        LFRicDofmaps,
+        LFRicLoopBounds,
+        LFRicMeshes,
+        LFRicRunTimeChecks,
+        LFRicScalarArrayArgs,
+        LFRicStencils,
+        LFRicBasisFunctions,
+        LFRicBoundaryConditions,
+        LFRicCMAOperators,
+        LFRicFunctionSpaces,
+        LFRicMeshProperties,
+        LFRicProxies,
+        LFRicReferenceElement,
+    ]
+    for collection in collections:
+        params = list(inspect.signature(
+            collection.initialise).parameters)
+        assert params == ["self"], (
+            f"{collection.__name__}.initialise() should only take 'self' but "
+            f"takes: {params}")
+
+    _, invoke = get_invoke("1_single_invoke.f90", idx=0, api=TEST_API,
+                           dist_mem=True)
+    lbounds = LFRicLoopBounds(invoke)
+    assert lbounds.initialise() is None
+
+
 def test_lfricinvoke_invalid_reduction(monkeypatch):
     '''
     Check that the LFRicInvoke constructor raises the expected error if it

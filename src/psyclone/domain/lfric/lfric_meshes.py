@@ -423,22 +423,18 @@ class LFRicMeshes(LFRicCollection):
             datatype=UnresolvedType(),
             interface=ImportInterface(csym))
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Initialise parameters specific to inter-grid kernels.
-
-        :param cursor: position where to add the next initialisation
-            statements.
-
-        :returns: Updated cursor value.
 
         '''
         # pylint: disable=too-many-branches
         # If we haven't got any need for a mesh in this invoke then we
         # don't do anything
         if not self._mesh_tag_names:
-            return cursor
+            return
 
+        cursor = self._get_init_cursor()
         symtab = self._invoke.schedule.symbol_table
 
         if len(self._mesh_tag_names) == 1:
@@ -701,8 +697,7 @@ class LFRicMeshes(LFRicCollection):
         if cursor != comment_cursor:
             self._invoke.schedule[comment_cursor].preceding_comment = (
                 "Look-up mesh objects and loop limits for inter-grid kernels")
-
-        return cursor
+        self._set_init_cursor(cursor)
 
     @property
     def intergrid_kernels(self) -> list[LFRicInterGrid]:

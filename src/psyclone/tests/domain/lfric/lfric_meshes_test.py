@@ -130,7 +130,7 @@ def test_lfric_meshes_colourmap_init(dist_mem, tiling, fortran_writer):
 
     assert set(new_symbols) - set(all_symbols) == expected_diff
 
-    invoke.meshes.initialise(0)
+    invoke.meshes.initialise()
     output = fortran_writer(invoke.schedule)
     assert """\
   ! Create a mesh object
@@ -150,10 +150,9 @@ def test_lfric_meshes_colourmap_init(dist_mem, tiling, fortran_writer):
   ncolour = mesh%get_ncolours()
   cmap => mesh%get_colour_map()""" in output
 
-    # If there are no meshes, `initialise` does nothing so the cursor value
-    # remains unchanged.
+    # If there are no meshes, `initialise` does nothing to the PSyIR tree.
     invoke.meshes._mesh_tag_names = []
-    assert invoke.meshes.initialise(10) == 10
+    assert invoke.meshes.initialise() is None
 
 
 @pytest.mark.parametrize("tiling", [True, False])
@@ -205,7 +204,7 @@ def test_lfric_meshes_intergrid_colourmap_init(dist_mem, tiling,
                         'last_edge_cell_all_colours_cmap_fld_c'}
     assert set(new_symbols) - set(all_symbols) == expected
 
-    invoke.meshes.initialise(0)
+    invoke.meshes.initialise()
     output = fortran_writer(invoke.schedule)
 
     assert """\

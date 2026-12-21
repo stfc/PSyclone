@@ -45,7 +45,7 @@ def test_lbounds_initialise(monkeypatch, fortran_writer):
     table = invoke.schedule.symbol_table
     invoke.setup_psy_layer_symbols()
     lbounds = LFRicLoopBounds(invoke)
-    lbounds.initialise(0)
+    lbounds.initialise()
 
     # Check that new symbols exist
     start_sym = table.lookup("loop0_start")
@@ -59,7 +59,7 @@ def test_lbounds_initialise(monkeypatch, fortran_writer):
     lbounds = LFRicLoopBounds(invoke)
     # The initialise() should not raise an error but nothing should be
     # added to the PSyIR tree.
-    lbounds.initialise(0)
+    lbounds.initialise()
     # Symbols representing loop bounds should be unaffected.
     assert table.lookup("loop0_start") is start_sym
     assert table.lookup("loop0_stop") is stop_sym

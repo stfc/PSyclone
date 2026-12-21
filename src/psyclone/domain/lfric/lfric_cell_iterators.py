@@ -128,24 +128,20 @@ class LFRicCellIterators(LFRicCollection):
 
         self._declare_kern_args(self._kernel, for_stub=True)
 
-    def initialise(self, cursor: int) -> int:
+    def initialise(self) -> None:
         '''
         Look-up the number(s) of vertical layers and number(s) of data values
         per dof in the PSy layer.
 
-        :param cursor: position where to add the next initialisation
-            statements.
-
-        :returns: Updated cursor value.
-
         '''
+        cursor = self._get_init_cursor()
         cursor = self._initialise_var_list(cursor, self._nlayers_names,
                                            "get_nlayers",
                                            "number of layers")
         cursor = self._initialise_var_list(cursor, self._ndata_names,
                                            "get_ndata",
                                            "number of data values per dof")
-        return cursor
+        self._set_init_cursor(cursor)
 
     def _initialise_var_list(self,
                              cursor: int,

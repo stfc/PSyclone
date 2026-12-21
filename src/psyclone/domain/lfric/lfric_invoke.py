@@ -57,6 +57,9 @@ class LFRicInvoke(Invoke):
         # pylint: disable=import-outside-toplevel
         from psyclone.domain.lfric import LFRicInvokeSchedule
         super().__init__(alg_invocation, idx, LFRicInvokeSchedule, invokes)
+        # Position in the schedule at which the next initialisation statement
+        # should be inserted.
+        self._psy_init_cursor: int = 0
 
         # The base class works out the algorithm code's unique argument
         # list and stores it in the 'self._alg_unique_args'
@@ -297,7 +300,7 @@ class LFRicInvoke(Invoke):
         constructor).
 
         '''
-        cursor = 0
+        self._psy_init_cursor = 0
         for entities in [self.proxies, self.run_time_checks,
                          self.cell_iterators, self.meshes,
                          self.stencil, self.dofmaps,
@@ -306,7 +309,8 @@ class LFRicInvoke(Invoke):
                          self.reference_element_properties,
                          self.mesh_properties, self.loop_bounds,
                          self.scalar_array_args]:
-            cursor = entities.initialise(cursor)
+            entities.initialise()
+        cursor = self._psy_init_cursor
 
         if self.schedule.reductions(reprod=True):
             # We have at least one reproducible reduction so we need
