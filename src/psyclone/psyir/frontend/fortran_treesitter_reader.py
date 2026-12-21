@@ -5,30 +5,25 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-'''
+'''Translate Fortran parse trees from Tree-sitter into PSyIR.
 
-PSyIR frontend for the TreeSitter Fortran parser generator.
+The `Fortran grammar
+<https://github.com/stadelmanma/tree-sitter-fortran/blob/master/grammar.js>`_
+defines the parse tree in its ``rules`` section. Consult the version pinned in
+``pyproject.toml`` and the `Tree-sitter grammar DSL
+<https://tree-sitter.github.io/tree-sitter/creating-parsers/2-the-grammar-dsl.html>`_.
 
-The structure of the expected fortran parse tree can be found in the
-'rules' section of:
-https://github.com/stadelmanma/tree-sitter-fortran/blob/master/grammar.js
+To make it easy to follow the treesitter grammar just reading this implementation,
+most handlers unpack ``tsnode.children`` in grammar order. Starred names collect
+optional or repeated children. A leading underscore marks an unused child.
+For example, the following assignment captures the signature and body of a
+routine and ignores its closing statement::
 
-Note that psyclone is pinned to a particular version of treesitter (in
-pyproject.toml), use that branch instead of master to follow the grammar.
+    signature, *routine_body, _end_routine_statement = tsnode.children
 
-To interpret the treesitter DSL read:
-https://tree-sitter.github.io/tree-sitter/creating-parsers/
-2-the-grammar-dsl.html
-
-But to make it easy to follow the rules from this reader, all destructuring
-of ``tsnode.children`` is done using its grammar order and exact names. Starred
-names collect optional or repeated children, underscored captures are ignored.
-For instance, a Routine node can be destructured as:
-`signature, *routine_body, _end_routine_statement = tsnode.children`
-Which means that it has a mandatory Signature node, followed by a list of zero
-or more nodes that form the routine_body, and a mandatory EndRoutineStatement
-that we will ignore.
-
+This gives a close view of what the treesitter rule is and purposely fails if the
+underlaying concepts add more children, instead of silently ignore them as some
+iterative or children search based implementations would do.
 '''
 
 from __future__ import annotations
@@ -47,51 +42,50 @@ from psyclone.psyir import nodes, symbols
 from psyclone.psyir.nodes.codeblock import CodeBlock, TreeSitterCodeBlock
 
 if TYPE_CHECKING:
-    # Purposely inside typechecking because at runtime we want to lazily
+    # Purposely imported inside typechecking because at runtime we want to lazily
     # import the parser only when it is actually used (import inside
     # generate_parse_tree_from_source)
     from tree_sitter import Node as TSNode
 
+    from psyclone.psyir.symbols.interfaces import SymbolInterface
 
-def log_decode_error_handler(err) -> tuple[str, int]:
-    '''
-    A custom error handler for use when reading files. Removes any
+logger = logging.getLogger(__name__)
+
+
+def log_decode_error_handler(err: UnicodeDecodeError) -> tuple[str, int]:
+    '''A custom error handler for use when reading files. Removes any
     characters that cause decoding errors and logs the error.
 
-    :param err: the given error.
+    :param err: decoding error reported by the UTF-8 codec.
 
-    :returns: 2-tuple containing replacement for bad chars (an empty string
-        and the position from where encoding should continue.
+    :returns: an empty replacement string and the offset at which to resume.
     '''
     # Log the fact that this character will be removed from the input file
-    logging.getLogger(__name__).warning(
-        "Skipped bad character in input file, %s", str(err))
+    logger.warning("Skipped bad character in input file, %s", err)
     return ("", err.end)
-
 
 codecs.register_error("treesitter-encoding", log_decode_error_handler)
 
 
 def to_str(node: TSNode) -> str:
     '''
-    :param node: a given treesitter node.
+    :param node: a Tree-sitter node.
 
-    :returns: the string representing the node in utf8.
+    :returns: the node text decoded as UTF-8, or an empty string.
     '''
     return node.text.decode('utf8') if node.text else ""
 
 
 @dataclass(frozen=True)
 class _CommonDeclAttributes:
-    ''' Properties shared by all entities of a fortran declaration (the lhs
-    of ::).
+    '''Properties shared by all entities in a Fortran declaration.
 
     :param datatype: common PSyIR datatype or ``None`` if unsupported.
     :param intent: common PSyIR argument access.
     :param qualifiers: names of all declaration qualifiers.
     :param unsupported: qualifiers not represented directly in PSyIR.
-    :param prefix: string preceding ``::`` (this is needed in case the
-        entities end up as UnsupportedFortranType).
+    :param prefix: text before ``::``, used to construct a
+        :py:class:`psyclone.psyir.symbols.UnsupportedFortranType`.
     '''
 
     datatype: symbols.DataType | symbols.DataTypeSymbol | None
@@ -108,7 +102,7 @@ class _NodeExpectation(Enum):
     LIST = auto()
     #: Expect no resulting node
     NONE = auto()
-    #: Expect no resulting node, NotImplemented should be UnsupportedTypes
+    #: Expect no resulting node, NotImplemented are captured as UnsupportedTypes
     SPECS = auto()
     #: Expect exactly one node
     ONE = auto()
@@ -117,49 +111,32 @@ class _NodeExpectation(Enum):
 
 
 class FortranTreeSitterReader:
-    ''' Generate TreeSitter parse_trees and convert them to PSyIR nodes.
+    '''Parse Fortran with Tree-sitter and translate it into PSyIR.
 
-    The Reader works mostly by traversing the parse_tree with recursive
-    calls to the _process_nodes dispatching method. This method calls
-    the appropriate node handler for the given treesitter node.
+    The reader dispatches each parse tree node to its handler. A context
+    manager tracks the current symbol table and restores the enclosing
+    scope when the handler exits.
 
-    When Fortran scopes are found these are managed by the _using_scope
-    context manager, this utility keeps a stack of nested scopes with a
-    global reference to the top of the stack, this reference can be used
-    everywhere to access the current scope.
+    Handlers raise ``NotImplementedError`` for valid Fortran that the reader
+    cannot translate. The reader preserves this source in a
+    :py:class:`psyclone.psyir.nodes.CodeBlock` or an unsupported declaration.
+    Invalid Fortran can raise ``ValueError``. An unexpected parser state
+    raises :py:class:`psyclone.errors.InternalError`.
 
-    Generally, handlers can raise 3 types of errors:
-    - NotImplementedError, if they find valid Fortran that is currently
-    not supported. A parent node should catch it an convert it to a
-    CodeBlock or an UnsupportedType declaration.
-    - ValueError, if invalid Fortran is found.
-    - InternalError, if an unexpected state is found that likely points
-    to a bug in the Reader.
+    Note: This is under development, this reader supports only a subset of the
+    Fortran handled by the fparser frontend and it still incurs the cost of importing
+    fparser (because it's imports are not well isolated). The options
+    below are accepted for compatibility and currently have no effect on
+    parsing.
 
-    Note that the implementation is incomplete, its main limitations are
-    that:
-    - the Reader parameters are ignored.
-    - fparser is still not isolated, so the performance penalty of importing
-    fparser is still paid when using treesitter.
-    - the coverage of Fortran supported is more limited than in fparser.
-
-    Non-default requests for unsupported options are logged as warnings.
-    The options are retained for API compatibility but do not change parsing.
-
-    :param ignore_directives: Whether directives should be ignored or not
-        (default True). Currently ignored.
-    :param last_comments_as_codeblocks: Whether the last comments in the a
-        given block (e.g. subroutine, do, if-then body, etc.) should be kept as
-        CodeBlocks or lost (default False). Currently ignored.
-    :param resolve_modules: Whether to resolve modules while parsing a file,
-        for more precise control it also accepts a list of module names.
-        Defaults to False. Currently ignored.
-    :param ignore_comments: whether to let the parser ignore comments.
-        Currently ignored.
-    :param free_form: whether to parse using Fortran free_form syntax.
-        Currently ignored.
+    :param ignore_directives: whether to ignore directives.
+    :param last_comments_as_codeblocks: whether to retain trailing comments
+        in a block as code blocks.
+    :param resolve_modules: whether to resolve modules, or a list of module
+        names to resolve.
+    :param ignore_comments: whether to ignore comments.
+    :param free_form: whether the source uses free-form Fortran.
     :param conditional_openmp: whether to parse conditional OpenMP statements.
-        Currently ignored.
     '''
 
     _UNARY_OPERATORS = {
@@ -216,12 +193,11 @@ class FortranTreeSitterReader:
         self,
         ignore_directives: bool = True,
         last_comments_as_codeblocks: bool = False,
-        resolve_modules: bool = False,
+        resolve_modules: bool | list[str] = False,
         ignore_comments: bool = True,
         free_form: bool = True,
         conditional_openmp: bool = True,
-    ):
-        ''' Create a Fortran tree-sitter reader. '''
+    ) -> None:
         # TODO #3083: Arguments are currently not used nor typechecked, but if
         # we decide this is the common reader interface, this can be done in a
         # super class instead of duplicate it here.
@@ -242,23 +218,23 @@ class FortranTreeSitterReader:
         requested = [name for name, enabled in unsupported_options.items()
                      if enabled]
         if requested:
-            logging.getLogger(__name__).warning(
+            logger.warning(
                 "FortranTreeSitterReader does not implement these requested "
                 "options: %s. They are ignored.", ", ".join(requested))
-        # Keep a reference to the symbol table currently in scope, instead of
-        # having it as argument everywhere. The initial one here is a
-        # disposable instance (but prevents having to deal with the None type)
+        # Use a disposable table until translation enters a Fortran scope.
         self._current_scope: symbols.SymbolTable = symbols.SymbolTable()
 
     def generate_parse_tree_from_file(
         self, file_path: str | PathLike[str]
     ) -> TSNode:
-        '''
-        Use the provided file to generate a treesitter parsetree.
+        '''Read a Fortran source file and get its treesitter parse_tree.
 
-        :param file_path: a given file.
+        :param file_path: path to the source file.
 
-        :returns: the treesitter parsetree of the given file.
+        :returns: the root of the Tree-sitter parse tree.
+
+        :raises OSError: if the file cannot be read.
+        :raises ValueError: if the parser reports a syntax error.
         '''
         with open(
             file_path, encoding="utf-8", errors="treesitter-encoding"
@@ -269,25 +245,27 @@ class FortranTreeSitterReader:
     def generate_parse_tree_from_source(
         self, source_code: str, partial_code: str = ""
     ) -> TSNode:
-        ''' Use the provided source code to generate a treesitter parsetree.
+        '''Parse Fortran source code using Tree-sitter.
 
-        :param source_code: the given source code.
-        :param partial_code: if the provided source_code is not a full unit
-            this indicates the starting parsing point. It currently supports
-            "expression" or "statement".
+        :param source_code: the Fortran source code to parse.
+        :param partial_code: reserved for parsing fragments, currently ignored.
 
-        :returns: the treesitter parsetree of the given source code.
+        :returns: the root of the Tree-sitter parse tree.
+
+        :raises ValueError: if the parser reports a syntax error.
         '''
         # pylint: disable=unused-argument
-        # Purposely inlined to lazily load this modules only when needed
-        # pylint: disable=import-outside-toplevel
+        # Load the optional parser dependencies only when parsing source.
+        # pylint: disable-next=import-outside-toplevel
         import tree_sitter_fortran
+
+        # pylint: disable-next=import-outside-toplevel
         from tree_sitter import Language, Parser
 
         def report_errors(node: TSNode) -> None:
-            ''' Recursively find and report errors.
+            '''Report the first syntax error in this subtree.
 
-            :param node: the given treesitter node.
+            :param node: the current Tree-sitter node.
 
             :raises ValueError: if the given node has a parsing error.
             '''
@@ -305,11 +283,14 @@ class FortranTreeSitterReader:
         return parse_tree.root_node
 
     def generate_psyir(self, parse_tree: TSNode) -> nodes.Node:
-        '''Translate the supplied treesitter node into PSyIR.
+        '''Translate a Tree-sitter parse tree into PSyIR.
 
-        :param parse_tree: the supplied treesitter parse tree.
+        :param parse_tree: root of the parse tree.
 
-        :returns: the equivalent PSyIR Node.
+        :returns: the corresponding PSyIR node.
+
+        :raises ValueError: if declarations conflict.
+        :raises InternalError: if translation does not produce one node.
         '''
         # This is the public entry point, reset the scoping pointer
         self._current_scope = symbols.SymbolTable()
@@ -318,14 +299,12 @@ class FortranTreeSitterReader:
     @contextmanager
     def _using_scope(
         self, symtab: symbols.SymbolTable
-    ) -> Generator[None]:
-        ''' Make the given symtab the new parsing scope, but keep a reference
-        to the previous scope in order to restore it when leaving this new
-        scope (by a graceful exit or an exception).
+    ) -> Generator[None, None, None]:
+        '''Use the given symbol table until the context exits.
 
         :param symtab: symbol table for the scope being translated.
 
-        :yields: while ``symtab`` is the reader's current scope.
+        :yields: control with ``symtab`` as the current symbol table.
         '''
         previous_scope = self._current_scope
         self._current_scope = symtab
@@ -338,30 +317,27 @@ class FortranTreeSitterReader:
     def _using_temporary_scope(
         self, parent: nodes.ScopingNode,
         scope: nodes.ScopingNode | None = None
-    ) -> Generator[None]:
-        '''
-        Like `_using_scope`, but soft-link the scope of the supplied parent
-        or a disposable ScopingNode if none is provided. This is useful when
-        the resulting PSyIR does not need the scope but lookup must still reach
-        the parent. For example in the body of a derived type:
+    ) -> Generator[None, None, None]:
+        '''Temporarily attach a scope to a parent for symbol lookup. This is useful
+        when the resulting PSyIR doesn't need the scope but lookups still need to
+        find the parent. For example, the components of a derived type need access to
+        names such as ``size`` in the enclosing module during translation.
 
         .. code-block:: fortran
 
-        module m
-           integer, parameter :: size = 10
-           type myt
-              integer, dimension(size) :: array
-           end type
-        end module
+            module m
+               integer, parameter :: size = 10
+               type myt
+                  integer, dimension(size) :: array
+               end type
+            end module
 
-        :param parent: real scope used for lexical lookup.
-        :param scope: existing orphan scope to use, or ``None`` to create a
-            disposable one.
+        :param parent: enclosing scope used for symbol lookup.
+        :param scope: existing orphan scope, or ``None`` to create one.
 
-        :yields: while the provided or a disposable scope is soft-linked
-            to provide a temporary current scope.
+        :yields: control with the temporary scope active.
 
-        :raises ValueError: if the supplied scope already has a parent.
+        :raises InternalError: if the supplied scope already has a parent.
         '''
         if scope:
             if scope.parent is not None:
@@ -386,19 +362,24 @@ class FortranTreeSitterReader:
         tsnodes: TSNode | Iterable[TSNode],
         expect: _NodeExpectation,
     ) -> list[nodes.Node] | nodes.Node | None:
-        '''
-        The tsnodes handler dispatcher. Unsupported syntax is deliberately
-        caught here rather than in individual handlers so that continuous
-        unsupported nodes can be placed in a single CodeBlock.
+        '''Dispatch parse tree nodes to their handlers.
 
-        :param tsnodes: one tree-sitter node or an iterable of nodes.
+        Group consecutive unsupported statements into a single
+        :py:class:`~psyclone.psyir.nodes.CodeBlock`. Preserve unsupported
+        declarations in the current symbol table.
+
+        :param tsnodes: one Tree-sitter node or an iterable of nodes.
         :param expect: expected number and kind of result nodes.
 
         :returns: PSyIR nodes produced from the supplied tree-sitter nodes.
+
+        :raises InternalError: if the expectation is invalid.
+        :raises InternalError: if the result has the wrong number of nodes.
+        :raises InternalError: if an expression produces a non-data node.
         '''
         if not isinstance(expect, _NodeExpectation):
             raise InternalError(
-                    f"Unsupported node expectation '{expect}'")
+                f"Unsupported node expectation '{expect}'")
         list_of_nodes = tsnodes if isinstance(tsnodes, Iterable) else [tsnodes]
         children = []
         pending_nodes = []
@@ -416,7 +397,7 @@ class FortranTreeSitterReader:
             try:
                 handler = self._get_handler(tsnode)
                 result = handler(tsnode)
-                # If one succeed, finish the ongoing CodeBlock first
+                # A successful translation ends any run of unsupported nodes.
                 flush_codeblock()
                 if result is not None:
                     children.append(result)
@@ -475,7 +456,7 @@ class FortranTreeSitterReader:
         tsnode: TSNode | list[TSNode], reason: str,
         structure: CodeBlock.Structure = CodeBlock.Structure.STATEMENT
     ) -> TreeSitterCodeBlock:
-        '''Create a CodeBlock for unsupported valid Fortran.
+        '''Preserve valid Fortran that the reader cannot translate.
 
         :param tsnode: tree-sitter node or list of consecutive unsupported
             nodes.
@@ -483,7 +464,7 @@ class FortranTreeSitterReader:
         :param structure: whether the unsupported code is a statement or an
             expression.
 
-        :returns: CodeBlock retaining the original tree-sitter node.
+        :returns: a code block containing the original parse tree nodes.
         '''
         code_block = TreeSitterCodeBlock(tsnode, structure)
         code_block.append_preceding_comment(
@@ -494,7 +475,7 @@ class FortranTreeSitterReader:
 
     def _get_handler(self, tsnode: TSNode) -> Callable:
         '''
-        :param tsnode: a given treesitter node.
+        :param tsnode: a Tree-sitter node.
 
         :returns: the method that handles the given node type.
 
@@ -518,11 +499,11 @@ class FortranTreeSitterReader:
     def _translation_unit_handler(
         self, tsnode: TSNode
     ) -> nodes.FileContainer:
-        ''' Handle treesitter 'translation_unit' node.
+        '''Translate a Fortran translation unit.
 
-        :param tsnode: the treesitter node the process.
+        :param tsnode: root of the Tree-sitter parse tree.
 
-        :returns: the equivalent PSyIR Node.
+        :returns: a FileContainer holding the translated program units.
         '''
         file_container = nodes.FileContainer("")
         with self._using_scope(file_container.symbol_table):
@@ -534,15 +515,16 @@ class FortranTreeSitterReader:
     def _module_handler(
         self, tsnode: TSNode
     ) -> nodes.Container:
-        ''' Handle a treesitter 'module' node.
+        '''Translate a Fortran module and its contained procedures.
 
-        :param tsnode: the treesitter node the process.
+        :param tsnode: module node in the parse tree.
 
-        :returns: the equivalent PSyIR Node.
+        :returns: a Container representing the module.
 
+        :raises NotImplementedError: for unsupported module access rules.
         '''
-        module_statement, *specifications, _end_module_statement = \
-            tsnode.children
+        (module_statement, *specifications,
+         _end_module_statement) = tsnode.children
         _module_keyword, name = module_statement.children
         container = nodes.Container(to_str(name))
 
@@ -579,10 +561,16 @@ class FortranTreeSitterReader:
     def _procedure_handler(
         self, tsnode: TSNode
     ) -> nodes.Routine:
-        '''Handler shared by programs, subroutines and functions.
+        '''Translate a main program, subroutine or function.
 
-        :param tsnode: the procedure treesitter node.
-        :returns: translated PSyIR Routine.
+        :param tsnode: program unit in the parse tree.
+
+        :returns: the translated Routine.
+
+        :raises NotImplementedError: if the PROGRAM statement is missing.
+        :raises NotImplementedError: for an unsupported function result type.
+        :raises NotImplementedError: if an implicit declaration cannot be kept.
+        :raises InternalError: if there is no enclosing PSyIR scope.
         '''
         # This handler is used by multiple nodes in _HANDLER_REDIRECTIONS,
         # currently: "subroutine", "function" and "program". Get the exact
@@ -668,21 +656,23 @@ class FortranTreeSitterReader:
                     continue
                 raise NotImplementedError(
                     f"Implicit declaration of '{symbol.name}' is not "
-                    "supported")
+                    f"supported")
         return routine
 
     def _function_return_info(
         self, signature: TSNode, routine_name: str, routine_kind: str
-    ) -> tuple[str | None, symbols.DataType | None]:
+    ) -> tuple[str | None, symbols.DataType | symbols.DataTypeSymbol | None]:
         '''Extract result name and datatype from a function statement.
 
-        :param statement: node containing the function signature.
+        :param signature: node containing the function signature.
         :param routine_name: name of the program unit.
         :param routine_kind: one of ``program``, ``subroutine`` or
             ``function``.
 
         :returns: result-symbol name and datatype, both ``None`` for a
             non-function.
+
+        :raises NotImplementedError: if the result type is unsupported.
         '''
         if routine_kind != "function":
             return None, None
@@ -701,20 +691,20 @@ class FortranTreeSitterReader:
                       signature_children.get("derived_type", []))
         type_node = type_nodes[0] if type_nodes else None
         if not type_node:
-            # The function signature may not have a datatype (declared in the
-            # signature itself, it may be declared later in its declarations)
+            # The function signature may not have a datatype declared in the
+            # signature itself. It may be declared later in its declarations
             return return_name, None
         try:
             return return_name, self._datatype_from_type(type_node)
-        except (NotImplementedError, KeyError, TypeError):
+        except (NotImplementedError, KeyError, TypeError) as err:
             # UnsupportedFortranType must contain a valid entity declaration.
             # A function prefix is not one, so retaining it on the result
             # symbol makes the backend fail. Preserve the complete procedure
             # as a CodeBlock instead.
             raise NotImplementedError(
-                "Function return type is not supported") from None
+                "Function return type is not supported") from err
 
-    def _predeclare_routines(self, tsnodes: Iterable[TSNode]):
+    def _predeclare_routines(self, tsnodes: Iterable[TSNode]) -> None:
         '''Create symbols for contained procedures before translating bodies.
 
         This makes calls in an earlier procedure resolve to the same symbol as
@@ -744,19 +734,20 @@ class FortranTreeSitterReader:
                 symtab.add(routine_symbol)
 
     def _create_routine_symbol(
-        self, name: str, signature: TSNode, return_type
+        self, name: str, signature: TSNode,
+        return_type: symbols.DataType | symbols.DataTypeSymbol | None
     ) -> symbols.RoutineSymbol:
-        '''Create or complete the RoutineSymbol for a program unit.
+        '''Create or complete the symbol for a program unit.
 
         An interface block may create the symbol before its implementation is
-        visited. Reusing it ensures interface members and the Routine node
+        visited. Reusing it ensures interface members and the routine
         refer to the same object.
 
         :param name: routine name.
         :param signature: the signature node of the routine.
         :param return_type: translated function return type, if any.
 
-        :returns: RoutineSymbol representing the program unit.
+        :returns: the RoutineSymbol for the program unit.
         '''
         qualifiers = {
             to_str(child).lower().replace("-", "_")
@@ -790,7 +781,7 @@ class FortranTreeSitterReader:
 
         :param tsnode: number-literal tree-sitter node.
 
-        :returns: PSyIR integer or real Literal.
+        :returns: a numeric Literal.
         '''
         text = to_str(tsnode).lower()
         value, kind_separator, kind = text.partition("_")
@@ -823,7 +814,7 @@ class FortranTreeSitterReader:
 
         :param tsnode: string-literal tree-sitter node.
 
-        :returns: PSyIR character Literal.
+        :returns: a character Literal.
         '''
         text = to_str(tsnode)
         quote_position = min(position for position in
@@ -849,7 +840,7 @@ class FortranTreeSitterReader:
 
         :param tsnode: boolean-literal tree-sitter node.
 
-        :returns: PSyIR boolean Literal.
+        :returns: a logical Literal.
         '''
         value = to_str(tsnode).lower().strip(".")
         return nodes.Literal(value, symbols.ScalarType.boolean_type())
@@ -923,7 +914,7 @@ class FortranTreeSitterReader:
 
     def _declare_entity(
         self, declarator: TSNode, common_attr: _CommonDeclAttributes
-    ):
+    ) -> None:
         '''Translate one entity and add it to the current symbol table.
 
         :param declarator: identifier or entity-declarator tree-sitter node.
@@ -958,7 +949,9 @@ class FortranTreeSitterReader:
 
     def _declarator_datatype(
         self, declarator: TSNode, common_attr: _CommonDeclAttributes
-    ):
+    ) -> tuple[
+        symbols.DataType | symbols.DataTypeSymbol, nodes.DataNode | None
+    ]:
         '''Translate one entity's datatype and initial value.
 
         Entity-specific syntax must be handled independently. In particular,
@@ -1022,7 +1015,7 @@ class FortranTreeSitterReader:
     def _declaration_interface(
         self, name: str, common_attr: _CommonDeclAttributes,
         has_initial_value: bool = False
-    ):
+    ) -> SymbolInterface | None:
         '''Return the PSyIR interface for one declared entity.
 
         Interfaces describe where a symbol is defined and how a dummy argument
@@ -1046,20 +1039,20 @@ class FortranTreeSitterReader:
 
     def _add_or_update_datasymbol(
         self, declared_symbol: symbols.DataSymbol
-    ):
+    ) -> None:
         '''Add a declared symbol or complete a dummy-argument placeholder.
 
         Routine arguments are inserted before declarations are processed so
         their source order is known. Their later declaration therefore updates
         the placeholder, while ordinary local declarations create a new
-        DataSymbol.
+        :py:class:`psyclone.psyir.symbols.DataSymbol`.
 
         :param declared_symbol: fully translated symbol for the entity.
 
         :raises ValueError: if the name is already used for an imported
             module.
         :raises NotImplementedError: if an existing symbol is not a
-            DataSymbol.
+            data symbol.
         '''
         symtab = self._current_scope
         if declared_symbol.name in symtab:
@@ -1089,14 +1082,16 @@ class FortranTreeSitterReader:
 
     def _datatype_from_type(
         self, tsnode: TSNode
-    ):
+    ) -> symbols.ScalarType | symbols.DataTypeSymbol:
         '''Return a PSyIR datatype for a tree-sitter type specification.
 
         :param tsnode: intrinsic- or derived-type tree-sitter node.
 
         :returns: translated PSyIR datatype.
 
-        :raises NotImplementedError: if PSyIR cannot represent the type.
+        :raises NotImplementedError: for polymorphic declarations.
+        :raises NotImplementedError: if the intrinsic type is unsupported.
+        :raises NotImplementedError: if the kind expression is unsupported.
         '''
         symtab = self._current_scope
         if tsnode.type == "derived_type":
@@ -1151,12 +1146,14 @@ class FortranTreeSitterReader:
                     precision = self._precision(value)
         return symbols.ScalarType(mapping[intrinsic], precision, length)
 
-    def _precision(self, tsnode: TSNode):
-        '''Translate a kind expression into a ScalarType precision value.
+    def _precision(
+        self, tsnode: TSNode
+    ) -> nodes.Literal | nodes.Reference:
+        '''Translate a kind expression into a scalar precision.
 
         :param tsnode: tree-sitter node containing the kind expression.
 
-        :returns: precision enumeration, integer or PSyIR Reference.
+        :returns: an integer literal or a reference to the kind parameter.
 
         :raises NotImplementedError: if the kind expression is unsupported.
         '''
@@ -1177,15 +1174,13 @@ class FortranTreeSitterReader:
 
     def _kind_symbol(
         self, name: str
-    ) -> symbols.DataSymbol:
+    ) -> symbols.Symbol:
         '''Look up or create a symbol used as a kind parameter.
 
         :param name: name of the kind parameter.
 
-        :returns: DataSymbol representing the kind parameter.
-
-        :raises NotImplementedError: if the name resolves to another symbol
-            type.
+        :returns: the existing symbol or a new integer data symbol representing
+            a kind.
         '''
         symtab = self._current_scope
         try:
@@ -1201,7 +1196,7 @@ class FortranTreeSitterReader:
     def _split_extent(
         tsnode: TSNode
     ) -> tuple[list[TSNode], list[TSNode], bool]:
-        ''' Split the children of a ``lower:upper``-style construct.
+        '''Split the children of a ``lower:upper``-style construct.
 
         :param tsnode: tree-sitter node containing an optional colon.
 
@@ -1220,7 +1215,10 @@ class FortranTreeSitterReader:
 
     def _shape_from_node(
         self, tsnode: TSNode, is_allocatable: bool = False
-    ) -> list:
+    ) -> list[
+        nodes.DataNode | symbols.ArrayType.Extent |
+        tuple[nodes.DataNode, nodes.DataNode | symbols.ArrayType.Extent]
+    ]:
         '''Translate a declaration size or argument list into an array
         shape.
 
@@ -1228,7 +1226,11 @@ class FortranTreeSitterReader:
         :param is_allocatable: whether open bounds are deferred rather than
             assumed shape.
 
-        :returns: PSyIR ArrayType shape entries.
+        :returns: shape entries for an array declaration.
+
+        :raises InternalError: if an extent specifier lacks a colon.
+        :raises NotImplementedError: if a deferred bound has an explicit
+            lower bound.
         '''
         result = []
         for child in tsnode.children:
@@ -1276,6 +1278,8 @@ class FortranTreeSitterReader:
         :param tsnodes: tree-sitter children of the current scope.
 
         :returns: explicit visibility indexed by normalised symbol name.
+
+        :raises NotImplementedError: for operator or assignment access rules.
         '''
         symtab = self._current_scope
         visibility_map = {}
@@ -1303,7 +1307,12 @@ class FortranTreeSitterReader:
         return visibility_map
 
     def _public_statement_handler(self, tsnode: TSNode) -> None:
-        '''Retain access-id forms that PSyIR cannot represent.'''
+        '''Check whether PSyIR can represent a PUBLIC statement.
+
+        :param tsnode: access statement in the parse tree.
+
+        :raises NotImplementedError: for operator or assignment access rules.
+        '''
         if any(child.type in ("operator", "assignment")
                for child in tsnode.children):
             raise NotImplementedError(
@@ -1311,12 +1320,17 @@ class FortranTreeSitterReader:
                 "supported")
 
     def _private_statement_handler(self, tsnode: TSNode) -> None:
-        '''Retain access-id forms that PSyIR cannot represent.'''
+        '''Check whether PSyIR can represent a PRIVATE statement.
+
+        :param tsnode: access statement in the parse tree.
+
+        :raises NotImplementedError: for operator or assignment access rules.
+        '''
         self._public_statement_handler(tsnode)
 
     def _apply_visibility(
         self, visibility_map: dict[str, symbols.Symbol.Visibility]
-    ):
+    ) -> None:
         '''Apply name-specific access rules after a scope is populated.
 
         Fortran access statements apply irrespective of source order. Delaying
@@ -1342,12 +1356,13 @@ class FortranTreeSitterReader:
 
         :raises ValueError: if the module name conflicts with an
             existing non-container symbol.
+        :raises InternalError: if the first child is not a USE keyword.
         '''
         symtab = self._current_scope
         use_keyword, *use_items = tsnode.children
         if use_keyword.type != "use":
             raise InternalError(
-                "Unexpected 'use_statement' tree-sitter children: "
+                f"Unexpected 'use_statement' tree-sitter children: "
                 f"{[child.type for child in tsnode.children]}")
         module_nodes = [child for child in use_items
                         if child.type == "module_name"]
@@ -1395,7 +1410,7 @@ class FortranTreeSitterReader:
     def _add_imported_symbol(
         self, local_name: str, remote_name: str,
         container: symbols.ContainerSymbol
-    ):
+    ) -> None:
         '''Add one symbol imported from a container.
 
         :param local_name: name used for the symbol in this scope.
@@ -1425,12 +1440,14 @@ class FortranTreeSitterReader:
 
         :raises ValueError: if the type name conflicts with an
             existing non-datatype symbol.
+        :raises InternalError: if the closing END TYPE statement is missing.
+        :raises InternalError: if there is no enclosing PSyIR scope.
         '''
         symtab = self._current_scope
         statement, *components, end_type_statement = tsnode.children
         if end_type_statement.type != "end_type_statement":
             raise InternalError(
-                "Unexpected 'derived_type_definition' tree-sitter children: "
+                f"Unexpected 'derived_type_definition' tree-sitter children: "
                 f"{[child.type for child in tsnode.children]}")
         name_node, = [child for child in statement.children
                       if child.type == "type_name"]
@@ -1519,15 +1536,17 @@ class FortranTreeSitterReader:
 
         :param tsnode: interface tree-sitter node.
 
-        :raises NotImplementedError: if the interface form or a member is
-            unsupported.
+        :raises InternalError: if the closing END INTERFACE is missing.
+        :raises NotImplementedError: if the interface has no name.
+        :raises NotImplementedError: if a member is not a routine.
+        :raises NotImplementedError: if there are no procedure declarations.
         '''
         symtab = self._current_scope
-        statement, *interface_contents, end_interface_statement = \
-            tsnode.children
+        (statement, *interface_contents,
+         end_interface_statement) = tsnode.children
         if end_interface_statement.type != "end_interface_statement":
             raise InternalError(
-                "Unexpected 'interface' tree-sitter children: "
+                f"Unexpected 'interface' tree-sitter children: "
                 f"{[child.type for child in tsnode.children]}")
         name_nodes = [child for child in statement.children
                       if child.type == "name"]
@@ -1568,7 +1587,7 @@ class FortranTreeSitterReader:
 
         :param tsnode: identifier tree-sitter node.
 
-        :returns: PSyIR Reference to the resolved symbol.
+        :returns: a Reference to the symbol.
         '''
         symtab = self._current_scope
         name = to_str(tsnode).lower()
@@ -1583,7 +1602,7 @@ class FortranTreeSitterReader:
 
     def _parenthesized_expression_handler(
         self, tsnode: TSNode
-    ):
+    ) -> nodes.DataNode:
         '''Discard parentheses while preserving the enclosed expression.
 
         :param tsnode: parenthesized-expression tree-sitter node.
@@ -1596,12 +1615,14 @@ class FortranTreeSitterReader:
 
     def _operation(
         self, tsnode: TSNode
-    ):
+    ) -> nodes.UnaryOperation | nodes.BinaryOperation:
         '''Translate a unary or binary operation node.
 
         :param tsnode: operation tree-sitter node.
 
-        :returns: PSyIR UnaryOperation or BinaryOperation.
+        :returns: a unary or binary PSyIR operation.
+
+        :raises InternalError: if the node has neither two nor three children.
 
         '''
         children = tsnode.children
@@ -1624,21 +1645,19 @@ class FortranTreeSitterReader:
 
     def _call_expression_handler(
         self, tsnode: TSNode
-    ):
-        '''Translate an array reference, intrinsic, or function call.
+    ) -> nodes.ArrayReference | nodes.StructureReference | nodes.Call:
+        '''Translate an array reference, intrinsic or function call.
 
-        Tree-sitter uses the same syntactic node for all three forms. The
-        symbol datatype resolves the ambiguity: a declared array produces an
-        ArrayReference, a recognised intrinsic produces an IntrinsicCall, and
-        other names produce a Call.
+        Tree-sitter uses the same syntax for these forms. Resolve declared
+        arrays and procedures before checking for intrinsic names.
 
-        :param tsnode: call-expression tree-sitter node.
+        :param tsnode: call expression in the parse tree.
 
-        :returns: PSyIR ArrayReference, IntrinsicCall, StructureReference or
-            Call.
+        :returns: an array or structure reference, or a call.
 
-        :raises NotImplementedError: if the expression cannot be classified
-            or its argument form is unsupported.
+        :raises NotImplementedError: if an array subscript has a keyword.
+        :raises NotImplementedError: if an intrinsic rejects its arguments.
+        :raises NotImplementedError: if the symbol cannot be indexed or called.
         '''
         symtab = self._current_scope
         name_node, argument_list = tsnode.children
@@ -1681,12 +1700,12 @@ class FortranTreeSitterReader:
         if intrinsic:
             try:
                 return nodes.IntrinsicCall.create(intrinsic, arguments)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError) as err:
                 # Preserve parsed intrinsics even if the current PSyIR
                 # signature validation is stricter than the grammar.
                 raise NotImplementedError(
                     f"Unsupported argument form for intrinsic '{name}'"
-                ) from None
+                ) from err
 
         if symbol is not None and not isinstance(
                 symbol, symbols.DataTypeSymbol):
@@ -1700,7 +1719,7 @@ class FortranTreeSitterReader:
     def _arguments(
         self, tsnode: TSNode | None,
         array_symbol: symbols.DataSymbol | None = None
-    ) -> list:
+    ) -> list[nodes.DataNode | nodes.Range | tuple[str, nodes.DataNode]]:
         '''Translate an argument or array-subscript list.
 
         :param tsnode: argument-list tree-sitter node, or ``None``.
@@ -1740,14 +1759,16 @@ class FortranTreeSitterReader:
     ) -> nodes.Range:
         '''Translate an array-section triplet.
 
-        Omitted bounds are made explicit with LBOUND and UBOUND calls because
-        a PSyIR Range always has start, stop and step children.
+        Use LBOUND and UBOUND to supply any missing bounds in the
+        :py:class:`psyclone.psyir.nodes.Range`.
 
         :param tsnode: extent-specifier tree-sitter node.
-        :param symbol: DataSymbol for the indexed array.
+        :param symbol: data symbol for the indexed array.
         :param dimension: one-based array dimension being indexed.
 
-        :returns: PSyIR Range with explicit bounds.
+        :returns: a range with explicit bounds.
+
+        :raises InternalError: if the range lacks a colon.
 
         '''
         before, after, colon_present = self._split_extent(tsnode)
@@ -1786,29 +1807,31 @@ class FortranTreeSitterReader:
 
     def _derived_type_member_expression_handler(
         self, tsnode: TSNode
-    ):
+    ) -> nodes.StructureReference:
         '''Translate a structure-component reference.
 
         :param tsnode: derived-type-member-expression tree-sitter node.
 
-        :returns: PSyIR structure reference.
+        :returns: a reference to the structure component.
+
+        :raises NotImplementedError: if the structure access is unsupported.
         '''
         return self._structure_reference(tsnode)
 
     def _structure_reference(
         self, tsnode: TSNode,
         trailing_arguments: TSNode | None = None
-    ):
+    ) -> nodes.StructureReference | nodes.ArrayOfStructuresReference:
         '''Translate nested and indexed structure-component references.
 
         :param tsnode: tree-sitter node describing the structure access.
         :param trailing_arguments: optional indices attached outside
             ``tsnode`` by a wrapping call-expression node.
 
-        :returns: StructureReference or ArrayOfStructuresReference.
+        :returns: a PSyIR Reference subtype represeting this structure access.
 
-        :raises NotImplementedError: if the access or base symbol is
-            unsupported.
+        :raises NotImplementedError: if the member indices are unsupported.
+        :raises NotImplementedError: if the base is not a data symbol.
         '''
         symtab = self._current_scope
         name, indices, members = self._decompose_structure(tsnode)
@@ -1836,7 +1859,9 @@ class FortranTreeSitterReader:
 
     def _decompose_structure(
         self, tsnode: TSNode
-    ) -> tuple[str, list, list]:
+    ) -> tuple[
+        str, list[nodes.DataNode], list[str | tuple[str, list[nodes.DataNode]]]
+    ]:
         '''Return base name, base indices and member descriptors.
 
         Tree-sitter nests call-expression and member-expression nodes for
@@ -1871,14 +1896,15 @@ class FortranTreeSitterReader:
 
     def _array_literal_handler(
         self, tsnode: TSNode
-    ):
+    ) -> nodes.ArrayConstructor:
         '''Translate a simple array constructor.
 
         :param tsnode: array-literal tree-sitter node.
 
-        :returns: PSyIR ArrayConstructor.
+        :returns: a PSyIR ArrayConstructor.
 
         :raises NotImplementedError: for an implied-DO constructor.
+        :raises NotImplementedError: for a typed array constructor.
         '''
         if any(child.type == "implied_do_loop_expression"
                for child in tsnode.children):
@@ -1910,7 +1936,7 @@ class FortranTreeSitterReader:
 
         :param tsnode: assignment-statement tree-sitter node.
 
-        :returns: PSyIR Assignment.
+        :returns: an :py:class:`psyclone.psyir.nodes.Assignment`.
 
         '''
         left, _equals, right = tsnode.children
@@ -1925,7 +1951,7 @@ class FortranTreeSitterReader:
 
         :param tsnode: pointer-association-statement tree-sitter node.
 
-        :returns: pointer-annotated PSyIR Assignment.
+        :returns: an assignment marked as a pointer association.
 
         '''
         left, _arrow, right = tsnode.children
@@ -1937,14 +1963,15 @@ class FortranTreeSitterReader:
 
     def _subroutine_call_handler(
         self, tsnode: TSNode
-    ):
+    ) -> nodes.Call:
         '''Translate a CALL statement.
 
         :param tsnode: subroutine-call tree-sitter node.
 
-        :returns: PSyIR Call.
+        :returns: a PSyIR Call to the subroutine.
 
-        :raises NotImplementedError: if the called object is unsupported.
+        :raises NotImplementedError: for a type-bound procedure call.
+        :raises NotImplementedError: if the symbol is not a routine.
         '''
         identifier_nodes = [child for child in tsnode.children
                             if child.type == "identifier"]
@@ -1976,13 +2003,14 @@ class FortranTreeSitterReader:
 
     def _keyword_statement_handler(
         self, tsnode: TSNode
-    ):
+    ) -> nodes.Node:
         '''Translate a no-argument keyword statement.
 
         :param tsnode: keyword-statement tree-sitter node.
 
-        :returns: PSyIR Return for a RETURN statement.
+        :returns: a PSyIR node representing this keyword.
 
+        :raises NotImplementedError: if the statement has arguments.
         :raises NotImplementedError: if the keyword has no PSyIR node.
         '''
         keyword_node, *arguments = tsnode.children
@@ -2002,7 +2030,7 @@ class FortranTreeSitterReader:
 
         :param tsnode: if-statement tree-sitter node.
 
-        :returns: root PSyIR IfBlock.
+        :returns: the root IfBlock.
 
         '''
         groups = {}
@@ -2042,9 +2070,9 @@ class FortranTreeSitterReader:
         '''Translate an ELSE IF clause recursively.
 
         :param tsnode: elseif-clause tree-sitter node.
-        :param final_else: PSyIR statements for a following ELSE clause.
+        :param final_else: statements for a following ELSE clause.
 
-        :returns: annotated PSyIR IfBlock.
+        :returns: an annotated :py:class:`~psyclone.psyir.nodes.IfBlock`.
         '''
         groups = {}
         for child in tsnode.children:
@@ -2074,17 +2102,19 @@ class FortranTreeSitterReader:
 
     def _do_loop_handler(
         self, tsnode: TSNode
-    ):
+    ) -> nodes.Loop | nodes.WhileLoop:
         '''Translate counted, conditional and unconditional DO loops.
 
         :param tsnode: do-loop tree-sitter node.
 
-        :returns: PSyIR Loop for counted DO, otherwise WhileLoop.
+        :returns: a PSyIR Loop for a counted loop or a PSyIR WhileLoop otherwise.
 
-        :raises NotImplementedError: if counted-loop control is unsupported.
+        :raises NotImplementedError: for a DO CONCURRENT statement.
+        :raises NotImplementedError: if the variable is not a data symbol.
+        :raises NotImplementedError: if its datatype is not scalar.
         '''
-        statement, *loop_children, _end_do_loop_statement = \
-            tsnode.children
+        (statement, *loop_children,
+         _end_do_loop_statement) = tsnode.children
         if any(child.type == "concurrent_statement"
                for child in statement.children):
             raise NotImplementedError("DO CONCURRENT is not supported")
@@ -2139,7 +2169,9 @@ class FortranTreeSitterReader:
 
         :param tsnode: where-statement tree-sitter node.
 
-        :returns: annotated PSyIR IfBlock.
+        :returns: a PSyIR annotated IfBlock.
+
+        :raises NotImplementedError: if an unmasked ELSEWHERE is not last.
         '''
         condition, = [child for child in tsnode.children
                       if child.type == "parenthesized_expression"]
@@ -2187,17 +2219,19 @@ class FortranTreeSitterReader:
 
     def _select_case_statement_handler(
         self, tsnode: TSNode
-    ):
+    ) -> nodes.IfBlock:
         '''Translate SELECT CASE into a nested annotated IF tree.
 
-        Each non-default CASE becomes an IfBlock in the preceding block's
-        else-body. CASE DEFAULT becomes the final else-body.
+        Each non-default CASE becomes a nested conditional. CASE DEFAULT
+        supplies the final else branch.
 
         :param tsnode: select-case-statement tree-sitter node.
 
-        :returns: root annotated PSyIR IfBlock.
+        :returns: the root of the annotated conditional tree.
 
-        :raises NotImplementedError: if no conditional CASE can be produced.
+        :raises NotImplementedError: if the selector contains a call or
+            is an unsupported expression.
+        :raises NotImplementedError: if there are no conditional cases.
         '''
         selector_syntax, = [
             child for child in tsnode.children if child.type == "selector"]
@@ -2248,15 +2282,17 @@ class FortranTreeSitterReader:
             "SELECT CASE with only a default clause has no PSyIR equivalent")
 
     def _case_condition(
-        self, selector, values: TSNode
-    ):
+        self, selector: nodes.DataNode, values: TSNode
+    ) -> nodes.BinaryOperation:
         '''Build a condition for one CASE value/range list.
 
         :param selector: translated SELECT CASE selector expression.
         :param values: case-value-range-list tree-sitter node.
 
-        :returns: PSyIR condition combining values with OR and range bounds
-            with AND.
+        :returns: a condition combining values with OR and range bounds with
+            AND.
+
+        :raises InternalError: if a case range lacks a colon.
         '''
         conditions = []
         for child in values.children:
@@ -2296,14 +2332,14 @@ class FortranTreeSitterReader:
 
     def _memory_statement(
         self, tsnode: TSNode
-    ):
+    ) -> nodes.IntrinsicCall:
         '''Translate operands of allocation-related statements.
 
-        ALLOCATE shape specifications become ArrayReference indices whose
-        Range children retain the requested lower and upper bounds.
+        Array indices preserve the bounds requested by ALLOCATE.
 
         :param tsnode: allocation-related statement tree-sitter node.
-        :returns: PSyIR IntrinsicCall.
+
+        :returns: a PSyIR IntrinsicCall.
 
         :raises NotImplementedError: if an object, bound or option is
             unsupported.
@@ -2331,24 +2367,23 @@ class FortranTreeSitterReader:
                     child, _NodeExpectation.EXPRESSION))
         try:
             return nodes.IntrinsicCall.create(intrinsic, args)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as err:
             raise NotImplementedError(
-                f"Unsupported operands for {intrinsic.name}") from None
+                f"Unsupported operands for {intrinsic.name}") from err
 
     def _allocation_reference(
         self, tsnode: TSNode
     ) -> nodes.ArrayReference:
         '''Translate an ALLOCATE object with explicit shape bounds.
 
-        PSyIR represents the requested allocation shape as ArrayReference
-        Range indices. This is an allocation request rather than an ordinary
-        array access, but the representation permits the backend to reproduce
-        the original bounds.
+        The array indices retain the requested bounds so the backend can
+        reproduce the allocation shape.
 
         :param tsnode: sized-allocation tree-sitter node.
 
-        :returns: ArrayReference containing one Range per allocated dimension.
+        :returns: a ArrayReference with one range per allocated dimension.
 
+        :raises NotImplementedError: for a structure component.
         :raises NotImplementedError: if the object is not a data symbol.
         '''
         identifier_nodes = [child for child in tsnode.children
@@ -2375,14 +2410,15 @@ class FortranTreeSitterReader:
     ) -> nodes.Range:
         '''Translate one requested allocation extent.
 
-        Fortran's ``allocate(a(n))`` is equivalent to ``allocate(a(1:n))``;
-        the implicit lower bound is therefore made explicit in PSyIR.
+        For ``allocate(a(n))``, make the implicit lower bound explicit as
+        in ``allocate(a(1:n))``.
 
         :param tsnode: extent or extent-specifier tree-sitter node.
 
-        :returns: Range containing explicit lower and upper bounds.
+        :returns: a range with explicit lower and upper bounds.
 
-        :raises NotImplementedError: if the allocation bound is malformed.
+        :raises NotImplementedError: if the upper bound is missing.
+        :raises InternalError: if an extent specifier lacks a colon.
         '''
         lower = nodes.Literal(
             "1", symbols.ScalarType.integer_type())

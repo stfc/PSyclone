@@ -5,8 +5,10 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-''' Performs tests on the treesitter PSyIR front-end '''
+'''Test the Tree-sitter Fortran frontend.'''
+
 import logging
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -26,7 +28,7 @@ def _first_tsnode(tsnode, node_type):
     :param tsnode: the tree-sitter tree to search.
     :param node_type: the type to search.
 
-    :returns: the first tree-sitter node of the requested type.
+    :returns: the first matching node, or ``None`` if none is found.
 
     '''
     if tsnode.type == node_type:
@@ -39,7 +41,7 @@ def _first_tsnode(tsnode, node_type):
 
 
 def test_constructor():
-    ''' Test the constructor and its arguments '''
+    '''Test the constructor defaults and explicit options.'''
     processor = FortranTreeSitterReader()
 
     # Check default arguments
@@ -126,12 +128,10 @@ def test_contiguous_codeblocks(separator, block_sizes, fortran_writer):
 
 def test_generate_parse_tree(tmpdir_factory, caplog):
     '''
-    Test that generate_parse_tree returns treesitter trees or appropriate
-    error messages.
+    Test parsing from source and files, including invalid input.
     '''
     processor = FortranTreeSitterReader()
 
-    # Valid code returns a treesitter Node
     valid_code = """
         program test
         end program test
@@ -139,24 +139,22 @@ def test_generate_parse_tree(tmpdir_factory, caplog):
     ptree = processor.generate_parse_tree_from_source(valid_code)
     assert isinstance(ptree, TSNode)
 
-    # Invalid code raises a Value error with a relevant error message
     invalid_code = """
         program test
             syntax error
         end program test
     """
-    with pytest.raises(ValueError) as err:
-        _ = processor.generate_parse_tree_from_source(invalid_code)
-    assert "Syntax Error found at line" in str(err.value)
+    message = "Syntax Error found at line 3: syntax error"
+    with pytest.raises(ValueError, match=message):
+        processor.generate_parse_tree_from_source(invalid_code)
 
-    # Test providing a source file
     filename = str(tmpdir_factory.mktemp('ts_test').join("testfile.f90"))
     with open(filename, "w", encoding='utf-8') as wfile:
         wfile.write(valid_code)
     ptree = processor.generate_parse_tree_from_file(filename)
     assert isinstance(ptree, TSNode)
 
-    # Test providing a source file with a non utf-8 encoding
+    # A non-UTF-8 byte should be logged and skipped during decoding.
     valid_code = valid_code + "\n! Comment with character \xfc"
     filename = str(tmpdir_factory.mktemp('ts_test').join("testfile2.f90"))
     with open(filename, "w", encoding='cp1252') as wfile:
@@ -172,8 +170,7 @@ def test_generate_parse_tree(tmpdir_factory, caplog):
 
 def test_generate_psyir():
     '''
-    Test that generate_psyir transforms treesitter parse trees to
-    PSyIR nodes.
+    Translate a module and its contained routine into PSyIR.
     '''
     processor = FortranTreeSitterReader()
 
@@ -210,15 +207,19 @@ def test_process_node_expectation_errors():
     comment = _first_tsnode(parse_tree, "comment")
     number = _first_tsnode(parse_tree, "number_literal")
 
-    with pytest.raises(InternalError, match="Only one node was expected"):
+    message = "Only one node was expected in this location but got:\n[]"
+    with pytest.raises(InternalError, match=re.escape(message)):
         processor._process_nodes([], _NodeExpectation.ONE)
-    with pytest.raises(InternalError, match="A DataNode was expected"):
+    message = "A DataNode was expected in this location but got: Assignment"
+    with pytest.raises(InternalError, match=message):
         processor._process_nodes(assignment, _NodeExpectation.EXPRESSION)
-    with pytest.raises(InternalError, match="Unsupported node expectation"):
+    message = "Unsupported node expectation 'None'"
+    with pytest.raises(InternalError, match=message):
         processor._process_nodes([], None)
     assert processor._process_nodes(
         comment, _NodeExpectation.NONE) is None
-    with pytest.raises(InternalError, match="No node was expected"):
+    message = "No node was expected in this location but got:\n['Literal']"
+    with pytest.raises(InternalError, match=re.escape(message)):
         processor._process_nodes(number, _NodeExpectation.NONE)
 
 
@@ -257,7 +258,7 @@ def test_unnamed_program(body, fortran_writer):
 
 
 def test_routines_nodes():
-    ''' Test that routine nodes create a node and delcare a symbol  '''
+    '''Test that each routine has a node and a symbol.'''
     processor = FortranTreeSitterReader()
 
     valid_code = """
@@ -340,8 +341,8 @@ def test_function_result():
         processor.generate_parse_tree_from_source(valid_code))
     routine = root.children[0]
     assert routine.return_symbol.name == "answer"
-    assert routine.return_symbol.datatype == \
-        psyir_symbols.ScalarType.real_type()
+    assert (routine.return_symbol.datatype ==
+            psyir_symbols.ScalarType.real_type())
 
 
 def test_function_return_type_variants():
@@ -435,7 +436,7 @@ def test_recursive_qualifier():
 
 
 def test_declarations():
-    ''' Test simple declarations '''
+    '''Test simple declarations.'''
     processor = FortranTreeSitterReader()
 
     valid_code = """
@@ -481,9 +482,7 @@ def test_forward_reference_completed_by_parameter_declaration():
 
 
 def test_unsupported_module_specifications_are_preserved():
-    '''Unsupported module specification statements become symbols with
-    UnsupportedFortranType
-    '''
+    '''Preserve unsupported module specifications as symbols.'''
     valid_code = """
         module specifications
           integer :: value
@@ -538,8 +537,8 @@ def test_save_attribute():
     root = processor.generate_psyir(
         processor.generate_parse_tree_from_source(valid_code))
     accumulator = root.children[0].symbol_table.lookup("accumulator")
-    assert accumulator.datatype == \
-        psyir_symbols.ScalarType.real_double_type()
+    assert (accumulator.datatype ==
+            psyir_symbols.ScalarType.real_double_type())
     assert isinstance(accumulator.interface, psyir_symbols.StaticInterface)
 
 
@@ -627,8 +626,8 @@ def test_unsupported_initialisation_is_entity_specific():
     second = table.lookup("second")
     assert isinstance(first.datatype, psyir_symbols.ScalarType)
     assert isinstance(first.initial_value, psyir_nodes.CodeBlock)
-    assert first.initial_value.structure == \
-        psyir_nodes.CodeBlock.Structure.EXPRESSION
+    assert (first.initial_value.structure ==
+            psyir_nodes.CodeBlock.Structure.EXPRESSION)
     assert isinstance(second.datatype, psyir_symbols.ScalarType)
     assert second.initial_value.value == "2"
 
@@ -669,7 +668,7 @@ def test_unsupported_initializer_translation(monkeypatch):
     ("character", psyir_symbols.ScalarType.Intrinsic.CHARACTER, None),
 ])
 def test_declarations_datatypes(fortran_type, intrinsic, kind):
-    ''' Test base declaration datatypes '''
+    '''Test intrinsic types and kind selectors.'''
     processor = FortranTreeSitterReader()
 
     valid_code = f"""
@@ -687,8 +686,8 @@ def test_declarations_datatypes(fortran_type, intrinsic, kind):
         assert isinstance(datatype.precision, psyir_nodes.Literal)
         assert datatype.precision.value == kind
     else:
-        assert datatype.precision == \
-            psyir_symbols.ScalarType.Precision.UNDEFINED
+        assert (datatype.precision ==
+                psyir_symbols.ScalarType.Precision.UNDEFINED)
 
 
 def test_datatype_kind_variants():
@@ -839,12 +838,12 @@ def test_double_exponent_and_character_literal_kinds():
 
     double = routine.children[0].rhs
     assert double.value == "1.0e0"
-    assert double.datatype.precision == \
-        psyir_symbols.ScalarType.Precision.DOUBLE
+    assert (double.datatype.precision ==
+            psyir_symbols.ScalarType.Precision.DOUBLE)
     symbolic = routine.children[1].rhs
     assert symbolic.value == "one"
-    assert symbolic.datatype.precision.symbol is \
-        routine.symbol_table.lookup("char_kind")
+    assert (symbolic.datatype.precision.symbol is
+            routine.symbol_table.lookup("char_kind"))
     numeric = routine.children[2].rhs
     assert numeric.value == "two"
     assert numeric.datatype.precision == 4
@@ -883,8 +882,8 @@ def test_new_literal_kind_symbol():
     assert isinstance(table.lookup("new_kind"), psyir_symbols.DataSymbol)
     assert isinstance(table.lookup("new_kind").interface,
                       psyir_symbols.UnresolvedInterface)
-    assert table.lookup("value").initial_value.datatype.precision.symbol is \
-        table.lookup("new_kind")
+    assert (table.lookup("value").initial_value.datatype.precision.symbol is
+            table.lookup("new_kind"))
 
 
 @pytest.mark.parametrize("shape_string, extent", [
@@ -892,7 +891,7 @@ def test_new_literal_kind_symbol():
     ("(10)", "10"),
 ])
 def test_declarations_arrays_datatypes(shape_string, extent):
-    ''' Test array datatypes and its dimensions. '''
+    '''Test array element types and dimensions.'''
     processor = FortranTreeSitterReader()
 
     valid_code = f"""
@@ -907,8 +906,8 @@ def test_declarations_arrays_datatypes(shape_string, extent):
 
     array_symbol = module.symbol_table.lookup("a")
     assert isinstance(array_symbol.datatype, psyir_symbols.ArrayType)
-    assert array_symbol.datatype.elemental_type.intrinsic == \
-        psyir_symbols.ScalarType.Intrinsic.INTEGER
+    assert (array_symbol.datatype.elemental_type.intrinsic ==
+            psyir_symbols.ScalarType.Intrinsic.INTEGER)
     assert array_symbol.datatype.elemental_type.precision.value == "4"
     shape = array_symbol.datatype.shape[0]
     if isinstance(extent, str):
@@ -950,8 +949,8 @@ def test_allocatable_with_explicit_lower_bound_is_preserved():
 
     assert isinstance(values.datatype,
                       psyir_symbols.UnsupportedFortranType)
-    assert values.datatype.declaration == \
-        "real, allocatable :: values(2:)"
+    assert (values.datatype.declaration ==
+            "real, allocatable :: values(2:)")
 
 
 def test_multidimensional_and_lower_bounded_arrays():
@@ -968,8 +967,8 @@ def test_multidimensional_and_lower_bounded_arrays():
     datatype = root.children[0].symbol_table.lookup("field").datatype
     assert isinstance(datatype, psyir_symbols.ArrayType)
     assert len(datatype.shape) == 2
-    assert datatype.shape[0].lower.operator == \
-        psyir_nodes.UnaryOperation.Operator.MINUS
+    assert (datatype.shape[0].lower.operator ==
+            psyir_nodes.UnaryOperation.Operator.MINUS)
     assert datatype.shape[0].lower.children[0].value == "2"
     assert datatype.shape[0].upper.value == "10"
     assert datatype.shape[1].lower.value == "1"
@@ -999,8 +998,7 @@ def test_assumed_shape_explicit_lower_and_upper_bounds():
 
 
 def test_shared_dimension_is_given_to_all_entities():
-    '''Test that a shared DIMENSION are copied for each declared entity.
-    '''
+    '''Copy a shared DIMENSION attribute to each declared entity.'''
     processor = FortranTreeSitterReader()
     valid_code = """
         module test
@@ -1100,10 +1098,10 @@ def test_default_visibility():
     root = processor.generate_psyir(
         processor.generate_parse_tree_from_source(valid_code))
     container = root.children[0]
-    assert container.symbol_table.default_visibility == \
-        psyir_symbols.Symbol.Visibility.PRIVATE
-    assert container.symbol_table.lookup("hidden").visibility == \
-        psyir_symbols.Symbol.Visibility.PRIVATE
+    assert (container.symbol_table.default_visibility ==
+            psyir_symbols.Symbol.Visibility.PRIVATE)
+    assert (container.symbol_table.lookup("hidden").visibility ==
+            psyir_symbols.Symbol.Visibility.PRIVATE)
 
 
 def test_named_visibility():
@@ -1156,8 +1154,8 @@ def test_visibility_of_declared_and_unsupported_names():
         processor.generate_parse_tree_from_source(valid_code))
     table = root.children[0].symbol_table
 
-    assert table.lookup("exposed").visibility == \
-        psyir_symbols.Symbol.Visibility.PUBLIC
+    assert (table.lookup("exposed").visibility ==
+            psyir_symbols.Symbol.Visibility.PUBLIC)
     assert "unsupported_name" not in table
 
 
@@ -1179,10 +1177,10 @@ def test_declaration_visibility_and_allocatable_scalar():
         processor.generate_parse_tree_from_source(valid_code))
     container = root.children[0]
 
-    assert container.symbol_table.lookup("exposed").visibility == \
-        psyir_symbols.Symbol.Visibility.PUBLIC
-    assert container.symbol_table.lookup("hidden").visibility == \
-        psyir_symbols.Symbol.Visibility.PRIVATE
+    assert (container.symbol_table.lookup("exposed").visibility ==
+            psyir_symbols.Symbol.Visibility.PUBLIC)
+    assert (container.symbol_table.lookup("hidden").visibility ==
+            psyir_symbols.Symbol.Visibility.PRIVATE)
     assert isinstance(container.children[0].symbol_table.lookup(
         "scalar").datatype, psyir_symbols.UnsupportedFortranType)
 
@@ -1267,8 +1265,8 @@ def test_repeated_use_preserves_wildcard_import():
     table = root.children[0].symbol_table
 
     assert table.lookup("source").wildcard_import
-    assert table.lookup("value").interface.container_symbol is \
-        table.lookup("source")
+    assert (table.lookup("value").interface.container_symbol is
+            table.lookup("source"))
 
 
 def test_repeated_use_updates_existing_import_interface():
@@ -1305,8 +1303,8 @@ def test_declaration_conflicts_with_import():
 
     codeblock = root.children[0].children[0]
     assert isinstance(codeblock, psyir_nodes.CodeBlock)
-    assert "already declared as a non-data symbol" in \
-        codeblock.preceding_comment
+    assert ("already declared as a non-data symbol" in
+            codeblock.preceding_comment)
 
 
 def test_name_conflict():
@@ -1336,7 +1334,8 @@ def test_use_conflicts_with_preceding_declaration():
     """
     processor = FortranTreeSitterReader()
 
-    with pytest.raises(ValueError, match="USE module 'source' conflicts"):
+    message = "USE module 'source' conflicts with another symbol"
+    with pytest.raises(ValueError, match=message):
         processor.generate_psyir(
             processor.generate_parse_tree_from_source(valid_code))
 
@@ -1363,8 +1362,8 @@ def test_derived_type_definition(access, visibility):
     assert isinstance(point, psyir_symbols.DataTypeSymbol)
     assert isinstance(point.datatype, psyir_symbols.StructureType)
     assert list(point.datatype.components) == ["x"]
-    assert point.datatype.components["x"].datatype == \
-        psyir_symbols.ScalarType.real_type()
+    assert (point.datatype.components["x"].datatype ==
+            psyir_symbols.ScalarType.real_type())
     assert point.datatype.components["x"].visibility is visibility
 
 
@@ -1469,8 +1468,8 @@ def test_derived_type_name_conflict():
     processor = FortranTreeSitterReader()
     parse_tree = processor.generate_parse_tree_from_source(valid_code)
 
-    with pytest.raises(ValueError,
-                       match="Derived type 'item' conflicts with another"):
+    message = "Derived type 'item' conflicts with another symbol"
+    with pytest.raises(ValueError, match=message):
         processor.generate_psyir(parse_tree)
 
 
@@ -1515,8 +1514,8 @@ def test_interface_routine_symbol_are_consistent():
 
     assert routine.symbol is container.symbol_table.lookup("implementation")
     assert routine.symbol.is_pure
-    assert routine.symbol.datatype == \
-        psyir_symbols.ScalarType.integer_type()
+    assert (routine.symbol.datatype ==
+            psyir_symbols.ScalarType.integer_type())
 
 
 @pytest.mark.parametrize("valid_code", [
@@ -1594,7 +1593,9 @@ def test_operation_unexpected_child_shape():
         type="math_expression",
         children=[SimpleNamespace(type="identifier")])
 
-    with pytest.raises(InternalError, match="Unexpected 'math_expression'"):
+    message = ("Unexpected 'math_expression' tree-sitter children: "
+               "['identifier']")
+    with pytest.raises(InternalError, match=re.escape(message)):
         processor._operation(malformed_node)
 
 
@@ -1637,10 +1638,10 @@ def test_unsupported_expression_codeblock():
     assignment = root.children[0].children[0]
     assert isinstance(assignment, psyir_nodes.Assignment)
     assert isinstance(assignment.rhs, psyir_nodes.CodeBlock)
-    assert assignment.rhs.structure == \
-        psyir_nodes.CodeBlock.Structure.EXPRESSION
-    assert "Unsupported 'concatenation_expression'" in \
-        assignment.rhs.preceding_comment
+    assert (assignment.rhs.structure ==
+            psyir_nodes.CodeBlock.Structure.EXPRESSION)
+    assert ("Unsupported 'concatenation_expression'" in
+            assignment.rhs.preceding_comment)
 
 
 def test_explicit_array_section():
@@ -1675,10 +1676,10 @@ def test_implicit_array_section_bounds():
     assignment = root.children[0].children[0]
     for reference in (assignment.lhs, assignment.rhs):
         section = reference.indices[0]
-        assert section.start.intrinsic == \
-            psyir_nodes.IntrinsicCall.Intrinsic.LBOUND
-        assert section.stop.intrinsic == \
-            psyir_nodes.IntrinsicCall.Intrinsic.UBOUND
+        assert (section.start.intrinsic ==
+                psyir_nodes.IntrinsicCall.Intrinsic.LBOUND)
+        assert (section.stop.intrinsic ==
+                psyir_nodes.IntrinsicCall.Intrinsic.UBOUND)
 
 
 def test_array_section_omitted_upper_bound_with_step():
@@ -1699,13 +1700,13 @@ def test_array_section_omitted_upper_bound_with_step():
     second = root.children[0].children[1].lhs.indices[0]
 
     assert first.start.value == "1"
-    assert first.stop.intrinsic == \
-        psyir_nodes.IntrinsicCall.Intrinsic.UBOUND
+    assert (first.stop.intrinsic ==
+            psyir_nodes.IntrinsicCall.Intrinsic.UBOUND)
     assert first.step.value == "2"
-    assert second.start.intrinsic == \
-        psyir_nodes.IntrinsicCall.Intrinsic.LBOUND
-    assert second.stop.intrinsic == \
-        psyir_nodes.IntrinsicCall.Intrinsic.UBOUND
+    assert (second.start.intrinsic ==
+            psyir_nodes.IntrinsicCall.Intrinsic.LBOUND)
+    assert (second.stop.intrinsic ==
+            psyir_nodes.IntrinsicCall.Intrinsic.UBOUND)
     assert second.step.operator == psyir_nodes.UnaryOperation.Operator.MINUS
     assert second.step.children[0].value == "1"
 
@@ -1886,10 +1887,10 @@ def test_invalid_array_and_intrinsic_arguments():
 
     assert all(isinstance(assignment.rhs, psyir_nodes.CodeBlock)
                for assignment in root.children[0].children)
-    assert "Named subscripts" in \
-        root.children[0].children[0].rhs.preceding_comment
-    assert "Unsupported argument form" in \
-        root.children[0].children[1].rhs.preceding_comment
+    assert ("Named subscripts" in
+            root.children[0].children[0].rhs.preceding_comment)
+    assert ("Unsupported argument form" in
+            root.children[0].children[1].rhs.preceding_comment)
 
 
 def test_existing_routine_and_local_type_calls():
@@ -2081,8 +2082,8 @@ def test_named_trailing_structure_index():
 
     codeblock = root.children[0].children[0].rhs
     assert isinstance(codeblock, psyir_nodes.CodeBlock)
-    assert "Unsupported structure member array access" in \
-        codeblock.preceding_comment
+    assert ("Unsupported structure member array access" in
+            codeblock.preceding_comment)
 
 
 def test_ignored_comment():
@@ -2147,8 +2148,8 @@ def test_allocate_statement():
     root = processor.generate_psyir(
         processor.generate_parse_tree_from_source(valid_code))
     allocate = root.children[0].children[0]
-    assert allocate.intrinsic == \
-        psyir_nodes.IntrinsicCall.Intrinsic.ALLOCATE
+    assert (allocate.intrinsic ==
+            psyir_nodes.IntrinsicCall.Intrinsic.ALLOCATE)
     assert isinstance(allocate.arguments[0], psyir_nodes.ArrayReference)
     assert allocate.argument_names == [None, "stat"]
 
@@ -2176,8 +2177,8 @@ def test_structure_component_allocation_falls_back():
     codeblock = root.children[0].children[0].children[0]
 
     assert isinstance(codeblock, psyir_nodes.CodeBlock)
-    assert "Allocations of structure components" in \
-        codeblock.preceding_comment
+    assert ("Allocations of structure components" in
+            codeblock.preceding_comment)
 
 
 def test_allocate_bounds_and_invalid_object():
@@ -2218,8 +2219,8 @@ def test_deallocate_statement():
     root = processor.generate_psyir(
         processor.generate_parse_tree_from_source(valid_code))
     deallocate = root.children[0].children[0]
-    assert deallocate.intrinsic == \
-        psyir_nodes.IntrinsicCall.Intrinsic.DEALLOCATE
+    assert (deallocate.intrinsic ==
+            psyir_nodes.IntrinsicCall.Intrinsic.DEALLOCATE)
     assert deallocate.argument_names == [None, "stat"]
 
 
@@ -2266,8 +2267,8 @@ def test_if_construct():
     assert "was_elseif" in nested.annotations
 
     # Check final else body
-    assert nested.else_body.children[0].rhs.operator == \
-        psyir_nodes.BinaryOperation.Operator.ADD
+    assert (nested.else_body.children[0].rhs.operator ==
+            psyir_nodes.BinaryOperation.Operator.ADD)
 
 
 def test_single_statement_if():
@@ -2322,8 +2323,8 @@ def test_do_while_loop():
         processor.generate_parse_tree_from_source(valid_code))
     loop = root.children[0].children[0]
     assert isinstance(loop, psyir_nodes.WhileLoop)
-    assert loop.condition.operator == \
-        psyir_nodes.BinaryOperation.Operator.GT
+    assert (loop.condition.operator ==
+            psyir_nodes.BinaryOperation.Operator.GT)
 
 
 def test_unconditional_do_loop():
@@ -2385,8 +2386,8 @@ def test_do_variable_variants():
 
     implicit = root.children[0]
     assert isinstance(implicit.children[0], psyir_nodes.Loop)
-    assert implicit.symbol_table.lookup("index").datatype == \
-        psyir_symbols.ScalarType.integer_type()
+    assert (implicit.symbol_table.lookup("index").datatype ==
+            psyir_symbols.ScalarType.integer_type())
     assert isinstance(root.children[1].children[0], psyir_nodes.CodeBlock)
     assert isinstance(root.children[2].children[0], psyir_nodes.CodeBlock)
 
@@ -2488,8 +2489,8 @@ def test_unmasked_elsewhere_must_be_final():
     codeblock = root.children[0].children[0]
 
     assert isinstance(codeblock, psyir_nodes.CodeBlock)
-    assert "unmasked ELSEWHERE must be the final clause" in \
-        codeblock.preceding_comment
+    assert ("unmasked ELSEWHERE must be the final clause" in
+            codeblock.preceding_comment)
 
 
 def test_select_case_construct():
@@ -2512,8 +2513,8 @@ def test_select_case_construct():
         processor.generate_parse_tree_from_source(valid_code))
     case = root.children[0].children[0]
     assert case.annotations == ["was_case"]
-    assert case.condition.operator == \
-        psyir_nodes.BinaryOperation.Operator.EQ
+    assert (case.condition.operator ==
+            psyir_nodes.BinaryOperation.Operator.EQ)
     second = case.else_body.children[0]
     assert second.condition.operator == psyir_nodes.BinaryOperation.Operator.OR
     assert second.else_body.children[0].rhs.value == "0"
@@ -2539,8 +2540,8 @@ def test_select_case_expression_and_open_ranges():
     second = first.else_body.children[0]
 
     assert first.condition.operator == psyir_nodes.BinaryOperation.Operator.LE
-    assert second.condition.operator == \
-        psyir_nodes.BinaryOperation.Operator.GE
+    assert (second.condition.operator ==
+            psyir_nodes.BinaryOperation.Operator.GE)
 
 
 def test_select_case_call_selector_is_preserved():
@@ -2608,8 +2609,10 @@ def test_invalid_memory_intrinsic_signature(monkeypatch):
 
     monkeypatch.setattr(psyir_nodes.IntrinsicCall, "create",
                         invalid_intrinsic)
-    with pytest.raises(NotImplementedError, match="Unsupported operands"):
+    message = "Unsupported operands for ALLOCATE"
+    with pytest.raises(NotImplementedError, match=message) as exc_info:
         processor._memory_statement(allocate)
+    assert isinstance(exc_info.value.__cause__, TypeError)
 
 
 @pytest.mark.parametrize("node_type, child_types", [
@@ -2624,10 +2627,9 @@ def test_unexpected_statement_children(node_type, child_types):
     processor = FortranTreeSitterReader()
     malformed = SimpleNamespace(type=node_type, children=[
         SimpleNamespace(type=kind) for kind in child_types])
-    with pytest.raises(InternalError) as err:
+    message = f"Unexpected '{node_type}' tree-sitter children: {child_types}"
+    with pytest.raises(InternalError, match=re.escape(message)):
         processor._get_handler(malformed)(malformed)
-    assert f"Unexpected '{node_type}' tree-sitter children" in str(err.value)
-    assert str(child_types) in str(err.value)
 
 
 @pytest.mark.parametrize("context, message", [
@@ -2671,19 +2673,23 @@ def test_scope_and_handler_defensive_errors():
     routine = _first_tsnode(parse_tree, "subroutine")
     derived = _first_tsnode(parse_tree, "derived_type_definition")
     unsupported_access = _first_tsnode(parse_tree, "private_statement")
-    with pytest.raises(NotImplementedError, match="Named operator"):
+    message = "Named operator and assignment access rules are not supported"
+    with pytest.raises(NotImplementedError, match=message):
         processor._private_statement_handler(unsupported_access)
 
     parent = psyir_nodes.ScopingNode(symbol_table=psyir_symbols.SymbolTable())
     attached = psyir_nodes.ScopingNode(
         symbol_table=psyir_symbols.SymbolTable())
     attached._parent = parent
-    with pytest.raises(InternalError, match="must be an orphan"):
+    message = "The supplied scope must be an orphan"
+    with pytest.raises(InternalError, match=message):
         with processor._using_temporary_scope(parent, attached):
             pass
     attached._parent = None
 
-    with pytest.raises(InternalError, match="Routine must be translated"):
+    message = "A Routine must be translated within a PSyIR scope"
+    with pytest.raises(InternalError, match=message):
         processor._procedure_handler(routine)
-    with pytest.raises(InternalError, match="derived type must be translated"):
+    message = "A derived type must be translated within a PSyIR scope"
+    with pytest.raises(InternalError, match=message):
         processor._derived_type_definition_handler(derived)

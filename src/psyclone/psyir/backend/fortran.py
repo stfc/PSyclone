@@ -1762,17 +1762,16 @@ class FortranWriter(LanguageWriter):
         '''
         return f"{self._nindent}return\n"
 
-    def codeblock_node(self, node):
+    def codeblock_node(self, node: CodeBlock) -> str:
         '''This method is called when a CodeBlock instance is found in the
         PSyIR tree. It returns the content of the CodeBlock as a
         Fortran string, indenting as appropriate.
 
-        :param node: a CodeBlock PSyIR node.
-        :type node: :py:class:`psyclone.psyir.nodes.CodeBlock`
+        :param node: the :py:class:`psyclone.psyir.nodes.CodeBlock` to emit.
 
-        :returns: the Fortran code as a string.
-        :rtype: str
+        :returns: indented statements or an inline expression.
 
+        :raises VisitorError: if the code block has an unknown structure.
         '''
         result = ""
         if node.structure == CodeBlock.Structure.STATEMENT:
