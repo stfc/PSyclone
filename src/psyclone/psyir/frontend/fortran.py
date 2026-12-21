@@ -173,4 +173,6 @@ class FortranReader:
         tree = self._processor.generate_parse_tree_from_file(file_path)
         psyir = self._processor.generate_psyir(tree)
         psyir.name = str(file_path).rsplit('/', maxsplit=1)[-1]
+        if hasattr(psyir, "file_path"):
+            psyir.file_path = str(file_path)
         return psyir
