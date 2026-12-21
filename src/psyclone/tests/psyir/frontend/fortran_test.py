@@ -244,6 +244,7 @@ def test_fortran_psyir_from_file(fortran_reader, tmpdir_factory):
     # Check with a proper file
     file_container = fortran_reader.psyir_from_file(filename)
     assert isinstance(file_container, FileContainer)
+    assert file_container.file_path == filename
     subroutine = file_container.children[0]
     assert isinstance(subroutine, Routine)
 

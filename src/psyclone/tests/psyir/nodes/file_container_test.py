@@ -99,3 +99,13 @@ def test_invokes_property(capsys):
     assert ("No InvokeSchedule found in 'test', does it come from a "
             "PSyKAl file that conforms to the GOcean or LFRic API?"
             in str(err.value))
+
+
+def test_file_container_file_path():
+    '''Test that a FileContainer records an optional source file path.'''
+    file_container = FileContainer("test")
+    assert file_container.file_path is None
+    file_container = FileContainer("test", file_path="/tmp/test.f90")
+    assert file_container.file_path == "/tmp/test.f90"
+    file_container.file_path = "/tmp/other.f90"
+    assert file_container.file_path == "/tmp/other.f90"

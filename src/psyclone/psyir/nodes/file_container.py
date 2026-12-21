@@ -25,6 +25,29 @@ class FileContainer(Container):
     _text_name = "FileContainer"
     _colour = "yellow"
 
+    def __init__(self, name, file_path=None, **kwargs):
+        super().__init__(name, **kwargs)
+        self._file_path = file_path
+
+    @property
+    def file_path(self):
+        """The path of the source file this container was parsed from, or
+        None if it was not read from a file.
+
+        :returns: path of the source file or None.
+        :rtype: str | None
+        """
+        return self._file_path
+
+    @file_path.setter
+    def file_path(self, value):
+        """Set the source file path for this container.
+
+        :param value: path of the source file.
+        :type value: str | None
+        """
+        self._file_path = value
+
     def __str__(self):
         return f"FileContainer[name='{self.name}']\n"
 
