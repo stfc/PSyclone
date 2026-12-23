@@ -33,19 +33,21 @@ please report to the authors.
 
 ## Set up environment variables
 
-In order to support multiple compilers and target devices we provide a parameterised
-transformation script `insert_loop_parallelism.py` and a parameterised NEMO arch file
-`KGO/arch-linux_spack.fcm`, both contain multiple environment variables that need
-to be adjusted depending on your desired optimisation target.
+Copy `KGOs/arch-linux_spack.fcm` into NEMO's `arch/` directory. This
+architecture file uses the compiler and library paths from the Spack
+`nemo-build-environment` package.
 
-First of all, the arch file has a `MPIF90` to choose the compiler, this
-needs to be set to `psyclonefc`. This is a compiler wrapper utility that
-substitutes its calls with: an invocation to PSyclone to process the given
-source file (using the options provided in `PSYCLONE_OPTS`) followed by an
-invocation to a compiler (provided by `PSYCLONE_COMPILER`).
+For NVTX profiling with NVHPC, build the wrapper and export its include
+and link flags in `PROFILING_INC` and `PROFILING_LIB` as shown in the
+[NEMOv5 workflow](../../../.github/workflows/nemo_v5_tests.yml).
+Set `ENABLE_PROFILING=1` to insert profiling calls with
+`insert_loop_parallelism.py`. Leave all three variables unset for builds
+without profiling.
 
-For example, to apply the `insert_loop_parallelism.py` and compile it with
-`mpif90` we can use the following set up:
+Set `MPIF90=psyclonefc` to transform each source file before compilation.
+The wrapper passes `PSYCLONE_OPTS` to PSyclone, then compiles the transformed
+source with `PSYCLONE_COMPILER`. The following example uses
+`insert_loop_parallelism.py` and `mpif90`.
 
 ```bash
 export MPIF90=psyclonefc
@@ -103,7 +105,7 @@ export FCFLAGS="-i4 -Mr8 -O3 -mp=gpu -gpu=mem:managed"
 > when applying the transformations to NEMOv4.
 
 <!---
-TODO #3445: Mention `ASYNC_PARALLEL`, `ENABLE_INLINING`, `PROFILING`
+TODO #3445: Mention `ASYNC_PARALLEL`, `ENABLE_INLINING`
 --->
 
 ## Compiling and running the application
@@ -112,7 +114,7 @@ Once the environment variables are set, use the `makenemo` command with
 the desired NEMO configuration and keys. For example:
 
 ```bash
-./makenemo -r ORCA2_ICE_PISCES -m arch-linux_spack -n ORCA2_psycloned ...
+./makenemo -r ORCA2_ICE_PISCES -m linux_spack -n ORCA2_psycloned ...
 ```
 
 If everything worked you will see that psyclone generated files in the

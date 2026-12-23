@@ -10,6 +10,7 @@
 import os
 
 from psyclone.psyir.nodes import (
+    ArrayReference,
     Assignment,
     BinaryOperation,
     Call,
@@ -17,6 +18,7 @@ from psyclone.psyir.nodes import (
     Directive,
     IfBlock,
     IntrinsicCall,
+    Literal,
     Loop,
     Node,
     Operation,
@@ -25,7 +27,7 @@ from psyclone.psyir.nodes import (
     Schedule,
     StructureReference,
 )
-from psyclone.psyir.symbols import ArrayType
+from psyclone.psyir.symbols import ArrayType, ScalarType
 from psyclone.psyir.transformations import (
     ArrayAssignment2LoopsTrans,
     ArrayIntrinsic2LoopTrans,
@@ -38,8 +40,10 @@ from psyclone.psyir.transformations import (
     InlineTrans,
     MaximalRegionTrans,
     OMPMinimiseSyncTrans,
+    ParallelLoopTrans,
     ProfileTrans,
     Reference2ArrayRangeTrans,
+    RegionTrans,
     ScalarisationTrans,
     TransformationError,
 )
@@ -80,6 +84,15 @@ CONTAINS_STMT_FUNCTIONS = ["sbc_dcy", "eos_rprof"]
 # Follow the same envvar knobs as insert_loop_parallelism.py
 REPRODUCIBLE = os.environ.get('REPRODUCIBLE', False)
 NEMOV4 = os.environ.get('NEMOV4', False)
+
+# These routines carry dependencies down a water column but operate on
+# independent columns. Offloading their inner loops launches a kernel per
+# horizontal grid point or even per vertical level.
+COLUMN_ARRAYS = {
+    "trc_sink2_mus": ["zakz", "ztrb", "zsinking"],
+    "p4z_goc_lab": ["alpham1"],
+    "p4z_poc_lab": ["alpham1"],
+}
 
 
 def inline_calls(schedule):
@@ -285,17 +298,90 @@ def normalise_loops(
                 schedule.addchild(assignment, 0)
 
 
-def increase_rank_and_reorder_nemov5_loops(routine: Routine):
-    ''' This method increases the rank of temporary arrays used inside selected
-    loops (in order to parallelise the outer loop without overlapping them)
-    and then rearranges the outer loop next to the inner ones (in order to
-    collapse them), so that more parallelism can be leverage. This is useful
-    in GPU contexts, but it increases the memory footprint and may not be
-    beneficial for caching-architectures.
+def _expand_column_arrays(routine: Routine, names: list[str]) -> None:
+    ''' Give each horizontal grid point its own column of scratch storage.
+
+    Keep the vertical recurrence inside the collapsed jj, ji loop. Placing
+    ji first makes adjacent GPU threads access contiguous Fortran elements.
+
+    :param routine: the NEMO routine containing the column calculation.
+    :param names: the one-dimensional work arrays to expand.
+
+    '''
+    arrays = [routine.symbol_table.lookup(name, otherwise=None)
+              for name in names]
+    # Older versions of trc_sink2_mus already use three-dimensional arrays.
+    if any(array is None or not isinstance(array.datatype, ArrayType)
+           or len(array.shape) != 1 for array in arrays):
+        return
+
+    for outer in routine.walk(Loop, stop_type=Loop):
+        if outer.variable.name != "jj" or len(outer.loop_body.children) != 1:
+            continue
+        inner = outer.loop_body[0]
+        if not isinstance(inner, Loop) or inner.variable.name != "ji":
+            continue
+
+        refs = [ref for ref in routine.walk(Reference) if ref.symbol in arrays]
+        if not all(ref.is_descendant_of(inner) for ref in refs):
+            continue
+
+        # Check both dimensions before changing either of them.
+        expand = IncreaseRankLoopArraysTrans()
+        try:
+            for loop in (inner, outer):
+                expand.validate(loop, arrays=arrays)
+        except TransformationError:
+            return
+        for loop in (inner, outer):
+            expand.apply(loop, arrays=arrays)
+
+        # The transformation appends dimensions. Move the original dimension
+        # to the end in declarations, subscripts and bounds inquiries.
+        for array in arrays:
+            array.shape.append(array.shape.pop(0))
+        for ref in refs:
+            if isinstance(ref, ArrayReference):
+                ref.addchild(ref.children[0].detach())
+            else:
+                # The transformation only permits bare references in
+                # inquiries with a DIM argument inside the loop.
+                dim = ref.parent.argument_by_name("dim")
+                dim.replace_with(Literal("3", dim.datatype))
+        return
+
+
+def increase_rank_and_reorder_nemov5_loops(routine: Routine) -> None:
+    ''' Expand selected temporary arrays and arrange horizontal loops for
+    parallel execution. The extra storage can benefit GPUs at the cost of
+    a larger memory footprint.
 
     :param routine: the target routine.
 
     '''
+    if routine.name in COLUMN_ARRAYS:
+        if "offloading" not in os.environ.get("PARALLEL_DIRECTIVES", ""):
+            return
+        _expand_column_arrays(routine, COLUMN_ARRAYS[routine.name])
+        if routine.name == "trc_sink2_mus" and REPRODUCIBLE:
+            # The uniform GPU intrinsic list excludes REAL. In
+            # rsfact / REAL(kiter(ji,jj), wp), Fortran's implicit conversion
+            # of the integer divisor gives exactly the same real kind.
+            for div in routine.walk(BinaryOperation):
+                lhs, rhs = div.children
+                if (div.operator == BinaryOperation.Operator.DIV and
+                        isinstance(rhs, IntrinsicCall) and
+                        rhs.intrinsic == IntrinsicCall.Intrinsic.REAL and
+                        isinstance(rhs.arguments[0], ArrayReference) and
+                        rhs.arguments[0].name == "kiter" and
+                        isinstance(rhs.arguments[0].datatype, ScalarType) and
+                        rhs.arguments[0].datatype.intrinsic ==
+                        ScalarType.Intrinsic.INTEGER and
+                        isinstance(lhs.datatype, ScalarType) and
+                        lhs.datatype == rhs.datatype):
+                    rhs.replace_with(rhs.arguments[0].copy())
+        return
+
     irlatrans = IncreaseRankLoopArraysTrans()
 
     # Map of routines and arrays
@@ -345,35 +431,29 @@ def increase_rank_and_reorder_nemov5_loops(routine: Routine):
 
 
 def insert_explicit_loop_parallelism(
-        schedule,
-        region_directive_trans=None,
-        loop_directive_trans=None,
+        schedule: Routine,
+        region_directive_trans: RegionTrans | None = None,
+        loop_directive_trans: ParallelLoopTrans | None = None,
         collapse: bool = True,
         privatise_arrays: bool = False,
         asynchronous_parallelism: bool = False,
         uniform_intrinsics_only: bool = False,
         enable_reductions: bool = False,
-        ):
+        ) -> None:
     ''' For each loop in the schedule that doesn't already have a Directive
     as an ancestor, attempt to insert the given region and loop directives.
 
-    :param schedule: the PSyIR Schedule to transform.
-    :type schedule: :py:class:`psyclone.psyir.nodes.node`
+    :param schedule: the PSyIR routine to transform.
     :param region_directive_trans: PSyclone transformation that inserts the
         region directive.
-    :type region_directive_trans: \
-        :py:class:`psyclone.transformation.Transformation`
     :param loop_directive_trans: PSyclone transformation that inserts the
         loop parallelisation directive.
-    :type loop_directive_trans: \
-        :py:class:`psyclone.transformation.Transformation`
     :param collapse: whether to attempt to insert the collapse clause to as
         many nested loops as possible.
     :param privatise_arrays: whether to attempt to privatise arrays that cause
         write-write race conditions.
-    :param asynchronous_parallelism: whether to attempt to add asynchronocity
-    to the parallel sections.
-    :param uniform_intrinsics_only: if True it prevent offloading loops
+    :param asynchronous_parallelism: whether to allow asynchronous execution.
+    :param uniform_intrinsics_only: whether to prevent offloading loops
         with non-reproducible device intrinsics.
     :param enable_reductions: whether to enable generation of reduction
         clauses automatically.
@@ -384,15 +464,29 @@ def insert_explicit_loop_parallelism(
     if schedule.name in ("ts_wgt", "ts_rst"):
         return
 
+    # The in-place 3x3 sums have indirect indices. Dependency analysis
+    # rejects the grid loops, leaving one GPU launch per nine-element copy.
+    if region_directive_trans and schedule.name == "sum3x3_3d":
+        return
+
     enable_nowaits = False
     if asynchronous_parallelism and not schedule.walk(StructureReference):
         # TODO #3220: Explore the cause of the async issues
         enable_nowaits = True
 
+    # If a column loop cannot be offloaded, keep it on the host. Other
+    # nests, e.g. jk around jj and ji in p4z_poc_lab, can still offload jj.
+    column_loops = []
+    if region_directive_trans and schedule.name in COLUMN_ARRAYS:
+        column_loops = [loop for loop in schedule.walk(Loop, stop_type=Loop)
+                        if loop.variable.name == "jj"]
+
     # Add the parallel directives in each loop
     for loop in schedule.walk(Loop):
         if loop.ancestor(Directive):
             continue  # Skip if an outer loop is already parallelised
+        if any(loop.is_descendant_of(col.loop_body) for col in column_loops):
+            continue
 
         opts = {"collapse": collapse, "privatise_arrays": privatise_arrays,
                 "verbose": True, "nowait": enable_nowaits,

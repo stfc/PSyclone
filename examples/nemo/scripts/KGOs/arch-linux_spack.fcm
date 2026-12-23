@@ -1,11 +1,11 @@
-# This fcm file is intended to be used with the psyclone-spack nemo-build-environment recipe
-# which will populate all environment variables but PSYCLONE_HOME and FCFLAGS, which should
-# be populated manually for the desired target. For example, using:
-#   $ spack load nemo-build-environment%nvhpc
-#   $ export PSYCLONE_HOME=${PWD}/.venv
-#   $ export FCFLAGS="-i4 -Mr8 -O3 -Minline -Mcray=pointer -Mpre -mp"
+# -----------------------------------------------------------------------------
+# SPDX-FileCopyrightText: Copyright (c) 2026 Science and Technology
+#                         Facilities Council
+# SPDX-License-Identifier: BSD-3-Clause
+# See the full LICENSE file in the project root for details.
+# -----------------------------------------------------------------------------
+# Load the Spack nemo-build-environment and set FCFLAGS for the target.
 
-%PSYCLONE_HOME       ${PSYCLONE_HOME}
 %NCDF_INC            -I${NCDF_F_HOME}/include -I${NCDF_C_HOME}/include -I${HDF5_HOME}/include
 %NCDF_LIB            -L${NCDF_F_HOME}/lib -lnetcdff -L${NCDF_C_HOME}/lib -lnetcdf
 
@@ -19,8 +19,9 @@
 %AR                  ar
 %ARFLAGS             rs
 %MK                  make
-%USER_INC            %NCDF_INC
-%USER_LIB            %NCDF_LIB
+# Let makenemo expand optional flags so unset variables contribute nothing.
+%USER_INC            %NCDF_INC ${PROFILING_INC}
+%USER_LIB            %NCDF_LIB ${PROFILING_LIB}
 
 %CC                  ${CC}
 %CFLAGS              -O2

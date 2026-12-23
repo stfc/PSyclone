@@ -1,37 +1,9 @@
 # -----------------------------------------------------------------------------
-# BSD 3-Clause License
-#
-# Copyright (c) 2024-2026, Science and Technology Facilities Council.
-# All rights reserved.
-#
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions are met:
-#
-# * Redistributions of source code must retain the above copyright notice, this
-#   list of conditions and the following disclaimer.
-#
-# * Redistributions in binary form must reproduce the above copyright notice,
-#   this list of conditions and the following disclaimer in the documentation
-#   and/or other materials provided with the distribution.
-#
-# * Neither the name of the copyright holder nor the names of its
-#   contributors may be used to endorse or promote products derived from
-#   this software without specific prior written permission.
-#
-# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-# LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
-# FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
-# COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
-# INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
-# BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-# LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
-# LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
-# ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-# POSSIBILITY OF SUCH DAMAGE.
+# SPDX-FileCopyrightText: Copyright (c) 2024-2026 Science and Technology
+#                         Facilities Council
+# SPDX-License-Identifier: BSD-3-Clause
+# See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
-# Author S. Siso, STFC Daresbury Lab
 
 # This workflow will use a self-hosted runner to perform the more expensive
 # NEMOv5 integrations tests that are not run on GHA systems.
@@ -48,15 +20,16 @@ env:
   PYTHON_VERSION: "3.15"
   NUM_PARALLEL: 16
   SPACK_SETUP: /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
-  NEMO_MO_DIR: /archive/psyclone-tests/latest-run/UKMO-NEMOv5
+  NEMO_MAIN_DATE: "2026-12-23T00:00:00Z"
   NEMO_INPUTS: /archive/psyclone-tests/nemo-inputs
 
 jobs:
   run_if_on_mirror:
     if: ${{ github.repository == 'stfc/PSyclone-mirror' }}
     runs-on: self-hosted
-    
     outputs:
+      bench_version: ${{ steps.sources.outputs.bench_version }}
+      orca_version: ${{ steps.sources.outputs.orca_version }}
       bench_gfortran_omp_cpu: ${{ steps.bench_gfortran_omp_cpu.outputs.time }}
       bench_nvfortran_omp_offload: ${{ steps.bench_nvfortran_omp_offload.outputs.time }}
       bench_nvfortran_omp_offload_build: ${{ steps.bench_nvfortran_omp_offload.outputs.build_time }}
@@ -80,425 +53,388 @@ jobs:
         commit-filter: '[skip ci]'
     - name: Install dependencies
       run: |
+        # Load the requested python
         module load python/${PYTHON_VERSION}
         python -m venv .runner_venv
         source .runner_venv/bin/activate
         python -m pip install --upgrade pip
+
+        # Install the version of psyclone being tested (this repository)
         # Uncomment the below to use the submodule version of fparser rather
         # than the latest release from pypi.
         # pip install external/fparser
         pip install .
-    - name: Reset working directory
+
+        # Build the NVTX wrapper once with the NVHPC compiler.
+        source "$SPACK_SETUP"
+        spack unload
+        spack load nemo-build-environment "%$NVHPC_TOOLCHAIN"
+        export PROFILING_DIR="$GITHUB_WORKSPACE/lib/profiling/nvidia"
+        make -C "$PROFILING_DIR" clean
+        F90="$MPIF90" make -C "$PROFILING_DIR"
+
+    - name: Prepare NEMO sources
+      id: sources
       run: |
-        rm -rf ${NEMO_MO_DIR}
-        cp -r ${NEMO_INPUTS}/UKMO-NEMOv5 ${NEMO_MO_DIR}
+        # Get NEMO main and select the last commit on the given date
+        git clone --single-branch --branch main --no-checkout https://forge.nemo-ocean.eu/nemo/nemo.git nemo_main
+        revision=$(git -C nemo_main rev-list -1 --first-parent --before="$NEMO_MAIN_DATE" origin/main)
+        git -C nemo_main checkout --detach "${revision:?No NEMO commit before cutoff}"
+        echo "bench_version=main@$revision" >> "$GITHUB_OUTPUT"
 
-    # PSyclone passthrough for 5.0-beta of NEMO.
-    - name: NEMO 5.0 gfortran passthrough
-      # Only bother doing passthrough if this is a re-run of a previous test.
-      if: ${{ github.run_attempt != '1' }}
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${GNU_TOOLCHAIN}
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=BENCH_PASSTHROUGH_GCC
+        # Get NEMO 5.0
+        git clone --depth 1 --branch 5.0 https://forge.nemo-ocean.eu/nemo/nemo.git nemo_5.0
+        echo "orca_version=5.0" >> "$GITHUB_OUTPUT"
 
-        # Set up FCM: PATHs are loaded from SPACK, we only need to set the FCFLAGS
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export FCFLAGS="-fdefault-real-8 -O2 -mno-fma -fno-tree-vectorize -fcray-pointer -ffree-line-length-none -g"
-
-        # Clean up and compile
-        rm -rf tests/${TEST_DIR}
-        ./makenemo -r BENCH -m linux_spack -n ${TEST_DIR} -p ${PSYCLONE_NEMO_DIR}/passthrough.py \
-            add_key "key_nosignedzero" -j ${NUM_PARALLEL} -v 1
-
-        # Run test
-        cd tests/${TEST_DIR}/EXP00
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/namelist_cfg_bench_small namelist_cfg
-        mpirun -np 4 ./nemo
-        tail run.stat
-        # This was produced with gfortran, so we can do an exact diff
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.bench.gfortran.small.10steps run.stat
-
-    - name: NEMO 5.0 nvidia passthrough
-      # Only bother doing passthrough if this is a re-run of a previous test.
-      if: ${{ github.run_attempt != '1' }}
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${NVHPC_TOOLCHAIN}
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=BENCH_PASSTHROUGH_NVHPC
-        
-        # Set up FCM: PATHs are loaded from SPACK, we only need to set the FCFLAGS
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export FCFLAGS="-i4 -Mr8 -O2 -nofma -Mnovect -g"
-        
-        # Clean up and compile
-        rm -rf tests/${TEST_DIR}
-        ./makenemo -r BENCH -m linux_spack -n ${TEST_DIR} -p ${PSYCLONE_NEMO_DIR}/passthrough.py \
-          -j ${NUM_PARALLEL} -v 1
-
-        # Run test
-        cd tests/${TEST_DIR}/EXP00
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/namelist_cfg_bench_small namelist_cfg
-        ./nemo
-        tail run.stat
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.bench.nvhpc.small.10steps run.stat
-        for file in BENCH_*.nc; do
-          diff <(ncdump ${file} | sed --expression='/TimeStamp/d') \
-               <(ncdump ${NEMO_INPUTS}/UKMO-NEMOv5-BENCH-KGOs/${file} | sed --expression='/TimeStamp/d')
+        # Copy the FCM file to use our spack installation in both repos
+        for tree in nemo_main nemo_5.0; do
+          cp examples/nemo/scripts/KGOs/arch-linux_spack.fcm "$tree/arch/"
         done
-        export VAR_TIME=$(awk '/ step /{print $3}' timing.output | head -n 1 | sed -e 's/s//')
-        echo "Time-stepping duration = " $VAR_TIME
 
-    - name: NEMO 5.0 Intel passthrough
-      # Only bother doing passthrough if this is a re-run of a previous test.
+        # For BENCH use the ORCA1-like configuration but change:
+        # n_itend = 10
+        # nn_write = 5
+        # sn_cfctl%l_runstat = .true.
+        bench=nemo_main/tests/BENCH/EXPREF
+        sed -E -e 's/^([[:space:]]*nn_itend[[:space:]]*=)[[:space:]]*[0-9]+/\1 10/' \
+               -e 's/^([[:space:]]*nn_write[[:space:]]*=)[[:space:]]*-?[0-9]+/\1 5/' \
+               -e '/^&namctl[[:space:]]/a\   sn_cfctl%l_runstat = .true.' \
+               "$bench/namelist_cfg_orca1_like" > "$bench/namelist_cfg"
+
+        # The RC lacks GOSI and ships a long ORCA2 experiment with XIOS.
+        # Retain UKMO experiment settings but omit its MY_SRC overrides.
+        cd nemo_5.0
+        gosi=GOSI10p0.0_like_eORCA1
+        echo "$gosi OCE ICE" >> cfgs/ref_cfgs.txt
+        for config in "$gosi" ORCA2_ICE_PISCES; do
+          source_dir="$NEMO_INPUTS/UKMO-NEMOv5/cfgs/$config"
+          mkdir -p "cfgs/$config/EXPREF" "cfgs/$config/MY_SRC"
+          cp "$source_dir/cpp_$config.fcm" "cfgs/$config/"
+          (cd "cfgs/$config/EXPREF" && ln -sf ../../SHARED/namelist*_ref .)
+          cp "$source_dir/EXPREF/"namelist*_cfg "$source_dir/EXPREF/"*.xml "cfgs/$config/EXPREF/"
+        done
+        sed -i '/^[[:space:]]*ln_mppdelay[[:space:]]*=/s/\.true\./.false./' "cfgs/$gosi/EXPREF/namelist_cfg"
+
+    # This step only defines the YAML anchor. Each test runs its own copy.
+    - name: NEMO build and run template
+      if: ${{ !always() }}
+      run: &run_nemo |
+        set -eo pipefail
+        PSYCLONE_NEMO_DIR="$GITHUB_WORKSPACE/examples/nemo/scripts"
+        case "$NEMO_TEST_NAME" in
+            bench)
+                cd nemo_main
+                root=tests
+                reference=BENCH
+                ;;
+            orca1|orca2)
+                cd nemo_5.0
+                root=cfgs
+                if [[ $NEMO_TEST_NAME == orca1 ]]; then
+                    reference=GOSI10p0.0_like_eORCA1
+                else
+                    reference=ORCA2_ICE_PISCES
+                fi
+                ;;
+            *) exit 2 ;;
+        esac
+
+        # All baseline builds determine the kgo path, but it doesn't run if the compiler
+        # and NEMO hash match 
+        if [[ $NEMO_MODE == baseline ]]; then
+            revision=$(git rev-parse HEAD)
+            kgo="$NEMO_INPUTS/KGOs/${NEMO_TEST_NAME}_${NEMO_TOOLCHAIN}_${revision}"
+            echo "kgo=$kgo" >> "$GITHUB_OUTPUT"
+            if [[ -s $kgo/run.stat ]] && compgen -G "$kgo/*.nc" > /dev/null; then
+                echo "Reusing $kgo"
+                exit 0
+            fi
+        fi
+
+        source "$SPACK_SETUP"
+        spack unload
+        spack load nemo-build-environment "%$NEMO_TOOLCHAIN"
+        if [[ $NEMO_MODE != baseline ]]; then
+            source "$GITHUB_WORKSPACE/.runner_venv/bin/activate"
+            export PSYCLONE_COMPILER="$MPIF90"
+            export MPIF90=psyclonefc
+            if [[ $NEMO_MODE == passthrough ]]; then
+                export PSYCLONE_OPTS="-s ${PSYCLONE_NEMO_DIR}/passthrough.py"
+            else
+                export PSYCLONE_OPTS="--keep-comments --enable-cache -l output -s ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py"
+            fi
+        fi
+
+        build="${NEMO_TEST_NAME^^}_${NEMO_MODE^^}_${NEMO_TOOLCHAIN^^}${ASYNC_PARALLEL:+_ASYNC}"
+        start=$SECONDS
+        ./makenemo -r "$reference" -m linux_spack -n "$build" -j "$NUM_PARALLEL" -v 1
+        echo "build_time=$((SECONDS - start))" >> "$GITHUB_OUTPUT"
+
+        cd "$root/$build/EXP00"
+        if [[ $NEMO_TEST_NAME != bench ]]; then
+            ln -sf "$NEMO_INPUTS/UKMO-e${NEMO_TEST_NAME^^}/"* .
+        fi
+        placement="slot:PE=${OMP_NUM_THREADS:-1}"
+        if [[ $NEMO_TEST_NAME == orca1 ]]; then
+            ompi_info --parsable --all | grep mpi_built_with_cuda_support:value
+            mpirun --map-by "$placement" -n 2 sh -c 'CUDA_VISIBLE_DEVICES=$OMPI_COMM_WORLD_LOCAL_RANK ./nemo'
+        elif [[ -n $MPI_RANKS ]]; then
+            mpirun --map-by "$placement" -np "$MPI_RANKS" ./nemo
+        else
+            ./nemo
+        fi
+
+        if [[ $NEMO_MODE != fast_flags ]]; then
+            test -s run.stat
+            # ORCA inputs are symlinks. Only collect files written by NEMO.
+            nc_files=()
+            for file in *.nc; do
+                if [[ -f $file && ! -L $file ]]; then
+                    test -s "$file"
+                    nc_files+=("$file")
+                fi
+            done
+            if (( ${#nc_files[@]} == 0 )); then
+                echo "No NetCDF outputs found in $PWD" >&2
+                exit 1
+            fi
+            if [[ $NEMO_MODE == baseline ]]; then
+                # Publish only after all files have been copied successfully.
+                mkdir -p "$NEMO_INPUTS/KGOs"
+                staging=$(mktemp -d "$kgo.XXXXXXXX")
+                trap 'rm -rf "$staging"' EXIT
+                cp run.stat "${nc_files[@]}" "$staging/"
+                mv -T "$staging" "$kgo"
+                exit 0
+            fi
+            diff "$KGO/run.stat" run.stat
+            diff <(cd "$KGO" && printf '%s\n' *.nc) <(printf '%s\n' "${nc_files[@]}")
+            for file in "${nc_files[@]}"; do
+                echo "Comparing $file"
+                options=()
+                if [[ $file == timing_*.nc ]]; then
+                    options=(-h)
+                fi
+                ncdump "${options[@]}" "$KGO/$file" | sed '/TimeStamp/d' > expected.dump
+                ncdump "${options[@]}" "$file" | sed '/TimeStamp/d' | diff expected.dump -
+            done
+            rm -f expected.dump
+        fi
+
+        if [[ $NEMO_MODE != passthrough ]]; then
+            elapsed=$(awk '/local (MPI )?process +=/ {sub(/s$/, "", $NF); print $NF; exit}' timing.output)
+            echo "time=${elapsed:?Missing NEMO timing}" >> "$GITHUB_OUTPUT"
+        fi
+
+    # Each NEMO target have different execution modes:
+    # - baseline: without psyclone, and capture the run.stat and *.nc files as the end as KGOs
+    # - passthrough: uses the passthrough script, compare results with KGOs
+    # - reproducible: uses the insert_loop_parallelism, compare resutls with KGOs
+    # - fast_flags: uses the insert_loop_parallelism, don't compare results
+    - name: baseline_bench_gnu
+      id: baseline_bench_gnu
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.GNU_TOOLCHAIN }}
+        NEMO_MODE: baseline
+        MPI_RANKS: 1
+        FCFLAGS: &gnu_flags "-fdefault-real-8 -O2 -mno-fma -fno-tree-vectorize -fcray-pointer -ffree-line-length-none -g"
+      run: *run_nemo
+    - name: passthrough_bench_gnu
       if: ${{ github.run_attempt != '1' }}
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${INTEL_TOOLCHAIN}
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=BENCH_PASSTHROUGH_ONEAPI
-
-        # Set up FCM: PATHs are loaded from SPACK, we only need to set the FCFLAGS
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export FCFLAGS="-i4 -r8 -O2 -fp-model precise -fno-alias -g"
-
-        # Clean up and compile
-        rm -rf tests/${TEST_DIR}
-        ./makenemo -r BENCH -m linux_spack -n ${TEST_DIR} -p ${PSYCLONE_NEMO_DIR}/passthrough.py \
-          add_key "key_nosignedzero" -j ${NUM_PARALLEL} -v 1
-
-        # Run test
-        cd tests/${TEST_DIR}/EXP00
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/namelist_cfg_bench_small namelist_cfg
-        mpirun -np 6 ./nemo
-        tail run.stat
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.bench.oneapi.small.10steps run.stat
-
-    - name: NEMO 5.0 gfortran OpenMP for CPUs (BENCH)
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.GNU_TOOLCHAIN }}
+        NEMO_MODE: passthrough
+        KGO: ${{ steps.baseline_bench_gnu.outputs.kgo }}
+        MPI_RANKS: 1
+        FCFLAGS: *gnu_flags
+      run: *run_nemo
+    - name: reproducible_flags_bench_gnu
       id: bench_gfortran_omp_cpu
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${GNU_TOOLCHAIN}
-        nvidia-smi
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=BENCH_OMP_THREADING_GCC
-        export REPRODUCIBLE=1
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.GNU_TOOLCHAIN }}
+        NEMO_MODE: reproducible_flags
+        KGO: ${{ steps.baseline_bench_gnu.outputs.kgo }}
+        MPI_RANKS: 1
+        PARALLEL_DIRECTIVES: omp_threading
+        OMP_NUM_THREADS: 4
+        REPRODUCIBLE: 1
+        FCFLAGS: "-fdefault-real-8 -O2 -mno-fma -fno-tree-vectorize -fcray-pointer -ffree-line-length-none -g -fopenmp"
+      run: *run_nemo
 
-        # Set up FCM envvars to use psyclonefc and compile with OpenMP for CPU
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export PSYCLONE_COMPILER=$MPIF90
-        export MPIF90=psyclonefc
-        export PARALLEL_DIRECTIVES="omp_threading"
-        export PSYCLONE_OPTS="--keep-comments --enable-cache -l output -s ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py"
-        export FCFLAGS="-fdefault-real-8 -O2 -mno-fma -fno-tree-vectorize -fcray-pointer -ffree-line-length-none -g -fopenmp"
-
-        # Clean up and compile
-        rm -rf tests/${TEST_DIR}
-        ./makenemo -r BENCH -m linux_spack -n ${TEST_DIR} add_key "key_nosignedzero" -j ${NUM_PARALLEL} -v 1
-
-        # Run test
-        cd tests/${TEST_DIR}/EXP00
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/namelist_cfg_bench_small namelist_cfg
-        OMP_NUM_THREADS=4 mpirun -np 1 ./nemo
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.bench.gfortran.small.10steps run.stat
-        export VAR_TIME=$(grep "local proces" timing.output | head -n 1 | awk '{print $4}' | tr -d s)
-        echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
-
-    - name: NEMO 5.0 nvidia OpenMP for GPUs (BENCH - managed memory)
-      id: bench_nvfortran_omp_offload
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${NVHPC_TOOLCHAIN}
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=BENCH_OMP_OFFLOAD_NVHPC
-
-        # Make sure the profiling wrapper is compiled with the same compiler
-        export PROFILING_DIR=${GITHUB_WORKSPACE}/lib/profiling/nvidia/
-        cd ${PROFILING_DIR}
-        make clean
-        F90=$MPIF90 make
-                
-        # First do a debug-build: set the FCM environment variables to use flags and intrinsics
-        # with numerically reproducible results and enable PROFILING hooks
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack_profile.fcm arch/arch-linux_spack_profile.fcm
-        export ENABLE_PROFILING=1
-        # We compile with "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
-        export REPRODUCIBLE=1
-        export PSYCLONE_COMPILER=$MPIF90
-        export MPIF90=psyclonefc
-        export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
-        export PSYCLONE_OPTS="--keep-comments --enable-cache -l output -s ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py"
-        # Clean up and compile
-        rm -rf tests/${TEST_DIR}
-        ./makenemo -r BENCH -m linux_spack_profile -n ${TEST_DIR} -j ${NUM_PARALLEL} -v 1
-
-        # Run reproducible test
-        cd tests/${TEST_DIR}/EXP00
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/namelist_cfg_bench_small namelist_cfg
-        export CUDA_VISIBLE_DEVICES=1
-        OMP_NUM_THREADS=4 mpirun -np 1 ./nemo
-        # We can compare all digits for this build
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.bench.nvhpc.small.10steps run.stat
-        for file in BENCH_*.nc; do
-          diff <(ncdump ${file} | sed --expression='/TimeStamp/d') \
-               <(ncdump ${NEMO_INPUTS}/UKMO-NEMOv5-BENCH-KGOs/${file} | sed --expression='/TimeStamp/d')
-        done
-
-        # Now do a fast-build (without reproducible or profiling options, which have a
-        # big impact for BENCH due to some inner-loop REAL intrinsics)
-        cd ${NEMO_MO_DIR}
-        unset REPRODUCIBLE
-        unset ENABLE_PROFILING
-        export FCFLAGS="-i4 -Mr8 -O3 -mp=gpu -gpu=mem:managed"
-        rm -rf tests/${TEST_DIR}
-        export BUILD_START="${SECONDS}"
-        ./makenemo -r BENCH -m linux_spack -n ${TEST_DIR} -j ${NUM_PARALLEL} -v 1
-        export BUILD_ELAPSED=$((${SECONDS}-${BUILD_START}))
-
-        # Run non-reproducible test
-        cd tests/${TEST_DIR}/EXP00
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/namelist_cfg_bench_small namelist_cfg
-        export NVCOMPILER_ACC_POOL_THRESHOLD=75
-        export CUDA_VISIBLE_DEVICES=1
-        OMP_NUM_THREADS=4 mpirun -np 1 ./nemo
-        export VAR_TIME=$(grep "local proces" timing.output | head -n 1 | awk '{print $4}' | tr -d s)
-        echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
-        echo "build_time=${BUILD_ELAPSED}" >> "${GITHUB_OUTPUT}"
-
-    - name: NEMO 5.0 nvidia OpenMP for GPUs (UKMO ORCA1 - managed memory)
-      id: orca1_nvfortran_omp_offload
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${NVHPC_TOOLCHAIN}
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=ORCA1_OMP_OFFLOAD_NVHPC
-
-        # Set up FCM: PATHs are loaded from SPACK, we only need to set the FCFLAGS
-        # We compile at "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
-        export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
-        export REPRODUCIBLE=1
-
-        # Clean up and compile
-        rm -rf cfgs/${TEST_DIR}
-        ./makenemo -r GOSI10p0.0_like_eORCA1 -m linux_spack -n ${TEST_DIR} \
-          -p ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py -j ${NUM_PARALLEL} -v 1
-
-        # Run test
-        cd cfgs/${TEST_DIR}/EXP00
-        ln -sf ${NEMO_INPUTS}/UKMO-eORCA1/* .
-        # Make sure mpi has been built with cuda support
-        ompi_info --parsable --all | grep mpi_built_with_cuda_support:value
-        # Run with round robin allocations of GPUs to MPI ranks
-        OMP_NUM_THREADS=4 mpirun -n 2 sh -c 'CUDA_VISIBLE_DEVICES=$OMPI_COMM_WORLD_LOCAL_RANK ./nemo'
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.orca1.nvhpc.10steps run.stat
-        export VAR_TIME=$(grep "local MPI proces" timing.output | head -n 1 | awk '{print $5}' | tr -d s)
-        echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
-
-    - name: NEMO 5.0 nvidia OpenMP for GPUs (UKMO ORCA2 - managed memory)
-      id: orca2_nvfortran_omp_offload
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${NVHPC_TOOLCHAIN}
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=ORCA2_OMP_OFFLOAD_NVHPC
-
-        # Set up FCM: PATHs are loaded from SPACK, we only need to set the FCFLAGS
-        # We compile at "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
-        export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
-        export REPRODUCIBLE=1
-
-        # Clean up and compile
-        rm -rf cfgs/${TEST_DIR}
-        ./makenemo -r ORCA2_ICE_PISCES -m linux_spack -n ${TEST_DIR} \
-          -p ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py \
-          add_key "key_mpi_off key_nosignedzero" -j ${NUM_PARALLEL} -v 1
-
-        # Run test
-        cd cfgs/${TEST_DIR}/EXP00
-        ln -sf ${NEMO_INPUTS}/UKMO-eORCA2/* .
-        # Uses both, threading and offloading
-        export CUDA_VISIBLE_DEVICES=1
-        OMP_NUM_THREADS=4 ./nemo
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.orca2.nvhpc.10steps run.stat
-        for file in ORCA2_*.nc; do
-          diff <(ncdump ${file} | sed --expression='/TimeStamp/d') \
-               <(ncdump ${NEMO_INPUTS}/UKMO-NEMOv5-ORCA2-KGOs/${file} | sed --expression='/TimeStamp/d')
-        done
-        export VAR_TIME=$(grep "local proces" timing.output | head -n 1 | awk '{print $4}' | tr -d s)
-        echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
-
-
-    - name: NEMO 5.0 nvidia Async OpenMP for GPUs (BENCH - managed memory)
-      id: bench_nvfortran_omp_offload_async
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${NVHPC_TOOLCHAIN}
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=BENCH_OMP_OFFLOAD_NVHPC_ASYNC
-
-        # Make sure the profiling wrapper is compiled with the same compiler
-        export PROFILING_DIR=${GITHUB_WORKSPACE}/lib/profiling/nvidia/
-        cd ${PROFILING_DIR}
-        make clean
-        F90=$MPIF90 make
-                
-        # First do a debug-build: set the environment variables to use flags and intrinsics
-        # with numerically reproducible results and enable PROFILING hooks
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack_profile.fcm arch/arch-linux_spack_profile.fcm
-        export ENABLE_PROFILING=1
-        # We compile with "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
-        export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
-        export REPRODUCIBLE=1
-        export ASYNC_PARALLEL=1
-        # Clean up and compile
-        rm -rf tests/${TEST_DIR}
-        ./makenemo -r BENCH -m linux_spack_profile -n ${TEST_DIR} \
-          -p ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py -j ${NUM_PARALLEL} -v 1
-
-        # Run reproducible test
-        cd tests/${TEST_DIR}/EXP00
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/namelist_cfg_bench_small namelist_cfg
-        export CUDA_VISIBLE_DEVICES=1
-        OMP_NUM_THREADS=4 mpirun -np 1 ./nemo
-        # We can compare all digits for this build
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.bench.nvhpc.small.10steps run.stat
-        for file in BENCH_*.nc; do
-          diff <(ncdump ${file} | sed --expression='/TimeStamp/d') \
-               <(ncdump ${NEMO_INPUTS}/UKMO-NEMOv5-BENCH-KGOs/${file} | sed --expression='/TimeStamp/d')
-        done
-
-        # Now do a fast-build (without reproducible or profiling options, which have a
-        # big impact for BENCH due to some inner-loop REAL intrinsics)
-        cd ${NEMO_MO_DIR}
-        unset REPRODUCIBLE
-        unset ENABLE_PROFILING
-        export FCFLAGS="-i4 -Mr8 -O3 -mp=gpu -gpu=mem:managed"
-        rm -rf tests/${TEST_DIR}
-        export NVCOMPILER_ACC_POOL_THRESHOLD=75
-        export CUDA_VISIBLE_DEVICES=1
-        ./makenemo -r BENCH -m linux_spack -n ${TEST_DIR} \
-          -p ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py -j ${NUM_PARALLEL} -v 1
-        # Run non-reproducible test
-        cd tests/${TEST_DIR}/EXP00
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/namelist_cfg_bench_small namelist_cfg
-        OMP_NUM_THREADS=4 mpirun -np 1 ./nemo
-        export VAR_TIME=$(grep "local proces" timing.output | head -n 1 | awk '{print $4}' | tr -d s)
-        echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
-
-    - name: NEMO 5.0 nvidia Async OpenMP for GPUs (UKMO ORCA2 - managed memory)
-      id: orca2_nvfortran_omp_offload_async
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${NVHPC_TOOLCHAIN}
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=ORCA2_OMP_OFFLOAD_NVHPC_ASYNC
-
-        # Set up FCM: PATHs are loaded from SPACK, we only need to set the FCFLAGS
-        # We compile at "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
-        export REPRODUCIBLE=1
-        export ASYNC_PARALLEL=1
-
-        # Clean up and compile
-        rm -rf cfgs/${TEST_DIR}
-        ./makenemo -r ORCA2_ICE_PISCES -m linux_spack -n ${TEST_DIR} \
-          -p ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py \
-          add_key "key_mpi_off key_nosignedzero" -j ${NUM_PARALLEL} -v 1
-
-        # Run test
-        cd cfgs/${TEST_DIR}/EXP00
-        ln -sf ${NEMO_INPUTS}/UKMO-eORCA2/* .
-        # Uses both, threading and offloading
-        export CUDA_VISIBLE_DEVICES=1
-        OMP_NUM_THREADS=4 ./nemo
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.orca2.nvhpc.10steps run.stat
-        for file in ORCA2_*.nc; do
-          diff <(ncdump ${file} | sed --expression='/TimeStamp/d') \
-               <(ncdump ${NEMO_INPUTS}/UKMO-NEMOv5-ORCA2-KGOs/${file} | sed --expression='/TimeStamp/d')
-        done
-        export VAR_TIME=$(grep "local proces" timing.output | head -n 1 | awk '{print $4}' | tr -d s)
-        echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
-
-    - name: NEMO 5.0 nvidia Async OpenMP for GPUs (UKMO ORCA1 - managed memory)
-      # Only do this Action if this is a re-run
+    - name: baseline_bench_intel
+      id: baseline_bench_intel
       if: ${{ github.run_attempt != '1' }}
-      run: |
-        # Set up environment
-        source ${SPACK_SETUP}
-        spack unload && spack load nemo-build-environment %${NVHPC_TOOLCHAIN}
-        source .runner_venv/bin/activate
-        export PSYCLONE_NEMO_DIR=${GITHUB_WORKSPACE}/examples/nemo/scripts
-        export PSYCLONE_HOME=${PWD}/.runner_venv
-        export TEST_DIR=ORCA1_OMP_OFFLOAD_NVHPC_ASYNC
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.INTEL_TOOLCHAIN }}
+        NEMO_MODE: baseline
+        MPI_RANKS: 6
+        FCFLAGS: &intel_flags "-i4 -r8 -O2 -fp-model precise -fno-alias -g"
+      run: *run_nemo
+    - name: passthrough_bench_intel
+      if: ${{ github.run_attempt != '1' }}
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.INTEL_TOOLCHAIN }}
+        NEMO_MODE: passthrough
+        KGO: ${{ steps.baseline_bench_intel.outputs.kgo }}
+        MPI_RANKS: 6
+        FCFLAGS: *intel_flags
+      run: *run_nemo
 
-        # Set up FCM: PATHs are loaded from SPACK, we only need to set the FCFLAGS
-        # We compile at "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
-        cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export PARALLEL_DIRECTIVES="omp_offloading"
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
-        export REPRODUCIBLE=1
-        export ASYNC_PARALLEL=1
+    - name: baseline_bench_nvhpc
+      id: baseline_bench_nvhpc
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: baseline
+        FCFLAGS: &nvhpc_flags "-i4 -Mr8 -O2 -nofma -Mnovect -g"
+      run: *run_nemo
+    - name: passthrough_bench_nvhpc
+      if: ${{ github.run_attempt != '1' }}
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: passthrough
+        KGO: ${{ steps.baseline_bench_nvhpc.outputs.kgo }}
+        FCFLAGS: *nvhpc_flags
+      run: *run_nemo
+    - name: reproducible_flags_bench_nvhpc
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: reproducible_flags
+        KGO: ${{ steps.baseline_bench_nvhpc.outputs.kgo }}
+        MPI_RANKS: 1
+        CUDA_VISIBLE_DEVICES: 1
+        PARALLEL_DIRECTIVES: omp_offloading+omp_threading
+        ENABLE_PROFILING: 1
+        PROFILING_INC: &profiling_inc "-I${{ github.workspace }}/lib/profiling/nvidia"
+        PROFILING_LIB: &profiling_lib >-
+          -L${{ github.workspace }}/lib/profiling/nvidia -lnvtx_prof
+          -cuda -lnvtx3interop
+        OMP_NUM_THREADS: 4
+        REPRODUCIBLE: 1
+        FCFLAGS: &gpu_repro_flags "-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
+      run: *run_nemo
+    - name: fast_flags_bench_nvhpc
+      id: bench_nvfortran_omp_offload
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: fast_flags
+        MPI_RANKS: 1
+        CUDA_VISIBLE_DEVICES: 1
+        PARALLEL_DIRECTIVES: omp_offloading+omp_threading
+        OMP_NUM_THREADS: 4
+        NVCOMPILER_ACC_POOL_THRESHOLD: 75
+        FCFLAGS: &gpu_fast_flags "-i4 -Mr8 -O3 -mp=gpu -gpu=mem:managed"
+      run: *run_nemo
+    - name: reproducible_flags_bench_nvhpc_async
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: reproducible_flags
+        KGO: ${{ steps.baseline_bench_nvhpc.outputs.kgo }}
+        MPI_RANKS: 1
+        CUDA_VISIBLE_DEVICES: 1
+        PARALLEL_DIRECTIVES: omp_offloading+omp_threading
+        ENABLE_PROFILING: 1
+        PROFILING_INC: *profiling_inc
+        PROFILING_LIB: *profiling_lib
+        OMP_NUM_THREADS: 4
+        ASYNC_PARALLEL: 1
+        REPRODUCIBLE: 1
+        FCFLAGS: *gpu_repro_flags
+      run: *run_nemo
+    - name: fast_flags_bench_nvhpc_async
+      id: bench_nvfortran_omp_offload_async
+      env:
+        NEMO_TEST_NAME: bench
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: fast_flags
+        MPI_RANKS: 1
+        CUDA_VISIBLE_DEVICES: 1
+        PARALLEL_DIRECTIVES: omp_offloading+omp_threading
+        OMP_NUM_THREADS: 4
+        ASYNC_PARALLEL: 1
+        NVCOMPILER_ACC_POOL_THRESHOLD: 75
+        FCFLAGS: *gpu_fast_flags
+      run: *run_nemo
 
-        # Clean up and compile
-        rm -rf cfgs/${TEST_DIR}
-        ./makenemo -r GOSI10p0.0_like_eORCA1 -m linux_spack -n ${TEST_DIR} \
-          -p ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py -j ${NUM_PARALLEL} -v 1
+    - name: baseline_orca1_nvhpc
+      id: baseline_orca1_nvhpc
+      env:
+        NEMO_TEST_NAME: orca1
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: baseline
+        FCFLAGS: *nvhpc_flags
+      run: *run_nemo
+    - name: reproducible_flags_orca1_nvhpc
+      id: orca1_nvfortran_omp_offload
+      env:
+        NEMO_TEST_NAME: orca1
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: reproducible_flags
+        KGO: ${{ steps.baseline_orca1_nvhpc.outputs.kgo }}
+        PARALLEL_DIRECTIVES: omp_offloading+omp_threading
+        OMP_NUM_THREADS: 4
+        REPRODUCIBLE: 1
+        FCFLAGS: *gpu_repro_flags
+      run: *run_nemo
+    - name: reproducible_flags_orca1_nvhpc_async
+      id: orca1_nvfortran_omp_offload_async
+      if: ${{ github.run_attempt != '1' }}
+      env:
+        NEMO_TEST_NAME: orca1
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: reproducible_flags
+        KGO: ${{ steps.baseline_orca1_nvhpc.outputs.kgo }}
+        PARALLEL_DIRECTIVES: omp_offloading
+        OMP_NUM_THREADS: 1
+        ASYNC_PARALLEL: 1
+        REPRODUCIBLE: 1
+        FCFLAGS: *gpu_repro_flags
+      run: *run_nemo
 
-        # Run test
-        cd cfgs/${TEST_DIR}/EXP00
-        ln -sf ${NEMO_INPUTS}/UKMO-eORCA1/* .
-        # Make sure mpi has been built with cuda support
-        ompi_info --parsable --all | grep mpi_built_with_cuda_support:value
-        # Run with round robin allocations of GPUs to MPI ranks
-        mpirun -n 2 sh -c 'CUDA_VISIBLE_DEVICES=$OMPI_COMM_WORLD_LOCAL_RANK ./nemo'
-        diff ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.orca1.nvhpc.10steps run.stat
+    - name: baseline_orca2_nvhpc
+      id: baseline_orca2_nvhpc
+      env:
+        NEMO_TEST_NAME: orca2
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: baseline
+        FCFLAGS: *nvhpc_flags
+      run: *run_nemo
+    - name: reproducible_flags_orca2_nvhpc
+      id: orca2_nvfortran_omp_offload
+      env:
+        NEMO_TEST_NAME: orca2
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: reproducible_flags
+        KGO: ${{ steps.baseline_orca2_nvhpc.outputs.kgo }}
+        CUDA_VISIBLE_DEVICES: 1
+        PARALLEL_DIRECTIVES: omp_offloading+omp_threading
+        OMP_NUM_THREADS: 4
+        REPRODUCIBLE: 1
+        FCFLAGS: *gpu_repro_flags
+      run: *run_nemo
+    - name: reproducible_flags_orca2_nvhpc_async
+      id: orca2_nvfortran_omp_offload_async
+      env:
+        NEMO_TEST_NAME: orca2
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: reproducible_flags
+        KGO: ${{ steps.baseline_orca2_nvhpc.outputs.kgo }}
+        CUDA_VISIBLE_DEVICES: 1
+        PARALLEL_DIRECTIVES: omp_offloading+omp_threading
+        OMP_NUM_THREADS: 4
+        ASYNC_PARALLEL: 1
+        REPRODUCIBLE: 1
+        FCFLAGS: *gpu_repro_flags
+      run: *run_nemo
 
   upload_if_on_mirror:
     if: ${{ github.repository == 'stfc/PSyclone-mirror' }}
@@ -513,61 +449,70 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y mongodb-mongosh
       - name: Upload results
+        env:
+          MONGODB_USERNAME: ${{ secrets.MONGODB_USERNAME }}
+          MONGODB_PASSWORD: ${{ secrets.MONGODB_PASSWORD }}
         run: |
-          export COMMON_FIELDS='branch_name: "'"$GITHUB_REF_NAME"'", commit: "'"$GITHUB_SHA"'", date: new Date()'
-          export COMMON_FIELDS=${COMMON_FIELDS}', github_job: "'"$GITHUB_RUN_ID"'"-"'"$GITHUB_RUN_ATTEMPT"'"'
-          export COMMON_FIELDS=${COMMON_FIELDS}', system: "Rupert"'
           mongosh \
             "mongodb+srv://cluster0.x8ncpxi.mongodb.net/PerformanceMonitoring" \
-            --quiet --apiVersion 1 --username ${{ secrets.MONGODB_USERNAME }} \
-            --password ${{ secrets.MONGODB_PASSWORD }} \
-            --eval 'db.GitHub_CI.insertMany([
-            {
-              ci_test: "NEMOv5 OpenMP for CPU (BENCH)",
-              nemo_version: "NEMO 5.0-RC MO patch",
-              compiler:"'"${GNU_TOOLCHAIN}"'",
-              elapsed_time: '"${{needs.run_if_on_mirror.outputs.bench_gfortran_omp_cpu}}"',
-              '"$COMMON_FIELDS"'
-            },
-            {
-              ci_test: "NEMOv5 OpenMP for GPU (BENCH)",
-              nemo_version: "NEMO 5.0-RC MO patch",
-              compiler:"'"${NVHPC_TOOLCHAIN}"'",
-              elapsed_time: '"${{needs.run_if_on_mirror.outputs.bench_nvfortran_omp_offload}}"',
-              '"$COMMON_FIELDS"'
-            },
-            {
-              ci_test: "NEMOv5 OpenMP for GPU (BENCH) build time",
-              nemo_version: "NEMO 5.0-RC MO patch",
-              compiler:"'"${NVHPC_TOOLCHAIN}"'",
-              elapsed_time: '"${{needs.run_if_on_mirror.outputs.bench_nvfortran_omp_offload_build}}"',
-              '"$COMMON_FIELDS"'
-            },
-            {
-              ci_test: "NEMOv5 OpenMP for GPU (ORCA1)",
-              nemo_version: "NEMO 5.0-RC MO patch",
-              compiler:"'"${NVHPC_TOOLCHAIN}"'",
-              elapsed_time: '"${{needs.run_if_on_mirror.outputs.orca1_nvfortran_omp_offload}}"',
-              '"$COMMON_FIELDS"'
-            },
-            {
-              ci_test: "NEMOv5 OpenMP for GPU (ORCA2)",
-              nemo_version: "NEMO 5.0-RC MO patch",
-              compiler:"'"${NVHPC_TOOLCHAIN}"'",
-              elapsed_time: '"${{needs.run_if_on_mirror.outputs.orca2_nvfortran_omp_offload}}"',
-              '"$COMMON_FIELDS"'
-            },
-            {
-              ci_test: "NEMOv5 OpenMP for GPU Async (BENCH)",
-              nemo_version: "NEMO 5.0-RC MO patch",
-              compiler:"'"${NVHPC_TOOLCHAIN}"'",
-              elapsed_time: '"${{needs.run_if_on_mirror.outputs.bench_nvfortran_omp_offload_async}}"',
-              '"$COMMON_FIELDS"'
-            },
-            {
-              ci_test: "NEMOv5 OpenMP for GPU Async (ORCA2)",
-              nemo_version: "NEMO 5.0-RC MO patch",
-              compiler:"'"${NVHPC_TOOLCHAIN}"'",
-              elapsed_time: '"${{needs.run_if_on_mirror.outputs.orca2_nvfortran_omp_offload_async}}"',
-              '"$COMMON_FIELDS"'
-            }])'
+            --quiet --apiVersion 1 --username "$MONGODB_USERNAME" \
+            --password "$MONGODB_PASSWORD" \
+            --eval '
+            const common = {
+              branch_name: process.env.GITHUB_REF_NAME,
+              commit: process.env.GITHUB_SHA,
+              date: new Date(),
+              github_job: process.env.GITHUB_RUN_ID + "-" + process.env.GITHUB_RUN_ATTEMPT,
+              system: "Rupert"
+            };
+            db.GitHub_CI.insertMany([
+              {
+                ci_test: "NEMOv5 OpenMP for CPU (BENCH)",
+                nemo_version: "${{ needs.run_if_on_mirror.outputs.bench_version }}",
+                compiler: process.env.GNU_TOOLCHAIN,
+                elapsed_time: ${{ needs.run_if_on_mirror.outputs.bench_gfortran_omp_cpu }},
+                ...common
+              },
+              {
+                ci_test: "NEMOv5 OpenMP for GPU (BENCH)",
+                nemo_version: "${{ needs.run_if_on_mirror.outputs.bench_version }}",
+                compiler: process.env.NVHPC_TOOLCHAIN,
+                elapsed_time: ${{ needs.run_if_on_mirror.outputs.bench_nvfortran_omp_offload }},
+                ...common
+              },
+              {
+                ci_test: "NEMOv5 OpenMP for GPU (BENCH) build time",
+                nemo_version: "${{ needs.run_if_on_mirror.outputs.bench_version }}",
+                compiler: process.env.NVHPC_TOOLCHAIN,
+                elapsed_time: ${{ needs.run_if_on_mirror.outputs.bench_nvfortran_omp_offload_build }},
+                ...common
+              },
+              {
+                ci_test: "NEMOv5 OpenMP for GPU (ORCA1)",
+                nemo_version: "${{ needs.run_if_on_mirror.outputs.orca_version }}",
+                compiler: process.env.NVHPC_TOOLCHAIN,
+                elapsed_time: ${{ needs.run_if_on_mirror.outputs.orca1_nvfortran_omp_offload }},
+                ...common
+              },
+              {
+                ci_test: "NEMOv5 OpenMP for GPU (ORCA2)",
+                nemo_version: "${{ needs.run_if_on_mirror.outputs.orca_version }}",
+                compiler: process.env.NVHPC_TOOLCHAIN,
+                elapsed_time: ${{ needs.run_if_on_mirror.outputs.orca2_nvfortran_omp_offload }},
+                ...common
+              },
+              {
+                ci_test: "NEMOv5 OpenMP for GPU Async (BENCH)",
+                nemo_version: "${{ needs.run_if_on_mirror.outputs.bench_version }}",
+                compiler: process.env.NVHPC_TOOLCHAIN,
+                elapsed_time: ${{ needs.run_if_on_mirror.outputs.bench_nvfortran_omp_offload_async }},
+                ...common
+              },
+              {
+                ci_test: "NEMOv5 OpenMP for GPU Async (ORCA2)",
+                nemo_version: "${{ needs.run_if_on_mirror.outputs.orca_version }}",
+                compiler: process.env.NVHPC_TOOLCHAIN,
+                elapsed_time: ${{ needs.run_if_on_mirror.outputs.orca2_nvfortran_omp_offload_async }},
+                ...common
+              }
+            ])'
