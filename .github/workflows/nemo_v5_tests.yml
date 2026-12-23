@@ -101,9 +101,12 @@ jobs:
                -e '/^&namctl[[:space:]]/a\   sn_cfctl%l_runstat = .true.' \
                "$bench/namelist_cfg_orca1_like" > "$bench/namelist_cfg"
 
+        cd nemo_5.0
+        cp -R "$NEMO_INPUTS/CMCC-AMM12-files/MY_SRC" cfgs/AMM12/
+        echo " bld::tool::fppkeys   key_qco key_RK3 key_mfs key_vco_1d3d" > cfgs/AMM12/cpp_AMM12.fcm
+
         # The RC lacks GOSI and ships a long ORCA2 experiment with XIOS.
         # Retain UKMO experiment settings but omit its MY_SRC overrides.
-        cd nemo_5.0
         gosi=GOSI10p0.0_like_eORCA1
         echo "$gosi OCE ICE" >> cfgs/ref_cfgs.txt
         for config in "$gosi" ORCA2_ICE_PISCES; do
@@ -126,6 +129,11 @@ jobs:
                 cd nemo_main
                 root=tests
                 reference=BENCH
+                ;;
+            amm12)
+                cd nemo_5.0
+                root=cfgs
+                reference=AMM12
                 ;;
             orca1|orca2)
                 cd nemo_5.0
@@ -160,6 +168,10 @@ jobs:
             export MPIF90=psyclonefc
             if [[ $NEMO_MODE == passthrough ]]; then
                 export PSYCLONE_OPTS="-s ${PSYCLONE_NEMO_DIR}/passthrough.py"
+                # NVFortran rejects long argument lists in NEMO 5.0 lbclnk.
+                if [[ $NEMO_TEST_NAME == amm12 ]]; then
+                    PSYCLONE_OPTS+=" -l output"
+                fi
             else
                 export PSYCLONE_OPTS="--keep-comments --enable-cache -l output -s ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py"
             fi
@@ -171,7 +183,10 @@ jobs:
         echo "build_time=$((SECONDS - start))" >> "$GITHUB_OUTPUT"
 
         cd "$root/$build/EXP00"
-        if [[ $NEMO_TEST_NAME != bench ]]; then
+        if [[ $NEMO_TEST_NAME == amm12 ]]; then
+            ln -sf "$NEMO_INPUTS/CMCC-MED24/"*.nc .
+            cp "$NEMO_INPUTS/CMCC-MED24/namelist_cfg" .
+        elif [[ $NEMO_TEST_NAME != bench ]]; then
             ln -sf "$NEMO_INPUTS/UKMO-e${NEMO_TEST_NAME^^}/"* .
         fi
         placement="slot:PE=${OMP_NUM_THREADS:-1}"
@@ -186,7 +201,7 @@ jobs:
 
         if [[ $NEMO_MODE != fast_flags ]]; then
             test -s run.stat
-            # ORCA inputs are symlinks. Only collect files written by NEMO.
+            # NetCDF inputs are symlinks. Only collect files written by NEMO.
             nc_files=()
             for file in *.nc; do
                 if [[ -f $file && ! -L $file ]]; then
@@ -211,6 +226,13 @@ jobs:
             diff <(cd "$KGO" && printf '%s\n' *.nc) <(printf '%s\n' "${nc_files[@]}")
             for file in "${nc_files[@]}"; do
                 echo "Comparing $file"
+                # Timing summaries list routines in runtime order and store
+                # measured times in mpi_avg attributes.
+                if [[ $file == timing_tsum_*.nc ]]; then
+                    ncdump -h "$KGO/$file" | sed '/TimeStamp/d; /:mpi_avg =/d' | sort > expected.dump
+                    ncdump -h "$file" | sed '/TimeStamp/d; /:mpi_avg =/d' | sort | diff expected.dump -
+                    continue
+                fi
                 options=()
                 if [[ $file == timing_*.nc ]]; then
                     options=(-h)
@@ -363,6 +385,38 @@ jobs:
         ASYNC_PARALLEL: 1
         NVCOMPILER_ACC_POOL_THRESHOLD: 75
         FCFLAGS: *gpu_fast_flags
+      run: *run_nemo
+
+    - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][AMM12][baseline]"
+      id: baseline_amm12_nvhpc
+      env:
+        NEMO_TEST_NAME: amm12
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: baseline
+        MPI_RANKS: 4
+        FCFLAGS: *nvhpc_flags
+      run: *run_nemo
+    - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][AMM12][passthrough]"
+      if: ${{ github.run_attempt != '1' }}
+      env:
+        NEMO_TEST_NAME: amm12
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: passthrough
+        KGO: ${{ steps.baseline_amm12_nvhpc.outputs.kgo }}
+        MPI_RANKS: 4
+        FCFLAGS: *nvhpc_flags
+      run: *run_nemo
+    - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][AMM12][omp_cpu]"
+      env:
+        NEMO_TEST_NAME: amm12
+        NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
+        NEMO_MODE: reproducible_flags
+        KGO: ${{ steps.baseline_amm12_nvhpc.outputs.kgo }}
+        MPI_RANKS: 4
+        PARALLEL_DIRECTIVES: omp_threading
+        OMP_NUM_THREADS: 4
+        REPRODUCIBLE: 1
+        FCFLAGS: "-i4 -Mr8 -O2 -nofma -Mnovect -g -mp"
       run: *run_nemo
 
     - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA1][baseline]"
