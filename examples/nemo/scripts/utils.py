@@ -466,7 +466,10 @@ def insert_explicit_loop_parallelism(
 
     # The in-place 3x3 sums have indirect indices. Dependency analysis
     # rejects the grid loops, leaving one GPU launch per nine-element copy.
-    if region_directive_trans and schedule.name == "sum3x3_3d":
+    # The snow routines call snw_var_vremap, which is unavailable on the
+    # device. Offloading only the few snow layers per cell is too expensive.
+    if region_directive_trans and schedule.name in (
+            "sum3x3_3d", "snw_thd_dh", "snw_thd_prec"):
         return
 
     enable_nowaits = False

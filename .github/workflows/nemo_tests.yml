@@ -100,7 +100,7 @@ jobs:
         cp -r ${NEMO_INPUTS}/ECMWF-NEMOv4 ${NEMO_ECMWF_DIR}
 
     # PSyclone passthrough for MetOffice NEMO
-    - name: NEMO MetOffice Passthrough
+    - name: "[nemo_v4][${{ env.NVHPC_TOOLCHAIN }}][SPITZ12][passthrough]"
       # Only bother doing passthrough if this is a re-run of a previous test.
       if: ${{ github.run_attempt != '1' }}
       run: |
@@ -120,7 +120,7 @@ jobs:
 
         # Compile
         cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
+        cp ${PSYCLONE_NEMO_DIR}/arch-linux_spack.fcm arch/arch-linux_spack.fcm
         rm -rf cfgs/${TEST_DIR}
         # -e modifies the source files, currently removing the lbclnk array of pointers packing
         ./makenemo -r SPITZ12 -m linux_spack -n ${TEST_DIR} \
@@ -138,7 +138,7 @@ jobs:
         diff run.stat ${PSYCLONE_NEMO_DIR}/KGOs/run.stat.nemo4.spitz12.nvhpc.10steps
 
     # PSyclone, compile and run MetOffice NEMO with OpenMP for GPUs
-    - name: NEMO MetOffice OpenMP for GPU
+    - name: "[nemo_v4][${{ env.NVHPC_TOOLCHAIN }}][SPITZ12][omp_gpu]"
       id: nemo_omp_offload
       run: |
         source ${SPACK_SETUP}
@@ -159,7 +159,7 @@ jobs:
 
         # Compile
         cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
+        cp ${PSYCLONE_NEMO_DIR}/arch-linux_spack.fcm arch/arch-linux_spack.fcm
         rm -rf cfgs/${TEST_DIR}
         # -e modifies the source files, currently removing the lbclnk array of pointers packing
         ./makenemo -r SPITZ12 -m linux_spack -n ${TEST_DIR} \
@@ -178,7 +178,7 @@ jobs:
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
 
     # PSyclone, compile and run MetOffice NEMO with OpenACC kernels for GPUs
-    - name: NEMO MetOffice OpenACC kernels for GPU
+    - name: "[nemo_v4][${{ env.NVHPC_TOOLCHAIN }}][SPITZ12][acc_gpu_kernels]"
       id: nemo_acc_kernels
       run: |
         source ${SPACK_SETUP}
@@ -198,7 +198,7 @@ jobs:
 
         # Compile
         cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
+        cp ${PSYCLONE_NEMO_DIR}/arch-linux_spack.fcm arch/arch-linux_spack.fcm
         rm -rf cfgs/${TEST_DIR}
         # -e modifies the source files, currently removing the lbclnk array of pointers packing
         ./makenemo -r SPITZ12 -m linux_spack -n ${TEST_DIR} \
@@ -217,7 +217,7 @@ jobs:
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
 
     # PSyclone, compile and run MetOffice NEMO with OpenACC loops for GPUs
-    - name: NEMO MetOffice OpenACC loops for GPU
+    - name: "[nemo_v4][${{ env.NVHPC_TOOLCHAIN }}][SPITZ12][acc_gpu_loops]"
       id: nemo_acc_loops
       run: |
         source ${SPACK_SETUP}
@@ -238,7 +238,7 @@ jobs:
 
         # Compile
         cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
+        cp ${PSYCLONE_NEMO_DIR}/arch-linux_spack.fcm arch/arch-linux_spack.fcm
         rm -rf cfgs/${TEST_DIR}
         # -e modifies the source files, currently removing the lbclnk array of pointers packing
         ./makenemo -r SPITZ12 -m linux_spack -n ${TEST_DIR} \
@@ -258,7 +258,7 @@ jobs:
       
     # PSyclone, compile and run ECMWF NEMO with OpenMP for CPUs. This uses
     # the Intel compiler and does not disable MPI.
-    - name: NEMO ECMWF OpenMP for CPU
+    - name: "[nemo_v4][${{ env.INTEL_TOOLCHAIN }}][SPITZ12][omp_cpu]"
       id: nemo_omp_cpu
       run: |
         # Load environment
@@ -278,7 +278,7 @@ jobs:
 
         # Compile
         cd ${NEMO_ECMWF_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
+        cp ${PSYCLONE_NEMO_DIR}/arch-linux_spack.fcm arch/arch-linux_spack.fcm
         rm -rf cfgs/${TEST_DIR}
         ./makenemo -r SPITZ12 -m linux_spack -n ${TEST_DIR} -j ${NUM_PARALLEL} \
           add_key "IEEE_IS_NAN=ieee_is_nan key_nosignedzero" \
@@ -294,7 +294,7 @@ jobs:
         echo "time=${VAR_TIME}" >> "${GITHUB_OUTPUT}"
 
     # PSyclone, compile and run MetOffice NEMO with OpenMP for GPUs with Asynchronous directives
-    - name: NEMO MetOffice OpenMP for GPU with async
+    - name: "[nemo_v4][${{ env.NVHPC_TOOLCHAIN }}][SPITZ12][omp_gpu_async]"
       id: nemo_omp_offload_async
       run: |
         source ${SPACK_SETUP}
@@ -316,7 +316,7 @@ jobs:
 
         # Compile
         cd ${NEMO_MO_DIR}
-        cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
+        cp ${PSYCLONE_NEMO_DIR}/arch-linux_spack.fcm arch/arch-linux_spack.fcm
         rm -rf cfgs/${TEST_DIR}
         # -e modifies the source files, currently removing the lbclnk array of pointers packing
         ./makenemo -r SPITZ12 -m linux_spack -n ${TEST_DIR} \
@@ -357,35 +357,35 @@ jobs:
             --password ${{ secrets.MONGODB_PASSWORD }} \
             --eval 'db.GitHub_CI.insertMany([
             {
-              ci_test: "NEMOv4 OpenMP for GPU",
+              ci_test: "[nemo_v4][${{ env.NVHPC_TOOLCHAIN }}][SPITZ12][omp_gpu]",
               nemo_version: "NEMO MO 4.0.2",
               compiler:"'"${NVHPC_TOOLCHAIN}"'",
               elapsed_time: '"${{needs.run_if_on_mirror.outputs.nemo_omp_offload}}"',
               '"$COMMON_FIELDS"'
             },
             {
-              ci_test: "NEMOv4 OpenACC kernels for GPU",
+              ci_test: "[nemo_v4][${{ env.NVHPC_TOOLCHAIN }}][SPITZ12][acc_gpu_kernels]",
               nemo_version: "MEMO MO 4.0.2",
               compiler:"'"${NVHPC_TOOLCHAIN}"'",
               elapsed_time: '"${{needs.run_if_on_mirror.outputs.nemo_acc_kernels}}"',
               '"$COMMON_FIELDS"'
             },
             {
-              ci_test: "NEMOv4 OpenACC loops for GPU",
+              ci_test: "[nemo_v4][${{ env.NVHPC_TOOLCHAIN }}][SPITZ12][acc_gpu_loops]",
               nemo_version: "MEMO MO 4.0.2",
               compiler:"'"${NVHPC_TOOLCHAIN}"'",
               elapsed_time: '"${{needs.run_if_on_mirror.outputs.nemo_acc_loops}}"',
               '"$COMMON_FIELDS"'
             },
             {
-              ci_test: "NEMOv4 OpenMP for CPU",
+              ci_test: "[nemo_v4][${{ env.INTEL_TOOLCHAIN }}][SPITZ12][omp_cpu]",
               nemo_version: "NEMO ECMWF 4.0 V40 with mpp",
               compiler:"'"${INTEL_TOOLCHAIN}"'",
               elapsed_time: '"${{needs.run_if_on_mirror.outputs.nemo_omp_cpu}}"',
               '"$COMMON_FIELDS"'
             },
             {
-              ci_test: "NEMOv4 OpenMP for GPU Async",
+              ci_test: "[nemo_v4][${{ env.NVHPC_TOOLCHAIN }}][SPITZ12][omp_gpu_async]",
               nemo_version: "NEMO MO 4.0.2",
               compiler:"'"${NVHPC_TOOLCHAIN}"'",
               elapsed_time: '"${{needs.run_if_on_mirror.outputs.nemo_omp_offload_async}}"',

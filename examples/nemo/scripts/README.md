@@ -33,7 +33,7 @@ please report to the authors.
 
 ## Set up environment variables
 
-Copy `KGOs/arch-linux_spack.fcm` into NEMO's `arch/` directory. This
+Copy `arch-linux_spack.fcm` into NEMO's `arch/` directory. This
 architecture file uses the compiler and library paths from the Spack
 `nemo-build-environment` package.
 

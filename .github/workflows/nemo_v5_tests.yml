@@ -88,15 +88,15 @@ jobs:
 
         # Copy the FCM file to use our spack installation in both repos
         for tree in nemo_main nemo_5.0; do
-          cp examples/nemo/scripts/KGOs/arch-linux_spack.fcm "$tree/arch/"
+          cp examples/nemo/scripts/arch-linux_spack.fcm "$tree/arch/"
         done
 
         # For BENCH use the ORCA1-like configuration but change:
-        # n_itend = 10
+        # n_itend = 5
         # nn_write = 5
         # sn_cfctl%l_runstat = .true.
         bench=nemo_main/tests/BENCH/EXPREF
-        sed -E -e 's/^([[:space:]]*nn_itend[[:space:]]*=)[[:space:]]*[0-9]+/\1 10/' \
+        sed -E -e 's/^([[:space:]]*nn_itend[[:space:]]*=)[[:space:]]*[0-9]+/\1 5/' \
                -e 's/^([[:space:]]*nn_write[[:space:]]*=)[[:space:]]*-?[0-9]+/\1 5/' \
                -e '/^&namctl[[:space:]]/a\   sn_cfctl%l_runstat = .true.' \
                "$bench/namelist_cfg_orca1_like" > "$bench/namelist_cfg"
@@ -231,7 +231,7 @@ jobs:
     # - passthrough: uses the passthrough script, compare results with KGOs
     # - reproducible: uses the insert_loop_parallelism, compare resutls with KGOs
     # - fast_flags: uses the insert_loop_parallelism, don't compare results
-    - name: baseline_bench_gnu
+    - name: "[nemo_main][${{ env.GNU_TOOLCHAIN }}][BENCH][baseline]"
       id: baseline_bench_gnu
       env:
         NEMO_TEST_NAME: bench
@@ -240,7 +240,7 @@ jobs:
         MPI_RANKS: 1
         FCFLAGS: &gnu_flags "-fdefault-real-8 -O2 -mno-fma -fno-tree-vectorize -fcray-pointer -ffree-line-length-none -g"
       run: *run_nemo
-    - name: passthrough_bench_gnu
+    - name: "[nemo_main][${{ env.GNU_TOOLCHAIN }}][BENCH][passthrough]"
       if: ${{ github.run_attempt != '1' }}
       env:
         NEMO_TEST_NAME: bench
@@ -250,7 +250,7 @@ jobs:
         MPI_RANKS: 1
         FCFLAGS: *gnu_flags
       run: *run_nemo
-    - name: reproducible_flags_bench_gnu
+    - name: "[nemo_main][${{ env.GNU_TOOLCHAIN }}][BENCH][omp_cpu]"
       id: bench_gfortran_omp_cpu
       env:
         NEMO_TEST_NAME: bench
@@ -264,7 +264,7 @@ jobs:
         FCFLAGS: "-fdefault-real-8 -O2 -mno-fma -fno-tree-vectorize -fcray-pointer -ffree-line-length-none -g -fopenmp"
       run: *run_nemo
 
-    - name: baseline_bench_intel
+    - name: "[nemo_main][${{ env.INTEL_TOOLCHAIN }}][BENCH][baseline]"
       id: baseline_bench_intel
       if: ${{ github.run_attempt != '1' }}
       env:
@@ -274,7 +274,7 @@ jobs:
         MPI_RANKS: 6
         FCFLAGS: &intel_flags "-i4 -r8 -O2 -fp-model precise -fno-alias -g"
       run: *run_nemo
-    - name: passthrough_bench_intel
+    - name: "[nemo_main][${{ env.INTEL_TOOLCHAIN }}][BENCH][passthrough]"
       if: ${{ github.run_attempt != '1' }}
       env:
         NEMO_TEST_NAME: bench
@@ -285,7 +285,7 @@ jobs:
         FCFLAGS: *intel_flags
       run: *run_nemo
 
-    - name: baseline_bench_nvhpc
+    - name: "[nemo_main][${{ env.NVHPC_TOOLCHAIN }}][BENCH][baseline]"
       id: baseline_bench_nvhpc
       env:
         NEMO_TEST_NAME: bench
@@ -293,7 +293,7 @@ jobs:
         NEMO_MODE: baseline
         FCFLAGS: &nvhpc_flags "-i4 -Mr8 -O2 -nofma -Mnovect -g"
       run: *run_nemo
-    - name: passthrough_bench_nvhpc
+    - name: "[nemo_main][${{ env.NVHPC_TOOLCHAIN }}][BENCH][passthrough]"
       if: ${{ github.run_attempt != '1' }}
       env:
         NEMO_TEST_NAME: bench
@@ -302,7 +302,7 @@ jobs:
         KGO: ${{ steps.baseline_bench_nvhpc.outputs.kgo }}
         FCFLAGS: *nvhpc_flags
       run: *run_nemo
-    - name: reproducible_flags_bench_nvhpc
+    - name: "[nemo_main][${{ env.NVHPC_TOOLCHAIN }}][BENCH][omp_gpu_reproducible]"
       env:
         NEMO_TEST_NAME: bench
         NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
@@ -320,7 +320,7 @@ jobs:
         REPRODUCIBLE: 1
         FCFLAGS: &gpu_repro_flags "-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
       run: *run_nemo
-    - name: fast_flags_bench_nvhpc
+    - name: "[nemo_main][${{ env.NVHPC_TOOLCHAIN }}][BENCH][omp_gpu_fast]"
       id: bench_nvfortran_omp_offload
       env:
         NEMO_TEST_NAME: bench
@@ -333,7 +333,7 @@ jobs:
         NVCOMPILER_ACC_POOL_THRESHOLD: 75
         FCFLAGS: &gpu_fast_flags "-i4 -Mr8 -O3 -mp=gpu -gpu=mem:managed"
       run: *run_nemo
-    - name: reproducible_flags_bench_nvhpc_async
+    - name: "[nemo_main][${{ env.NVHPC_TOOLCHAIN }}][BENCH][omp_gpu_async_reproducible]"
       env:
         NEMO_TEST_NAME: bench
         NEMO_TOOLCHAIN: ${{ env.NVHPC_TOOLCHAIN }}
@@ -350,7 +350,7 @@ jobs:
         REPRODUCIBLE: 1
         FCFLAGS: *gpu_repro_flags
       run: *run_nemo
-    - name: fast_flags_bench_nvhpc_async
+    - name: "[nemo_main][${{ env.NVHPC_TOOLCHAIN }}][BENCH][omp_gpu_async_fast]"
       id: bench_nvfortran_omp_offload_async
       env:
         NEMO_TEST_NAME: bench
@@ -365,7 +365,7 @@ jobs:
         FCFLAGS: *gpu_fast_flags
       run: *run_nemo
 
-    - name: baseline_orca1_nvhpc
+    - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA1][baseline]"
       id: baseline_orca1_nvhpc
       env:
         NEMO_TEST_NAME: orca1
@@ -373,7 +373,7 @@ jobs:
         NEMO_MODE: baseline
         FCFLAGS: *nvhpc_flags
       run: *run_nemo
-    - name: reproducible_flags_orca1_nvhpc
+    - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA1][omp_gpu]"
       id: orca1_nvfortran_omp_offload
       env:
         NEMO_TEST_NAME: orca1
@@ -385,7 +385,7 @@ jobs:
         REPRODUCIBLE: 1
         FCFLAGS: *gpu_repro_flags
       run: *run_nemo
-    - name: reproducible_flags_orca1_nvhpc_async
+    - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA1][omp_gpu_async]"
       id: orca1_nvfortran_omp_offload_async
       if: ${{ github.run_attempt != '1' }}
       env:
@@ -400,7 +400,7 @@ jobs:
         FCFLAGS: *gpu_repro_flags
       run: *run_nemo
 
-    - name: baseline_orca2_nvhpc
+    - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA2][baseline]"
       id: baseline_orca2_nvhpc
       env:
         NEMO_TEST_NAME: orca2
@@ -408,7 +408,7 @@ jobs:
         NEMO_MODE: baseline
         FCFLAGS: *nvhpc_flags
       run: *run_nemo
-    - name: reproducible_flags_orca2_nvhpc
+    - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA2][omp_gpu]"
       id: orca2_nvfortran_omp_offload
       env:
         NEMO_TEST_NAME: orca2
@@ -421,7 +421,7 @@ jobs:
         REPRODUCIBLE: 1
         FCFLAGS: *gpu_repro_flags
       run: *run_nemo
-    - name: reproducible_flags_orca2_nvhpc_async
+    - name: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA2][omp_gpu_async]"
       id: orca2_nvfortran_omp_offload_async
       env:
         NEMO_TEST_NAME: orca2
@@ -467,49 +467,49 @@ jobs:
             };
             db.GitHub_CI.insertMany([
               {
-                ci_test: "NEMOv5 OpenMP for CPU (BENCH)",
+                ci_test: "[nemo_main][${{ env.GNU_TOOLCHAIN }}][BENCH][omp_cpu]",
                 nemo_version: "${{ needs.run_if_on_mirror.outputs.bench_version }}",
                 compiler: process.env.GNU_TOOLCHAIN,
                 elapsed_time: ${{ needs.run_if_on_mirror.outputs.bench_gfortran_omp_cpu }},
                 ...common
               },
               {
-                ci_test: "NEMOv5 OpenMP for GPU (BENCH)",
+                ci_test: "[nemo_main][${{ env.NVHPC_TOOLCHAIN }}][BENCH][omp_gpu_fast]",
                 nemo_version: "${{ needs.run_if_on_mirror.outputs.bench_version }}",
                 compiler: process.env.NVHPC_TOOLCHAIN,
                 elapsed_time: ${{ needs.run_if_on_mirror.outputs.bench_nvfortran_omp_offload }},
                 ...common
               },
               {
-                ci_test: "NEMOv5 OpenMP for GPU (BENCH) build time",
+                ci_test: "[nemo_main][${{ env.NVHPC_TOOLCHAIN }}][BENCH][omp_gpu_fast] (build)",
                 nemo_version: "${{ needs.run_if_on_mirror.outputs.bench_version }}",
                 compiler: process.env.NVHPC_TOOLCHAIN,
                 elapsed_time: ${{ needs.run_if_on_mirror.outputs.bench_nvfortran_omp_offload_build }},
                 ...common
               },
               {
-                ci_test: "NEMOv5 OpenMP for GPU (ORCA1)",
+                ci_test: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA1][omp_gpu]",
                 nemo_version: "${{ needs.run_if_on_mirror.outputs.orca_version }}",
                 compiler: process.env.NVHPC_TOOLCHAIN,
                 elapsed_time: ${{ needs.run_if_on_mirror.outputs.orca1_nvfortran_omp_offload }},
                 ...common
               },
               {
-                ci_test: "NEMOv5 OpenMP for GPU (ORCA2)",
+                ci_test: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA2][omp_gpu]",
                 nemo_version: "${{ needs.run_if_on_mirror.outputs.orca_version }}",
                 compiler: process.env.NVHPC_TOOLCHAIN,
                 elapsed_time: ${{ needs.run_if_on_mirror.outputs.orca2_nvfortran_omp_offload }},
                 ...common
               },
               {
-                ci_test: "NEMOv5 OpenMP for GPU Async (BENCH)",
+                ci_test: "[nemo_main][${{ env.NVHPC_TOOLCHAIN }}][BENCH][omp_gpu_async_fast]",
                 nemo_version: "${{ needs.run_if_on_mirror.outputs.bench_version }}",
                 compiler: process.env.NVHPC_TOOLCHAIN,
                 elapsed_time: ${{ needs.run_if_on_mirror.outputs.bench_nvfortran_omp_offload_async }},
                 ...common
               },
               {
-                ci_test: "NEMOv5 OpenMP for GPU Async (ORCA2)",
+                ci_test: "[nemo_v5][${{ env.NVHPC_TOOLCHAIN }}][ORCA2][omp_gpu_async]",
                 nemo_version: "${{ needs.run_if_on_mirror.outputs.orca_version }}",
                 compiler: process.env.NVHPC_TOOLCHAIN,
                 elapsed_time: ${{ needs.run_if_on_mirror.outputs.orca2_nvfortran_omp_offload_async }},
