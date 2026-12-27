@@ -8,6 +8,7 @@
 ''' This module contains the FileContainer node implementation.'''
 
 import sys
+from pathlib import Path
 
 from psyclone.alg_gen import NoInvokesError
 from psyclone.psyir.nodes.container import Container
@@ -24,6 +25,27 @@ class FileContainer(Container):
     '''
     _text_name = "FileContainer"
     _colour = "yellow"
+
+    def __init__(self, name, filepath: Path | None = None, **kwargs):
+        super().__init__(name, **kwargs)
+
+        # This attribute stores the path of the file, but it can be None
+        # if the file name is not known yet, or when the PSyclone output
+        # is going to stdout. In many cases this attribute will be set
+        # after the whole PSyIR is constructed. But at the time the
+        # user script is called, it will always contain the correct
+        # path (or None if going to stdout).
+        self._filepath = filepath
+
+    @property
+    def filepath(self) -> Path | None:
+        '''Return the path of the source file represented by this node.'''
+        return self._filepath
+
+    @filepath.setter
+    def filepath(self, value: Path):
+        '''Set the path of the source file represented by this node.'''
+        self._filepath = value
 
     def __str__(self):
         return f"FileContainer[name='{self.name}']\n"
