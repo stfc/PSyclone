@@ -19,6 +19,7 @@ import importlib
 import logging
 import os
 import pathlib
+import shlex
 import shutil
 import sys
 import traceback
@@ -50,7 +51,7 @@ from psyclone.domain.lfric.transformations import (
     LFRicAlgTrans,
     RaisePSyIR2LFRicKernTrans,
 )
-from psyclone.errors import GenerationError, InternalError
+from psyclone.errors import GenerationError, InternalError, PSycloneError
 from psyclone.line_length import FortLineLength
 from psyclone.parse import ModuleManager
 from psyclone.parse.algorithm import parse
@@ -460,6 +461,25 @@ def generate(filename: str,
 
 
 def main(arguments: list[str]) -> None:
+    '''
+    Records the command line (so that it is included in any PSyclone error
+    message) and calls the function that does the actual work. This wrapper
+    exists so that the command line is always reset afterwards (e.g. when
+    main() is called repeatedly during testing), and therefore does not
+    appear in unrelated error messages.
+
+    :param arguments: the list of command-line arguments that PSyclone has
+        been invoked with.
+
+    '''
+    PSycloneError.command_line = shlex.join(["psyclone"] + list(arguments))
+    try:
+        _main(arguments)
+    finally:
+        PSycloneError.command_line = ""
+
+
+def _main(arguments: list[str]) -> None:
     '''
     Parses and checks the command line arguments, calls the generate
     function if all is well, catches any errors and outputs the
@@ -885,7 +905,7 @@ def add_builtins_use(fp2_tree: Fortran2003.Program,
 
     '''
     for node in fp2_tree.children:
-        if isinstance(node, (Fortran2003.Module, Fortran2003.Main_Program)):
+        if isinstance(node, Fortran2003.Module | Fortran2003.Main_Program):
             # add "use <name>" to the module or program
             if not isinstance(
                     node.children[1], Fortran2003.Specification_Part):
