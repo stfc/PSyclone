@@ -24,6 +24,7 @@ from typing import cast
 from psyclone.errors import InternalError
 from psyclone.parse.file_info import FileInfo
 from psyclone.parse.module_info import ModuleInfo, ModuleInfoError
+from psyclone.parse.utils import ParseError
 from psyclone.psyir.nodes import Container, Node, Routine
 
 
@@ -57,6 +58,72 @@ class ModuleManager:
             ModuleManager._instance = ModuleManager()
 
         return ModuleManager._instance
+
+    @staticmethod
+    def find_kernel_file(
+            module_name: str,
+            kernel_paths: Iterable[str | Path],
+            alg_filename: str | Path | None = None,
+    ) -> str:
+        """Locate a kernel source file by its module-based filename.
+
+        This independent lookup does not inspect module declarations or use
+        or update the manager's caches, search paths or ignore settings.
+
+        Explicit kernel paths are searched recursively. With no kernel paths,
+        the search is limited to the directory containing the algorithm file
+        or, if no algorithm filename is supplied, the current working
+        directory. Neither fallback searches subdirectories.
+
+        :param module_name: name of the kernel module.
+        :param kernel_paths: directories in which to search.
+        :param alg_filename: associated algorithm filename.
+
+        :returns: absolute path of the unique matching file.
+
+        :raises ParseError: if a path is unreadable or the match is not unique.
+        """
+        search_name = f"{module_name}.f90".lower()
+        matches = set()
+
+        # First explore specified kernel_paths
+        for kernel_path in kernel_paths:
+            search_directory = os.path.abspath(kernel_path)
+            if not os.access(search_directory, os.R_OK):
+                raise ParseError(
+                    f"Supplied kernel search path does not exist or cannot be "
+                    f"read: {search_directory}"
+                )
+            # Recursively check subdirectories
+            for root, _, filenames in os.walk(search_directory):
+                matches.update(
+                    os.path.join(root, filename)
+                    for filename in filenames
+                    if filename.lower() == search_name
+                )
+
+        if not kernel_paths:
+            search_directory = (
+                os.path.abspath(os.path.dirname(alg_filename))
+                if alg_filename else os.getcwd()
+            )
+            matches.update(
+                os.path.join(search_directory, filename)
+                for filename in os.listdir(search_directory)
+                if filename.lower() == search_name
+            )
+
+        if not matches:
+            raise ParseError(
+                f"Kernel file '{module_name}.[fF]90' not found in "
+                f"{search_directory}"
+            )
+        if len(matches) > 1:
+            raise ParseError(
+                f"More than one match for kernel file "
+                f"'{module_name}.[fF]90' found: {matches}"
+            )
+        return matches.pop()
 
     # ------------------------------------------------------------------------
     def __init__(self):

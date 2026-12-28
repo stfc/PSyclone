@@ -10,6 +10,7 @@ implementations.
 '''
 
 from abc import abstractmethod
+from typing import TYPE_CHECKING
 
 from psyclone.core import Signature
 from psyclone.line_length import FortLineLength
@@ -41,7 +42,9 @@ from psyclone.psyir.symbols import (
     UnresolvedType,
     UnsupportedFortranType,
 )
-from psyclone.psyir.tools import ReadWriteInfo
+
+if TYPE_CHECKING:
+    from psyclone.psyir.tools import ReadWriteInfo
 
 
 class DriverCreator:
@@ -247,7 +250,7 @@ class DriverCreator:
             program: Routine,
             psy_data: DataSymbol,
             original_symtab: SymbolTable,
-            read_write_info: ReadWriteInfo,
+            read_write_info: "ReadWriteInfo",
             postfix: str,
             vars_to_ignore: list[tuple[str, Signature]],
             ) -> list[tuple[Symbol, Symbol]]:
@@ -529,7 +532,7 @@ class DriverCreator:
     # -------------------------------------------------------------------------
     def create(self,
                nodes: list[Node],
-               read_write_info: ReadWriteInfo,
+               read_write_info: "ReadWriteInfo",
                prefix: str,
                postfix: str,
                region_name: tuple[str, str],
@@ -629,7 +632,7 @@ class DriverCreator:
     # -------------------------------------------------------------------------
     def get_driver_as_string(self,
                              nodes: list[Node],
-                             read_write_info: ReadWriteInfo,
+                             read_write_info: "ReadWriteInfo",
                              prefix: str,
                              postfix: str,
                              region_name: tuple[str, str],
@@ -664,7 +667,7 @@ class DriverCreator:
             the container name of variables that were not written to the
             kernel data file (and as such should not be read in, though
             they still need to be declared).
-        :param language_writer: a backend visitor to convert PSyIR
+        :param writer: a backend visitor to convert PSyIR
             representation to the selected language.
 
         :returns: the driver in the selected language.
@@ -698,7 +701,7 @@ class DriverCreator:
     # -------------------------------------------------------------------------
     def write_driver(self,
                      nodes: list[Node],
-                     read_write_info: ReadWriteInfo,
+                     read_write_info: "ReadWriteInfo",
                      prefix: str,
                      postfix: str,
                      region_name: tuple[str, str],

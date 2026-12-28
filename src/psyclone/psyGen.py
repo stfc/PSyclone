@@ -18,8 +18,9 @@ import os
 import sys
 import warnings
 from collections import OrderedDict
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from psyclone.configuration import GOCEAN_API_NAMES, LFRIC_API_NAMES, Config
 from psyclone.core import AccessType
@@ -61,6 +62,17 @@ from psyclone.utils import stringify_annotation
 
 # The types of 'intent' that an argument to a Fortran subroutine
 # may have
+
+if TYPE_CHECKING:
+    from psyclone.domain.gocean.kernel.metadata import (
+        GOceanArgumentMetadata,
+        GOceanPointwiseMetadata,
+        GOceanStencilMetadata,
+    )
+    from psyclone.domain.lfric.kernel.metadata import LFRicArgumentMetadata
+    from psyclone.parse.algorithm import Arg, InvokeCall, ParsedCall
+
+
 FORTRAN_INTENT_NAMES = ["inout", "out", "in"]
 
 
@@ -88,24 +100,23 @@ def object_index(alist, item):
     raise ValueError(f"Item '{item}' not found in list: {alist}")
 
 
-def args_filter(arg_list, arg_types=None, arg_accesses=None, arg_meshes=None):
+def args_filter(
+        arg_list: list[KernelArgument],
+        arg_types: list[str] | None = None,
+        arg_accesses: list[AccessType] | None = None,
+        arg_meshes: list[str] | None = None,
+) -> list[KernelArgument]:
     '''
     Return all arguments in the supplied list that are of type
     arg_types and with access in arg_accesses. If these are not set
     then return all arguments.
 
     :param arg_list: list of kernel arguments to filter.
-    :type arg_list: list of :py:class:`psyclone.parse.kernel.Descriptor`
     :param arg_types: list of argument types (e.g. "GH_FIELD").
-    :type arg_types: list of str
     :param arg_accesses: list of access types that arguments must have.
-    :type arg_accesses: list of \
-        :py:class:`psyclone.core.access_type.AccessType`
     :param arg_meshes: list of meshes that arguments must be on.
-    :type arg_meshes: list of str
 
     :returns: list of kernel arguments matching the requirements.
-    :rtype: list of :py:class:`psyclone.parse.kernel.Descriptor`
 
     '''
     arguments = []
@@ -337,20 +348,23 @@ class Invokes:
 class Invoke:
     r'''Manage an individual invoke call.
 
-    :param alg_invocation: metadata from the parsed code capturing \
-                           information for this Invoke instance.
-    :type alg_invocation: :py:class:`psyclone.parse.algorithm.InvokeCall`
-    :param int idx: position/index of this invoke call in the subroutine. \
-                    If not None, this number is added to the name ("invoke\_").
+    :param alg_invocation: metadata from the parsed code capturing
+        information for this Invoke instance.
+    :param idx: position/index of this invoke call in the subroutine.
+        If not None, this number is added to the name ("invoke\_").
     :param schedule_class: the schedule class to create for this invoke.
-    :type schedule_class: :py:class:`psyclone.psyGen.InvokeSchedule`
-    :param invokes: the Invokes instance that contains this Invoke \
-                    instance.
-    :type invokes: :py:class:`psyclone.psyGen.Invokes`
+    :param invokes: the Invokes instance that contains this Invoke
+        instance.
 
     '''
 
-    def __init__(self, alg_invocation, idx, schedule_class, invokes):
+    def __init__(
+            self,
+            alg_invocation: InvokeCall | None,
+            idx: int | None,
+            schedule_class: type[InvokeSchedule],
+            invokes: Invokes,
+    ) -> None:
         '''Construct an invoke object.'''
 
         self._invokes = invokes
@@ -370,7 +384,7 @@ class Invoke:
             # Appended position is needed in case we have two separate invokes
             # in the same algorithm code containing the same (single) kernel
             self._name = "invoke_" + str(idx) + "_" + \
-                alg_invocation.kcalls[0].ktype.name
+                alg_invocation.kcalls[0].kernel.metadata.name
         else:
             # use the position of the invoke
             self._name = "invoke_" + str(idx)
@@ -787,30 +801,32 @@ class Kern(Statement):
 
     :param parent: parent of this node in the PSyIR.
     :param call: information on the call itself, as obtained by parsing
-                 the Algorithm layer code.
+        the Algorithm layer code.
     :param name: the name of the routine being called.
     :param ArgumentsClass: class to create the object that holds all
         information on the kernel arguments, as extracted from kernel
-        meta-data (and accessible here via call.ktype).
+        metadata (and accessible here via ``call.kernel.metadata``).
     :param check: whether to check for consistency between the
         kernel metadata and the algorithm layer. Defaults to True.
 
     :raises GenerationError: if any of the arguments to the call are
-                             duplicated.
+        duplicated.
     '''
     # Textual representation of the valid children for this node.
     _children_valid_format = "<LeafNode>"
 
-    def __init__(self,
-                 parent: Node,
-                 call: KernelCall,
-                 name: str,
-                 ArgumentsClass: type,
-                 check: bool = True):
+    def __init__(
+            self,
+            parent: Node | None,
+            call: ParsedCall,
+            name: str,
+            ArgumentsClass: type[Arguments],
+            check: bool = True,
+    ) -> None:
         # pylint: disable=too-many-arguments
         super().__init__(parent=parent)
         self._name = name
-        self._iterates_over = call.ktype.iterates_over
+        self._iterates_over = call.kernel.metadata.iterates_over
         self._arguments: Arguments = ArgumentsClass(call, self, check=check)
 
         # check algorithm arguments are unique for a kernel or
@@ -826,7 +842,7 @@ class Kern(Statement):
                         f"algorithm layer. This is not allowed.")
                 arg_names.append(text)
 
-        self._arg_descriptors = None
+        self._arg_metadata = None
 
         # Initialise any reduction information
         const = Config.get().api_conf().get_constants()
@@ -1103,12 +1119,21 @@ class Kern(Statement):
         return Reference(local_var)
 
     @property
-    def arg_descriptors(self):
-        return self._arg_descriptors
+    def arg_metadata(
+            self,
+    ) -> Sequence[LFRicArgumentMetadata | GOceanArgumentMetadata] | None:
+        """:returns: the typed metadata for this kernel's arguments."""
+        return self._arg_metadata
 
-    @arg_descriptors.setter
-    def arg_descriptors(self, obj):
-        self._arg_descriptors = obj
+    @arg_metadata.setter
+    def arg_metadata(
+            self,
+            obj: Sequence[
+                LFRicArgumentMetadata | GOceanArgumentMetadata],
+    ) -> None:
+        """:param obj: the typed metadata records for the kernel arguments.
+        """
+        self._arg_metadata = obj
 
     @property
     def arguments(self):
@@ -1209,9 +1234,9 @@ class CodedKern(Kern):
     Class representing a call to a PSyclone Kernel with a user-provided
     implementation. The kernel may or may not be in-lined.
 
-    :param type KernelArguments: the API-specific sub-class of
+    :param KernelArguments: the API-specific sub-class of
         :py:class:`psyclone.psyGen.Arguments` to create.
-    :param call: Details of the call to this kernel in the Algorithm layer.
+    :param call: details of the call to this kernel in the Algorithm layer.
     :param parent: the parent of this Node (kernel call) in the Schedule.
     :param check: whether to check for consistency between the
         kernel metadata and the algorithm layer. Defaults to True.
@@ -1225,17 +1250,17 @@ class CodedKern(Kern):
                  KernelArguments: type,
                  call: KernelCall,
                  parent: Node | None = None,
-                 check: bool | None = True):
+                 check: bool | None = True) -> None:
         # Set module_name first in case there is an error when
         # processing arguments, as we can then return the module_name
         # from where it happened.
         self._module_name = call.module_name
         super().__init__(parent, call,
-                         call.ktype.procedure.name,
+                         call.kernel.procedure_name,
                          KernelArguments, check)
-        self._module_code = call.ktype._ast
-        self._kernel_code = call.ktype.procedure
-        self._fp2_ast = None  #: The fparser2 AST for the kernel
+        self._module_code = call.kernel.psyir
+        self._kernel_code = (
+            call.kernel.procedures[0] if call.kernel.procedures else None)
         #: PSyIR schedule(s) for the kernel
         self._schedules = None
         #: Whether or not this kernel has been transformed
@@ -1243,7 +1268,7 @@ class CodedKern(Kern):
         #: Whether or not this kernel is to be fully inlined when lowered.
         self._inline = False
         self._opencl_options = {'local_size': 64, 'queue_number': 1}
-        self.arg_descriptors = call.ktype.arg_descriptors
+        self.arg_metadata = call.kernel.metadata.meta_args
 
         # TODO #2054 - this 'routine' property can be replaced once this
         # class sub-classes Call.
@@ -1472,29 +1497,6 @@ class CodedKern(Kern):
                                  f"{AccessType.INC.api_specific_name()} "
                                  f"access")
 
-    @property
-    def ast(self):
-        '''
-        Generate and return the fparser2 AST of the kernel source.
-
-        :returns: fparser2 AST of the Fortran file containing this kernel.
-        :rtype: :py:class:`fparser.two.Fortran2003.Program`
-        '''
-        from fparser.common.readfortran import FortranStringReader
-        from fparser.two import parser
-        # If we've already got the AST then just return it
-        if self._fp2_ast:
-            return self._fp2_ast
-        # Use the fparser1 AST to generate Fortran source
-        fortran = self._module_code.tofortran()
-        # Create an fparser2 Fortran parser
-        std = Config.get().fortran_standard
-        my_parser = parser.ParserFactory().create(std=std)
-        # Parse that Fortran using our parser
-        reader = FortranStringReader(fortran)
-        self._fp2_ast = my_parser(reader)
-        return self._fp2_ast
-
 
 class InlinedKern(Kern):
     '''A class representing a kernel that is inlined.
@@ -1552,11 +1554,11 @@ class BuiltIn(Kern):
     _text_name = "BuiltIn"
     _colour = "magenta"
 
-    def __init__(self):
+    def __init__(self) -> None:
         # We cannot call Kern.__init__ as don't have necessary information
         # here. Instead we provide a load() method that can be called once
         # that information is available.
-        self._arg_descriptors = None
+        self._arg_metadata = None
         self._func_descriptors = None
         self._fs_descriptors = None
         self._reduction = None
@@ -1570,9 +1572,19 @@ class BuiltIn(Kern):
         _, position = self._find_position(self.ancestor(Routine))
         return f"builtin_{self.name}_{position}"
 
-    def load(self, call, arguments, parent=None):
-        ''' Set-up the state of this BuiltIn call '''
-        name = call.ktype.name
+    def load(
+            self,
+            call: BuiltInCall,
+            arguments: type[Arguments],
+            parent: Node | None = None,
+    ) -> None:
+        """Set-up the state of this BuiltIn call
+
+        :param call: the parsed built-in invocation.
+        :param arguments: the API-specific arguments class to instantiate.
+        :param parent: optional parent node for the built-in call.
+        """
+        name = call.kernel.metadata.name
         super().__init__(parent, call, name, arguments)
 
 
@@ -2291,32 +2303,41 @@ class Argument:
 
 
 class KernelArgument(Argument):
-    '''
-    This class provides information about individual kernel-call
+    """This class provides information about individual kernel-call
     arguments as specified by the kernel argument metadata and the
     kernel invocation in the Algorithm layer.
 
     :param arg: information obtained from the metadata for this kernel
-                argument.
-    :type arg: :py:class:`psyclone.parse.kernel.Descriptor`
+        argument.
     :param arg_info: information on how this argument is specified in
-                     the Algorithm layer.
-    :type arg_info: :py:class:`psyclone.parse.algorithm.Arg`
+        the Algorithm layer.
     :param call: the PSyIR kernel node to which this argument pertains.
-    :type call: :py:class:`psyclone.psyGen.Kern`
-
-    '''
-    def __init__(self, arg, arg_info, call):
+    :param metadata_index: the zero-based position in the kernel metadata.
+    """
+    def __init__(
+            self,
+            arg: LFRicArgumentMetadata | GOceanArgumentMetadata,
+            arg_info: Arg,
+            call: Kern,
+            metadata_index: int,
+    ) -> None:
         self._arg = arg
-        super().__init__(call, arg_info, arg.access)
+        self._metadata_index = metadata_index
+        super().__init__(call, arg_info, arg.access_type)
 
     @property
-    def space(self):
-        return self._arg.function_space
+    @abc.abstractmethod
+    def space(self) -> str | None:
+        """:returns: the API-specific space name, if applicable."""
 
     @property
-    def stencil(self):
-        return self._arg.stencil
+    def stencil(
+            self,
+    ) -> str | GOceanPointwiseMetadata | GOceanStencilMetadata | None:
+        """
+        :returns: the field-access metadata, or ``None`` for a non-field.
+        """
+        return getattr(self._arg, "stencil", None)
 
     @property
     @abc.abstractmethod
@@ -2325,13 +2346,12 @@ class KernelArgument(Argument):
         :rtype: bool'''
 
     @property
-    def metadata_index(self):
+    def metadata_index(self) -> int:
         '''
-        :returns: the position of the corresponding argument descriptor in \
-                  the kernel metadata.
-        :rtype: int
+        :returns: the zero-based position of this argument in the kernel
+            metadata.
         '''
-        return self._arg.metadata_index
+        return self._metadata_index
 
 
 class TransInfo:

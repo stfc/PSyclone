@@ -23,11 +23,10 @@ from psyclone.domain.lfric.kernel import (
     FieldVectorArgMetadata,
     InterGridArgMetadata,
     InterGridVectorArgMetadata,
-    LFRicKernelContainer,
+    LFRicKernelMetadata,
 )
-from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.errors import GenerationError
-from psyclone.psyir.nodes import Container, Literal, Node
+from psyclone.psyir.nodes import Literal, Node
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import transformation_documentation_wrapper
 
@@ -51,84 +50,32 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
                  **kwargs: Any) -> None:
         '''Validate the node argument.
 
-        :param node: a PSyIR node capturing an LFRicinvoke call.
+        :param node: a PSyIR node capturing an LFRic invoke call.
+        :param kwargs: transformation options.
 
         :raises TransformationError: if the supplied call argument is
-            not a PSyIR AlgorithmInvokeCall node.
-        :raises TransformationError: if the 'kernels' option is not provided.
+            not an LFRicAlgorithmInvokeCall node.
+        :raises TransformationError: if kernel metadata is missing or invalid.
+        :raises GenerationError: if the argument count differs from the
+            kernel metadata.
 
         '''
         self.validate_options(**kwargs)
-        kernels = self.get_option("kernels", **kwargs)
 
         if not isinstance(node, LFRicAlgorithmInvokeCall):
             raise TransformationError(
                 f"Error in {self.name} transformation. The supplied call "
                 f"argument should be an `LFRicAlgorithmInvokeCall` node but "
                 f"found '{type(node).__name__}'.")
-        if kernels is None:
-            raise TransformationError(
-                "A dictionary containing LFRic kernel PSyIR must be passed "
-                "into the LFRicAlgInvoke2PSyCallTrans transformation but "
-                "this was not found.")
-        for kern_call in node.arguments:
-            if isinstance(kern_call, LFRicBuiltinFunctor):
-                # Skip builtins as their metadata is stored internally
-                continue
-            try:
-                _ = kernels[id(kern_call)]
-            except KeyError as info:
-                raise TransformationError(
-                    f"The 'kernels' option must be a dictionary containing "
-                    f"LFRic kernel PSyIR indexed by the id's of the "
-                    f"associated kernel functors, but the id for "
-                    f"kernel functor '{kern_call.name}' was not "
-                    f"found.") from info
-
         # Check the algorithm arguments and kernel metadata match.
-        self.get_arguments(node, kernels=kernels, check_args=True)
+        self.get_arguments(node, check_args=True)
 
         super().validate(node, **kwargs)
-
-    @staticmethod
-    def _get_metadata(kernel):
-        '''Utility method to extract the kernel metadata from an LFRic
-        kernel.
-
-        :param kernel: LFRic kernel PSyIR.
-        :type kernel: :py:class:`psyclone.psyir.nodes.Container`
-
-        :returns: LFRic kernel metadata.
-        :rtype: :py:class:`psyclone.domain.lfric.kernel.LFRicKernelMetadata`
-
-        :raises TransformationError: if the supplied kernel argument \
-            is not a PSyIR container.
-        :raises TransformationError: if the supplied kernel argument \
-            does not contain an LFRicKernelContainer as the root node \
-            or first child of the root node.
-
-        '''
-        if not isinstance(kernel, Container):
-            raise TransformationError(
-                f"A PSyIR Container (an LFRic kernel module) was expected, "
-                f"but found '{type(kernel).__name__}'.")
-        if isinstance(kernel, LFRicKernelContainer):
-            kernel_metadata = kernel.metadata
-        elif kernel.children and isinstance(
-                kernel.children[0], LFRicKernelContainer):
-            kernel_metadata = kernel.children[0].metadata
-        else:
-            raise TransformationError(
-                "LFRic kernel PSyIR should contain an "
-                "LFRicKernelContainer as the root or first child of the "
-                "root but this was not found.")
-        return kernel_metadata
 
     # pylint: disable=too-many-branches
     # pylint: disable=too-many-locals
     def get_arguments(
             self, node: LFRicAlgorithmInvokeCall,
-            kernels: dict[int, Container] | None = None,
             check_args: bool = False,
             **kwargs: Any) -> list[Node]:
         '''By default this method creates the LFRic processed (lowered)
@@ -150,14 +97,14 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         it really need kwargs / are these the same kwargs as in apply?
 
         :param node: an LFRic algorithm invoke call.
-        :param kernels: this option provides a list of LFRic kernels for
-            this LFRic Algorithm Invoke call.
+        :param kwargs: additional transformation options.
         :param check_args: if True, checks the number of kernel
             functor arguments matches the number expected by the kernel
             metadata. Defaults to False.
 
         :returns: the processed (lowered) argument list.
 
+        :raises TransformationError: if kernel metadata is missing or invalid.
         :raises GenerationError: if the number of arguments in the
             invoke does not match the expected number of arguments
             specified by the metadata.
@@ -185,19 +132,14 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         # arguments.
         quad_arguments = []
 
-        if kernels is None:
-            kernels = {}
-
         # pylint: disable=too-many-nested-blocks
         for kern_call in node.arguments:
-            if isinstance(kern_call, LFRicBuiltinFunctor):
-                # metadata is stored in PSyclone builtin classes
-                builtin_name = kern_call.name.lower()
-                kernel_metadata = BUILTIN_MAP[builtin_name].metadata()
-            else:
-                # metadata is stored in the user-written kernel
-                kernel = kernels[id(kern_call)]
-                kernel_metadata = self._get_metadata(kernel)
+            kernel_metadata = kern_call.metadata
+            if not isinstance(kernel_metadata, LFRicKernelMetadata):
+                raise TransformationError(
+                    f"Expected LFRicKernelMetadata for kernel functor "
+                    f"'{kern_call.name}' but found "
+                    f"'{type(kernel_metadata).__name__}'.")
             arg_idx = 0
             for meta_arg in kernel_metadata.meta_args:
                 if not check_args:
@@ -259,7 +201,6 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         return arguments
 
     def apply(self, node: LFRicAlgorithmInvokeCall,
-              kernels: dict[int, Container] | None = None,
               **kwargs: Any) -> None:
         ''' Apply the transformation to the supplied LFRicAlgorithmInvokeCall
         node. That node is replaced by a Call to the corresponding PSy-layer
@@ -267,11 +208,10 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         LFRic Builtins that are now no longer referred to are removed.
 
         :param node: a PSyIR algorithm invoke call node.
-        :param kernels: this option provides a list of LFRic kernels for this
-            LFRic Algorithm Invoke call.
+        :param kwargs: additional transformation options.
 
         '''
-        self.validate(node, kernels=kernels, **kwargs)
+        self.validate(node, **kwargs)
 
         # The generic class does not handle Builtins so we do that here. We
         # have to record which Builtins are involved before the call is
@@ -285,7 +225,7 @@ class LFRicAlgInvoke2PSyCallTrans(AlgInvoke2PSyCallTrans):
         # of where we are in the tree.
         parent = node.parent
 
-        super().apply(node, kernels=kernels, **kwargs)
+        super().apply(node, **kwargs)
 
         # Now that the transformation is done, check whether we can remove
         # any of the symbols for the Builtins.

@@ -359,10 +359,7 @@ iterate (loop) either over cells or dofs. At the moment coded
 kernels can be written to iterate over cells or dofs and all Built-in kernels
 are written to iterate over dofs, but that does not have to be the case.
 
-The loop iteration information is specified in the kernel metadata. In
-the case of Built-ins there is kernel metadata but it is part of
-PSyclone and is specified in
-``src/psyclone/parse/lfric_builtins_mod.f90``.
+The loop iteration information is specified in the kernel metadata.
 
 For inter-grid kernels, it is the coarse mesh that provides the iteration
 space. (The kernel is passed a list of the cells in the fine mesh that are

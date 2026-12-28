@@ -14,6 +14,8 @@
     from within another Python program.
 '''
 
+from __future__ import annotations
+
 import argparse
 import importlib
 import logging
@@ -39,42 +41,35 @@ from psyclone.domain.common.algorithm.psyir import (
     KernelFunctor,
 )
 from psyclone.domain.common.transformations import AlgTrans
-from psyclone.domain.gocean.transformations import (
-    GOceanAlgInvoke2PSyCallTrans,
-    RaisePSyIR2GOceanKernTrans,
-)
+from psyclone.domain.gocean.transformations import GOceanAlgInvoke2PSyCallTrans
 from psyclone.domain.lfric.algorithm import LFRicBuiltinFunctor
 from psyclone.domain.lfric.lfric_builtins import BUILTIN_MAP
 from psyclone.domain.lfric.transformations import (
     LFRicAlgInvoke2PSyCallTrans,
     LFRicAlgTrans,
-    RaisePSyIR2LFRicKernTrans,
 )
 from psyclone.errors import GenerationError, InternalError
 from psyclone.line_length import FortLineLength
 from psyclone.parse import ModuleManager
-from psyclone.parse.algorithm import parse
-from psyclone.parse.kernel import get_kernel_filepath
+from psyclone.parse.algorithm import Parser
 from psyclone.parse.utils import ParseError, parse_fp2
 from psyclone.profiler import Profiler
-from psyclone.psyGen import PSyFactory, Transformation
+from psyclone.psyGen import PSyFactory
 from psyclone.psyir.backend.fortran import FortranWriter
 from psyclone.psyir.frontend.fortran import FortranReader
 from psyclone.psyir.frontend.fparser2 import Fparser2Reader
-from psyclone.psyir.nodes import Container, FileContainer, Loop, Node, Routine
+from psyclone.psyir.nodes import Container, FileContainer, Loop, Routine
 from psyclone.psyir.symbols import UnresolvedInterface
 from psyclone.psyir.transformations import TransformationError
 from psyclone.utils import parse_kwargs
 from psyclone.version import __VERSION__
 
-# TODO issue #1618 remove temporary LFRIC_TESTING flag, associated
-# logic and Alg class plus tests (and ast variable).
-#
-# Temporary flag to allow optional testing of new LFRic metadata
-# implementation (mainly that the PSyIR works with algorithm-layer
-# code) whilst keeping the original implementation as default
-# until it is working.
+# TODO #1618: Remove temporary LFRIC_TESTING flag. This flag selects how LFRic
+# generates the Algorithm layer. By default, Alg rewrites the fparser2 tree. Set
+# this flag to True to use the Algorithm PSyIR path shared with GOcean, which
+# supports trans_alg scripts.
 LFRIC_TESTING = False
+
 # off "level" choice is sys.maxsize to disable all
 # log messages.
 LOG_LEVELS = {"OFF": sys.maxsize,
@@ -226,8 +221,9 @@ def generate(filename: str,
         different from the location of the algorithm specification).
         Defaults to None.
     :param script_name: a script file that can apply optimisations
-        to the PSy layer (can be a path to a file or a filename that
-        relies on the PYTHONPATH to find the module). Defaults to None.
+        to the Algorithm and PSy layers (can be a path to a file or a
+        filename that relies on the PYTHONPATH to find the module).
+        Defaults to None.
     :param kwargs_str: the kwargs argument from the command line.
     :param line_length: a logical flag specifying whether we care
         about line lengths being longer than 132 characters. If so,
@@ -245,14 +241,14 @@ def generate(filename: str,
         conditional compilation statements.
     :param free_form: whether the original source is free form Fortran.
 
-    :return: text of the Algorithm code and the PSy code.
+    :returns: text of the Algorithm code and the PSy code.
 
     :raises GenerationError: if an invalid API is specified.
     :raises GenerationError: if there is an error raising the PSyIR to
         domain-specific PSyIR.
     :raises GenerationError: if a kernel functor is not named in a use
         statement.
-    :raises IOError: if the filename or search path do not exist.
+    :raises OSError: if the filename or search path do not exist.
     :raises NoInvokesError: if no invokes are found in the algorithm file.
 
     '''
@@ -279,14 +275,15 @@ def generate(filename: str,
             raise OSError(
                 f"Kernel search path '{kernel_path}' not found")
 
-    # TODO #2011: investigate if kernel search path and module manager
-    # can be combined.
+    # Make explicitly supplied kernel paths available when resolving imports.
     ModuleManager.get().add_search_path(kernel_paths)
 
-    ast, invoke_info = parse(filename, api=api, invoke_name="invoke",
-                             kernel_paths=kernel_paths,
-                             line_length=line_length)
+    # Collect invoke information and parse kernel metadata
+    parser = Parser(api=api, kernel_paths=kernel_paths,
+                    line_length=line_length)
+    ast, invoke_info = parser.parse(filename)
 
+    # Select Algorithm-layer generation path.
     if api in LFRIC_API_NAMES and not LFRIC_TESTING:
         psy = PSyFactory(api, distributed_memory=distributed_memory)\
             .create(invoke_info)
@@ -339,11 +336,18 @@ def generate(filename: str,
             raise GenerationError(
                 f"In algorithm file '{filename}':\n{info.value}") from info
 
-        if not psyir.walk(AlgorithmInvokeCall):
+        invokes = psyir.walk(AlgorithmInvokeCall)
+        if not invokes:
             raise NoInvokesError(
                 "Algorithm file contains no invoke() calls: refusing to "
                 "generate empty PSy code")
 
+        # Make metadata available to algorithm scripts for both APIs.
+        for invoke, parsed in zip(invokes, invoke_info.calls):
+            for kern, call in zip(invoke.arguments, parsed.kcalls):
+                kern.metadata = call.kernel.metadata
+
+        recipe = None
         if script_name is not None:
             # Call the optimisation script for algorithm optimisations
             recipe, _, _, kwargs = load_script(script_name, kwargs_str,
@@ -353,72 +357,61 @@ def generate(filename: str,
             # TODO #3514: proper cleanup using with
             del sys.path[0]
 
-        # For each kernel called from the algorithm layer
-        kernels: dict[int, dict[int, Node]] = {}
-        for invoke in psyir.walk(AlgorithmInvokeCall):
-            kernels[id(invoke)] = {}
-            for kern in invoke.walk(KernelFunctor):
-                if isinstance(kern, LFRicBuiltinFunctor):
-                    # Skip builtins
-                    continue
-                if isinstance(kern.symbol.interface, UnresolvedInterface):
-                    # This kernel functor is not specified in a use statement.
-                    # Find all container symbols that are in scope.
-                    st_ref = kern.scope.symbol_table
-                    container_symbols = [
+        # The parser collects imports across the file. Check that each
+        # functor is also imported in the scope where it is used.
+        for kern in psyir.walk(KernelFunctor):
+            if isinstance(kern, LFRicBuiltinFunctor):
+                # Skip builtins
+                continue
+            if isinstance(kern.symbol.interface, UnresolvedInterface):
+                # This kernel functor is not specified in a use statement.
+                # Find all container symbols that are in scope.
+                st_ref = kern.scope.symbol_table
+                container_symbols = [
+                    symbol.name for symbol in st_ref.containersymbols]
+                while st_ref.parent_symbol_table():
+                    st_ref = st_ref.parent_symbol_table()
+                    container_symbols += [
                         symbol.name for symbol in st_ref.containersymbols]
-                    while st_ref.parent_symbol_table():
-                        st_ref = st_ref.parent_symbol_table()
-                        container_symbols += [
-                            symbol.name for symbol in st_ref.containersymbols]
-                    message = (
-                        f"Kernel functor '{kern.name}' in routine "
-                        f"'{kern.ancestor(Routine).name}' from algorithm file "
-                        f"'{filename}' must be named in a use statement "
-                        f"(found {container_symbols})")
-                    if api in LFRIC_API_NAMES:
-                        message += (
-                            f" or be a recognised built-in (one of "
-                            f"{list(BUILTIN_MAP.keys())})")
-                    message += "."
-                    raise GenerationError(message)
-                container_symbol = kern.symbol.interface.container_symbol
+                message = (
+                    f"Kernel functor '{kern.name}' in routine "
+                    f"'{kern.ancestor(Routine).name}' from algorithm file "
+                    f"'{filename}' must be named in a use statement "
+                    f"(found {container_symbols})")
+                if api in LFRIC_API_NAMES:
+                    message += (
+                        f" or be a recognised built-in (one of "
+                        f"{list(BUILTIN_MAP.keys())})")
+                message += "."
+                raise GenerationError(message)
 
-                # Find the kernel file containing the container
-                filepath = get_kernel_filepath(
-                    container_symbol.name, kernel_paths, filename)
+        if recipe:
+            # Reparse each invoke's functors after trans_alg so invoke_info
+            # reflects the transformed calls and retains the invoke label.
+            # TODO #1618: Remove this loop and the fparser tree modification
+            # once psy-layer generation uses the Algorithm PSyIR directly.
+            writer = FortranWriter()
+            for invoke, parsed in zip(invokes, invoke_info.calls):
+                calls = []
+                for kern in invoke.arguments:
+                    if not isinstance(kern, LFRicBuiltinFunctor):
+                        module = kern.symbol.interface.container_symbol.name
+                        parser.update_arg_to_module_map(Fortran2003.Use_Stmt(
+                            f"use {module}, only: {kern.name}"))
+                    argument = Fortran2003.Part_Ref(writer(kern))
+                    call = parser.create_kernel_call(argument)
+                    # Refresh metadata for new or replaced functors.
+                    kern.metadata = call.kernel.metadata
+                    calls.append(call)
+                parsed.kcalls[:] = calls
 
-                try:
-                    # Create language-level PSyIR from the kernel file
-                    kernel_psyir = reader.psyir_from_file(filepath)
-                except (OSError, InternalError, ValueError) as info:
-                    print(f"Failed to create PSyIR from kernel file "
-                          f"'{filepath}'", file=sys.stderr)
-                    logger.error(info, exc_info=True)
-                    sys.exit(1)
-
-                # Raise to Kernel PSyIR
-                kern_trans: Transformation
-                if api in GOCEAN_API_NAMES:
-                    kern_trans = RaisePSyIR2GOceanKernTrans(kern.symbol.name)
-                    kern_trans.apply(kernel_psyir)
-                else:  # api in LFRIC_API_NAMES
-                    kern_trans = RaisePSyIR2LFRicKernTrans()
-                    kern_trans.apply(
-                        kernel_psyir,
-                        options={"metadata_name": kern.symbol.name})
-
-                kernels[id(invoke)][id(kern)] = kernel_psyir
-
-        # Transform 'invoke' calls into calls to PSy-layer subroutines
-        invoke_trans: Transformation
         if api in GOCEAN_API_NAMES:
             invoke_trans = GOceanAlgInvoke2PSyCallTrans()
-        else:  # api in LFRIC_API_NAMES
+        else:
             invoke_trans = LFRicAlgInvoke2PSyCallTrans()
         for invoke in psyir.walk(AlgorithmInvokeCall):
-            invoke_trans.apply(
-                invoke, kernels=kernels[id(invoke)])
+            invoke_trans.apply(invoke)
+
         if api in LFRIC_API_NAMES:
             # Remove any use statements that were temporarily added to
             # avoid the PSyIR complaining about undeclared builtin
@@ -917,7 +910,7 @@ def code_transformation_mode(input_file: str,
                              keep_conditional_openmp_statements: bool,
                              kwargs_str: str | None = None,
                              free_form: bool = True,
-                             line_length: str = "off"):
+                             line_length: str = "off") -> None:
     '''
     Process the input_file with the transformations script specified in
     `script_name` and store it in the output_file.
@@ -936,8 +929,8 @@ def code_transformation_mode(input_file: str,
         conditional compilation statements.
     :param kwargs_str: the kwargs argument from the command line.
     :param free_form: whether the original source is free form Fortran or
-                      not.
-    :param str line_length: set to "output" to break the output into lines
+        not.
+    :param line_length: set to "output" to break the output into lines
         of 123 chars, and to "all", to additionally check the input code.
 
     '''
@@ -1015,7 +1008,8 @@ def code_transformation_mode(input_file: str,
             print(f"File '{input_file}' skipped because it is listed in "
                   "FILES_TO_SKIP.", file=sys.stdout)
 
-    # TODO #3514: proper cleanup using with
+    # load_script() prepends the script directory to sys.path. Only remove it
+    # when a script was actually loaded.
     if script_name:
-        # sys.path was only modified if a script was actually specified.
+        # TODO #3514: proper cleanup using with
         del sys.path[0]

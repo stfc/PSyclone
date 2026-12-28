@@ -27,7 +27,9 @@ from psyclone import generator
 from psyclone.alg_gen import NoInvokesError
 from psyclone.configuration import Config, ConfigurationError
 from psyclone.domain.lfric import LFRicConstants
-from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
+from psyclone.domain.lfric.transformations import (
+    LFRicLoopFuseTrans,
+)
 from psyclone.errors import GenerationError
 from psyclone.generator import (
     add_builtins_use,
@@ -318,36 +320,27 @@ def test_recurse_correct_kernel_paths():
         kernel_paths=[str(LFRIC_BASE_PATH / "kernels")])
 
 
-def test_kernel_parsing_internalerror(capsys, caplog):
-    '''Checks that the expected output is provided if an internal error is
-    caught when parsing a kernel using fparser2.
-
-    '''
-    kern_filename = (str(
-        GOCEAN_BASE_PATH / "test30_invalid_kernel_declaration.f90"))
-    with pytest.raises(SystemExit):
-        main([kern_filename, "-api", "gocean"])
-    out, err = capsys.readouterr()
+def test_kernel_parsing_internalerror(tmp_path, capsys):
+    """A kernel PSyIR parsing error produces a diagnostic and failure exit."""
+    algorithm = tmp_path / "algorithm.f90"
+    algorithm.write_text((GOCEAN_BASE_PATH /
+                          "test30_invalid_kernel_declaration.f90").read_text(),
+                         encoding="utf-8")
+    kernel = tmp_path / "kernel_invalid_declaration.f90"
+    # Module discovery now uses the declared module name. Correct the old
+    # fixture's name mismatch while preserving its undeclared argument 'u'.
+    kernel.write_text((GOCEAN_BASE_PATH /
+                       "kernel_invalid_declaration.f90").read_text().replace(
+                           "kernel_invalid_fortran",
+                           "kernel_invalid_declaration"), encoding="utf-8")
+    with pytest.raises(SystemExit) as err:
+        main([str(algorithm), "-api", "gocean"])
+    assert err.value.code == 1
+    out, diagnostic = capsys.readouterr()
     assert out == ""
-    assert "Failed to create PSyIR from kernel file '" in str(err)
-    # Clear previous logging messages (primarily from fparser)
-    caplog.clear()
-    with caplog.at_level(logging.ERROR, "psyclone.generator"):
-        with pytest.raises(SystemExit):
-            main([kern_filename, "-api", "gocean"])
-        assert caplog.records[0].levelname == "ERROR"
-        assert (
-            "PSyclone internal error: The argument list ['i', 'j', 'cu', 'p', "
-            "'u'] for routine 'compute_code' does not match the variable "
-            "declarations:\n"
-            "IMPLICIT NONE\n"
-            "INTEGER, INTENT(IN) :: I, J\n"
-            "REAL(KIND = go_wp), INTENT(OUT), DIMENSION(:, :) :: cu\n"
-            "REAL(KIND = go_wp), INTENT(IN), DIMENSION(:, :) :: p\n"
-            "(Note that PSyclone does not support implicit declarations.) "
-            "Specific"
-            " PSyIR error is \"Could not find 'u' in the Symbol Table.\".\n"
-            in caplog.text)
+    assert f"Failed to parse kernel code '{kernel}'" in diagnostic
+    assert "Is the Fortran correct?" in diagnostic
+    assert "Traceback" not in diagnostic
 
 
 def test_kernel_parsing_with_fortran_error(capsys):
@@ -363,8 +356,8 @@ def test_kernel_parsing_with_fortran_error(capsys):
     assert out == ""
     assert "Failed to parse kernel code" in str(err)
     assert str(kern_filename) in str(err)
-    assert ("35:  end tpe compute_cu <== no parse pattern found for "
-            "\"end tpe compute_cu\" in 'Type' block.'" in str(err))
+    assert "at line 35" in str(err)
+    assert "end tpe compute_cu" in str(err)
 
 
 def test_script_file_too_short():
@@ -429,10 +422,16 @@ def test_invalid_gocean_alg(monkeypatch, caplog, capsys):
     handled correctly.
 
     '''
-    # It's easiest to monkeypatch the psyir_from_file() method so that it
-    # raises an error.
-    def _broken(_1, _2):
-        raise ValueError("This is a test")
+    # Fail only when the algorithm PSyIR is created. Kernel source is now also
+    # parsed by this reader and must remain valid for the test to reach the
+    # algorithm-generation boundary.
+    original = FortranReader.psyir_from_file
+
+    def _broken(reader, filename):
+        """Simulate a failure while parsing the algorithm file."""
+        if Path(filename).name == "single_invoke.f90":
+            raise ValueError("This is a test")
+        return original(reader, filename)
 
     monkeypatch.setattr(FortranReader, "psyir_from_file", _broken)
     with caplog.at_level(logging.ERROR, logger="psyclone.generator"):
@@ -519,7 +518,10 @@ def test_script_trans_lfric(tmp_path):
 
     '''
     fuse_loop_script = script_factory(tmp_path, """
-from psyclone.domain.lfric.transformations import LFRicLoopFuseTrans
+from psyclone.domain.lfric.transformations import (
+    LFRicLoopFuseTrans,
+    RaisePSyIR2LFRicKernTrans,
+)
 def trans(psyir):
     module = psyir.children[0]
     schedule = [x for x in module.children if x.name == "invoke_0"][0]
@@ -2123,6 +2125,73 @@ def test_script_args_with_no_script(capsys):
 
     assert ("The '--script-kwargs' argument is only valid if a script is "
             "specified using the '--script' option" in err)
+
+
+@pytest.mark.parametrize("api, base, algorithm, routine", [
+    ("gocean", GOCEAN_BASE_PATH, "single_invoke.f90", "compute_cu_code"),
+    ("lfric", LFRIC_BASE_PATH, "1_single_invoke.f90", "testkern_code"),
+])
+def test_script_adds_functor(monkeypatch, tmp_path, api, base, algorithm,
+                             routine):
+    """A functor added by trans_alg also appears in the PSy layer."""
+    monkeypatch.setattr(generator, "LFRIC_TESTING", True)
+    script = script_factory(tmp_path, """
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall
+
+def trans_alg(psyir):
+    invoke = psyir.walk(AlgorithmInvokeCall)[0]
+    functor = invoke.arguments[0]
+    assert functor.metadata.name.lower() == functor.name.lower()
+    args = [arg.copy() for arg in functor.children]
+    new_functor = type(functor).create(functor.symbol, args)
+    assert new_functor.metadata is None
+    invoke.addchild(new_functor)
+
+def trans(psyir):
+    pass
+""")
+    alg, psy = generate(str(base / algorithm), api=api, script_name=script)
+    assert "call invoke_0(" in alg
+    assert str(psy).lower().count(f"call {routine}(") == 2
+
+
+def test_script_imports_new_kernel(monkeypatch, tmp_path):
+    """Reparse both the original and newly imported calls after trans_alg."""
+    script = script_factory(tmp_path, """
+from psyclone.domain.common.algorithm import AlgorithmInvokeCall, KernelFunctor
+from psyclone.psyir.symbols import (
+    ContainerSymbol, DataTypeSymbol, ImportInterface, UnresolvedType)
+
+def trans_alg(psyir):
+    invoke = psyir.walk(AlgorithmInvokeCall)[0]
+    table = invoke.scope.symbol_table
+    module = table.new_symbol("compute_cv_mod", symbol_type=ContainerSymbol)
+    symbol = table.new_symbol(
+        "compute_cv", symbol_type=DataTypeSymbol, datatype=UnresolvedType(),
+        interface=ImportInterface(module))
+    args = [arg.copy() for arg in invoke.arguments[0].children]
+    invoke.addchild(KernelFunctor.create(symbol, args))
+
+def trans(psyir):
+    pass
+""")
+    reads = []
+    original = FortranReader.psyir_from_file
+
+    def record_read(reader, filename):
+        """Record the names of all files read by the frontend."""
+        reads.append(Path(filename).name)
+        return original(reader, filename)
+
+    monkeypatch.setattr(FortranReader, "psyir_from_file", record_read)
+    alg, psy = generate(str(GOCEAN_BASE_PATH / "single_invoke.f90"),
+                        api="gocean", script_name=script)
+    # Only the original kernel is present during the initial parse.
+    assert reads.count("compute_cu_mod.f90") == 2
+    assert reads.count("compute_cv_mod.f90") == 1
+    assert "call invoke_0(" in alg
+    assert "call compute_cu_code(" in str(psy).lower()
+    assert "call compute_cv_code(" in str(psy).lower()
 
 
 def test_code_transformation_no_script_keeps_sys_path(tmp_path):

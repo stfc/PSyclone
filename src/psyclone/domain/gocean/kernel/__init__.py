@@ -9,7 +9,13 @@
 layer.
 
 '''
-from psyclone.domain.gocean.kernel.psyir import (
-    GOceanContainer,
+
+from psyclone.domain.gocean.kernel.metadata import (
+    GOceanArgumentMetadata,
+    GOceanFieldArgMetadata,
+    GOceanGridPropertyArgMetadata,
     GOceanKernelMetadata,
+    GOceanPointwiseMetadata,
+    GOceanScalarArgMetadata,
+    GOceanStencilMetadata,
 )

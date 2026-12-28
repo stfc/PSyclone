@@ -5,20 +5,16 @@
 # See the full LICENSE file in the project root for details.
 # -----------------------------------------------------------------------------
 
-''' This module implements the PSyclone LFRic API by 1) specialising the
-    required base classes in parser.py (KernelType) and
-    adding a new class (LFRicFuncDescriptor) to capture function descriptor
-    metadata and 2) specialising the required base classes in psyGen.py
-    (PSy, Invokes, Invoke, InvokeSchedule, Loop, Kern, Inf, Arguments and
-    Argument). '''
+''' This module implements the PSyclone LFRic API by specialising the required base
+    classes in psyGen.py (PSy, Invokes, Invoke, InvokeSchedule, Loop, Kern, Inf,
+    Arguments and Argument). '''
 
 from __future__ import annotations
 
-import os
 from collections import OrderedDict, namedtuple
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from psyclone import psyGen
 from psyclone.configuration import Config
@@ -27,7 +23,6 @@ from psyclone.domain.lfric import (
     FunctionSpace,
     KernCallAccArgList,
     KernCallArgList,
-    LFRicArgDescriptor,
     LFRicCollection,
     LFRicConstants,
     LFRicKern,
@@ -38,8 +33,6 @@ from psyclone.domain.lfric.lfric_builtins import LFRicBuiltIn
 from psyclone.domain.lfric.lfric_invoke_schedule import LFRicInvokeSchedule
 from psyclone.errors import FieldNotFoundError, GenerationError, InternalError
 from psyclone.parse.algorithm import Arg, KernelCall
-from psyclone.parse.kernel import getkerneldescriptors
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import (
     Arguments,
     DataAccess,
@@ -89,6 +82,12 @@ from psyclone.psyir.symbols import (
 #
 
 # ---------- Functions ------------------------------------------------------ #
+
+if TYPE_CHECKING:
+    from psyclone.core import VariablesAccessMap
+    from psyclone.domain.lfric import LFRicInvoke
+    from psyclone.domain.lfric.kernel.metadata import LFRicArgumentMetadata
+    from psyclone.parse.algorithm import ParsedCall
 
 
 def qr_basis_alloc_args(table: SymbolTable,
@@ -154,147 +153,6 @@ def qr_basis_alloc_args(table: SymbolTable,
 # ---------- Classes -------------------------------------------------------- #
 
 
-class LFRicFuncDescriptor:
-    ''' The LFRic API includes a function-space descriptor as
-    well as an argument descriptor which is not supported by the base
-    classes. This class captures the information specified in a
-    function-space descriptor. '''
-
-    def __init__(self, func_type):
-        self._func_type = func_type
-        if func_type.name != 'func_type':
-            raise ParseError(
-                f"In the lfric API each meta_func entry must be of type "
-                f"'func_type' but found '{func_type.name}'")
-        if len(func_type.args) < 2:
-            raise ParseError(
-                f"In the lfric API each meta_func entry must have at "
-                f"least 2 args, but found {len(func_type.args)}")
-        self._operator_names = []
-        const = LFRicConstants()
-        for idx, arg in enumerate(func_type.args):
-            if idx == 0:  # first func_type arg
-                if arg.name not in const.VALID_FUNCTION_SPACE_NAMES:
-                    raise ParseError(
-                        f"In the LFRic API the 1st argument of a "
-                        f"meta_func entry should be a valid function space "
-                        f"name (one of {const.VALID_FUNCTION_SPACE_NAMES}), "
-                        f"but found '{arg.name}' in '{func_type}'")
-                self._function_space_name = arg.name
-            else:  # subsequent func_type args
-                if arg.name not in const.VALID_METAFUNC_NAMES:
-                    raise ParseError(
-                        f"In the lfric API, the 2nd argument and all "
-                        f"subsequent arguments of a meta_func entry should "
-                        f"be one of {const.VALID_METAFUNC_NAMES}, but found "
-                        f"'{arg.name}' in '{func_type}'")
-                if arg.name in self._operator_names:
-                    raise ParseError(
-                        f"In the lfric API, it is an error to specify an "
-                        f"operator name more than once in a meta_func entry, "
-                        f"but '{arg.name}' is replicated in '{func_type}'")
-                self._operator_names.append(arg.name)
-        self._name = func_type.name
-
-    @property
-    def function_space_name(self):
-        ''' Returns the name of the descriptors function space '''
-        return self._function_space_name
-
-    @property
-    def operator_names(self):
-        ''' Returns a list of operators that are associated with this
-        descriptors function space '''
-        return self._operator_names
-
-    def __repr__(self):
-        return f"LFRicFuncDescriptor({self._func_type})"
-
-    def __str__(self):
-        res = "LFRicFuncDescriptor object" + os.linesep
-        res += f"  name='{self._name}'" + os.linesep
-        res += f"  nargs={len(self._operator_names)+1}" + os.linesep
-        res += f"  function_space_name[{0}] = '{self._function_space_name}'" \
-               + os.linesep
-        for idx, arg in enumerate(self._operator_names):
-            res += f"  operator_name[{idx+1}] = '{arg}'" + \
-                   os.linesep
-        return res
-
-
-class RefElementMetaData:
-    '''
-    Class responsible for parsing reference-element metadata and storing
-    the properties that a kernel requires.
-
-    :param str kernel_name: name of the Kernel that the metadata is for.
-    :param type_declns: list of fparser1 parse tree nodes representing type \
-                        declaration statements
-    :type type_declns: list of :py:class:`fparser.one.typedecl_statements.Type`
-
-    :raises ParseError: if an unrecognised reference-element property is found.
-    :raises ParseError: if a duplicate reference-element property is found.
-
-    '''
-    # pylint: disable=too-few-public-methods
-    class Property(Enum):
-        '''
-        Enumeration of the various properties of the Reference Element
-        (that a kernel can request). The names of each of these corresponds to
-        the names that must be used in kernel metadata.
-
-        '''
-        NORMALS_TO_HORIZONTAL_FACES = 1
-        NORMALS_TO_VERTICAL_FACES = 2
-        NORMALS_TO_FACES = 3
-        OUTWARD_NORMALS_TO_HORIZONTAL_FACES = 4
-        OUTWARD_NORMALS_TO_VERTICAL_FACES = 5
-        OUTWARD_NORMALS_TO_FACES = 6
-
-    def __init__(self, kernel_name, type_declns):
-        # The list of properties requested in the metadata (if any)
-        self.properties = []
-
-        re_properties = []
-        # Search the supplied list of type declarations for the one
-        # describing the reference-element properties required by the kernel.
-        for line in type_declns:
-            for entry in line.selector:
-                if entry == "reference_element_data_type":
-                    # getkerneldescriptors raises a ParseError if the named
-                    # element cannot be found.
-                    re_properties = getkerneldescriptors(
-                        kernel_name, line, var_name="meta_reference_element",
-                        var_type="reference_element_data_type")
-                    break
-            if re_properties:
-                # Optimisation - stop searching if we've found a type
-                # declaration for the reference-element data
-                break
-        try:
-            # The metadata entry is a declaration of a Fortran array of type
-            # reference_element_data_type. The initialisation of each member
-            # of this array is done as a Fortran structure constructor, the
-            # argument to which gives a property of the reference element.
-            for re_prop in re_properties:
-                for arg in re_prop.args:
-                    self.properties.append(
-                        self.Property[str(arg).upper()])
-        except KeyError as err:
-            # We found a reference-element property that we don't recognise.
-            # Sort for consistency when testing.
-            sorted_names = sorted([prop.name for prop in self.Property])
-            raise ParseError(
-                f"Unsupported reference-element property: '{arg}'. Supported "
-                f"values are: {sorted_names}") from err
-
-        # Check for duplicate properties
-        for prop in self.properties:
-            if self.properties.count(prop) > 1:
-                raise ParseError(f"Duplicate reference-element property "
-                                 f"found: '{prop}'.")
-
-
 class MeshProperty(Enum):
     '''
     Enumeration of the various properties of the mesh that a kernel may
@@ -307,70 +165,6 @@ class MeshProperty(Enum):
     NCELL_2D = 2
     NCELL_2D_NO_HALOS = 3
 
-
-class MeshPropertiesMetaData:
-    '''
-    Parses any mesh-property kernel metadata and stores the properties that
-    a kernel requires.
-
-    :param str kernel_name: name of the kernel that the metadata is for.
-    :param type_declns: list of fparser1 parse tree nodes representing type \
-                        declaration statements.
-    :type type_declns: list of :py:class:`fparser.one.typedecl_statements.Type`
-
-    :raises ParseError: if an unrecognised mesh property is found.
-    :raises ParseError: if a duplicate mesh property is found.
-
-    '''
-    # pylint: disable=too-few-public-methods
-    # The properties that may be specified in kernel metadata are a subset
-    # of the MeshProperty enumeration values.
-    supported_properties = [MeshProperty.ADJACENT_FACE]
-
-    def __init__(self, kernel_name, type_declns):
-        # The list of mesh properties requested in the metadata.
-        self.properties = []
-
-        mesh_props = []
-        # Search the supplied list of type declarations for the one
-        # describing the reference-element properties required by the kernel.
-        for line in type_declns:
-            for entry in line.selector:
-                if entry == "mesh_data_type":
-                    # getkerneldescriptors raises a ParseError if the named
-                    # element cannot be found.
-                    mesh_props = getkerneldescriptors(
-                        kernel_name, line, var_name="meta_mesh",
-                        var_type="mesh_data_type")
-                    break
-            if mesh_props:
-                # Optimisation - stop searching if we've found a type
-                # declaration for the mesh data
-                break
-        try:
-            # The metadata entry is a declaration of a Fortran array of type
-            # mesh_data_type. The initialisation of each member
-            # of this array is done as a Fortran structure constructor, the
-            # argument to which gives a mesh property.
-            for prop in mesh_props:
-                for arg in prop.args:
-                    mesh_prop = MeshProperty[str(arg).upper()]
-                    if mesh_prop not in self.supported_properties:
-                        raise KeyError()
-                    self.properties.append(mesh_prop)
-        except KeyError as err:
-            # We found a mesh property that we don't recognise or that
-            # is not supported.
-            supported_mesh_prop = [pr.name for pr in self.supported_properties]
-            raise ParseError(f"Unsupported mesh property in metadata: "
-                             f"'{arg}'. Supported values are: "
-                             f"{supported_mesh_prop}") from err
-
-        # Check for duplicate properties
-        for prop in self.properties:
-            if self.properties.count(prop) > 1:
-                raise ParseError(f"Duplicate mesh property "
-                                 f"found: '{prop}'.")
 
 # --------------------------------------------------------------------------- #
 # ========== Second section : PSy specialisations =========================== #
@@ -388,12 +182,10 @@ class LFRicMeshProperties(LFRicCollection):
     kernels.
 
     :param node: kernel or invoke for which to manage mesh properties.
-    :type node: :py:class:`psyclone.domain.lfric.LFRicKern` or \
-                :py:class:`psyclone.domain.lfric.LFRicInvoke`
 
     '''
 
-    def __init__(self, node):
+    def __init__(self, node: LFRicKern | LFRicInvoke) -> None:
         super().__init__(node)
 
         # The (ordered) list of mesh properties required by this invoke or
@@ -402,7 +194,7 @@ class LFRicMeshProperties(LFRicCollection):
 
         for call in self.kernel_calls:
             if call.mesh:
-                self._properties += [prop for prop in call.mesh.properties
+                self._properties += [prop for prop in call.mesh
                                      if prop not in self._properties]
             # Kernels that operate on the 'domain' need the number of columns,
             # excluding those in the halo.
@@ -437,30 +229,29 @@ class LFRicMeshProperties(LFRicCollection):
                     symbol_type=DataSymbol,
                     datatype=LFRicTypes("LFRicIntegerScalarDataType")())
 
-    def kern_args(self, stub=False, var_accesses=None,
-                  kern_call_arg_list=None):
+    def kern_args(
+            self,
+            stub: bool = False,
+            var_accesses: VariablesAccessMap | None = None,
+            kern_call_arg_list: KernCallArgList | None = None,
+    ) -> list[str]:
         # pylint: disable=too-many-locals, too-many-branches
         '''
         Provides the list of kernel arguments associated with the mesh
         properties that the kernel requires. Optionally adds variable
         access information if var_accesses is given.
 
-        :param bool stub: whether or not we are generating code for a \
-                          kernel stub.
-        :param var_accesses: optional VariablesAccessMap instance to store \
+        :param stub: whether or not we are generating code for a
+            kernel stub.
+        :param var_accesses: optional VariablesAccessMap instance to store
             the information about variable accesses.
-        :type var_accesses: \
-            :py:class:`psyclone.core.VariablesAccessMap`
-        :param kern_call_arg_list: an optional KernCallArgList instance \
+        :param kern_call_arg_list: an optional KernCallArgList instance
             used to store PSyIR representation of the arguments.
-        :type kern_call_arg_list: \
-            Optional[:py:class:`psyclone.domain.lfric.KernCallArgList`]
 
         :returns: the kernel arguments associated with the mesh properties.
-        :rtype: list of str
 
-        :raises InternalError: if the class has been constructed for an \
-                               invoke rather than a single kernel call.
+        :raises InternalError: if the class has been constructed for an
+            invoke rather than a single kernel call.
         :raises InternalError: if an unsupported mesh property is encountered.
 
         '''
@@ -476,12 +267,11 @@ class LFRicMeshProperties(LFRicCollection):
             if prop == MeshProperty.ADJACENT_FACE:
                 # Is this kernel already being passed the number of horizontal
                 # faces of the reference element?
-                has_nfaces = (
-                    RefElementMetaData.Property.NORMALS_TO_HORIZONTAL_FACES
-                    in self._kernel.reference_element.properties or
-                    RefElementMetaData.Property.
-                    OUTWARD_NORMALS_TO_HORIZONTAL_FACES
-                    in self._kernel.reference_element.properties)
+                has_nfaces = any(
+                    entry.reference_element in (
+                        "normals_to_horizontal_faces",
+                        "outward_normals_to_horizontal_faces")
+                    for entry in self._kernel.reference_element)
                 if not has_nfaces:
                     if kern_call_arg_list:
                         sym = kern_call_arg_list.\
@@ -762,18 +552,16 @@ class LFRicReferenceElement(LFRicCollection):
     Holds all information on the properties of the Reference Element
     required by an Invoke or a Kernel stub.
 
-    :param node: Kernel or Invoke for which to manage Reference-Element \
-                 properties.
-    :type node: :py:class:`psyclone.domain.lfric.LFRicKern` or \
-                :py:class:`psyclone.lfric.LFRicInvoke`
+    :param node: kernel or Invoke for which to manage Reference-Element
+        properties.
 
-    :raises InternalError: if an unsupported reference-element property \
-                           is encountered.
+    :raises InternalError: if an unsupported reference-element property
+        is encountered.
 
     '''
 
     # pylint: disable=too-many-instance-attributes
-    def __init__(self, node):
+    def __init__(self, node: LFRicKern | LFRicInvoke) -> None:
         # pylint: disable=too-many-branches, too-many-statements
         super().__init__(node)
 
@@ -786,8 +574,10 @@ class LFRicReferenceElement(LFRicCollection):
 
         for call in self.kernel_calls:
             if call.reference_element:
-                self._properties.extend(call.reference_element.properties)
-            if call.mesh and call.mesh.properties:
+                self._properties.extend(
+                    entry.reference_element
+                    for entry in call.reference_element)
+            if call.mesh:
                 # If a kernel requires a property of the mesh then it will
                 # also require the number of horizontal faces of the
                 # reference element.
@@ -825,26 +615,26 @@ class LFRicReferenceElement(LFRicCollection):
 
         # Populate and check reference element properties
         # Provide no. of horizontal faces if required
-        if (RefElementMetaData.Property.NORMALS_TO_HORIZONTAL_FACES
+        if ("normals_to_horizontal_faces"
                 in self._properties or
-                RefElementMetaData.Property.OUTWARD_NORMALS_TO_HORIZONTAL_FACES
+                "outward_normals_to_horizontal_faces"
                 in self._properties or
                 self._nfaces_h_required):
             self._nfaces_h_symbol = symtab.find_or_create(
                 "nfaces_re_h", tag="nfaces_re_h", symbol_type=DataSymbol,
                 datatype=LFRicTypes("LFRicIntegerScalarDataType")())
         # Provide no. of vertical faces if required
-        if (RefElementMetaData.Property.NORMALS_TO_VERTICAL_FACES
+        if ("normals_to_vertical_faces"
                 in self._properties or
-                RefElementMetaData.Property.OUTWARD_NORMALS_TO_VERTICAL_FACES
+                "outward_normals_to_vertical_faces"
                 in self._properties):
             self._nfaces_v_symbol = symtab.find_or_create(
                 "nfaces_re_v", tag="nfaces_re_v", symbol_type=DataSymbol,
                 datatype=LFRicTypes("LFRicIntegerScalarDataType")())
         # Provide no. of all faces if required
-        if (RefElementMetaData.Property.NORMALS_TO_FACES
+        if ("normals_to_faces"
                 in self._properties or
-                RefElementMetaData.Property.OUTWARD_NORMALS_TO_FACES
+                "outward_normals_to_faces"
                 in self._properties):
             self._nfaces_symbol = symtab.find_or_create(
                 "nfaces_re", tag="nfaces_re", symbol_type=DataSymbol,
@@ -854,7 +644,7 @@ class LFRicReferenceElement(LFRicCollection):
         # kernel metadata (in the case of a kernel stub)
         for prop in self._properties:
             # Provide horizontal normals to faces
-            if prop == RefElementMetaData.Property.NORMALS_TO_HORIZONTAL_FACES:
+            if prop == "normals_to_horizontal_faces":
                 name = "normals_to_horiz_faces"
                 self._horiz_face_normals_symbol = \
                     symtab.find_or_create(
@@ -867,8 +657,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._horiz_face_normals_symbol] = \
                          self._nfaces_h_symbol
             # Provide horizontal normals to "outward" faces
-            elif prop == (RefElementMetaData.Property.
-                          OUTWARD_NORMALS_TO_HORIZONTAL_FACES):
+            elif prop == ("outward_normals_to_horizontal_faces"):
                 name = "out_normals_to_horiz_faces"
                 self._horiz_face_out_normals_symbol = \
                     symtab.find_or_create(
@@ -881,8 +670,7 @@ class LFRicReferenceElement(LFRicCollection):
                         self._arg_properties:
                     self._arg_properties[self._horiz_face_out_normals_symbol] \
                         = self._nfaces_h_symbol
-            elif prop == (RefElementMetaData.Property.
-                          NORMALS_TO_VERTICAL_FACES):
+            elif prop == ("normals_to_vertical_faces"):
                 name = "normals_to_vert_faces"
                 self._vert_face_normals_symbol = \
                     symtab.find_or_create(
@@ -895,8 +683,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._vert_face_normals_symbol] = \
                          self._nfaces_v_symbol
             # Provide vertical normals to "outward" faces
-            elif prop == (RefElementMetaData.Property.
-                          OUTWARD_NORMALS_TO_VERTICAL_FACES):
+            elif prop == ("outward_normals_to_vertical_faces"):
                 name = "out_normals_to_vert_faces"
                 self._vert_face_out_normals_symbol = \
                     symtab.find_or_create(
@@ -910,7 +697,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._vert_face_out_normals_symbol] \
                         = self._nfaces_v_symbol
             # Provide normals to all faces
-            elif prop == RefElementMetaData.Property.NORMALS_TO_FACES:
+            elif prop == "normals_to_faces":
                 name = "normals_to_faces"
                 self._face_normals_symbol = \
                     symtab.find_or_create(
@@ -923,7 +710,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._face_normals_symbol] = \
                         self._nfaces_symbol
             # Provide vertical normals to all "outward" faces
-            elif prop == RefElementMetaData.Property.OUTWARD_NORMALS_TO_FACES:
+            elif prop == "outward_normals_to_faces":
                 name = "out_normals_to_faces"
                 self._face_out_normals_symbol = \
                     symtab.find_or_create(
@@ -937,8 +724,7 @@ class LFRicReferenceElement(LFRicCollection):
                     self._arg_properties[self._face_out_normals_symbol] = \
                         self._nfaces_symbol
             else:
-                all_props = [str(sprop)
-                             for sprop in RefElementMetaData.Property]
+                all_props = LFRicConstants().VALID_REF_ELEMENT_NAMES
                 raise InternalError(
                     f"Unsupported reference-element property ('{prop}') "
                     f"found when generating arguments for kernel "
@@ -2249,7 +2035,7 @@ class LFRicBasisFunctions(LFRicCollection):
                 f"'{function_space.orig_name}'")
         return first_dim
 
-    def _setup_basis_fns_for_call(self, call: LFRicKern):
+    def _setup_basis_fns_for_call(self, call: LFRicKern) -> None:
         '''
         Populates self._basis_fns with entries describing the basis
         functions required by the supplied Call.
@@ -2258,7 +2044,7 @@ class LFRicBasisFunctions(LFRicCollection):
 
         :raises InternalError: if the supplied call is of incorrect type.
         :raises InternalError: if the supplied call has an unrecognised
-                               evaluator shape.
+            evaluator shape.
         '''
         if not isinstance(call, LFRicKern):
             raise InternalError(f"Expected an LFRicKern object but got: "
@@ -2266,12 +2052,13 @@ class LFRicBasisFunctions(LFRicCollection):
         const = LFRicConstants()
         # We need a full FunctionSpace object for each function space
         # that has basis functions associated with it.
-        for fsd in call.fs_descriptors.descriptors:
+        for fsd in call.fs_descriptors.values():
 
             # We need the full FS object, not just the name. Therefore
             # we first have to get a kernel argument that is on this
             # space...
-            arg, fspace = call.arguments.get_arg_on_space_name(fsd.fs_name)
+            arg, fspace = call.arguments.get_arg_on_space_name(
+                fsd.function_space)
 
             for shape in call.eval_shapes:
 
@@ -2305,10 +2092,10 @@ class LFRicBasisFunctions(LFRicCollection):
                 # Add our newly-constructed dict object to the list describing
                 # the required basis and/or differential basis functions for
                 # this Invoke.
-                if fsd.requires_basis:
+                if fsd.basis_function:
                     entry["type"] = "basis"
                     self._basis_fns.append(entry)
-                if fsd.requires_diff_basis:
+                if fsd.diff_basis_function:
                     # Take a shallow copy of the dict and just modify the
                     # 'type' of the basis function it describes (this works
                     # because the 'type' entry is a primitive type [str]).
@@ -4280,7 +4067,7 @@ class HaloReadAccess(HaloDepth):
         '''
         return self._stencil_type
 
-    def _compute_from_field(self, field: LFRicKernelArgument):
+    def _compute_from_field(self, field: LFRicKernelArgument) -> None:
         '''Internal method to compute which parts of a field's halo are read
         in a certain kernel and loop. The information computed is the
         depth of access and the access pattern. The depth of access
@@ -4303,7 +4090,7 @@ class HaloReadAccess(HaloDepth):
         valid. TODO #2781 - this case should be handled by adding support for
         a new type of stencil rather than this ad-hoc fix.
 
-        :param field: the field that we are concerned with
+        :param field: the field being accessed.
 
         :raises GenerationError: if an unsupported name for a loop
             upper-bound is found.
@@ -4357,7 +4144,7 @@ class HaloReadAccess(HaloDepth):
             # Loop is coloured but does not access the halo.
             pass
         elif loop.upper_bound_name in ["ncells", "nannexed"]:
-            if field.descriptor.stencil:
+            if field.stencil:
                 # no need to worry about annexed dofs (if they exist)
                 # as the stencil will cover these (this is currently
                 # guaranteed as halo exchanges only exchange full
@@ -4398,18 +4185,18 @@ class HaloReadAccess(HaloDepth):
             # is what is done when performing redundant computation
             # with no stencil.
             self._stencil_type = "region"
-        if field.descriptor.stencil:
+        if field.stencil:
             # field has a stencil access
             if self._max_depth:
                 raise GenerationError(
                     "redundant computation to max depth with a stencil is "
                     "invalid")
-            self._stencil_type = field.descriptor.stencil['type']
+            self._stencil_type = field.stencil.name
             if self._var_depth:
                 # halo exchange does not support mixed accesses to the halo
                 # so we simply set the stencil type as 'region'.
                 self._stencil_type = "region"
-            stencil_depth = field.descriptor.stencil['extent']
+            stencil_depth = field.stencil.extent
             if stencil_depth:
                 # stencil_depth is provided in the kernel metadata
                 st_depth = Literal(str(stencil_depth),
@@ -4457,123 +4244,44 @@ class HaloReadAccess(HaloDepth):
                     self._var_depth.copy())
 
 
-class FSDescriptor:
-    ''' Provides information about a particular function space used by
-    a meta-funcs entry in the kernel metadata. '''
-
-    def __init__(self, descriptor):
-        self._descriptor = descriptor
-
-    @property
-    def requires_basis(self):
-        ''' Returns True if a basis function is associated with this
-        function space, otherwise it returns False. '''
-        return "gh_basis" in self._descriptor.operator_names
-
-    @property
-    def requires_diff_basis(self):
-        ''' Returns True if a differential basis function is
-        associated with this function space, otherwise it returns
-        False. '''
-        return "gh_diff_basis" in self._descriptor.operator_names
-
-    @property
-    def fs_name(self):
-        ''' Returns the raw metadata value of this function space. '''
-        return self._descriptor.function_space_name
-
-
-class FSDescriptors:
-    ''' Contains a collection of FSDescriptor objects and methods
-    that provide information across these objects. We have one
-    FSDescriptor for each meta-funcs entry in the kernel
-    metadata.
-    # TODO #274 this should actually be named something like
-    BasisFuncDescriptors as it holds information describing the
-    basis/diff-basis functions required by a kernel.
-
-    :param descriptors: list of objects describing the basis/diff-basis \
-                        functions required by a kernel, as obtained from \
-                        metadata.
-    :type descriptors: list of :py:class:`psyclone.LFRicFuncDescriptor`.
-
-    '''
-
-    def __init__(self, descriptors):
-        self._orig_descriptors = descriptors
-        self._descriptors = []
-        for descriptor in descriptors:
-            self._descriptors.append(FSDescriptor(descriptor))
-
-    def exists(self, fspace):
-        ''' Return True if a descriptor with the specified function
-        space exists, otherwise return False. '''
-        for descriptor in self._descriptors:
-            # FS descriptors hold information taken from the kernel
-            # metadata and therefore it is the original name of
-            # the supplied function space that we must look at
-            if descriptor.fs_name == fspace.orig_name:
-                return True
-        return False
-
-    def get_descriptor(self, fspace):
-        ''' Return the descriptor with the specified function space
-        name. If it does not exist raise an error.'''
-        for descriptor in self._descriptors:
-            if descriptor.fs_name == fspace.orig_name:
-                return descriptor
-        raise GenerationError(
-            f"FSDescriptors:get_descriptor: there is no descriptor for "
-            f"function space {fspace.orig_name}")
-
-    @property
-    def descriptors(self):
-        '''
-        :return: the list of Descriptors, one for each of the meta-funcs
-                 entries in the kernel metadata.
-        :rtype: List of :py:class:`psyclone.lfric.FSDescriptor`
-        '''
-        return self._descriptors
-
-
-def check_args(call, parent_call):
+def check_args(call: ParsedCall, parent_call: Kern) -> None:
     '''
     Checks that the kernel arguments provided via the invoke call are
     consistent with the information expected, as specified by the
     kernel metadata.
 
     :param call: the object produced by the parser that describes the
-                 kernel call to be checked.
-    :type call: :py:class:`psyclone.parse.algorithm.KernelCall`
+        kernel call to be checked.
     :param parent_call: the kernel-call object.
-    :type parent_call: :py:class:`psyclone.domain.lfric.LFRicKern`
 
-    :raises: GenerationError if the kernel arguments in the Algorithm layer
-             do not match up with the kernel metadata.
+    :raises GenerationError: if the kernel arguments in the Algorithm layer
+        do not match up with the kernel metadata.
     '''
     # stencil arguments
     stencil_arg_count = 0
-    for arg_descriptor in call.ktype.arg_descriptors:
-        if arg_descriptor.stencil:
-            if not arg_descriptor.stencil['extent']:
+    metadata = call.kernel.metadata
+    for argument in metadata.meta_args:
+        stencil = getattr(argument, "stencil", None)
+        if stencil:
+            if not getattr(argument, "stencil_extent", None):
                 # an extent argument must be provided
                 stencil_arg_count += 1
-            if arg_descriptor.stencil['type'] == 'xory1d':
+            if stencil == 'xory1d':
                 # a direction argument must be provided
                 stencil_arg_count += 1
 
     const = LFRicConstants()
     # Quadrature arguments - will have as many as there are distinct
     # quadrature shapes specified in the metadata.
-    qr_arg_count = len(set(call.ktype.eval_shapes).intersection(
+    qr_arg_count = len(set(metadata.eval_shapes).intersection(
         set(const.VALID_QUADRATURE_SHAPES)))
 
     # If a kernel operates on halo columns then it takes an extra, halo-depth
     # argument from the Algorithm layer.
     halo_depth_count = 0
-    if "halo" in call.ktype.iterates_over:
+    if "halo" in metadata.iterates_over:
         halo_depth_count = 1
-    expected_arg_count = (len(call.ktype.arg_descriptors) +
+    expected_arg_count = (len(metadata.meta_args) +
                           stencil_arg_count + qr_arg_count + halo_depth_count)
 
     if expected_arg_count != len(call.args):
@@ -4584,9 +4292,9 @@ def check_args(call, parent_call):
                 msg = f"from invoke '{invoke.name}' "
         raise GenerationError(
             f"error: expected '{expected_arg_count}' arguments for the call "
-            f"to kernel '{call.ktype.name}' {msg}in the algorithm layer but "
+            f"to kernel '{metadata.name}' {msg}in the algorithm layer but "
             f"found '{len(call.args)}'. Expected "
-            f"'{len(call.ktype.arg_descriptors)}' standard arguments, "
+            f"'{len(metadata.meta_args)}' standard arguments, "
             f"'{stencil_arg_count}' stencil arguments, '{qr_arg_count}' "
             f"qr_arguments and '{halo_depth_count}' halo-depth arguments.")
 
@@ -4594,23 +4302,17 @@ def check_args(call, parent_call):
 @dataclass(frozen=True)
 class LFRicArgStencil:
     '''
-    Provides stencil information about an LFRic kernel argument.
-    LFRicArgStencil can provide the extent, algorithm argument for the extent,
-    and the direction argument of a stencil or set any of these properties.
+    Combine the kernel's stencil metadata with its Algorithm arguments.
 
-    :param name:            the name of the stencil.
-    :param extent:          the extent of the stencil if it is known. It will
-                            be known if it is specified in the metadata.
-    :param extent_arg:      the algorithm argument associated with the extent
-                            value if extent was not found in the metadata.
-    :param direction_arg:   the direction argument associated with the
-                            direction of the stencil if the direction of the
-                            stencil is not known.
+    :param name: the stencil type specified in the kernel metadata.
+    :param extent: the fixed extent, if specified in the metadata.
+    :param extent_arg: the Algorithm argument supplying the extent.
+    :param direction_arg: the direction argument for an ``xory1d`` stencil.
     '''
     name: str
-    extent: str = None
-    extent_arg: Any = None
-    direction_arg: Any = None
+    extent: int | None = None
+    extent_arg: Arg | None = None
+    direction_arg: Arg | None = None
 
 
 class LFRicKernelArguments(Arguments):
@@ -4629,7 +4331,7 @@ class LFRicKernelArguments(Arguments):
     def __init__(self,
                  call: KernelCall,
                  parent_call: LFRicKern,
-                 check: bool = True):
+                 check: bool = True) -> None:
         # pylint: disable=too-many-branches
         super().__init__(parent_call)
 
@@ -4641,35 +4343,22 @@ class LFRicKernelArguments(Arguments):
         # appropriate.
         self._args: list[LFRicKernelArgument] = []
         idx = 0
-        for arg in call.ktype.arg_descriptors:
-            lfric_argument = LFRicKernelArgument(self, arg, call.args[idx],
-                                                 parent_call, check)
+        for metadata_index, arg in enumerate(call.kernel.metadata.meta_args):
+            lfric_argument = LFRicKernelArgument(
+                self, arg, call.args[idx], parent_call, metadata_index, check)
             idx += 1
-            if lfric_argument.descriptor.stencil:
-                if lfric_argument.descriptor.stencil['extent']:
+            stencil = lfric_argument.stencil
+            if stencil:
+                if stencil.extent is not None:
                     raise GenerationError("extent metadata not yet supported")
-                    # if supported we would add the following
-                    # line: stencil.extent =
-                    # lfric_argument.descriptor.stencil['extent']
-                # An extent argument has been added.
-                stencil_extent_arg = call.args[idx]
+                extent_arg = call.args[idx]
                 idx += 1
-                if lfric_argument.descriptor.stencil['type'] == 'xory1d':
-                    # a direction argument has been added
-                    stencil = LFRicArgStencil(
-                        name=lfric_argument.descriptor.stencil['type'],
-                        extent_arg=stencil_extent_arg,
-                        direction_arg=call.args[idx]
-                        )
+                direction_arg = None
+                if stencil.name == "xory1d":
+                    direction_arg = call.args[idx]
                     idx += 1
-                else:
-                    # Create a stencil object and store a reference to it in
-                    # our new LFRicKernelArgument object.
-                    stencil = LFRicArgStencil(
-                        name=lfric_argument.descriptor.stencil['type'],
-                        extent_arg=stencil_extent_arg
-                        )
-                lfric_argument.stencil = stencil
+                lfric_argument.stencil = replace(
+                    stencil, extent_arg=extent_arg, direction_arg=direction_arg)
             self._args.append(lfric_argument)
 
         # We have now completed the construction of the kernel arguments so
@@ -4688,7 +4377,7 @@ class LFRicKernelArguments(Arguments):
             symtab = SymbolTable()
         const = LFRicConstants()
         for arg in self._args:
-            if not arg.descriptor.stencil:
+            if not arg.stencil:
                 continue
             if not arg.stencil.extent_arg.is_literal():
                 if arg.stencil.extent_arg.varname:
@@ -4701,7 +4390,7 @@ class LFRicKernelArguments(Arguments):
                         datatype=LFRicTypes("LFRicIntegerScalarDataType")()
                     )
                     arg.stencil.extent_arg.varname = symbol.name
-            if arg.descriptor.stencil['type'] == 'xory1d':
+            if arg.stencil.name == 'xory1d':
                 # a direction argument has been added
                 if arg.stencil.direction_arg.varname and \
                    arg.stencil.direction_arg.varname not in \
@@ -4943,49 +4632,60 @@ class LFRicKernelArguments(Arguments):
 
 
 class LFRicKernelArgument(KernelArgument):
-    '''
-    This class provides information about individual LFRic kernel call
+    """This class provides information about individual LFRic kernel call
     arguments as specified by the kernel argument metadata and the
     kernel invocation in the Algorithm layer.
 
     :param kernel_args: object encapsulating all arguments to the
-                        kernel call.
+        kernel call.
     :param arg_meta_data: information obtained from the metadata for
-                          this kernel argument.
+        this kernel argument.
     :param arg_info: information on how this argument is specified in
-                     the Algorithm layer.
+        the Algorithm layer.
     :param call: the kernel object with which this argument is associated.
+    :param metadata_index: the argument position in the kernel metadata.
     :param check: whether to check for consistency between the
         kernel metadata and the algorithm layer. Defaults to True.
 
-    :raises InternalError: for an unsupported metadata in the argument
-                           descriptor data type.
-
-    '''
+    :raises InternalError: if the metadata specifies an unsupported data type.
+    """
     # pylint: disable=too-many-public-methods, too-many-instance-attributes
     def __init__(self,
                  kernel_args: LFRicKernelArguments,
-                 arg_meta_data: LFRicArgDescriptor,
+                 arg_meta_data: LFRicArgumentMetadata,
                  arg_info: Arg,
                  call: LFRicKern,
-                 check: bool = True):
+                 metadata_index: int,
+                 check: bool | None = True) -> None:
         # Keep a reference to LFRicKernelArguments object that contains
         # this argument. This permits us to manage name-mangling for
         # any-space function spaces.
         self._kernel_args = kernel_args
-        self._vector_size = arg_meta_data.vector_size
+        self._vector_size = int(getattr(arg_meta_data, "vector_length", 1))
         # The number of dimensions (for a ScalarArray)
-        self._array_ndims = arg_meta_data.array_ndims
-        self._argument_type = arg_meta_data.argument_type
+        self._array_ndims = getattr(arg_meta_data, "array_ndims", 1)
+        if arg_meta_data.label == "gh_scalar":
+            self._array_ndims = 0
+            self._vector_size = 0
+        elif arg_meta_data.label == "gh_scalar_array":
+            self._vector_size = 0
+        self._argument_type = arg_meta_data.label
+        self._argument_datatype = arg_meta_data.datatype
+        stencil_type = getattr(arg_meta_data, "stencil", None)
         self._stencil = None
-        if arg_meta_data.mesh:
-            self._mesh = arg_meta_data.mesh.lower()
+        if stencil_type:
+            self._stencil = LFRicArgStencil(
+                name=stencil_type,
+                extent=getattr(arg_meta_data, "stencil_extent", None))
+        mesh = getattr(arg_meta_data, "mesh_arg", None)
+        if mesh:
+            self._mesh = mesh.lower()
         else:
             self._mesh = None
         # The number of vertical layers (for a field/operator)
-        self._nlayers: str | None = arg_meta_data.nlayers
+        self._nlayers: str | None = getattr(arg_meta_data, "nlayers", "")
         # The number of data values associated with each DoF of a field
-        self._ndata: str | None = arg_meta_data.ndata
+        self._ndata: str | None = getattr(arg_meta_data, "ndata", "1")
 
         # The list of function-space objects for this argument. Each
         # object can be queried for its original name and for the
@@ -5004,10 +4704,11 @@ class LFRicKernelArgument(KernelArgument):
                                 self._kernel_args, self._nlayers,
                                 self._ndata)
         else:
-            if arg_meta_data.function_space:
-                fs1 = FunctionSpace(arg_meta_data.function_space,
-                                    self._kernel_args, self._nlayers,
-                                    self._ndata)
+            function_space = getattr(arg_meta_data, "function_space", None)
+            if function_space:
+                fs1 = FunctionSpace(
+                    function_space, self._kernel_args, self._nlayers,
+                    self._ndata)
         self._function_spaces = [fs1, fs2]
 
         # Set the argument's intrinsic type from its descriptor's
@@ -5016,11 +4717,11 @@ class LFRicKernelArgument(KernelArgument):
         try:
             const = LFRicConstants()
             self._intrinsic_type = const.MAPPING_DATA_TYPES[
-                arg_meta_data.data_type]
+                arg_meta_data.datatype]
         except KeyError as err:
             raise InternalError(
                 f"LFRicKernelArgument.__init__(): Found unsupported data "
-                f"type '{arg_meta_data.data_type}' in the kernel argument "
+                f"type '{arg_meta_data.datatype}' in the kernel argument "
                 f"descriptor '{arg_meta_data}'.") from err
 
         # Addressing issue #1618 will allow us to perform static checks
@@ -5028,7 +4729,9 @@ class LFRicKernelArgument(KernelArgument):
         # metadata. This will include checking that a field on a read
         # only function space is not passed to a kernel that modifies
         # it. Note, issue #79 is also related to this.
-        KernelArgument.__init__(self, arg_meta_data, arg_info, call)
+        KernelArgument.__init__(
+            self, arg_meta_data, arg_info, call,
+            metadata_index=metadata_index)
         # Argument proxy data type (if/as defined in LFRic infrastructure)
         self._proxy_data_type = None
         # Set up kernel argument information for scalar, field and operator
@@ -5108,24 +4811,22 @@ class LFRicKernelArgument(KernelArgument):
         return StructureReference.create(
             symbol, [self.ref_name(function_space)])
 
-    def ref_name(self, function_space=None):
+    def ref_name(self, function_space: FunctionSpace | None = None) -> str:
         '''
         Returns the name used to dereference this type of argument (depends
         on whether it is a field or operator and, if the latter, whether it
         is the to- or from-space that is specified).
 
-        :param function_space: the function space of this argument
-        :type function_space: :py:class:`psyclone.domain.lfric.FunctionSpace`
+        :param function_space: the function space of this argument.
 
         :returns: the name used to dereference this argument.
-        :rtype: str
 
-        :raises GenerationError: if the supplied function space is not one \
-                                 of the function spaces associated with \
-                                 this argument.
-        :raises GenerationError: if the supplied function space is not being \
-                                 returned by either 'function_space_from' or \
-                                 'function_space_to'.
+        :raises GenerationError: if the supplied function space is not one
+            of the function spaces associated with
+            this argument.
+        :raises GenerationError: if the supplied function space is not being
+            returned by either 'function_space_from' or
+            'function_space_to'.
         :raises GenerationError: if the argument type is not supported.
 
         '''
@@ -5153,17 +4854,17 @@ class LFRicKernelArgument(KernelArgument):
         if self.is_field:
             return "vspace"
         if self.is_operator:
-            if function_space.orig_name == self.descriptor.function_space_from:
+            if function_space.orig_name == self.function_space_from.orig_name:
                 return "fs_from"
-            if function_space.orig_name == self.descriptor.function_space_to:
+            if function_space.orig_name == self.function_space_to.orig_name:
                 return "fs_to"
             raise GenerationError(
                 f"LFRicKernelArgument.ref_name(fs): Function space "
                 f"'{function_space.orig_name}' is one of the 'gh_operator' "
                 f"function spaces '{self.function_spaces}' but is not being "
                 f"returned by either function_space_from "
-                f"'{self.descriptor.function_space_from}' or "
-                f"function_space_to '{self.descriptor.function_space_to}'.")
+                f"'{self.function_space_from.orig_name}' or "
+                f"function_space_to '{self.function_space_to.orig_name}'.")
         raise GenerationError(
             f"LFRicKernelArgument.ref_name(fs): Found unsupported argument "
             f"type '{self._argument_type}'.")
@@ -5460,13 +5161,9 @@ class LFRicKernelArgument(KernelArgument):
         return self._argument_type in const.VALID_OPERATOR_NAMES
 
     @property
-    def descriptor(self):
-        '''
-        :returns: a descriptor object which contains Kernel metadata \
-                  about this argument.
-        :rtype: :py:class:`psyclone.domain.lfric.LFRicArgDescriptor`
-        '''
-        return self._arg
+    def argument_datatype(self) -> str:
+        """:returns: the API datatype from the metadata record."""
+        return self._argument_datatype
 
     @property
     def argument_type(self):
@@ -5644,6 +5341,23 @@ class LFRicKernelArgument(KernelArgument):
         return self._proxy_data_type
 
     @property
+    def space(self) -> str | None:
+        """
+        :returns: the original function space name for a field, the source
+            space name for an operator, or ``None`` for a scalar or scalar array.
+
+        :raises InternalError: if the argument type is invalid.
+        """
+        if self.is_field:
+            return self._arg.function_space
+        if self.is_operator:
+            return self._arg.function_space_from
+        if self.is_scalar or self.is_scalar_array:
+            return None
+        raise InternalError(
+            f"Expected a valid argument type but got '{self._argument_type}'.")
+
+    @property
     def function_space(self) -> FunctionSpace:
         '''
         Returns the expected finite element function space for a kernel
@@ -5748,22 +5462,20 @@ class LFRicKernelArgument(KernelArgument):
         return False
 
     @property
-    def stencil(self):
-        '''
-        :returns: stencil information for this argument if it exists.
-        :rtype: :py:class:`psyclone.lfric.LFRicArgStencil`
-        '''
+    def stencil(self) -> LFRicArgStencil | None:
+        """
+        :returns: the stencil for this argument, or ``None`` if it has no
+            stencil. The stencil's ``name`` is one of ``x1d``, ``y1d``,
+            ``xory1d``, ``cross``, ``region`` or ``cross2d``.
+        """
         return self._stencil
 
     @stencil.setter
-    def stencil(self, value):
-        '''
-        Sets stencil information for this kernel argument.
+    def stencil(self, value: LFRicArgStencil | None) -> None:
+        """Set the stencil for this kernel argument.
 
-        :param value: stencil information for this argument.
-        :type value: :py:class:`psyclone.lfric.LFRicArgStencil`
-
-        '''
+        :param value: the stencil information, or ``None`` to clear it.
+        """
         self._stencil = value
 
     def infer_datatype(self, proxy: bool = False) -> DataType:

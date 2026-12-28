@@ -13,10 +13,11 @@ user-supplied kernels operating on degrees of freedom (dofs)
 import os
 
 import pytest
-from fparser import api as fpapi
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import LFRicKernMetadata, LFRicLoop
+from psyclone.domain.common.kernel import Kernel
+from psyclone.domain.lfric import LFRicLoop
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.domain.lfric.transformations import (
     LFRicRedundantComputationTrans,
 )
@@ -58,32 +59,31 @@ CODE = """
 
         contains
 
-        subroutine testkern_dofs_code(a, b)
-        end subroutine testkern_dofs_code
+        subroutine testkern_dofs_code()
+end subroutine testkern_dofs_code
 
         end module testkern_dofs_mod
         """
 
 
-def test_dof_kernel_mixed_function_spaces():
+def test_dof_kernel_mixed_function_spaces(fortran_reader):
     """
     Check that we raise an exception if we encounter a dof kernel
     call with arguments of different function spaces.
 
     """
 
-    ast = fpapi.parse(CODE, ignore_comments=False)
-    name = "testkern_dofs_type"
-    with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast, name=name)
-    assert (
-        "Kernel 'testkern_dofs_type' operates on 'dof' but has "
-        "fields on different function spaces: ['w1', 'w2']. This is not "
-        "permitted in the LFRic API." in str(excinfo.value)
-    )
+    psyir = fortran_reader.psyir_from_source(CODE)
+    with pytest.raises(ParseError, match=(
+        r"In 'testkern_dofs_type': All of the arguments to a dof kernel "
+        r"must be on a single function space, but found: "
+        r"'\['arg_type\(gh_field, gh_real, gh_write, w1\)', "
+        r"'arg_type\(gh_field, gh_real, gh_read, w2\)'\]'\."
+    )):
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
 
 
-def test_dof_kernel_invalid_arg():
+def test_dof_kernel_invalid_arg(fortran_reader):
     """
     Check that we raise an exception if we find metadata for a dof kernel
     which specifies arguments that are not fields or scalars.
@@ -99,18 +99,12 @@ def test_dof_kernel_invalid_arg():
                    (/ arg_type(gh_operator, gh_real, gh_write, w1, w1), &
                       arg_type(gh_scalar, gh_real, gh_read)             &
         """,
-        1,
-    )
-    ast = fpapi.parse(code, ignore_comments=False)
-    name = "testkern_dofs_type"
+        1)
+    psyir = fortran_reader.psyir_from_source(code)
     with pytest.raises(ParseError) as excinfo:
-        _ = LFRicKernMetadata(ast, name=name)
-    assert (
-        "In the LFRic API a kernel that operates on 'dof' is only "
-        "permitted to accept scalar and field arguments but the "
-        "metadata for kernel 'testkern_dofs_type' includes an "
-        "argument of type 'gh_operator'" in str(excinfo.value)
-    )
+        Kernel.create_from_psyir(LFRicKernelMetadata, psyir)
+    assert ("Kernels operating on 'dof' may only contain scalar and field "
+            "arguments" in str(excinfo.value))
 
 
 def test_upper_bounds(monkeypatch, annexed, dist_mem, tmpdir):

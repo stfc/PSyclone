@@ -10,15 +10,13 @@ Module containing pytest tests for the reference-element functionality
 of the LFRic API.
 '''
 
-import fparser
+import re
+
 import pytest
-from fparser import api as fpapi
 
 from psyclone.configuration import Config
-from psyclone.domain.lfric import LFRicKernMetadata
+from psyclone.domain.lfric import LFRicConstants
 from psyclone.errors import InternalError
-from psyclone.lfric import RefElementMetaData
-from psyclone.parse.utils import ParseError
 from psyclone.psyGen import Kern
 from psyclone.psyir.symbols import DataSymbol
 from psyclone.tests.lfric_build import LFRicBuild
@@ -27,119 +25,11 @@ from psyclone.tests.utilities import get_invoke
 # Constants
 TEST_API = "lfric"
 
-REF_ELEM_MDATA = '''
-module testkern_refelem_mod
-  type, extends(kernel_type) :: testkern_refelem_type
-    type(arg_type), dimension(2) :: meta_args =      &
-        (/ arg_type(gh_field, gh_real, gh_read, w1), &
-           arg_type(gh_field, gh_real, gh_inc, w0) /)
-    type(reference_element_data_type), dimension(3) ::               &
-      meta_reference_element =                                       &
-        (/ reference_element_data_type(outward_normals_to_faces),    &
-           reference_element_data_type(normals_to_horizontal_faces), &
-           reference_element_data_type(normals_to_vertical_faces) /)
-     integer :: operates_on = cell_column
-   contains
-     procedure, nopass :: code => testkern_refelem_code
-  end type testkern_refelem_type
-contains
-  subroutine testkern_refelem_code(a, b)
-  end subroutine testkern_refelem_code
-end module testkern_refelem_mod
-'''
-
-# Tests for parsing the metadata
-
 
 @pytest.fixture(scope="function", autouse=True)
 def setup():
     '''Make sure that all tests here use LFRic as API.'''
     Config.get().api = "lfric"
-
-
-def test_mdata_parse():
-    ''' Check that we get the correct list of reference-element properties. '''
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    code = REF_ELEM_MDATA
-    ast = fpapi.parse(code, ignore_comments=False)
-    name = "testkern_refelem_type"
-    dkm = LFRicKernMetadata(ast, name=name)
-    assert dkm.reference_element.properties == \
-        [RefElementMetaData.Property.OUTWARD_NORMALS_TO_FACES,
-         RefElementMetaData.Property.NORMALS_TO_HORIZONTAL_FACES,
-         RefElementMetaData.Property.NORMALS_TO_VERTICAL_FACES]
-
-
-def test_mdata_invalid_property():
-    ''' Check that we raise the expected error if an unrecognised property
-    is requested. '''
-    code = REF_ELEM_MDATA.replace("normals_to_vertical_faces",
-                                  "not_a_property")
-    ast = fpapi.parse(code, ignore_comments=False)
-    name = "testkern_refelem_type"
-    with pytest.raises(ParseError) as err:
-        LFRicKernMetadata(ast, name=name)
-    assert ("property: 'not_a_property'. Supported values are: "
-            "['NORMALS_TO_FACES', 'NORMALS_TO_HORIZONTAL_FACES'"
-            in str(err.value))
-
-
-def test_mdata_wrong_arg_count():
-    ''' Check that we raise the expected error if the wrong dimension value
-    is specified for the meta_reference_element array. '''
-    code = REF_ELEM_MDATA.replace("element_data_type), dimension(3)",
-                                  "element_data_type), dimension(4)")
-    ast = fpapi.parse(code, ignore_comments=False)
-    name = "testkern_refelem_type"
-    with pytest.raises(ParseError) as err:
-        LFRicKernMetadata(ast, name=name)
-    assert ("'meta_reference_element' metadata, the number of items in" in
-            str(err.value))
-
-
-def test_mdata_wrong_name():
-    ''' Check that we raise the expected error if the array holding properties
-    of the reference_element is given the wrong name. '''
-    code = REF_ELEM_MDATA.replace("meta_reference_element =",
-                                  "meta_ref_elem =")
-    ast = fpapi.parse(code, ignore_comments=False)
-    name = "testkern_refelem_type"
-    with pytest.raises(ParseError) as err:
-        LFRicKernMetadata(ast, name=name)
-    assert ("No variable named 'meta_reference_element' found"
-            in str(err.value))
-
-
-def test_mdata_wrong_type_var():
-    ''' Check that we raise the expected error if the array holding properties
-    of the reference element contains an item of the wrong type. '''
-    code = REF_ELEM_MDATA.replace(
-        "reference_element_data_type(outward_normals_to",
-        "ref_element_data_type(outward_normals_to")
-    ast = fpapi.parse(code, ignore_comments=False)
-    name = "testkern_refelem_type"
-    with pytest.raises(ParseError) as err:
-        LFRicKernMetadata(ast, name=name)
-    assert ("'meta_reference_element' metadata must consist of an array of "
-            "structure constructors, all of type 'reference_element_data_type'"
-            " but found: ['ref_element_data_type'," in str(err.value))
-
-
-def test_mdata_duplicate_var():
-    ''' Check that we raise the expected error if the array holding properties
-    of the reference element contains a duplicate item. '''
-    code = REF_ELEM_MDATA.replace(
-        "reference_element_data_type(normals_to_horizontal_faces)",
-        "reference_element_data_type(normals_to_vertical_faces)")
-
-    ast = fpapi.parse(code, ignore_comments=False)
-    name = "testkern_refelem_type"
-    with pytest.raises(ParseError) as err:
-        LFRicKernMetadata(ast, name=name)
-    assert ("Duplicate reference-element property found: "
-            "'Property.NORMALS_TO_VERTICAL_FACES'." in str(err.value))
-
-# Tests for correctness of LFRicReferenceElement constructor
 
 
 def test_refelem_arglist_err():
@@ -152,12 +42,15 @@ def test_refelem_arglist_err():
     kernels = sched.walk(Kern)
     kernel = kernels[0]
     # Break the list of ref-element properties required by the Kernel
-    kernel.reference_element.properties.append("Not a property")
-    with pytest.raises(InternalError) as err:
+    object.__setattr__(kernel.reference_element[0],
+                       "reference_element", "Not a property")
+    message = (
+        f"Unsupported reference-element property ('Not a property') found "
+        f"when generating arguments for kernel 'testkern_ref_elem_code'. "
+        f"Supported properties are: "
+        f"{LFRicConstants().VALID_REF_ELEMENT_NAMES}")
+    with pytest.raises(InternalError, match=re.escape(message)):
         kernel.arguments.psyir_expressions()
-    assert ("Unsupported reference-element property ('Not a property') found "
-            "when generating arguments for kernel 'testkern_ref_elem_code'. "
-            "Supported properties are: ['Property" in str(err.value))
 
 # Tests for generating the PSy-layer code
 

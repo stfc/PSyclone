@@ -12,16 +12,11 @@ functionality for the LFRic fields.
 
 import os
 
-import fparser
 import pytest
-from fparser import api as fpapi
 
-from psyclone.domain.lfric import (
-    LFRicConstants,
-    LFRicFields,
-    LFRicKern,
-    LFRicKernMetadata,
-)
+from psyclone.domain.common.kernel import Kernel
+from psyclone.domain.lfric import LFRicConstants, LFRicFields, LFRicKern
+from psyclone.domain.lfric.kernel import LFRicKernelMetadata
 from psyclone.errors import InternalError
 
 # Constants
@@ -39,7 +34,7 @@ TEST_API = "lfric"
 FIELD_CODE = """
 module testkern_field_mod
   type, extends(kernel_type) :: testkern_field_type
-     type(arg_type), meta_args(6) =                             &
+     type(arg_type), dimension(6) :: meta_args =                &
           (/ arg_type(gh_scalar, gh_real,    gh_read),          &
              arg_type(gh_field,  gh_real,    gh_inc,   w1),     &
              arg_type(gh_field,  gh_real,    gh_read,  w2),     &
@@ -63,21 +58,20 @@ end module testkern_field_mod
 """
 
 
-def test_lfricfields_stub_err():
-    """Check that the LFRicFields constructor raises the expected internal
+def test_lfricfields_stub_err(fortran_reader):
+    """ Check that the LFRicFields constructor raises the expected internal
     error if it encounters an unrecognised intrinsic type of a field
     argument when generating a kernel stub.
 
     """
-    fparser.logging.disable(fparser.logging.CRITICAL)
-    ast = fpapi.parse(FIELD_CODE, ignore_comments=False)
-    metadata = LFRicKernMetadata(ast)
+    psyir = fortran_reader.psyir_from_source(FIELD_CODE)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
 
     # Sabotage the field argument to make it have an invalid intrinsic type
     fld_arg = kernel.arguments.args[1]
-    fld_arg.descriptor._data_type = "gh_invalid_type"
+    fld_arg._argument_datatype = "gh_invalid_type"
     with pytest.raises(InternalError) as err:
         LFRicFields(kernel).stub_declarations()
     const = LFRicConstants()
@@ -95,7 +89,7 @@ def test_lfricfields_stub_err():
 INTEGER_FIELD_CODE = """
 module testkern_int_field_mod
   type, extends(kernel_type) :: testkern_int_field_type
-     type(arg_type), meta_args(3) =                             &
+     type(arg_type), dimension(3) :: meta_args =                &
          (/ arg_type(gh_field,   gh_integer, gh_write, wtheta), &
             arg_type(gh_field*3, gh_integer, gh_read,  w3),     &
             arg_type(gh_field,   gh_integer, gh_read,  w2trace, &
@@ -117,14 +111,14 @@ end module testkern_int_field_mod
 """
 
 
-def test_int_field_gen_stub(fortran_writer):
-    """Test that we generate correct code for kernel stubs that
+def test_int_field_gen_stub(fortran_writer, fortran_reader):
+    """ Test that we generate correct code for kernel stubs that
     contain integer-valued fields with stencils and basis/differential
     basis functions.
 
     """
-    ast = fpapi.parse(INTEGER_FIELD_CODE, ignore_comments=False)
-    metadata = LFRicKernMetadata(ast)
+    psyir = fortran_reader.psyir_from_source(INTEGER_FIELD_CODE)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)
@@ -183,14 +177,12 @@ end module testkern_int_field_mod
     assert output in generated_code
 
 
-def test_int_field_all_stencils_gen_stub(fortran_writer):
-    """Test that we generate correct code for kernel stubs that
-    contain integer-valued fields with all supported stencil accesses."""
-    ast = fpapi.parse(
-        os.path.join(BASE_PATH, "testkern_stencil_multi_int_field_mod.f90"),
-        ignore_comments=False,
-    )
-    metadata = LFRicKernMetadata(ast)
+def test_int_field_all_stencils_gen_stub(fortran_writer, fortran_reader):
+    """ Test that we generate correct code for kernel stubs that
+    contain integer-valued fields with all supported stencil accesses. """
+    psyir = fortran_reader.psyir_from_file(
+        os.path.join(BASE_PATH, "testkern_stencil_multi_int_field_mod.f90"))
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)
@@ -248,19 +240,17 @@ end module testkern_stencil_multi_int_field_mod
 # Tests for kernel stubs containing real- and integer-valued fields
 
 
-def test_real_int_field_gen_stub(fortran_writer):
-    """Test that we generate correct code for kernel stubs that
+def test_real_int_field_gen_stub(fortran_writer, fortran_reader):
+    """ Test that we generate correct code for kernel stubs that
     contain real- and integer-valued fields with basis and differential
     basis functions on one real- and one integer-valued field.
 
     """
     code = FIELD_CODE.replace(
         "func_type(w1, gh_basis),",
-        "func_type(w1, gh_basis, gh_diff_basis),",
-        1,
-    )
-    ast = fpapi.parse(code, ignore_comments=False)
-    metadata = LFRicKernMetadata(ast)
+        "func_type(w1, gh_basis, gh_diff_basis),", 1)
+    psyir = fortran_reader.psyir_from_source(code)
+    metadata = Kernel.create_from_psyir(LFRicKernelMetadata, psyir).metadata
     kernel = LFRicKern()
     kernel.load_meta(metadata)
     generated_code = fortran_writer(kernel.gen_stub)

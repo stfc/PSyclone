@@ -11,8 +11,23 @@ LFRic scalar arguments.
 """
 
 import os
+import re
 from pathlib import Path
 
+import pytest
+
+from psyclone.domain.lfric import (
+    LFRicConstants,
+    LFRicKern,
+    LFRicScalarArgs,
+    LFRicScalarArrayArgs,
+)
+from psyclone.domain.lfric.kernel import (
+    FieldArgMetadata,
+    LFRicKernelMetadata,
+    ScalarArgMetadata,
+)
+from psyclone.errors import InternalError
 from psyclone.tests.lfric_build import LFRicBuild
 from psyclone.tests.utilities import get_invoke
 
@@ -672,3 +687,72 @@ def test_scalar_array(tmp_path: Path, dist_mem: bool):
     assert expected_calls[0] in generated_code
     assert expected_calls[1] in generated_code
     assert LFRicBuild(tmp_path).code_compiles(psy)
+
+
+@pytest.mark.parametrize("filename, collection, index, message", [
+    ("1.7_single_invoke_3scalar.f90", LFRicScalarArgs, 0,
+     "Found unsupported intrinsic types for the scalar arguments "
+     "['a'] to Invoke 'invoke_0_testkern_three_scalars_type'. "
+     "Supported types are ['real', 'integer', 'logical']."),
+    ("28.scalar_array_invoke.f90", LFRicScalarArrayArgs, 1,
+     "Found unsupported intrinsic types for the ScalarArray arguments "
+     "['real_array'] to Invoke 'invoke_0'. Supported types are "
+     "['real', 'integer', 'logical']."),
+])
+def test_invalid_scalar_intrinsic_type(filename, collection, index, message):
+    """Identify unsupported scalar and array types in invoke declarations."""
+    _, invoke = get_invoke(filename, api=TEST_API, dist_mem=True, idx=0)
+    kernel = invoke.schedule.coded_kernels()[0]
+    kernel.arguments.args[index]._intrinsic_type = "double-type"
+    with pytest.raises(InternalError, match=re.escape(message)):
+        collection(invoke).invoke_declarations()
+
+
+def test_lfricscalarargs_mp():
+    """Import both scalar precisions used by a mixed-precision kernel."""
+    psy, _ = get_invoke("1.6.4_scalar_mixed_prec.f90",
+                        api=TEST_API, dist_mem=True, idx=0)
+    assert "use constants_mod, only : r_def, roo_def\n" in str(psy.gen).lower()
+
+
+def test_scalar_arg_lfricconst_properties(monkeypatch):
+    """Check scalar argument properties when loading kernel metadata."""
+    metadata = LFRicKernelMetadata(
+        name="testkern_qr_type", procedure_name="testkern_qr_code",
+        operates_on="cell_column",
+        meta_args=(FieldArgMetadata("gh_real", "gh_inc", "w1"),
+                   ScalarArgMetadata("gh_real", "gh_read"),
+                   ScalarArgMetadata("gh_integer", "gh_read"),
+                   ScalarArgMetadata("gh_logical", "gh_read")))
+    kernel = LFRicKern()
+    kernel.load_meta(metadata)
+    for index, intrinsic, precision in [(1, "real", "r_def"),
+                                        (2, "integer", "i_def"),
+                                        (3, "logical", "l_def")]:
+        arg = kernel.arguments.args[index]
+        assert arg.module_name is None
+        assert arg.data_type is None
+        assert arg.proxy_data_type is None
+        assert arg.intrinsic_type == intrinsic
+        assert arg.precision == precision
+
+    logical = kernel.arguments.args[3]
+    monkeypatch.setattr(logical, "_intrinsic_type", "tabby")
+    message = (
+        f"Expected one of {LFRicConstants().VALID_INTRINSIC_TYPES} intrinsic "
+        f"types for a scalar argument but found 'tabby' in the metadata of "
+        f"kernel testkern_qr_code for argument lscalar_4.")
+    with pytest.raises(InternalError, match=re.escape(message)):
+        logical._init_data_type_properties(None)
+
+
+def test_scalar_reduction_lfricconst_properties():
+    """Check the type and precision of a real scalar reduction argument."""
+    _, invoke = get_invoke("15.9.1_X_innerproduct_Y_builtin.f90",
+                           api=TEST_API, dist_mem=True, idx=0)
+    reduction_arg = invoke.schedule.kernels()[0].arguments.args[0]
+    assert reduction_arg.module_name == "scalar_mod"
+    assert reduction_arg.data_type == "scalar_type"
+    assert reduction_arg.proxy_data_type is None
+    assert reduction_arg.intrinsic_type == "real"
+    assert reduction_arg.precision == "r_def"

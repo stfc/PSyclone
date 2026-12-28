@@ -20,7 +20,6 @@ from psyclone.psyGen import Transformation
 from psyclone.psyir.nodes import (
     Call,
     CodeBlock,
-    Container,
     Literal,
     Node,
     Reference,
@@ -179,8 +178,6 @@ class AlgInvoke2PSyCallTrans(Transformation, abc.ABC):
                 pass
 
     def apply(self, node: AlgorithmInvokeCall,
-              kernels: dict[int, Container] | None = None,
-              check_args: bool = False,
               **kwargs: Any) -> None:
         ''' Apply the transformation to the supplied AlgorithmInvokeCall.
         The supplied node will be replaced with a Call node with appropriate
@@ -188,17 +185,13 @@ class AlgInvoke2PSyCallTrans(Transformation, abc.ABC):
         table containing the 'invoke' symbol then that symbol is removed.
 
         :param node: a PSyIR algorithm invoke call node.
-        :param kernels: this option provides a list of LFRic kernels for
-            this LFRic Algorithm Invoke call.
-        :param check_args: if True, checks the number of kernel
-            functor arguments matches the number expected by the kernel
-            metadata. Defaults to False.
+        :param kwargs: API-specific options for validation and argument
+            construction.
 
         '''
-        self.validate(node, kernels=kernels, **kwargs)
+        self.validate(node, **kwargs)
         node.create_psylayer_symbol_root_names()
-        arguments = self.get_arguments(node, kernels=kernels,
-                                       check_args=check_args)
+        arguments = self.get_arguments(node, **kwargs)
         symbol_table = node.ancestor(Routine).symbol_table
 
         # Remove functor symbols that are no longer used.
