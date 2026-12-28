@@ -211,8 +211,8 @@ def trans(psyir):
                         print(f"Kernel '{kern.name}' marked for deferred "
                               f"inlining")
                     except TransformationError:
-                        # If it fails continue as normal, as the kenrel will
-                        # still be in the GPU (just not inlined)
+                        # If it fails continue as normal, as the kernel will
+                        # still be on the GPU (just not inlined)
                         continue
                 except TransformationError as err:
                     failed_to_offload.add(kern.name.lower())
@@ -230,7 +230,7 @@ def trans(psyir):
                                  loops[current_index+1]))
                 kernel_names = [k.name.lower() for k in
                                 loops[current_index].kernels()]
-                # If fusion is successful then we have 1 less remaining
+                # If fusion is successful then we have 1 fewer remaining
                 # loop and continue at the same index to keep trying to
                 # fuse.
                 num_loops = num_loops - 1
@@ -258,13 +258,13 @@ def trans(psyir):
                         gpu_region_trans.apply(loop.ancestor(Directive))
                         print(f"Offload independent loop: {kernel_names}")
                     if loop.loop_type == "dof":
-                        # Loops over dofs can contains reductions
+                        # Loops over dofs can contain reductions
                         if kernels_trans:
                             # If kernel offloading is available it should
                             # manage them
                             kernels_trans.apply(loop)
                         else:
-                            # Otherwise, if the reductions exists, they will
+                            # Otherwise, if the reductions exist, they will
                             # be detected by the dependencyAnalysis and raise
                             # a TransformationError captured below
                             loop_offloading_trans.apply(

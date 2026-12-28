@@ -63,26 +63,26 @@ For example, using the `nvfortran` compiler, you can choose between:
 - Serial transformations with no parallel directives
 ```bash
 export PARALLEL_DIRECTIVES=""
-export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g"
+export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g"
 ```
 
 - Inserting OpenMP CPU threading parallelism
 ```bash
 export PARALLEL_DIRECTIVES="omp_threading"
-export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp"
+export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g -mp"
 ```
 
 - Inserting OpenMP GPU offloading with bit-reproducible build flags
 ```bash
 export PARALLEL_DIRECTIVES="omp_offloading"
-export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
+export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
 export REPRODUCIBLE=1
 ```
 
 - Inserting OpenACC GPU offloading with bit-reproducible build flags (-mp=gpu is needed for reproducibility)
 ```bash
 export PARALLEL_DIRECTIVES="acc_offloading"
-export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -acc=gpu -mp=gpu -gpu=mem:managed,math_uniform"
+export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g -acc=gpu -mp=gpu -gpu=mem:managed,math_uniform"
 export REPRODUCIBLE=1
 ```
 
@@ -90,7 +90,7 @@ export REPRODUCIBLE=1
 ```bash
 unset REPRODUCIBLE
 export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
-export FCFLAGS="-i4 -Mr8 -O3 -mp=gpu -gpu=mem:managed"
+export FCFLAGS="-i4 -r8 -O3 -mp=gpu -gpu=mem:managed"
 ```
 
 > [!Note]

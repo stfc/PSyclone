@@ -43,7 +43,7 @@ on:
 
 env:
   NVHPC_TOOLCHAIN: nvhpc26_11_openmpi
-  INTEL_TOOLCHAIN: intel26_2_openmpi
+  INTEL_TOOLCHAIN: intel26_3_0_openmpi
   PYTHON_VERSION: "3.15"
   NUM_PARALLEL: 16
   SPACK_SETUP: /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
@@ -115,7 +115,7 @@ jobs:
         export PSYCLONE_COMPILER=$MPIF90
         export MPIF90=psyclonefc
         export PSYCLONE_OPTS="--enable-cache -l output"
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnovect -Mnofma -g"
+        export FCFLAGS="-i4 -r8 -O2 -Mnovect -Mnofma -g"
         export REPRODUCIBLE=1
 
         # Compile
@@ -154,7 +154,7 @@ jobs:
         export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
         export REPRODUCIBLE=1
         export PSYCLONE_OPTS="--enable-cache -l output -s ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py"
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnovect -Mnofma -g -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnovect -Mnofma -g -mp=gpu -gpu=mem:managed,math_uniform"
         export NEMOV4=1  # Enables specific NEMOV4 exclusions in the PSyclone transformation script
 
         # Compile
@@ -193,7 +193,7 @@ jobs:
         export MPIF90=psyclonefc
         export REPRODUCIBLE=1
         export PSYCLONE_OPTS="--enable-cache -l output -s ${PSYCLONE_NEMO_DIR}/acc_kernels_trans.py"
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnovect -Mnofma -g -acc -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnovect -Mnofma -g -acc -mp=gpu -gpu=mem:managed,math_uniform"
         export NEMOV4=1  # Enables specific NEMOV4 exclusions in the PSyclone transformation script
 
         # Compile
@@ -233,7 +233,7 @@ jobs:
         export PARALLEL_DIRECTIVES="acc_offloading"
         export REPRODUCIBLE=1
         export PSYCLONE_OPTS="--keep-comments --enable-cache -l output -s ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py"
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnovect -Mnofma -g -acc -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnovect -Mnofma -g -acc -mp=gpu -gpu=mem:managed,math_uniform"
         export NEMOV4=1  # Enables specific NEMOV4 exclusions in the PSyclone transformation script
 
         # Compile
@@ -310,7 +310,7 @@ jobs:
         export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
         export REPRODUCIBLE=1
         export PSYCLONE_OPTS="--enable-cache -l output -s ${PSYCLONE_NEMO_DIR}/insert_loop_parallelism.py"
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnovect -Mnofma -g -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnovect -Mnofma -g -mp=gpu -gpu=mem:managed,math_uniform"
         export NEMOV4=1  # Enables specific NEMOV4 exclusions in the PSyclone transformation script
         export ASYNC_PARALLEL=1
 

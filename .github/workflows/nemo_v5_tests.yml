@@ -44,7 +44,7 @@ on:
 env:
   GNU_TOOLCHAIN: gnu14_openmpi
   NVHPC_TOOLCHAIN: nvhpc26_11_openmpi
-  INTEL_TOOLCHAIN: intel26_2_openmpi
+  INTEL_TOOLCHAIN: intel26_3_0_openmpi
   PYTHON_VERSION: "3.15"
   NUM_PARALLEL: 16
   SPACK_SETUP: /archive/psyclone-spack/psyclone-spack-Dec25/spack-repo/share/spack/setup-env.sh
@@ -139,7 +139,7 @@ jobs:
         # Set up FCM: PATHs are loaded from SPACK, we only need to set the FCFLAGS
         cd ${NEMO_MO_DIR}
         cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export FCFLAGS="-i4 -Mr8 -O2 -nofma -Mnovect -g"
+        export FCFLAGS="-i4 -r8 -O2 -nofma -Mnovect -g"
         
         # Clean up and compile
         rm -rf tests/${TEST_DIR}
@@ -245,7 +245,7 @@ jobs:
         cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack_profile.fcm arch/arch-linux_spack_profile.fcm
         export ENABLE_PROFILING=1
         # We compile with "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
         export REPRODUCIBLE=1
         export PSYCLONE_COMPILER=$MPIF90
         export MPIF90=psyclonefc
@@ -272,7 +272,7 @@ jobs:
         cd ${NEMO_MO_DIR}
         unset REPRODUCIBLE
         unset ENABLE_PROFILING
-        export FCFLAGS="-i4 -Mr8 -O3 -mp=gpu -gpu=mem:managed"
+        export FCFLAGS="-i4 -r8 -O3 -mp=gpu -gpu=mem:managed"
         rm -rf tests/${TEST_DIR}
         export BUILD_START="${SECONDS}"
         ./makenemo -r BENCH -m linux_spack -n ${TEST_DIR} -j ${NUM_PARALLEL} -v 1
@@ -303,7 +303,7 @@ jobs:
         # We compile at "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
         cd ${NEMO_MO_DIR}
         cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
         export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
         export REPRODUCIBLE=1
 
@@ -338,7 +338,7 @@ jobs:
         # We compile at "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
         cd ${NEMO_MO_DIR}
         cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
         export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
         export REPRODUCIBLE=1
 
@@ -386,7 +386,7 @@ jobs:
         cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack_profile.fcm arch/arch-linux_spack_profile.fcm
         export ENABLE_PROFILING=1
         # We compile with "-O2 -Mnofma -Mnovect -gpu=math_uniform" to permit comparison of the results.
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
         export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
         export REPRODUCIBLE=1
         export ASYNC_PARALLEL=1
@@ -412,7 +412,7 @@ jobs:
         cd ${NEMO_MO_DIR}
         unset REPRODUCIBLE
         unset ENABLE_PROFILING
-        export FCFLAGS="-i4 -Mr8 -O3 -mp=gpu -gpu=mem:managed"
+        export FCFLAGS="-i4 -r8 -O3 -mp=gpu -gpu=mem:managed"
         rm -rf tests/${TEST_DIR}
         export NVCOMPILER_ACC_POOL_THRESHOLD=75
         export CUDA_VISIBLE_DEVICES=1
@@ -441,7 +441,7 @@ jobs:
         cd ${NEMO_MO_DIR}
         cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
         export PARALLEL_DIRECTIVES="omp_offloading+omp_threading"
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
         export REPRODUCIBLE=1
         export ASYNC_PARALLEL=1
 
@@ -482,7 +482,7 @@ jobs:
         cd ${NEMO_MO_DIR}
         cp ${PSYCLONE_NEMO_DIR}/KGOs/arch-linux_spack.fcm arch/arch-linux_spack.fcm
         export PARALLEL_DIRECTIVES="omp_offloading"
-        export FCFLAGS="-i4 -Mr8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
+        export FCFLAGS="-i4 -r8 -O2 -Mnofma -Mnovect -g -mp=gpu -gpu=mem:managed,math_uniform"
         export REPRODUCIBLE=1
         export ASYNC_PARALLEL=1
 

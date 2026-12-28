@@ -3,7 +3,7 @@
 # be populated manually for the desired target. For example, using:
 #   $ spack load nemo-build-environment%nvhpc
 #   $ export PSYCLONE_HOME=${PWD}/.venv
-#   $ export FCFLAGS="-i4 -Mr8 -O3 -Minline -Mcray=pointer -Mpre -mp"
+#   $ export FCFLAGS="-i4 -r8 -O3 -Minline -Mcray=pointer -Mpre -mp"
 
 %PSYCLONE_HOME       ${PSYCLONE_HOME}
 %NCDF_INC            -I${NCDF_F_HOME}/include -I${NCDF_C_HOME}/include -I${HDF5_HOME}/include
