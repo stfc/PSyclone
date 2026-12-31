@@ -160,7 +160,7 @@ class ModuleInfo:
             if str(use.items[0]) == "INTRINSIC":
                 continue
 
-            mod_name = str(use.items[2])
+            mod_name = str(use.items[2]).lower()
             if mod_name not in self._used_module_names:
                 self._used_module_names.append(mod_name)
             all_symbols = set()

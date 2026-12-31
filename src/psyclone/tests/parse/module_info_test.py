@@ -369,6 +369,25 @@ end module my_mod''')
     assert module_info.get_symbol("amos") is None
 
 
+def test_module_info_import_case_insensitive(tmpdir):
+    '''Test that a module used with different spellings is only reported
+    once, in lower case.'''
+    filepath = os.path.join(tmpdir, "my_mod.f90")
+    with open(filepath, "w", encoding="utf-8") as fout:
+        fout.write('''
+module my_mod
+  use umPrintMgr, only: a
+  contains
+  subroutine sub()
+    use umprintmgr, only: b
+  end subroutine sub
+end module my_mod''')
+
+    module_info = ModuleInfo("my_mod", FileInfo(filepath))
+    assert module_info.get_used_module_names() == ["umprintmgr"]
+
+
+# -----------------------------------------------------------------------------
 def test_module_info_viewtree(tmpdir):
     """
     Coverage test:
